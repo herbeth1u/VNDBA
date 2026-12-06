@@ -2,6 +2,8 @@ package com.booboot.vndbandroid.extensions
 
 import okio.BufferedSource
 import okio.Okio
+import okio.buffer
+import okio.source
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -35,4 +37,4 @@ fun <T> File.use(action: (File) -> T): T = try {
     delete()
 }
 
-fun File.toBufferedSource(): BufferedSource = Okio.buffer(Okio.source(this))
+fun File.toBufferedSource(): BufferedSource = source().buffer()

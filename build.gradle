@@ -1,7 +1,7 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 
 buildscript {
-    ext.kotlin_version = '1.4.0'
+    ext.kotlin_version = '1.9.25'
 
     ext.isCI = { ->
         def properties = System.getProperties()
@@ -9,33 +9,33 @@ buildscript {
     }
 
     repositories {
-        jcenter()
         google()
-        maven { url 'https://maven.fabric.io/public' }
+        mavenCentral()
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:4.0.1'
+        classpath 'com.android.tools.build:gradle:8.7.3'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
-        classpath 'io.fabric.tools:gradle:1.31.2'
-        classpath "io.objectbox:objectbox-gradle-plugin:2.6.0"
-        classpath 'androidx.navigation:navigation-safe-args-gradle-plugin:2.3.0'
+        classpath "io.objectbox:objectbox-gradle-plugin:4.0.3"
+        classpath 'androidx.navigation:navigation-safe-args-gradle-plugin:2.5.3'
     }
 }
 
 allprojects {
     repositories {
-        jcenter()
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
     }
 }
 
 ext {
     arch_components_version = '1.1.1'
     retrofit_version = '2.6.3'
-    dagger_version = '2.25.4'
-    moshi_version = '1.9.2'
+    dagger_version = '2.51.1'
+    moshi_version = '1.15.1'
 }
 
 task clean(type: Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }

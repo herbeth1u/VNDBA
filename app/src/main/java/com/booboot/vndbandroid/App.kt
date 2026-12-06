@@ -14,13 +14,9 @@ import com.booboot.vndbandroid.di.AppComponent
 import com.booboot.vndbandroid.di.AppModule
 import com.booboot.vndbandroid.di.DaggerAppComponent
 import com.booboot.vndbandroid.model.vndbandroid.Preferences
-import com.booboot.vndbandroid.model.vndbandroid.YES
 import com.booboot.vndbandroid.service.ConnectionReceiver
 import com.booboot.vndbandroid.util.Notifications
 import com.chibatching.kotpref.Kotpref
-import com.crashlytics.android.Crashlytics
-import com.crashlytics.android.core.CrashlyticsCore
-import io.fabric.sdk.android.Fabric
 
 class App : MultiDexApplication() {
     lateinit var appComponent: AppComponent
@@ -52,9 +48,6 @@ class App : MultiDexApplication() {
 
         AppCompatDelegate.setDefaultNightMode(Preferences.nightMode)
         Notifications.createNotificationChannels(this)
-
-        val core = CrashlyticsCore.Builder().disabled(BuildConfig.DEBUG || Preferences.gdprCrashlytics != YES).build()
-        Fabric.with(this, Crashlytics.Builder().core(core).build())
 
         val connectivityManager = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager?
         connectivityManager?.registerNetworkCallback(NetworkRequest.Builder().build(), ConnectionReceiver())

@@ -9,13 +9,13 @@ import kotlinx.coroutines.launch
 class ConnectionReceiver : ConnectivityManager.NetworkCallback() {
     private var startupCall = true
 
-    override fun onLost(network: Network?) {
+    override fun onLost(network: Network) {
         GlobalScope.launch {
             VNDBServer.closeAll()
         }
     }
 
-    override fun onAvailable(network: Network?) {
+    override fun onAvailable(network: Network) {
         if (startupCall) {
             startupCall = false
         } else GlobalScope.launch {

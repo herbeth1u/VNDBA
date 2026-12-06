@@ -8,6 +8,7 @@ import androidx.core.view.GravityCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.findNavController
 import androidx.navigation.ui.NavigationUI
+import androidx.navigation.ui.setupActionBarWithNavController
 import androidx.navigation.ui.setupWithNavController
 import com.booboot.vndbandroid.R
 import com.booboot.vndbandroid.extensions.Track
@@ -33,6 +34,9 @@ class HomeActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Doit exister avant setContentView : avec les versions récentes de Fragment/Navigation, le fragment de départ
+        // du NavHost est créé (onViewCreated) pendant l'inflation du layout et accède à home()?.viewModel.
+        viewModel = ViewModelProvider(this).get(HomeViewModel::class.java)
         setContentView(R.layout.home_activity)
         setLightStatusAndNavigation()
 
@@ -49,7 +53,9 @@ class HomeActivity : BaseActivity() {
                 remove(SHOULD_SYNC)
             }
 
-            viewModel = ViewModelProvider(this).get(HomeViewModel::class.java)
+            // Le fragment de départ a déjà appelé setupToolbar() pendant l'inflation, quand le drawer n'existait pas encore.
+            setupActionBarWithNavController(findNavController(R.id.navHost), drawer)
+
             viewModel.loadingData.observeNonNull(this, ::showLoading)
             viewModel.accountData.observeNonNull(this, ::showAccount)
             viewModel.errorData.observeOnce(this, ::showError)
