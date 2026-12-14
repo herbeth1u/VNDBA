@@ -1,28 +1,46 @@
 [versions]
+# Every version has the URL of its release notes on the line above it (DEPS-10).
+
 # Build tools. See docs/architecture/build-and-toolchain.md (BUILD-1) and docs/architecture/dependencies.md.
+# https://developer.android.com/build/releases/gradle-plugin
 agp = "9.5.3"
+# https://github.com/JetBrains/kotlin/releases/tag/v2.5.0
 kotlin = "2.5.0"
+# https://github.com/google/ksp/releases/tag/2.3.15
 ksp = "2.3.15"
+# https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md
 spotless = "8.12.0"
+# https://github.com/pinterest/ktlint/releases/tag/1.8.0
 ktlint = "1.8.0"
+# https://github.com/detekt/detekt/releases/tag/v1.23.8
 detekt = "1.23.8"
 
 # AndroidX and Compose
+# https://developer.android.com/jetpack/androidx/releases/compose
 composeBom = "2026.12.00"
+# https://developer.android.com/jetpack/androidx/releases/activity
 activityCompose = "1.13.0"
+# https://developer.android.com/jetpack/androidx/releases/lifecycle
 lifecycle = "2.11.1"
+# https://developer.android.com/jetpack/androidx/releases/room3
 room3 = "3.0.3"
+# https://developer.android.com/jetpack/androidx/releases/sqlite
 sqliteBundled = "2.7.1"
 
 # Kotlin libraries
+# https://github.com/Kotlin/kotlinx.coroutines/releases/tag/1.11.0
 coroutines = "1.11.0"
+# https://github.com/Kotlin/kotlinx.collections.immutable/releases/tag/v0.5.2
 collectionsImmutable = "0.5.2"
 
 # Dependency injection
+# https://github.com/InsertKoinIO/koin/releases/tag/4.2.2
 koin = "4.2.2"
 
 # Tests
+# https://github.com/junit-team/junit4/blob/main/doc/ReleaseNotes4.13.2.md
 junit = "4.13.2"
+# https://github.com/LemonAppDev/konsist/releases/tag/v0.18.1
 konsist = "0.18.1"
 
 [libraries]

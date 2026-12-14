@@ -18,6 +18,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | BUILD-10 | Build, signing and release are done by GitHub Actions on a tag `vX.Y.Z`, with `assembleRelease`. A local release build is allowed for tests that need R8 (for example the telemetry tests); it is never signed with the release key and never published. | Decided |
 | BUILD-11 | One universal APK, no ABI splits. | Decided |
 | BUILD-12 | `gradle.properties` carries the performance and AndroidX settings listed below. | Measured |
+| BUILD-13 | Dependencies between modules are declared with typesafe project accessors (`implementation(projects.data.vnlist)`), never with `project(":data:vnlist")`, whenever the accessor exists. The feature preview `TYPESAFE_PROJECT_ACCESSORS` is enabled in `settings.gradle.kts`. | Decided |
 
 ## Versions
 Starting versions, stable only, resolved from Maven metadata on 2026-12-13. The full table is in [dependencies](dependencies.md).
@@ -44,6 +45,13 @@ Details and the checklist are in [machine setup](../process/machine-setup.md). F
 - `JAVA_HOME` must point to a JDK 21 (or be unset with a JDK 21 in a detected location). A stale `JAVA_HOME` makes Gradle refuse the build.
 - In Android Studio, Settings, Build Tools, Gradle must show the Daemon JVM criteria "Java 21", and `.idea/gradle.xml` must not keep a `gradleJvm` entry that points to another JDK. Which of the two wins when they disagree was not tested.
 - Shell scripts written for earlier experiments still mention other JDKs. Do not copy them as they are.
+
+## Project accessors
+Status: Decided; Measured on Gradle 9.9.4.
+- `settings.gradle.kts` calls `enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")` (`BUILD-13`). Measured: without it, Gradle 9.9.4 does not generate the accessors and `projects.feature.vnlist` does not compile.
+- A module path maps to an accessor segment by segment: `:data:vnlist` is `projects.data.vnlist`, `:core:common` is `projects.core.common`.
+- `project(":x:y")` is allowed only where no accessor exists (for example a path built at run time). None is needed so far.
+- A new module ([modules](modules.md)) is added to `settings.gradle.kts` and used through its accessor.
 
 ## Version catalog
 `gradle/libs.versions.toml` holds every library, plugin and version (`BUILD-6`). The Spotless and Detekt plugins used by a convention plugin as `compileOnly` must also be declared in the root `plugins {}` block with `apply false`. Convention plugins live in `build-logic`. Only `google()` and `mavenCentral()` are repositories.

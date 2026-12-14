@@ -8,7 +8,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":data:vnlist"))
-    implementation(project(":domain:designsystem"))
-    implementation(project(":core:common"))
+    implementation(projects.data.vnlist)
+    implementation(projects.domain.designsystem)
+    implementation(projects.core.common)
 }
