@@ -20,9 +20,18 @@ Status: Decided; Measured (that it works).
 ## Alternatives considered
 | Alternative | Why it was not retained |
 |---|---|
-| `koinViewModel()` with no argument and the key delivered by `LaunchedEffect` and `onKeyChange` | Works, but the first frame has no key, and forgetting the `LaunchedEffect` compiles and leaves the screen on "Loading" forever. Measured and superseded by the owner's decision |
-| Key passed as the default arguments of the `SavedStateHandle` (no `LaunchedEffect`) | Measured and works (median 154 ms, same instance when the key changes locally). Not retained: the owner decided on `parametersOf` |
+| `koinViewModel()` with no argument and the key delivered by `LaunchedEffect` and `onKeyChange` | Works on the tested patterns, but the key can change inside the ViewModel without the route knowing, and the first frame has no key; forgetting the `LaunchedEffect` compiles and leaves the screen on "Loading" forever. See "The turning point" below |
+| Key passed as the default arguments of the `SavedStateHandle` (no `LaunchedEffect`) | Measured and works (median 154 ms), but the key can change in place with the same loss in edge cases. Not retained: see "The turning point" below |
 | A rule "`koinViewModel()` takes no argument" | Dropped: it forbids the allowed pattern |
+
+### The turning point
+Status: Decided (project owner, pull request review). The two alternatives that avoid `parametersOf` (key through `LaunchedEffect` and `onKeyChange`, key through the `SavedStateHandle`) seemed to work on the tested patterns. What decided against them is that the key of a navigation route could be changed inside an existing ViewModel while the key of the route itself was not updated. The changed key was then lost in edge cases such as deep links or back behaviour.
+
+Only two functional behaviours are correct when a key changes:
+1. Stack a new screen, with a new ViewModel and the new key, on top of the first one.
+2. Replace the existing screen in the back stack with a new screen, with a new ViewModel and the new key.
+
+Neither alternative could enforce one of these two behaviours. Both let the developer, and an AI agent, believe that the key can be changed safely in place. `parametersOf` is the only variant that makes the key immutable: one screen, one ViewModel, one key, and no navigation loss. The rule is a design guarantee, not a performance result (the measured start times do not differ).
 
 ## Consequences
 - A key is passed in one obvious place, the Route, and a ViewModel that needs it receives it in its constructor.

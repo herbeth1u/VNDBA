@@ -56,10 +56,16 @@ Each ranking page was 6.2 to 6.9 KB (Top 6.9, Most voted 6.8, Newly added 6.8, N
 - No token. Response, measured: `{"chars":175330,"producers":31391,"releases":163612,"staff":56334,"tags":3020,"traits":3337,"vn":68878}`, 103 bytes, median 37 ms.
 - The seven counters are `vn`, `chars`, `producers`, `releases`, `staff`, `tags` and `traits`.
 - They are global counts of the VNDB database, not statistics of the user's list.
-- `GET /user?q=<id or name>&fields=lengthvotes,lengthvotes_sum` also works (73 bytes) and returns the play-time votes of a user. No screen of 5.0.0 uses it.
+
+### User play-time statistics (specified for 5.0.0)
+Status: Decided (project owner, pull request review): the statistics screen of 5.0.0 includes the user's play-time statistics. Request details are Measured; the display is Open.
+- Request: `GET /user?q=<id or name>&fields=lengthvotes,lengthvotes_sum`, measured to work (73 bytes). It returns the play-time votes of a user.
+- It needs the user id or name: both come from `/authinfo`. Without a login there is nothing to show, so the block is hidden (see [navigation and screens](../product/navigation-and-screens.md)).
+- It is cached with the statistics (72 hours) and refreshed by the same pull-to-refresh (`API-CLI-10`).
+- Open: the exact fields of the response and their meaning (count of votes, total length, units), what the screen shows, and whether the data is read live or from the local list. To specify in lot L13.
 
 ## Open points
 - Whether the client computes `<today>` itself or sends the value `"today"` that the documentation accepts in filters: the measured requests used an explicit date. The time zone that the server uses for `"today"` is not documented and was not tested. To verify in lot L12.
 - What a ranking caches (every loaded page, or only the last one) and the cache key per ranking and page: lot L12.
-- The Rankings screen, the Statistics screen and the Explore previews: lots L12, L13 and L14.
+- The Rankings screen, the Statistics screen (global counters and user play-time statistics) and the Explore previews: lots L12, L13 and L14.
 - The behaviour of the date filter with partial dates near today: not isolated.
