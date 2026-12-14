@@ -1,6 +1,8 @@
 plugins {
     id("vndba.android.application")
     id("vndba.compose")
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room3)
 }
 
 android {
@@ -14,6 +16,11 @@ android {
     }
 }
 
+// ARCH-DATA-3: KSP, the Room plugin and the schema directory are applied in `:app` only. The extension is `room3`.
+room3 {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     implementation(projects.feature.vnlist)
     implementation(projects.domain.designsystem)
@@ -23,8 +30,12 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
     implementation(libs.koin.core)
+    implementation(libs.room3.runtime)
+    implementation(libs.sqlite.bundled)
+    ksp(libs.room3.compiler)
 
     testImplementation(libs.konsist)
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
