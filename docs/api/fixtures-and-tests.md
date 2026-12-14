@@ -1,0 +1,46 @@
+# Testing the API client
+
+Purpose: define how the VNDB client is tested: fake HTTP in unit tests, public fixtures only, contract tests with a token outside continuous integration, and the handling of the token.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+The test stack is in [quality gates](../architecture/quality-gates.md) (`QUAL-8`). The client is built in lot L2 and its writing parts in lot L10.
+
+## Rules
+| ID | Rule | Status |
+|---|---|---|
+| API-TEST-1 | Unit and integration tests of the client use a fake HTTP layer, never the real API: `MockEngine` of `ktor-client-mock`, or `mockwebserver3` 5.5.1 when the test must go through the real OkHttp stack. Which one is used for which kind of test is to specify in lot L2. | Decided (stack); Open (the split) |
+| API-TEST-2 | Fixtures contain only public VN data: public entries of VNDB (VN, character, release, ranking and search results). A fixture never contains a user's list, a user name, a user id, a token or a note. | Decided |
+| API-TEST-3 | Contract tests run the real client against the real API with the token of the test account. They run on a developer machine or on demand, never in continuous integration. | Decided |
+| API-TEST-4 | The token of the contract tests is read from the environment variable `VNDB_TOKEN` only. It is never put in a file, never printed, never logged, never part of a test name or an assertion message (`SEC-2`, `SEC-8`). A test that needs the token and does not find it is skipped with a message that does not contain the variable value. | Decided |
+| API-TEST-5 | A test never writes to VNDB, except the editing integration tests of lot L10, under the policy of [list editing](list-editing.md) (`SEC-7`). | Decided |
+| API-TEST-6 | Every field set has a decoding test on a public fixture, and every pitfall of [pitfalls](pitfalls.md) that concerns decoding has a test on a fixture that contains it. | Recommended |
+| API-TEST-7 | The typed filter builder is tested by comparing the produced JSON with an expected JSON document, and by tests that show that a rejected combination cannot be built ([filters and sorting](filters-and-sorting.md)). | Recommended |
+| API-TEST-8 | Contract tests respect the rate policy of [client rules](client-rules.md). They are few and use small field sets. | Recommended |
+
+## What to cover with fakes
+| Area | Cases |
+|---|---|
+| Decoding | Each set of [field sets](field-sets.md) on a fixture. A fixture with `released` as `TBA`, as `YYYY`, as `YYYY-MM` and as null. A blank `latin` and a null `alttitle`. A character with `sex` and `gender` arrays. An entry with a null image and no length. A relation with an unknown `relation` value. A response with an unknown extra key |
+| Envelope | `more` true and false, an empty `results`, a missing `count` |
+| Errors | `400` with a text body, `401`, `404`, `429` with and without `Retry-After`, `500`, `502`, a timeout, a body that is not JSON, no network. Each maps to the client error types of [overview](overview.md) |
+| Throttling | The token bucket spaces requests, a `429` backs off, the timeout is at least 10 seconds. Use a test clock, not a real wait |
+| Compression | One layer decodes gzip (`API-CLI-6`) |
+| Pagination | A list read across pages follows `more` and stops at the end |
+| Sync | First sync, incremental stop at a strictly lower `lastmod`, equal `lastmod` kept, deletion sweep ([sync](sync.md)) |
+| Headers | The `Authorization` header is sent only to the VNDB host, and the token does not appear in any log line |
+
+## Contract tests
+- Purpose: detect that the API changed or that a documented assumption of this folder is wrong. Examples: the rankings requests still return 25 sensible results, `/ulist` sorts by `lastmod`, `count` on `/ulist` is still rejected, the field sets still decode.
+- They run with `VNDB_TOKEN` set in the developer's environment. They are read-only, except in lot L10.
+- A failing contract test updates the documents of this folder (the pitfall or the field set), not only the code.
+- The measured behaviours of these documents come from live calls of 2026-12-10. A contract test can re-measure a figure; the figures here stay "PC to API, indicative".
+
+## Handling the token
+- The token has the scope that the app asks for: `listread` and `listwrite`. Treat a leak as a leak of write access to the list.
+- Never paste the token in a pull request, an issue, a chat or a log. Never commit a file that contains it. If a tool prints request headers, do not use it for these tests.
+- When a failure needs a request to be shown, show the method, the path and the status, not the headers.
+
+## Open points
+- `MockEngine` or `mockwebserver3` for each kind of test: lot L2.
+- Where the public fixtures live and how they are refreshed: lot L2.
+- How the contract tests are run and selected (a Gradle task or a test category) so that continuous integration never runs them: lot L2.
