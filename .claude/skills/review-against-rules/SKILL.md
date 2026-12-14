@@ -14,8 +14,8 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 - UI (`docs/product/ui-principles.md`): `UI-1` to `UI-9`.
 - Data layer (`docs/architecture/data-layer.md`): `ARCH-DATA-1` to `ARCH-DATA-14`.
 - API use (`docs/api/`): `API-OVR-*`, `API-CLI-*`, `API-FLD-*`, `API-FLT-*`, `API-PIT-*`, `API-SYNC-*`, `API-RNK-*`, `API-EDIT-*`, `API-TEST-*`.
-- Build and toolchain (`docs/architecture/build-and-toolchain.md`): `BUILD-1` to `BUILD-12`.
-- Dependencies (`docs/architecture/dependencies.md`): `DEPS-1` to `DEPS-9`.
+- Build and toolchain (`docs/architecture/build-and-toolchain.md`): `BUILD-1` to `BUILD-13`.
+- Dependencies (`docs/architecture/dependencies.md`): `DEPS-1` to `DEPS-10`.
 - Quality (`docs/architecture/quality-gates.md`): `QUAL-1` to `QUAL-11`.
 - Security and privacy (`docs/architecture/security-and-privacy.md`): `SEC-1` to `SEC-12`.
 - Product and preferences (`docs/product/overview.md`, `docs/product/preferences.md`): `PROD-1` to `PROD-8`, `PREF-1` to `PREF-3`.
