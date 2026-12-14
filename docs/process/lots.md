@@ -1,0 +1,340 @@
+# Lots
+
+Purpose: give, for each lot of the roadmap, its scope, modules touched, needs, the questions to specify before starting, the acceptance criteria, the tests required, the gates and the known risks.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+How to read this document:
+- The order and numbering are those of the [roadmap](../roadmap.md). The sections below are not full lot specifications: a lot is specified, in its own discussion, from its section here and the documents it names ([writing specs](writing-specs.md)).
+- "Modules touched" is indicative. It comes from the module map of [modules](../architecture/modules.md) (`ARCH-OVR-5`: the map is indicative, the constraints are the rules).
+- "To specify before starting" lists the questions that must be answered in the specification. A question is never answered by a plausible guess (`PROC-6`).
+- Status words are those of the [documentation index](../README.md): Decided, Measured, Recommended, Open.
+- Known risks are the risks recorded in the documents. None is added here.
+- Gates are defined in [quality gates](../architecture/quality-gates.md) and repeated in the roadmap.
+
+## L0 - Skeleton and guards
+**Scope.** Gradle wrapper, `settings`, `build-logic` (conventions for application, library, JVM, Compose, quality and Compose stability), version catalog, one module per root, the single JDK ([build and toolchain](../architecture/build-and-toolchain.md), `BUILD-3` to `BUILD-5`), `.editorconfig`, `.gitattributes`, hardened manifest, R8 configuration, the architecture tests (Konsist, in `src/test` of `:app`), the module graph task, a Koin test, the GitHub Actions workflows, and the fastlane skeleton.
+The workflows are `checks`, `release-build` (unsigned build and scanner in APK mode) and `release` (tag, `assembleRelease`, Gradle signing with secrets, GitHub release, reproducibility job on a tag). See [release](release.md).
+The analysis spikes are not part of the repository: L0 is written from the documents. The facts and pitfalls that the spikes produced are recorded in [quality gates](../architecture/quality-gates.md) and [build and toolchain](../architecture/build-and-toolchain.md).
+
+**Modules touched.** `build-logic`, `:app`, and one empty module per root.
+**Needs.** Documentation steps D1 to D4.
+
+**To specify before starting.**
+- Implementation of the module graph task and how it reads the resolved project graph (`ARCH-DEP-8`).
+- A clean per-source-set `max-line-length` rule for ktlint (open point of [quality gates](../architecture/quality-gates.md)).
+- Detekt 1.23.8 on Kotlin 2.4 and 2.5 syntax, and whether the type-resolution tasks are used.
+- Visibility of `internal` entities and DAOs from the code generated in `:app` (the check of `ARCH-DEP-7` forbids them until it is tested).
+- Data extraction rules for backup and device transfer, written with the hardened manifest (`SEC-4`).
+- Whether instrumented tests on an emulator run in a first non-blocking job, and whether GitHub Actions are pinned by commit hash.
+- The names of the GitHub secrets the `release` workflow refers to ([release](release.md), open points).
+- Whether a protected GitHub `environment` is available for the release secrets.
+
+**Acceptance criteria.**
+- The tests of the list "Architecture tests to write at lot L0" in [dependency rules](../architecture/dependency-rules.md) exist and pass on the project.
+- Every guard fails on a faulty sample (gate G5, `QUAL-7`): the module graph task, the Konsist rules, the Compose stability task, the scanner step, the tag check.
+- A check compares the tag `vX.Y.Z` with `versionName`, and a test asserts the formula of `versionCode` (`BUILD-7`, `BUILD-8`).
+- `./gradlew` runs with a JDK 21 found by Gradle, and fails without one (`BUILD-3`).
+- A local `fdroid build` of the skeleton works and the JDK it uses and what it downloads are recorded (gate G2, with platform 37.2).
+- Two builds of the skeleton are identical (gate G3, skeleton part), with `--no-build-cache`.
+- Detekt runs on the skeleton with Kotlin 2.5.
+
+**Tests required.** Architecture tests 1 to 14 of [dependency rules](../architecture/dependency-rules.md); a Koin "resolve everything" test and `Module.verify()` (`QUAL-2`); the `versionCode` formula test; negative samples for each guard.
+**Gates.** G2, G3 (skeleton), G5.
+**Known risks.** Platform 37.2 may not download on the F-Droid build server. Detekt 1.23.8 bundles an older Kotlin compiler. Reproducibility was proven on a small app only. The scanner does not read the version catalog in source mode and does not inspect `.so` files.
+**Pull requests.** build-logic and catalog; quality and Konsist; CI; release pipeline.
+
+## L1 - Design system and shell
+**Scope.** Material 3 theme (accent `#2979FF`, dark), edge-to-edge, `NavigationSuiteScaffold` with four destinations (My VN list, Search, Explore, Settings, with empty contents), `AppNavigator`, the list-detail scene ([navigation and adaptive](../architecture/navigation-and-adaptive.md), `ARCH-NAV-6`), the adaptive rules (`ARCH-NAV-8`), the message and snackbar pattern, empty, error, offline and loading states, base components, a restricted icon set, and the fast scroller. A search field that follows `ARCH-STATE-4` (variant V2) and the automated typing regression test.
+**Modules touched.** `:app`, `:domain:designsystem`, the empty `:feature` modules of the four destinations.
+**Needs.** L0.
+
+**To specify before starting.**
+- Dynamic colours and light theme ([UI principles](../product/ui-principles.md)).
+- The app icon (also lot L16).
+- The shape of the Explore previews (also lot L14).
+- Hypothesis to prototype for the fast scroller: the mapping between scroller position and list index with variable item heights, the index bubble according to the sort, TalkBack behaviour, and a measurement on 3,000 items.
+- Version and licence of `core-splashscreen` ([dependencies](../architecture/dependencies.md)).
+- `ARCH-STATE-15`: whether the `NavigationState` of the navigation spike (`mutableStateOf` plus `rememberSaveable`) respects `ARCH-STATE-2`.
+- Real back gesture and predictive back animation, foldable postures, API 26 with the Material scene, and `enableOnBackInvokedCallback="false"` with the back handler (not tested before).
+- Pane widths of the list-detail layout at 600 dp (520 dp shared between the rail and two panes): to measure before fixing the card design.
+- How a text value drives filtered or searched data without entering `uiState` (also lot L7).
+
+**Acceptance criteria.**
+- The typing regression test passes: fast typing through `adb`, at least 200 trials, at rest and under CPU load (`ARCH-STATE-4`, [ADR 0006](../decisions/0006-state-management.md)). Text fields are not used in other lots before it passes. If it fails, a new decision record supersedes ADR 0006.
+- `@Preview` renders in Android Studio (gate G6).
+- Content descriptions exist on the navigation items (`UI-10`).
+- Every screen is edge-to-edge and handles its insets (`ARCH-NAV-10`, `UI-1`).
+- The fast scroller is measured on 3,000 items, and its result is reported as "emulator, indicative".
+
+**Tests required.** The typing regression test; ViewModel tests of the shell; the adaptive rule at widths below and from 600 dp; previews.
+**Gates.** G6.
+**Known risks.** Fast scroller on variable heights is a hypothesis. Predictive back and foldables were not verified. The `NavigationState` of the spike may conflict with `ARCH-STATE-2`.
+**End of L1.** The owner creates the keystore and the GitHub secrets, then the release workflow is rehearsed with `workflow_dispatch`: the APK is an artifact, with no public release ([release](release.md)).
+
+## L2 - VNDB API client
+**Scope.** `:core:network` (generic) and the VNDB module or modules chosen under `ARCH-MOD-6`: typed requests, one DTO per field set, filters, the error types `Offline`, `Unauthorized`, `RateLimited`, `Server`, `Malformed` and `Unknown`, the multi-state `released` field, and the title rule (romanized is `title`, original is `alttitle ?: title`, 0 violation on 47 VN). See [API overview](../api/overview.md), [client rules](../api/client-rules.md), [field sets](../api/field-sets.md), [filters and sorting](../api/filters-and-sorting.md), [pitfalls](../api/pitfalls.md).
+**Modules touched.** `:core:network`, one or more `:data` modules, possibly a `:support` module.
+**Needs.** L0.
+
+**To specify before starting.**
+- Capacity of the token bucket, how the screens share it, and whether the first synchronisation may go faster than one request every 1.5 seconds (`API-CLI-2`).
+- Backoff values, exact timeout values (`API-CLI-3`, `API-CLI-4`).
+- Which layer decompresses gzip, OkHttp or Ktor, checked on the wire (`API-CLI-6`).
+- The exact `User-Agent` string (`API-OVR-8`).
+- Which concerns become `:support` modules: client configuration (base URL, token header, the `results` / `more` envelope, error mapping), `VnId`, image and title DTOs (`ARCH-MOD-6`).
+- Where field-set constants live when several `:data` modules need the same one (`API-FLD-1`).
+- Which fake HTTP layer each kind of test uses, where public fixtures live and how they are refreshed, how contract tests are selected so that CI never runs them ([fixtures and tests](../api/fixtures-and-tests.md)).
+
+**Acceptance criteria.**
+- One single OkHttp serves Ktor, Coil and PostHog (`DEPS-7`).
+- `dependencyInsight` and the dex after R8 show whether `kaml` and `snakeyaml-engine-kmp` enter through `ktor-serialization-kotlinx-json`, and they are excluded if possible.
+- A simulated heavy session stays under 200 requests per 5 minutes.
+- Every field set has a decoding test on a public fixture, and every pitfall of [pitfalls](../api/pitfalls.md) has a test (`API-TEST-6`).
+
+**Tests required.** `MockEngine` or `mockwebserver3` tests; decoding tests on public fixtures only; filter builder tests that compare JSON (`API-TEST-7`); contract tests against the real API with `VNDB_TOKEN`, outside CI and read-only (`API-TEST-3`, `API-TEST-4`).
+**Gates.** None.
+**Known risks.** Possible YAML transitive dependency. The token bucket and backoff values are not measured. The rate limits are 200 requests per 5 minutes and 1 second of execution time per minute.
+
+## L3 - Local database
+**Scope.** In each `:data` module that needs it: entities and DAOs. The `@Database` in `:app`. Detail blobs. The list SQL builder. `withoutRowId` on junction tables. Reactivity. The equivalence on 72 states. `MigrationTestHelper`. See [data layer](../architecture/data-layer.md).
+**Modules touched.** `:app`, `:data:vnlist`, `:data:vndetails`, and the other `:data` modules that persist data.
+**Needs.** L0.
+
+**To specify before starting.**
+- Hypothesis to test: serialised blobs against normalised tables for the details, with size and read time on VN v4 and v97, and the ceiling of the details cache.
+- `AutoMigration` and `MigrationTestHelper` (not exercised before).
+- Which values the local card keeps per entry (with lot L7).
+- How a partial date (`YYYY`, `YYYY-MM`) is completed in the sort key and where `TBA` goes relative to null.
+- How `length_minutes` is compared with the 1 to 5 category in one sort (with lot L7).
+- FTS5: which text is indexed and the design of its tables (with lot L7).
+
+**Acceptance criteria.**
+- Each `:data` module that owns entities tests its DAOs on a small database of its own (`ARCH-DATA-5`).
+- Every pure junction table is `withoutRowId = true`, with a test on `sqlite_master` (`ARCH-DATA-6`).
+- The list query is reactive: a test fails when a table is missing from `observedEntities` (`ARCH-DATA-8`).
+- The 72-state equivalence of the spike is a real test.
+- A migration is tested with `MigrationTestHelper`.
+
+**Tests required.** DAO tests per module on the JVM driver; `WITHOUT ROWID` tests; the reactivity test; the 72-state equivalence test; a migration test.
+**Gates.** None.
+**Known risks.** A SQL or entity error only surfaces at the compilation of `:app`. An `@Entity` forgotten in the `@Database` fails only in the annotation processing of `:app` (test 4 of the architecture tests).
+
+## L4 - Login and session
+**Scope.** Token entry in Settings, then Login. Validation through `/authinfo`. Permissions. Read-only mode. Keystore storage (`SEC-1`). Logout, which erases the token and the list database and keeps the preferences (`SEC-6`). A `401` during a session.
+**Modules touched.** `:feature:login`, `:data:session`, `:app`.
+**Needs.** L1, L2, L3 (and L6, see the roadmap open points).
+
+**To specify before starting.**
+- The Login screen and its wording ([navigation and screens](../product/navigation-and-screens.md)).
+- The "not connected" state of My VN list, and what My VN list shows at a first launch without a connection (with lot L7).
+- Behaviour on a `401` during a session (token revoked).
+- A token without `listread` for private labels ([sync](../api/sync.md)).
+- Read-only mode explained on the Login screen when `listwrite` is missing ([list editing](../api/list-editing.md)).
+
+**Acceptance criteria.** To specify in the lot specification from the scope above; at least `SEC-1` to `SEC-3`, `SEC-5` and `SEC-6` are verified, and the token is never logged (`SEC-2`).
+**Tests required.** To specify in the lot specification. The test token is read from `VNDB_TOKEN` only and the tests are read-only.
+**Gates.** None.
+**Known risks.** Not recorded beyond the open points above.
+
+## L5 - Synchronisation
+**Scope.** The rules `API-SYNC-1` to `API-SYNC-9` ([sync](../api/sync.md)): first synchronisation, incremental synchronisation, deletion sweep, triggers, `SyncState`, distinct errors, the stale-data message.
+**Modules touched.** `:data:vnlist`, `:data:session`, `:app`, `:feature:vnlist` (state display).
+**Needs.** L4.
+
+**To specify before starting.** Prototypes to run first:
+- The strict stop on `lastmod` (an entry whose `lastmod` is strictly lower than the known maximum).
+- The deletion sweep.
+- The resume after an interruption, and how an interrupted first synchronisation is marked so that a partial mirror does not look complete.
+- Whether a change of labels alone updates the `lastmod` of an entry (not verified; if not, a label change made elsewhere is missed by the incremental sync until a full read).
+- The unexplained label count difference (22 against 9) recorded in [ADR 0011](../decisions/0011-offline-first-one-way-sync.md).
+- The `SyncState` type, the distinct error states and the stale-data message.
+
+**Acceptance criteria.** The prototypes are run and their results written; the first synchronisation never blocks startup (`API-SYNC-9`); no local column that VNDB does not hold (`API-SYNC-8`).
+**Tests required.** Synchronisation algorithms against a fake API; interruption and resume; deletion sweep; offline behaviour.
+**Gates.** None.
+**Known risks.** The algorithms are Recommended and were not run against live writes. Cost of the first synchronisation: 8 requests, 331 KB, about 0.8 s from a PC.
+
+## L6 - Settings and Preferences
+**Scope.** The Settings hub (Preferences, Login), theme, default spoiler level, "Spoil me if finished", NSFW (blur), "reset filters at startup", titles language. The preferences snapshot at startup (`PROD-7`). Default values everywhere ([preferences](../product/preferences.md)).
+**Modules touched.** `:feature:settings`, `:feature:preferences`, `:data:preferences`, `:data:config`, `:app`.
+**Needs.** L1.
+
+**To specify before starting.**
+- The meaning of "always show NSFW with blur" and the `sexual` and `violence` thresholds that make content NSFW.
+- The exact consent screen and wording (with the telemetry documents).
+- Light theme and dynamic colours (with L1).
+
+**Acceptance criteria.** Every preference and every remote-config key has a local default (`PREF-1`). Startup is never blocked (`PROD-7`). The snapshot is read once, asynchronously, behind the splash screen.
+**Tests required.** Defaults for every key; startup without a preferences file; ViewModel tests.
+**Gates.** None.
+**Known risks.** Measured DataStore cold reads: 104 ms (value stored) and 36 ms (no file) on API 36, 22 to 53 ms on API 26 (emulators, indicative).
+
+## L7 - My VN list
+**Scope.** Cards (cover, title, "year . length", status and label chips, vote badge), the local filter "Filter your VN list...", the floating "Advanced filters" panel (header with the count), 8 sorts ascending and descending (id, title, release date, length, popularity as `votecount`, rating, status, vote), filters of status, wishlist, blacklist and vote, custom labels as plain chips, correct plurals, fast scroller, states, pull-to-refresh, adaptive grid (`ARCH-NAV-8`, `ARCH-NAV-9`). The filter field must not take focus automatically: it opened the keyboard at launch on API 26.
+**Modules touched.** `:feature:vnlist`, `:data:vnlist`, `:domain:designsystem`.
+**Needs.** L5.
+
+**To specify before starting.**
+- Vote chips and the scope of the search.
+- The default sort.
+- The precedence of the status sort when an entry has several of the four status labels.
+- The card design for a list pane of about 360 dp or less, and for 520 dp shared at a 600 dp window.
+- Which values the card keeps (with lot L3), how `length_minutes` and the category compare in one sort.
+- FTS5: which text is indexed (with lot L3).
+- The first-run screens for a user who is not logged in (with lot L4).
+
+**Acceptance criteria.** Sorting and filtering are 100 % local. No focus on launch. Plurals are correct ("1 visual novel"). Previews and the adaptive rule hold. Pull-to-refresh forces the refresh of the list data (`UI-6`).
+**Tests required.** ViewModel tests of filters and sorts; list query reactivity; previews; the typing regression test remains green.
+**Gates.** None.
+**Known risks.** Known flaws of the previous UI: a card title overlapping the status bar, and a plural bug. The Filter field takes focus at launch on API 26 (cause not investigated).
+
+## L8 - VN details: core
+**Scope.** Carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download through `CreateDocument`, share through `FileProvider`), Summary (titles, platforms, languages, bubbles, External links), the TTL cache and pull-to-refresh, offline behaviour, and the "Edit your lists" panel in read mode.
+**Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:designsystem`.
+**Needs.** L7.
+
+**To specify before starting.**
+- The "popularity %" bubble, since the `popularity` field is deprecated.
+- The cache budget.
+- The navigation key and its `parametersOf` (`ARCH-STATE-10`, [ADR 0007](../decisions/0007-viewmodel-creation-with-koin-and-parametersof.md)).
+
+**Acceptance criteria.** One request for the details of a VN (`API-CLI-8`). Details are cached for 24 hours and revalidated when the page opens ([client rules](../api/client-rules.md)). Pull-to-refresh. Offline shows the cached copy (`API-CLI-11`). No storage permission (`SEC-11`).
+**Tests required.** ViewModel tests with a key; cache TTL; previews; offline.
+**Gates.** None.
+**Known risks.** A details response is 31 to 50 KB. External links: AniDB appears only if VNDB provides it.
+
+## LP - Description parser
+**Scope.** A pure JVM use case: `[b] [i] [u] [s] [url=] [spoiler] [quote] [raw] [code]`.
+**Modules touched.** `:domain:descriptionparser`.
+**Needs.** L0 (can start as soon as L0 is merged).
+
+**To specify before starting.**
+- How a spoiler is rendered.
+- How relative links such as `/c200` are handled.
+
+**Acceptance criteria.** Evaluated on a corpus of 300 VN and 100 characters: never an exception; unclosed tags degrade to text; literal brackets are kept; relative links such as `/c200` are handled.
+**Tests required.** Corpus tests on public fixtures; property-style tests for unclosed and nested tags.
+**Gates.** None.
+**Known risks.** None recorded beyond the corpus criteria.
+
+## L9 - VN details: tabs
+**Scope.** Tags (Genres, Popular, Content, Technical, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Staff.
+**Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:descriptionparser`.
+**Needs.** L8, LP.
+
+**To specify before starting.**
+- The Characters, Releases and Staff screens, and which fields each shows ([field sets](../api/field-sets.md)).
+- Whether the spoiler filter applies before or after the Genres and Popular computations.
+- Whether a tag shown in Genres or Popular is also shown in Content or Technical.
+- Where tags of category `ero` go.
+- The Releases cache lifetime, between 24 and 72 hours.
+
+**Acceptance criteria.** The Genres rule (tags sorted by rating, kept when in the `genres` list compared without case) and the Popular rule (the first 10 tags) from [navigation and screens](../product/navigation-and-screens.md). Tabs load one after the other, lazily (`API-CLI-5`).
+**Tests required.** Genres and Popular computations; tab loading order; previews.
+**Gates.** None.
+**Known risks.** The `genres` list comes from remote config, with a local default (`PREF-1`).
+
+## L10 - List editing
+**Scope.** The "Edit your lists" panel with notes, status, wishlist, vote (integer or decimal) and labels. `PATCH` and `DELETE`, online only. Virtual labels 0 and 7 cannot be edited. See [list editing](../api/list-editing.md).
+**Modules touched.** `:feature:vndetails`, `:data:vnlist`.
+**Needs.** L9.
+
+**To specify before starting.**
+- The bounds of `vote` (an integer from 10 to 100 is likely) and of `notes`.
+- Whether the panel offers removal of the VN (`DELETE`).
+- Whether the local update uses the request values or a re-read of the entry.
+- Whether the app enforces the exclusivity of Playing, Finished, Stalled and Dropped as the website does (the API does not).
+- The behaviour listed under "To verify in lot L10" in [list editing](../api/list-editing.md), run on the test account.
+
+**Acceptance criteria.** Editing is disabled offline and in read-only mode (`API-EDIT-2`). Each integration test restores the original state, deletes only what it created and never empties the account (`SEC-7`, `API-EDIT-4`).
+**Tests required.** Integration tests with `VNDB_TOKEN` on the test account, outside CI; ViewModel tests for disabled states.
+**Gates.** None.
+**Known risks.** No write call was made during the analysis: none of the `PATCH` and `DELETE` behaviour was run live.
+
+## L11 - Search
+**Scope.** `["search","=",q]` sorted by `searchrank`, filters, and the states "No labels" and "Not in your list" (composed in memory with `:data:vnlist`, `ARCH-DEP-6`).
+**Modules touched.** `:feature:search`, a search `:data` module, `:data:vnlist` (read).
+**Needs.** L1, L2.
+
+**To specify before starting.** The search filters beyond `search` and their request members ([filters and sorting](../api/filters-and-sorting.md)).
+**Acceptance criteria.** To specify. The server sorts only for Search and rankings (`API-FLT-3`).
+**Tests required.** ViewModel tests; filter builder JSON tests; the typing regression test remains green.
+**Gates.** None.
+**Known risks.** `sort=searchrank` works only with a top-level `search` filter (`API-PIT-17`).
+
+## L12 - Rankings
+**Scope.** The four rankings of [rankings and stats](../api/rankings-and-stats.md): Top, Most voted, Newly added, Newly released (with `released <= today`), paging with `page` and `more`, TTL 72 hours, pull-to-refresh, last page cached offline.
+**Modules touched.** `:feature:rankings`, `:data:rankings`.
+**Needs.** L1, L2.
+
+**To specify before starting.** The screen (product rules are in [scope](../product/scope.md)).
+**Acceptance criteria.** The four queries match `API-RNK-1` to `API-RNK-6`.
+**Tests required.** ViewModel tests; decoding tests on fixtures; cache lifetime.
+**Gates.** None.
+**Known risks.** Without the `released` filter, 25 of 25 results are "TBA".
+
+## L13 - Statistics
+**Scope.** The seven counters of `GET /stats` (`vn`, `chars`, `producers`, `releases`, `staff`, `tags`, `traits`), TTL 72 hours, pull-to-refresh.
+**Modules touched.** `:feature:statistics`, `:data:stats`.
+**Needs.** L1, L2.
+
+**To specify before starting.** The screen.
+**Acceptance criteria.** The counters are global and nothing is computed from the user's list (`API-RNK-7`).
+**Tests required.** ViewModel tests; cache lifetime.
+**Gates.** None.
+**Known risks.** None recorded.
+
+## L14 - Explore (hub)
+**Scope.** Previews as carousels with "see all" leading to Rankings, Statistics and Recommendations. Navigation uses callbacks wired in `:app`. Sections are added as the lots land. A targeted pull-to-refresh.
+**Modules touched.** `:feature:explore`, `:domain:designsystem`, `:app`.
+**Needs.** L11, L12, L13 as drawn in the roadmap graph.
+
+**To specify before starting.**
+- The exact shape of the hub and its previews.
+- Where an Explore preview component lives if several features use it (`:domain:designsystem` by default).
+
+**Acceptance criteria.** To specify.
+**Tests required.** ViewModel tests; previews.
+**Gates.** None.
+**Known risks.** None recorded.
+
+## L15 - Recommendations (candidate for a cut)
+**Scope.** The idea of votes combined with tags. Method: hypotheses, prototype, measurement, then an opinion, before any specification.
+**Modules touched.** `:feature:recommendations`, a data module if kept.
+**Needs.** L14.
+
+**To specify before starting.** Whether the lot is cut: decided after the prototype. Data seen: 6 requests, about 1.5 MB for 527 VN.
+**Acceptance criteria.** To specify after the prototype.
+**Tests required.** To specify after the prototype.
+**Gates.** None.
+**Known risks.** The algorithm is not defined.
+
+## L16 - Delivery of 5.0.0
+**Scope.** Accessibility, performance, the F-Droid listing (texts, screenshots, a 512 by 512 icon), the final version, the release by CI, reproducibility on the real app, the `fdroiddata` submission, the category, the creation of `main`, and the tag. See [release](release.md) and [fdroid](fdroid.md).
+**Modules touched.** `:app`, fastlane metadata, and any module that accessibility touches.
+**Needs.** L10, T6, the acceptance recipe.
+
+**To specify before starting.**
+- Accessibility (TalkBack, content descriptions, font scale, contrast), `UI-10`.
+- The app icon and the screenshots.
+- Reviewer decisions on anti-features (see [fdroid](fdroid.md)).
+
+**Acceptance criteria.** The build of the real app is reproducible (gate G3, real app), and the scanner finds nothing on the real APK. The `fdroiddata` recipe builds on the F-Droid server, or each difference is an open point accepted by the owner.
+**Tests required.** All tests and guards; the reproducibility job; the scanner in APK mode.
+**Gates.** G3 (real app).
+**Known risks.** The JDK and platform of the F-Droid build server are unknown. Reviewers may require `NonFreeNet` or `TetheredNet`.
+
+## T1 to T6 and the acceptance recipe - Telemetry lots
+The telemetry lots are specified in the telemetry documents (see docs/telemetry, written in D4). The placement, gates and criteria below come from the roadmap.
+
+| Lot | Placement | Criterion added |
+|---|---|---|
+| Foundation | After L0 | A prerequisite of T1 |
+| T1 | After L0 and L1 | `POST /batch` works under OkHttp 5.5.1 (gate G4); nothing specific to VNDBA in `:core:*` (`ARCH-DEP-3`) |
+| T2 (consent) | After L1 | Local defaults apply when nothing is consented (`PROD-7`); the text of lot 2 is reread before it is run |
+| T3 to T5 | After L2 and L1 | See the telemetry documents |
+| T6 | Before L16 | Trace deobfuscation through the `mapping.txt` of each release |
+| Recipe | Before L16 | Invariants I1 to I12 |
+
+**Gates.** G4 (T1).
+**Known risks.** The upload under OkHttp 5.5.1 was not verified; fallback: pin OkHttp 4.12.1 and record a new decision record. The support of PostHog for trace deobfuscation is not verified.
