@@ -62,7 +62,7 @@ Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARC
 Candidates to examine at lot L2: the VNDB client configuration (base URL, token header, the `results` / `more` envelope, error mapping) and the VN identifier and shared image or title DTOs, if several `:data` modules use them. Field sets and filters specific to one query stay in the `:data` module that makes the query. Alternative root names that were considered: `:datacommon`, `:foundation`.
 
 ## Telemetry modules
-`:core:logging` and `:core:logging-posthog` exist, and must stay generic. Remote-config keys, event names and the flag name `vndba-config` are VNDBA-specific and therefore belong in a `:data` module. How the specs are brought in line is handled in the telemetry docs (written in D4).
+`:core:logging` and `:core:logging-posthog` exist, and must stay generic. Remote-config keys, event names and the flag name `vndba-config` are VNDBA-specific and therefore belong in a `:data` module. How the specs are brought in line is handled in the [telemetry conformance notes](../telemetry/conformance-notes.md) (entry CN-C01).
 
 ## Open points
 - Final names and the exact `:data` split (for example `:data:preferences` and `:data:config`): to refine as lots are specified.

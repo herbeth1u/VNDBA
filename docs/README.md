@@ -50,7 +50,7 @@ Conventions used in all documents:
 ## Decision records
 | Document | Answers |
 |---|---|
-| [decisions/README.md](decisions/README.md) | What a decision record is, how to add one, the index of records 0001 to 0013 |
+| [decisions/README.md](decisions/README.md) | What a decision record is, how to add one, the index of records 0001 to 0014 |
 | [decisions/0000-template.md](decisions/0000-template.md) | The template of a record |
 
 ## Roadmap and process
@@ -67,12 +67,22 @@ Conventions used in all documents:
 | [process/machine-setup.md](process/machine-setup.md) | Developer machine checklist: JDK 21, Android Studio, emulator, Linux environment for fdroidserver, `VNDB_TOKEN`, shell pitfalls |
 | [../.claude/skills/README.md](../.claude/skills/README.md) | The project skills (`new-module`, `new-screen`, `vndb-api`, `add-dependency`, `lot-workflow`, `review-against-rules`) and how they are kept in sync |
 
-## Written in later steps
-These documents do not exist yet. They are listed here so that the reading order is known. Links are added when they are written.
+## Telemetry
+Translated from the French originals; the code is not written yet. Read the conformance notes before starting a telemetry lot.
 
-| Step | Documents |
+| Document | Answers |
 |---|---|
-| Telemetry (D4) | `docs/telemetry/README.md`, `00-foundation.md`, `lot-1.md` to `lot-6.md`, `acceptance.md`, `conformance-notes.md`; `docs/decisions/0014-telemetry.md` |
+| [telemetry/README.md](telemetry/README.md) | Index of the telemetry documents, reading order, glossary, status of each lot |
+| [telemetry/00-foundation.md](telemetry/00-foundation.md) | Shared decisions Q1 to Q23, vocabulary, cross-cutting model, invariants I1 to I12, global parameters |
+| [telemetry/lot-1.md](telemetry/lot-1.md) | Masking of exception messages, normalised HTTP errors, volume guard (T1) |
+| [telemetry/lot-2.md](telemetry/lot-2.md) | Consent and error reporter contracts, consent screens (T2) |
+| [telemetry/lot-3.md](telemetry/lot-3.md) | PostHog adapter: init, context, preferences, crash (T3) |
+| [telemetry/lot-4.md](telemetry/lot-4.md) | Withdrawal of consent: DRAIN then DROP (T4) |
+| [telemetry/lot-5.md](telemetry/lot-5.md) | Remote configuration by a feature flag (T5) |
+| [telemetry/lot-6.md](telemetry/lot-6.md) | F-Droid delivery, backup, R8, device recipe (T6) |
+| [telemetry/acceptance.md](telemetry/acceptance.md) | Acceptance recipe: cases R1 to R15, properties P1 to P5 |
+| [telemetry/conformance-notes.md](telemetry/conformance-notes.md) | Updates applied during the translation and conflicts with the current project rules |
+| [decisions/0014-telemetry.md](decisions/0014-telemetry.md) | Decision record: PostHog Cloud EU, core artifact behind a wrapper, opt-in only |
 
 ## Reading order for a new contributor
 1. [AGENTS.md](../AGENTS.md) and [product/overview.md](product/overview.md).

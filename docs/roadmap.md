@@ -46,7 +46,7 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | T6 | Telemetry, lot 6 (trace deobfuscation) | Just before L16 | - | Critical (before L16) |
 | Recette | Acceptance recipe of the telemetry (invariants I1 to I12) | Just before L16 | - | Critical (before L16) |
 
-T1 to T6 are the six telemetry lots. They are written in the telemetry documents (see docs/telemetry, written in D4). The telemetry foundation document is written after L0 and is a prerequisite of T1.
+T1 to T6 are the six telemetry lots. They are written in the [telemetry documents](telemetry/README.md); the conflicts between those documents and this roadmap (needs, gate G4, the title of T6) are in the [conformance notes](telemetry/conformance-notes.md), entry CN-C05. The telemetry foundation document is written after L0 and is a prerequisite of T1.
 
 ## Dependency graph
 ```
@@ -91,4 +91,4 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 ## Open points
 - L4 and L6: the graph draws L6 as feeding the chain of L4, while L6 is also listed as parallel. Whether L4 waits for the Settings hub of L6 or ships its Login screen in the empty Settings destination of L1 is to settle when L4 is specified.
 - L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
-- The exact content and numbering of the telemetry lots T3 to T5: in the telemetry documents (D4).
+- The exact content and numbering of the telemetry lots T3 to T5: in the [telemetry documents](telemetry/README.md) (lot 3 is T3, lot 4 is T4, lot 5 is T5); the needs of each lot are to align with them (CN-C05).
