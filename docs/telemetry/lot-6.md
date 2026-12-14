@@ -22,7 +22,7 @@ Out: any change to the behaviour of capture, consent or remote configuration.
 ## Exposes
 Files and procedures, not Kotlin signatures:
 - `docs/telemetry/operations.md`: the operating procedure of the PostHog projects and the flags.
-- `PRIVACY.md`: the public inventory (hosts, identifiers, content of a report, consent).
+- The update of the privacy policy page of lot LL (hosts, identifiers, content of a report, consent, IP address), and the guard that checks its source.
 - A CI task: the scanner on the APK, failing at the first problem.
 - A guard that fails when `-dontobfuscate` appears in any R8 or ProGuard file.
 
@@ -48,7 +48,7 @@ Files and procedures, not Kotlin signatures:
 - This lot checks the merged manifest: no PostHog path is added to any extraction rule, and nothing of PostHog is in the shared preferences.
 
 ### 4. Privacy
-`PRIVACY.md` lists: both hosts (`eu.i.posthog.com`, `eu-assets.i.posthog.com`), the content of a report, the identifiers (a random anonymous identifier kept on the device until the consent is refused, and a random per-launch device identifier), that the consent is asked on the welcome screen and changeable in Preferences, how the choice is withdrawn, and the treatment of the IP address according to the confirmed server setting. The text of the welcome screen (lot 2) stays consistent with this file. Test `PrivacyHosts`: the two hosts deduced from `POSTHOG_HOST` appear in `PRIVACY.md`.
+The page of the [privacy policy](../process/lots.md#ll---privacy-policy), written by lot LL and published on GitHub Pages, lists: both hosts (`eu.i.posthog.com`, `eu-assets.i.posthog.com`), the content of a report, the identifiers (a random anonymous identifier kept on the device until the consent is refused, and a random per-launch device identifier), that the consent is asked on the welcome screen and changeable in Preferences, how the choice is withdrawn, and the treatment of the IP address according to the confirmed server setting. The text of the welcome screen (lot 2) stays consistent with this file. This lot confirms the IP sentence and the retention, which LL left open, and updates the page. Test `PrivacyHosts`: the two hosts deduced from `POSTHOG_HOST` appear in the source of the page.
 
 ### 5. Production project and operation (`docs/telemetry/operations.md`)
 - VNDBA reports to the production project only (EU region, created by the owner), from debug and release builds alike. The test project is a second project, used only by the independent shell app.
@@ -68,7 +68,7 @@ Status: Decided (`TEL-14`).
 1. Read the repository: CI workflows, R8 rules, manifest, extraction rules.
 2. Scanner task in CI (APK mode, JSON parsed), `NoPostHogAndroid`, `VersionPin`, `NoDontObfuscate` and its faulty sample.
 3. Check of the manifest and the extraction rules.
-4. `PRIVACY.md` and the test `PrivacyHosts`.
+4. The update of the page of lot LL and the test `PrivacyHosts`.
 5. `docs/telemetry/operations.md`: the procedure of section 5, the trace reading of section 2, and the list of what the owner does by hand.
 6. Draft of the F-Droid metadata, not submitted.
 7. The emulator recipe below; results in the pull request.
@@ -80,7 +80,7 @@ Status: Decided (`TEL-14`).
 | `NoPostHogAndroid` | no `posthog-android` in the release tree | `TEL-I6` |
 | `VersionPin` | `com.posthog:posthog` is 7.4.4 | `TEL-I6` |
 | `NoDontObfuscate` | no `-dontobfuscate` in any R8 or ProGuard file | `TEL-11` |
-| `PrivacyHosts` | both hosts appear in `PRIVACY.md` | - |
+| `PrivacyHosts` | both hosts appear in the source of the privacy policy page | - |
 | CI scanner | no problem on the release APK | `TEL-I6` |
 
 Emulator recipe, to tick in the pull request. Points 1 to 3 and 6 run in the shell app against the test project, so that they send nothing to production; the others run on a local release build of VNDBA (a debug build installs no crash handler, `TEL-I9`). Figures are "emulator, indicative" (`ROAD-6`):
@@ -100,7 +100,7 @@ Emulator recipe, to tick in the pull request. Points 1 to 3 and 6 run in the she
 
 ## Acceptance criteria
 - Scanner: no problem on the release APK. The guards above pass, with the build and the guards of the repository.
-- `PRIVACY.md` and `operations.md` are present and consistent with the welcome screen of lot 2.
+- The privacy policy page and `operations.md` are present and consistent with the welcome screen of lot 2.
 - The emulator recipe is filled in the pull request, with the figures of points 4 to 6.
 - The settings "to confirm by measurement" of the [acceptance recipe](acceptance.md) are confirmed or carried over with a reason.
 - No personal API key, VNDB token, password or keystore in the history of the repository (text search on `phx_`). `phc_` is allowed: the project token is public.
@@ -113,4 +113,4 @@ Emulator recipe, to tick in the pull request. Points 1 to 3 and 6 run in the she
 - The propagation delay of `/config` and of the "Exception autocapture" switch.
 - Whether `adb shell am crash` reaches the SDK crash handler on the emulator.
 - Local release builds send to the production project: how to tell their events apart from the tagged release.
-- The location of `PRIVACY.md` (the repository root is proposed), and the wording of the IP sentence, which depends on the confirmed "Discard client IP data" setting.
+- The wording of the IP sentence in the policy page, which depends on the confirmed "Discard client IP data" setting.

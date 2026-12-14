@@ -6,35 +6,47 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Identification
 - Needs: T1, T2 and L2 (the `:core:network` factory of `OkHttpClient`). Base: `v5`.
 - Consumes: [lot 1](lot-1.md#exposes) (`PhScrub.exceptionList`, `PhThrottle.allow`, `PhThrottle.fingerprint`), [lot 2](lot-2.md#exposes) (`ErrorReporter`, the use case), and the [reference configuration](00-foundation.md#reference-posthog-configuration) of the foundation.
-- Exposes: `PostHogErrorReporter`, `TelemetrySettings` and the generic feature-flag reader that lot 5 plugs into.
+- Exposes: `PostHogErrorReporter`, `TelemetrySettings` (the single source of the values the reporter reads) and its implementation `AppTelemetrySettings`, which lot 5 completes.
 - Risk: high, the biggest lot. `PostHogContext` and `PostHogConfig.httpClient` are `@PostHogInternal`, without a stability guarantee: the version stays 7.4.4. The exact names of the types and parameters of the core are read at compilation.
 
 ## Scope
 In: the PostHog dependency, `PostHogErrorReporter` (start, capture), `PhContext`, `PhBeforeSend`, the named `OkHttpClient` of PostHog, the token constant, the use of the stable identifier, the Koin binding, the check of gate G4.
-Out: the stop of the SDK (lot 4: until it is merged, `setConsent(false)` only records that the local consent is `false`), the remote configuration (lot 5), the F-Droid delivery (lot 6).
+Out: the stop of the SDK (lot 4: until it is merged, `setConsent(false)` does nothing more than the consent already persisted, which makes `capture` a no-op), the remote configuration (lot 5: until it is merged, `AppTelemetrySettings` returns the defaults for the two remote values), the F-Droid delivery (lot 6).
 
 ## Modules touched
-`:core:logging-posthog` (new; the only module that depends on `com.posthog:posthog:7.4.4`; depends on `:core:logging` and `:core:network`), `:data:telemetry` (new: `TelemetryIdRepository`, `TelemetryIdDataSource`), `:app` (the token constant, Koin binding). Edges checked against `ARCH-DEP-1`.
+`:core:logging-posthog` (new; the only module that depends on `com.posthog:posthog:7.4.4`; depends on `:core:logging` and `:core:network`), `:core:logging` (changed: `TelemetrySettings`), `:data:telemetry` (new: `TelemetryIdRepository`, `TelemetryIdDataSource`), `:domain:telemetry` (changed: `AppTelemetrySettings`), `:app` (the token constant, Koin binding). Edges: `:domain:telemetry` to `:data:consent`, `:data:telemetry` and `:core:logging`; `:core:logging-posthog` to `:core:logging` and `:core:network`, and to nothing else (it knows neither `:data` nor `:domain`). Checked against `ARCH-DEP-1`, `ARCH-DEP-3` and `ARCH-DEP-5`.
 
 ## Rules applied
-`TEL-1`, `TEL-2`, `TEL-3`, `TEL-5`, `TEL-6`, `TEL-9`, `TEL-10`, `TEL-12`, `TEL-15`; `DEPS-8`, `BUILD-6`; `SEC-2`.
+`TEL-1`, `TEL-2`, `TEL-3`, `TEL-5`, `TEL-6`, `TEL-9`, `TEL-10`, `TEL-12`, `TEL-15`, `TEL-17`; `DEPS-8`, `BUILD-6`; `SEC-2`.
 
 ## Exposes
 ```kotlin
-interface TelemetrySettings {            // read at every event; lot 5 provides the remote implementation
+// :core:logging (generic: no VNDBA name, no dependency on :data or :domain)
+interface TelemetrySettings {            // read at every use, never copied by the reporter
+    val consent: Boolean
     val errorSampleRate: Double           // 0.0..1.0
     val maxMessageChars: Int              // 50..1000
+    val anonymousId: UUID                 // read once, at the start of the SDK
 }
-object DefaultTelemetrySettings : TelemetrySettings   // 1.0 and 300
 
+// :domain:telemetry
+class AppTelemetrySettings(
+    consentRepository: ConsentRepository,
+    telemetryIdRepository: TelemetryIdRepository,
+) : TelemetrySettings {
+    override val consent: Boolean get() = consentRepository.isGranted()
+    override val anonymousId: UUID get() = telemetryIdRepository.getOrCreate()
+    override val errorSampleRate: Double get() = DEFAULT_ERROR_SAMPLE_RATE   // lot 5: remote value
+    override val maxMessageChars: Int get() = DEFAULT_MAX_MESSAGE_CHARS      // lot 5: remote value
+}
+// Koin: factoryOf(::AppTelemetrySettings) bind TelemetrySettings::class
+
+// :core:logging-posthog
 class PostHogErrorReporter(
     app: Application, token: String, host: String,
     httpClient: OkHttpClient,            // the named singleton of PostHog
-    anonymousId: suspend () -> UUID,     // TelemetryIdRepository.getOrCreate (:data:telemetry), wired in Koin
-    settings: TelemetrySettings = DefaultTelemetrySettings,
-) : ErrorReporter {
-    // local consent, set by setConsent(); see Specification
-}
+    settings: TelemetrySettings,
+) : ErrorReporter
 
 internal class PhContext(app: Application) : PostHogContext
 internal class PhBeforeSend(throttle: PhThrottle, settings: TelemetrySettings) : PostHogBeforeSend
@@ -42,21 +54,26 @@ internal class PhBeforeSend(throttle: PhThrottle, settings: TelemetrySettings) :
 
 Guarantees given to lots 4 to 6: after `setConsent(true)` the SDK has been set up exactly once; only filtered `$exception` events leave the device (`TEL-I3`, `TEL-I4`); the data written to disk is only the queue under `noBackupFilesDir` (`TEL-I11`).
 
-`PostHogErrorReporter` takes no consent object as a constructor parameter. It declares its own local consent, a field updated by the public `setConsent`.
+`TelemetrySettings` is the single source of truth of every parameter the reporter reads. The reporter keeps no copy and no consent of its own: it reads `settings.consent`, `settings.errorSampleRate`, `settings.maxMessageChars` and `settings.anonymousId` when it needs them, so it always sees the latest value. The interface lives in `:core:logging`, which keeps the module generic; the repositories that feed it are known only to `AppTelemetrySettings` in `:domain:telemetry` (Status: Decided in review).
+
+The reads are synchronous and never block the main thread:
+- `consent`: `ConsentRepository.isGranted()` (lot 2) answers from an in-memory snapshot of the DataStore flow. The snapshot starts at "not granted", so a read before the first emission drops the event: closed by default.
+- `errorSampleRate`, `maxMessageChars`: lot 5 reads the DataStore-backed values of `RemoteConfigRepository` the same way. Until lot 5, they return two constants, `DEFAULT_ERROR_SAMPLE_RATE` (1.0) and `DEFAULT_MAX_MESSAGE_CHARS` (300), which lot 5 moves to `:data:config`.
+- `anonymousId`: `TelemetryIdRepository.getOrCreate()` reads the DataStore once and generates the identifier on the first call. It blocks, so it is called only by the start of the SDK, which already runs on `Dispatchers.Default`, never from the main thread.
 
 ## Specification
 
 ### Start and consent (`TEL-I1`)
-1. `setConsent(true)`: sets the local consent to `true`. If the SDK is not set up yet, runs the start on `Dispatchers.Default` (the function is `suspend`). The start is idempotent and under a lock: a second call does nothing.
-2. `setConsent(false)`: sets the local consent to `false`. The stop of the SDK is lot 4.
-3. `capture(t)`: if the local consent is `false` or the SDK is not set up, nothing. Otherwise `PostHog.captureException(t)` (the signature is confirmed by compilation; failing that `PostHog.capture("$exception", properties)` with the `$exception_list` format). Any exception is swallowed: `capture` never throws.
+1. `setConsent(true)`: if the SDK is not set up yet and `settings.consent` is `true`, runs the start on `Dispatchers.Default` (the function is `suspend`). The start is idempotent and under a lock: a second call does nothing.
+2. `setConsent(false)`: the stop of the SDK is lot 4. The consent is already persisted when the use case runs, so `settings.consent` is `false` and `capture` is already a no-op.
+3. `capture(t)`: if `settings.consent` is `false` or the SDK is not set up, nothing. Otherwise `PostHog.captureException(t)` (the signature is confirmed by compilation; failing that `PostHog.capture("$exception", properties)` with the `$exception_list` format). Any exception is swallowed: `capture` never throws.
 4. The start happens when `AppViewModel` calls the use case after the first emission of the consent, not in `Application.onCreate`. A crash before that point escapes the capture: accepted (`PROD-7`).
 
 ### The start
-Under a lock, if not already set up: build the configuration of the foundation, `PostHog.setup(config)`, then `PostHog.flush()` to send a crash left on disk by the previous process. Before building the configuration, the stable identifier is read with `anonymousId()` and given to the SDK. The SDK installs its own crash handler (`autoCapture = true` in release), chains the old one, writes the fatal event to disk synchronously, then starts a send. There is no custom handler (`TEL-6`).
+Under a lock, if not already set up: build the configuration of the foundation, `PostHog.setup(config)`, then `PostHog.flush()` to send a crash left on disk by the previous process. Before building the configuration, the stable identifier is read with `settings.anonymousId` and given to the SDK. The SDK installs its own crash handler (`autoCapture = true` in release), chains the old one, writes the fatal event to disk synchronously, then starts a send. There is no custom handler (`TEL-6`).
 
 ### HTTP client (`TEL-9`)
-`config.httpClient` receives the named `OkHttpClient` of PostHog, defined in the Koin module of `:core:logging` and built with the factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). It carries no `Authorization` header and no VNDB logic. The SDK adds its own `Authorization: Bearer <token>` to its own requests.
+`config.httpClient` receives the named `OkHttpClient` of PostHog, defined in the Koin module of `:core:logging-posthog` and built with the factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). It carries no `Authorization` header and no VNDB logic. The SDK adds its own `Authorization: Bearer <token>` to its own requests.
 
 ### Token and debug builds (`TEL-1`, `TEL-10`, `TEL-I9`)
 `POSTHOG_TOKEN` is one constant, the same in debug and release. A debug build sets `autoCapture = false`: the SDK installs no crash handler. A release build enables everything. The token is public.
@@ -65,10 +82,11 @@ Under a lock, if not already set up: build the configuration of the foundation, 
 Four properties and nothing more: `$app_version` (versionName), `$os_version`, `$device_model` (static) and `$locale` (dynamic, re-read at every event). `getSdkInfo` returns the default `$lib` and `$lib_version` of the core. No advertising identifier, no network, no screen.
 
 ### Preferences
-The project does not implement `PostHogPreferences`: the SDK uses its in-memory default (see [Local storage](00-foundation.md#local-storage)). The `deviceId`, the opt-out flag and the flag cache are lost at the death of the process, on purpose. The stable anonymous identifier is the only identity that survives, and it is supplied by `TelemetryIdRepository` (`:data:telemetry`, new in this lot).
+The project does not implement `PostHogPreferences`: the SDK uses its in-memory default (see [Local storage](00-foundation.md#local-storage)). The `deviceId`, the opt-out flag and the flag cache are lost at the death of the process, on purpose. The stable anonymous identifier is the only identity that survives, and it comes from `settings.anonymousId`, that is `TelemetryIdRepository` (`:data:telemetry`, new in this lot).
 
 ### `PhBeforeSend` (`TEL-I3`, `TEL-I4`, `TEL-I7`)
 For each event, in order:
+0. If `settings.consent` is `false`, drop it (second line of defence behind the check of `capture`).
 1. If the name is not `$exception`, drop it (return `null`).
 2. Replace `properties["$exception_list"]` with `PhScrub.exceptionList(list, settings.maxMessageChars)`.
 3. `fatal` is `$exception_level == "fatal"`, or failing that `mechanism.handled == false` of the first entry.
@@ -80,20 +98,23 @@ For each event, in order:
 `flushAt` 20, `maxBatchSize` 50, `maxQueueSize` 1000, `flushIntervalSeconds` 30; default `$lib`; no `identify`, no groups.
 
 ## Steps
-1. Add `com.posthog:posthog:7.4.4` to the version catalog (`BUILD-6`), without `posthog-android`. Add the dependency to `:core:logging` only.
+1. Add `com.posthog:posthog:7.4.4` to the version catalog (`BUILD-6`), without `posthog-android`. Add the dependency to `:core:logging-posthog` only.
 2. Check the dependency tree: the artifacts of the foundation, no `androidx.*` added by PostHog, no `.so`.
 3. Read the exact names in the 7.4.4 API: the constructor of `PostHogConfig`, `PersonProfiles`, `httpClient`, `PostHogBeforeSend`, `PostHogContext`, `captureException`. Record any difference with this document as an erratum of the lot specification.
 4. `PhContext`, then `PhBeforeSend` with the order of the six steps.
-5. `PostHogErrorReporter`: local consent, locked idempotent start, `capture`.
-6. The named `OkHttpClient` in the Koin module of `:core:logging-posthog`; the token constant; the Koin binding.
-7. Tests below. Check gate G4 with the upload test.
+5. `TelemetrySettings` in `:core:logging`; `AppTelemetrySettings` in `:domain:telemetry` with the Koin binding; `TelemetryIdRepository` in `:data:telemetry`; `ConsentRepository.isGranted()` (lot 2) if it is not there yet.
+6. `PostHogErrorReporter`: locked idempotent start, `capture`, both reading `settings`.
+7. The named `OkHttpClient` in the Koin module of `:core:logging-posthog`; the token constant; the Koin binding of the reporter.
+8. Tests below. Check gate G4 with the upload test.
 
 ## Tests
 JVM tests with `mockwebserver3` 5.5.1 as the relay (`QUAL-8`). Robolectric only where the SDK needs an `Application` (`QUAL-8`: "only when justified"). Process death is simulated by recreating the reporter on the same queue folder.
 
 | Test | Verifies | Invariant |
 |---|---|---|
-| `NoConsent` | no `setConsent(true)`: 0 requests, no queue folder | `TEL-I1` |
+| `NoConsent` | `settings.consent` is `false` and `setConsent(true)` is never called: 0 requests, no queue folder; a `capture` does nothing | `TEL-I1` |
+| `ConsentRead` | the fake `settings.consent` goes from `true` to `false` between two `capture` calls: the second one does nothing, with no call to `setConsent`; `PhBeforeSend` also drops an event while it is `false` | `TEL-I1` |
+| `SettingsRead` | the fake `settings` changes `maxMessageChars` and `errorSampleRate` between two events: the second event uses the new values | - |
 | `StartOnce` | `setConsent(true)` twice: one `GET /array/<token>/config` | `TEL-I1` |
 | `CaptureScrubbed` | `capture` of an exception whose message holds an e-mail and a token: one gzip `POST` with `Authorization: Bearer <token>`, value masked in the whole cause chain | `TEL-I3`, `TEL-I7` |
 | `OnlyExceptions` | a forced `capture("other")` and a `$feature_flag_called` do not leave | `TEL-I4` |
@@ -105,7 +126,8 @@ JVM tests with `mockwebserver3` 5.5.1 as the relay (`QUAL-8`). Robolectric only 
 | `NamedClient` | the requests go through the named client of PostHog, not through the Ktor or Coil clients | `TEL-9` |
 | `QueueLocation` | every file written by the SDK is under `noBackupFilesDir` | `TEL-I11` |
 | `DebugNoHandler` | a debug build sets `autoCapture = false`; a release build sets it to `true`; the token is the same | `TEL-I9` |
-| `StableId` | two starts give the same anonymous identifier; the identifier is the one of `TelemetryIdRepository` | `TEL-15` |
+| `StableId` | two starts give the same anonymous identifier; it is `settings.anonymousId`, that is the one of `TelemetryIdRepository`, which also gives the same value after a refusal and a new consent | `TEL-15` |
+| `AppTelemetrySettings` | `consent` follows `ConsentRepository`, `anonymousId` follows `TelemetryIdRepository`; before the first emission of the consent `consent` is `false` | `TEL-I1` |
 | `HandlerDetection` | the SDK crash handler is installed after the start; the previous handler is still called | `TEL-6` |
 
 | Edge case | Expected behaviour |
@@ -119,7 +141,7 @@ JVM tests with `mockwebserver3` 5.5.1 as the relay (`QUAL-8`). Robolectric only 
 
 ## Acceptance criteria
 - The tests above pass, with the build and the guards of the repository.
-- Dependency tree as expected; text search: no `com.posthog.android` import, and `com.posthog` imported only in `:core:logging`.
+- Dependency tree as expected; text search: no `com.posthog.android` import, and `com.posthog` imported only in `:core:logging-posthog`.
 - `CrashRecovery`: 18 of 18, with a delay after `setup` of the same order as the reference (below 5 s; reference 0.55 to 1.2 s, JVM).
 - Gate G4: an event upload through the PostHog `OkHttpClient` (OkHttp 5.5.1) reaches the relay. Fallback: pin OkHttp 4.12.1 and record a decision record.
 - Measurements are reported with the unit and "emulator, indicative" when taken on an emulator (`ROAD-6`).
@@ -127,5 +149,6 @@ JVM tests with `mockwebserver3` 5.5.1 as the relay (`QUAL-8`). Robolectric only 
 ## Open points
 - The exact names of the 7.4.4 API and the signature of `captureException`: read at compilation (step 3).
 - The exact option of the 7.4.4 API that supplies the anonymous identifier (`getAnonymousId`, `reuseAnonymousId`): read at compilation.
+- `TelemetryIdRepository.getOrCreate()` blocks on the first read of the DataStore. It runs off the main thread, in the start of the SDK. Whether this is acceptable under the ANR audit rules, or whether the start should read the identifier with a `suspend` function before building the configuration, is to check at compilation.
 - Whether a debug build still sends non-fatal errors given to `capture` while the crash autocapture is off.
 - Who calls `ErrorReporter.capture` for non-fatal errors (the VNDB client error mapping, `API-CLI-13`): to specify when the first caller exists.

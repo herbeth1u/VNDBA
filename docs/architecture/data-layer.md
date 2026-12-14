@@ -81,7 +81,7 @@ Facts:
 | `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` are in the same module |
 | `:data:vndetails` | serialised blobs per section with `fetchedAt` and a format version | Only VNs not in the list; evicted by LRU; the ceiling is to fix at lot L3 |
 | `:data:rankings` | ranking pages | |
-| `:data:preferences`, `:data:session`, `:data:config`, `:data:consent` | preferences, token, remote configuration, consent in DataStore | Token encryption in [security](security-and-privacy.md) |
+| `:data:preferences`, `:data:session`, `:data:config`, `:data:consent`, `:data:telemetry` | preferences, token, remote configuration (cache of the fetched flags), consent, anonymous telemetry identifier in DataStore | Token encryption in [security](security-and-privacy.md) |
 Status: Recommended. Open at lot L3: blobs against normalised tables for the details (size and read time on VN v4 and v97), and the cache ceiling.
 
 ## Synchronisation

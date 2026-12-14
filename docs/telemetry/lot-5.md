@@ -1,31 +1,30 @@
 # Telemetry lot 5 (T5): remote configuration through feature flags
 
-Purpose: specify how the app reads its remote configuration from PostHog feature flags, one flag per property, with tolerant decoding and local defaults, and how the masking filter uses it.
+Purpose: specify how the app reads its remote configuration from PostHog feature flags, one flag per property, how every value is cached locally in DataStore, and how the rest of the app reads it.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Identification
-- Needs: T3. Base: `v5`. If T4 changes the reporter in the same period, T5 merges after it.
-- Consumes: `TelemetrySettings` and the generic reader slot of [lot 3](lot-3.md#exposes), the use case of [lot 2](lot-2.md#exposes), `TEL-7`, `TEL-13`, `TEL-I8`, `TEL-I12` of the [foundation](00-foundation.md), and the keys in [preferences](../product/preferences.md#remote-configuration).
-- Exposes: `RemoteConfigRepository` and its typed values, read by lot 3 (sampling, message length) and by the Tags tab of lot L9 (genres).
+- Needs: T3 (and, through T2, LL for the default privacy policy URL). Base: `v5`. If T4 changes the reporter in the same period, T5 merges after it.
+- Consumes: `TelemetrySettings` and `AppTelemetrySettings` of [lot 3](lot-3.md#exposes), the use case of [lot 2](lot-2.md#exposes), `TEL-7`, `TEL-13`, `TEL-16`, `TEL-I8`, `TEL-I12`, `TEL-I13` of the [foundation](00-foundation.md), and the keys in [preferences](../product/preferences.md#remote-configuration).
+- Exposes: `RemoteConfigRepository` and its typed values, read by `AppTelemetrySettings` (sampling, message length), by the welcome screen of lot 2 (privacy policy URL) and by the Tags tab of lot L9 (genres).
 - Risk: medium. PostHog 7.4.4 has no `getFeatureFlagPayload`: the flags are read through `getFeatureFlagResult`. Every value is public for anyone who extracts the token from the APK: no secret inside (`TEL-I12`).
 
 ## Scope
-In: the four flags below, their decoding, the repository and its Koin module, the generic flag reader (interface in `:core:logging`, PostHog implementation in `:core:logging-posthog`), the refresh after the SDK is enabled, the use of the values by `PhBeforeSend`.
-Out: any screen that uses `telemetry.min_supported_app_version` (no consumer yet), the creation of the flags in PostHog (done by the owner, see lot 6).
+In: the five flags below, their decoding, the DataStore cache and its data source, the repository and its Koin module, the generic flag reader (interface in `:core:logging`, PostHog implementation in `:core:logging-posthog`), the refresh after the SDK is enabled, and the switch of `AppTelemetrySettings` from constants to the cached values.
+Out: any screen that uses `min_supported_app_version` (no consumer yet), the page behind `privacy_policy_url` (lot LL), the creation of the flags in PostHog (done by the owner, see lot 6).
 
 ## Modules touched
 | Module | Change |
 |---|---|
 | `:core:logging` | generic `FeatureFlagReader` interface (no VNDBA name) |
 | `:core:logging-posthog` | the PostHog implementation of `FeatureFlagReader` |
-| `:data:config` | `RemoteConfigRepository`, `RemoteConfigDataSource`, flag keys, defaults, decoding |
-| `:domain:telemetry` | the use case asks the repository to refresh after a successful enable |
-| `:app` | Koin wiring: `TelemetrySettings` is bound to the repository |
+| `:data:config` | `RemoteConfigRepository`, `RemoteConfigDataSource` (DataStore cache), flag keys, defaults, decoding |
+| `:domain:telemetry` | the use case asks the repository to refresh after a successful enable; `AppTelemetrySettings` reads the cached values instead of the two constants of lot 3 |
 
-Edges: `:data:config` to `:core:logging` (the interface only); `:domain:telemetry` to `:data:config` and `:core:logging`. Checked against `ARCH-DEP-1`. The flag keys and the defaults are VNDBA-specific and therefore live in `:data:config`, never in `:core` (`ARCH-DEP-3`).
+Edges: `:data:config` to `:core:logging` (the interface only); `:domain:telemetry` to `:data:config` and `:core:logging`. Checked against `ARCH-DEP-1`. The flag keys and the defaults are VNDBA-specific and therefore live in `:data:config`, never in `:core` (`ARCH-DEP-3`). `RemoteConfigRepository` does not implement `TelemetrySettings`: the interface is implemented only by `AppTelemetrySettings`, which is the single source of the reporter parameters.
 
 ## Rules applied
-`TEL-7`, `TEL-13`, `TEL-I8`, `TEL-I12`; `PREF-1`, `PROD-7`; `ARCH-MOD-4` (Repository and DataSource).
+`TEL-7`, `TEL-13`, `TEL-16`, `TEL-I8`, `TEL-I12`, `TEL-I13`; `PREF-1`, `PROD-7`; `ARCH-MOD-4` (Repository and DataSource).
 
 ## Exposes
 ```kotlin
@@ -33,8 +32,8 @@ Edges: `:data:config` to `:core:logging` (the interface only); `:domain:telemetr
 interface FeatureFlagReader {
     /** Payload of a flag, or null if the SDK is not set up, the flag is absent or disabled. Never throws. */
     fun payload(key: String): Any?
-    /** One request for all the flags. Does nothing if the SDK is not set up. Never throws. */
-    suspend fun reload()
+    /** One request for all the flags. True if a response was received, false otherwise (also if the SDK is not set up). Never throws. */
+    suspend fun reload(): Boolean
 }
 
 // :data:config
@@ -43,48 +42,79 @@ data class RemoteConfig(
     val maxMessageChars: Int = 300,              // 50..1000
     val minSupportedAppVersion: String? = null,  // "major.minor.patch" or null
     val genres: List<String> = DEFAULT_GENRES,   // see preferences
+    val privacyPolicyUrl: String = DEFAULT_PRIVACY_POLICY_URL,   // https URL, fixed by lot LL
 )
 
-class RemoteConfigRepository(dataSource: RemoteConfigDataSource) : TelemetrySettings {
-    val config: StateFlow<RemoteConfig>          // starts on the defaults
-    override val errorSampleRate: Double         // = config.value.errorSampleRate
-    override val maxMessageChars: Int
-    suspend fun refresh()                        // one reload, then reads the four flags
+class RemoteConfigRepository(
+    dataSource: RemoteConfigDataSource, flags: FeatureFlagReader, appScope: CoroutineScope,
+) {
+    /** Reactive, from the DataStore cache. The defaults for every value that was never fetched. */
+    val config: Flow<RemoteConfig>
+    /** Synchronous reads. Never block: they answer from a snapshot of `config`, which starts on the defaults. */
+    fun errorSampleRate(): Double
+    fun maxMessageChars(): Int
+    fun privacyPolicyUrl(): String
     fun isUpdateRequired(currentVersionName: String): Boolean
+    /** One reload, then the values are decoded and written to the cache. */
+    suspend fun refresh()
 }
 ```
+
+`DEFAULT_ERROR_SAMPLE_RATE` (1.0) and `DEFAULT_MAX_MESSAGE_CHARS` (300), the two constants of lot 3, move into `:data:config` as the defaults of `RemoteConfig`; there is one default per property and it is not repeated anywhere.
 
 ## Specification
 
 ### The flags
-Status: Decided (the three telemetry flags and the rule), Open (the name of the genres flag).
+Status: Decided (the flags, the rule, the names).
 
-A flag is one property. Its payload is a single JSON value whose format never changes. There is no schema version, no flag that groups several properties, and no payload that gains keys. A new property is a new flag.
+A flag is one property. Its payload is a single JSON value whose format never changes. There is no schema version, no flag that groups several properties, and no payload that gains keys. A new property is a new flag. The `telemetry.` prefix is for the properties of the telemetry only: a flag that governs something else is named without it.
 
 | Flag key | Payload | Default | Decoding |
 |---|---|---|---|
-| `telemetry.error_sample_rate` | number | 1.0 | outside [0, 1] is brought to the bound; not a number, or NaN, gives the default |
-| `telemetry.max_message_chars` | number | 300 | truncated to an integer, outside [50, 1000] is brought to the bound; not a number gives the default |
-| `telemetry.min_supported_app_version` | text | none | `\d+(\.\d+){0,2}` after removing any `-…` or `+…` suffix, normalised to `major.minor.patch`; otherwise none |
-| `genres` | list of text | the default genres of [preferences](../product/preferences.md#remote-configuration) | entries that are not text are dropped; an empty result gives the default list |
+| `telemetry.error_sample_rate` | number | 1.0 | outside [0, 1] is brought to the bound; not a number, or NaN, is invalid |
+| `telemetry.max_message_chars` | number | 300 | truncated to an integer, outside [50, 1000] is brought to the bound; not a number is invalid |
+| `min_supported_app_version` | text | none | `\d+(\.\d+){0,2}` after removing any suffix that starts with `-` or `+`, normalised to `major.minor.patch`; otherwise invalid |
+| `genres` | list of text | the default genres of [preferences](../product/preferences.md#remote-configuration) | entries that are not text are dropped; an empty result is invalid |
+| `privacy_policy_url` | text | `DEFAULT_PRIVACY_POLICY_URL`, fixed by lot LL | an absolute URL with the `https` scheme, a host, and at most 2048 characters; otherwise invalid |
 
-- The flags are of the PostHog type "remote configuration", created by the owner in the interface of each project, never by an agent or from the code, and served at 100 %.
-- A missing or disabled flag gives its default. A flag that cannot be decoded gives its default and does not affect the others.
+- `min_supported_app_version` is the minimum version of the whole application, not of the telemetry: that is why it carries no prefix.
+- The flags are of the PostHog type "remote configuration", created by the owner in the interface of the production project, never by an agent or from the code, and served at 100 %.
 - The payload can reach the app as a parsed value or as a JSON string, depending on the response: the decoder accepts both.
 - `getFeatureFlagResult` is called without sending `$feature_flag_called` (`sendFeatureFlagEvent = false` in the configuration, and `false` for the call too when the parameter exists).
+- The `privacy_policy_url` is opened in the browser with `ACTION_VIEW`, never in a `WebView`; the `https` rule is what makes a remote value safe to open.
+
+### Local cache
+Status: Decided (the cache, its independence and its survival of a refusal); Recommended (the three-way rule of the table).
+
+PostHog keeps no flag cache between processes ([Local storage](00-foundation.md#local-storage)). The project therefore stores every value itself (`TEL-16`):
+- `RemoteConfigDataSource` owns a DataStore. One key per property, so each value is written and read independently: `error_sample_rate` (double), `max_message_chars` (int), `min_supported_app_version` (text), `genres` (a JSON array in a text key), `privacy_policy_url` (text). The stored value is the decoded one.
+- `RemoteConfigRepository.config` is built from the flows of these keys, with the default for a key that is absent. The synchronous reads answer from a snapshot of it that the repository keeps in an application scope, started at its creation. Until the first emission the snapshot holds the defaults.
+- The cache is read at every start, with or without network and **with or without consent**: a value already fetched is local data of the app, and reading it needs no consent. A refusal or a withdrawal never clears it (`TEL-I13`). Only the fetch needs the consent.
+- The cache has no expiry: a value stays until a later fetch replaces or removes it.
+
+What a successful reload writes, flag by flag:
+
+| State of the flag in the response | Effect on its key |
+|---|---|
+| Present and valid | the decoded value is written |
+| Present but invalid | the key is left as it is: the last good value stays |
+| Absent or disabled | the key is removed: the default applies (the owner turned the property off) |
+
+A failed reload (no network, error status, unreadable response) writes nothing. One flag never affects the others.
 
 ### Lifecycle (`TEL-13`)
-1. After a successful enable, `UpdateTrackingWithConsentUseCase` calls `RemoteConfigRepository.refresh()` (Decided: the use case is where consent-gated behaviours start). Since the use case runs at every cold start with a stored `GRANTED`, the configuration is read once per cold start.
-2. `refresh()` calls `FeatureFlagReader.reload()`: one request `POST /flags/?v=2` for all the flags. Then it reads the four payloads, decodes them and updates `config`.
-3. Network failure, missing flag, unreadable payload: `config` does not change. No retry, no error raised to the reporter.
-4. No periodic refresh. A change takes effect at the next cold start (the server serves it in about one minute, measured on the prototype).
-5. Without consent, nothing is read: the defaults apply.
+1. After a successful enable, `UpdateTrackingWithConsentUseCase` calls `RemoteConfigRepository.refresh()` (Decided: the use case is where consent-gated behaviours start). Since the use case runs at every cold start with a stored `GRANTED`, the configuration is fetched once per cold start.
+2. `refresh()` calls `FeatureFlagReader.reload()`: one request `POST /flags/?v=2` for all the flags. If it returns `false`, nothing else happens. Otherwise it reads the five payloads, decodes them and writes the cache as in the table above.
+3. Network failure, missing flag, unreadable payload: the cache does not change for that case. No retry, no error raised to the reporter.
+4. No periodic refresh. A change takes effect at the next cold start (the server serves it in about one minute, measured on the prototype), and is stored for the starts after it.
+5. Without consent, nothing is fetched. The cached values, or the defaults if there are none, apply.
 
-Offline at startup the defaults apply, because the SDK keeps no flag cache between processes ([Local storage](00-foundation.md#local-storage)).
+Offline at startup the cached values apply; on a first launch with no network, the defaults apply.
 
 ### Use of the values
-- `PhBeforeSend` reads `errorSampleRate` and `maxMessageChars` at every event. Fatal errors ignore the sampling.
+- `AppTelemetrySettings` (lot 3) returns `errorSampleRate()` and `maxMessageChars()` of the repository, so `PhBeforeSend` reads the latest values at every event. Fatal errors ignore the sampling.
 - `isUpdateRequired(v)` compares `major.minor.patch` numerically, a missing part counting as 0. It is true when `v` is below the minimum and false when there is no minimum. No screen uses it yet: the behaviour of a required update is to specify when a consumer exists.
+- The welcome screen and the Preferences row of lot 2 open `privacyPolicyUrl()`.
 - The Tags tab (lot L9) reads `genres`. Its comparison with the VN tag names is case-insensitive.
 
 ### Operation
@@ -92,20 +122,21 @@ Editing a flag is deploying: VNDBA reads the production project only. A new valu
 
 ## Steps
 1. Read in the 7.4.4 API: `getFeatureFlagResult` (shape of the result, real type of the payload), `reloadFeatureFlags` (callback), the parameter that avoids the event.
-2. `FeatureFlagReader` and its PostHog implementation in `:core:logging`, with a `suspend` wrapper around the reload callback.
-3. `:data:config`: the decoders (pure functions), `RemoteConfigDataSource`, `RemoteConfigRepository`, Koin module; bind `TelemetrySettings` to the repository.
-4. Add the refresh to the use case.
+2. `FeatureFlagReader` and its PostHog implementation in `:core:logging-posthog`, with a `suspend` wrapper around the reload callback that returns whether a response arrived.
+3. `:data:config`: the decoders (pure functions), `RemoteConfigDataSource` (DataStore), `RemoteConfigRepository` with the snapshot, Koin module. Move the two default constants of lot 3 here.
+4. `AppTelemetrySettings`: read the two values from the repository. Add the refresh to the use case.
 5. Tests below.
 
 ## Tests
-Decoder tests are pure JUnit. Integration tests use `mockwebserver3` with a `/flags/?v=2` response of the reference shape.
+Decoder tests are pure JUnit. Integration tests use `mockwebserver3` with a `/flags/?v=2` response of the reference shape, and a real DataStore file in a temporary folder.
 
 | Decoder case | Expected |
 |---|---|
-| `telemetry.error_sample_rate`: `0.5` / `1.5` / `-0.2` / `"abc"` / NaN / `null` | `0.5` / `1.0` / `0.0` / `1.0` / `1.0` / `1.0` |
-| `telemetry.max_message_chars`: `300` / `10` / `5000` / `300.7` / `"x"` | `300` / `50` / `1000` / `300` / `300` |
-| `telemetry.min_supported_app_version`: `"5.1"` / `"v5"` / `"5.0.0-beta"` / `5` | `"5.1.0"` / none / `"5.0.0"` / none |
-| `genres`: `["Action","Drama"]` / `[]` / `["Action", 3]` / `"Action"` | that list / default / `["Action"]` / default |
+| `telemetry.error_sample_rate`: `0.5` / `1.5` / `-0.2` / `"abc"` / NaN / `null` | `0.5` / `1.0` / `0.0` / invalid / invalid / absent |
+| `telemetry.max_message_chars`: `300` / `10` / `5000` / `300.7` / `"x"` | `300` / `50` / `1000` / `300` / invalid |
+| `min_supported_app_version`: `"5.1"` / `"v5"` / `"5.0.0-beta"` / `5` | `"5.1.0"` / invalid / `"5.0.0"` / invalid |
+| `genres`: `["Action","Drama"]` / `[]` / `["Action", 3]` / `"Action"` | that list / invalid / `["Action"]` / invalid |
+| `privacy_policy_url`: `"https://example.org/p"` / `"http://example.org"` / `"javascript:alert(1)"` / `"https://"` / 3000 characters / `5` | accepted / invalid / invalid / invalid / invalid / invalid |
 | The same values given as JSON strings | same results as the parsed form |
 | `isUpdateRequired("5.0.0")` with minimum `"5.0.1"` / `"5.0.0"` / none | true / false / false |
 | `isUpdateRequired("4.9")`, `"10.0.0"` | numeric comparison (10 is above 9) |
@@ -113,25 +144,29 @@ Decoder tests are pure JUnit. Integration tests use `mockwebserver3` with a `/fl
 | Integration case | Expected | Invariant |
 |---|---|---|
 | Cold start with consent | exactly one `POST /flags/?v=2`; its body holds only the SDK identifiers, `geoip_disable`, `api_key`, `groups` and `timezone` | `TEL-I4` |
-| Response with the four flags | `config` updated; the sampling and the length of `PhBeforeSend` follow | - |
+| Response with the five flags | the cache holds the five values; `AppTelemetrySettings` and the sampling and length of `PhBeforeSend` follow | - |
+| Restart without network after a fetch | the cached values are read, with no request | `TEL-I8`, `TEL-16` |
+| Refusal after a fetch (`setConsent(false)`, stop of lot 4) | the cache is intact and still read; zero `/flags` request | `TEL-I13`, `TEL-I1` |
+| Consent never granted, empty cache | the defaults; zero `/flags` request | `TEL-I1`, `TEL-I8` |
 | No `$feature_flag_called` | zero events of this type | `TEL-I4` |
-| Error response (500, invalid JSON, cut) | previous values kept, no exception | `TEL-I8` |
-| One flag invalid, three valid | the invalid one has its default, the others are applied | `TEL-I8` |
-| Flag disabled or absent | its default | `TEL-I8` |
-| Consent not granted | zero `/flags` request | `TEL-I1` |
-| Offline start | the defaults | `TEL-I8` |
+| Error response (500, invalid JSON, cut) | the cache is unchanged, no exception | `TEL-I8` |
+| One flag invalid, four valid | the invalid one keeps its previous value, the others are written | `TEL-I8`, `TEL-16` |
+| Flag disabled or absent in a successful response | its key is removed, so its default applies | `TEL-I8` |
+| Value read before the first DataStore emission | the default, without blocking | `PROD-7` |
+| Reads from the main thread | no disk access on the calling thread | `PROD-7` |
 
 Property `P3` of the [acceptance recipe](acceptance.md): random payloads never make a decoder throw, and the values stay in their ranges.
 
 ## Acceptance criteria
 - Tests pass, with the build and the guards of the repository.
-- Text search: no flag is read outside `RemoteConfigDataSource`; no call to `isFeatureEnabled`; no `$feature_flag_called`.
+- Text search: no flag is read outside `RemoteConfigRepository` and its data source; no call to `isFeatureEnabled`; no `$feature_flag_called`; the cache is never cleared by a consent change.
 - Defaults present and tested for each property (`TEL-I8`).
 - No secret in any flag value (`TEL-I12`), checked by reading.
 - Measurement with the independent shell app against the test project, once the owner has created the flags there: the values are read; the owner changes one value in the interface, the app is relaunched, and the new value is read (reference: about one minute, JVM prototype). This step needs an action of the owner; without it the lot is accepted on the first part and the second is moved to lot 6.
 
 ## Open points
-- The key of the genres flag: `genres` is the current key in [preferences](../product/preferences.md). Whether it takes a namespace is to decide.
-- The behaviour of a required update (`isUpdateRequired`): when a consumer exists.
+- The three-way rule of the cache (invalid keeps the last good value, absent removes it) is a recommendation: to confirm.
 - The shape of the result of `getFeatureFlagResult` and the real type of the payload: read at compilation (step 1).
+- The behaviour of a required update (`isUpdateRequired`): when a consumer exists.
 - The propagation of `/config` (5 minute cache) is not measured: lot 6.
+- A cached value is never invalidated by time. Whether a very old cache should be ignored: to decide if the need appears.

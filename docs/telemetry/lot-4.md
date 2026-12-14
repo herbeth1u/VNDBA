@@ -17,13 +17,13 @@ Out: capture, masking and remote configuration (unchanged). The use case that tr
 `:core:logging-posthog` only. No UI change: the welcome screen and the Preferences row have no busy state, the stop runs behind `AppViewModel` and the use case.
 
 ## Rules applied
-`TEL-8`, `TEL-15`; `TEL-I2`, `TEL-I10`, `PROD-7`.
+`TEL-8`, `TEL-15`, `TEL-16`, `TEL-17`; `TEL-I2`, `TEL-I10`, `TEL-I13`, `PROD-7`.
 
 ## Exposes
 ```kotlin
 // PostHogErrorReporter (lot 3), behaviour added by this lot
 override suspend fun setConsent(enabled: Boolean)
-// enabled = false: local consent = false, then withContext(Dispatchers.IO) { stop() }
+// enabled = false: withContext(Dispatchers.IO) { stop() }  (settings.consent is already false)
 // Guarantee TEL-I2: on return, no PostHog request is in flight or to come, and no .event file remains.
 
 const val DRAIN_TIMEOUT_MS = 3000
@@ -34,7 +34,7 @@ const val DRAIN_TIMEOUT_MS = 3000
 ## Specification
 
 ### The stop
-1. Set the local consent to `false`.
+1. Nothing to set: the consent is already persisted as `DENIED` and `settings.consent` is `false` (lot 3), so `capture` and `PhBeforeSend` already drop every event. The reporter has no consent of its own.
 2. Under a lock. If the SDK is not set up in this process, go to step 6 (idempotent cleanup: a previous process may have left a queue).
 3. `PostHog.flush()`.
 4. Wait for the empty queue: every 25 ms, count the `*.event` files of `noBackupFilesDir/ph-queue`; leave when the count is 0, or after `DRAIN_TIMEOUT_MS`.
@@ -42,7 +42,7 @@ const val DRAIN_TIMEOUT_MS = 3000
 6. DROP fallback: recursively delete `ph-queue` and check that no `.event` remains (otherwise an `IllegalStateException`, reported locally only).
 7. Mark the SDK as not set up. The stable anonymous identifier is kept.
 
-No other preference file exists: the rest of the PostHog state lives in memory (see [Local storage](00-foundation.md#local-storage)).
+The stop touches only what PostHog owns. The remote-configuration cache of `:data:config` is not touched: it is data already fetched, it needs no consent to be read, and it stays after a refusal (see [lot 5](lot-5.md#local-cache)). No other preference file exists: the rest of the PostHog state lives in memory (see [Local storage](00-foundation.md#local-storage)).
 
 ### Why wait
 | Case | Result (JVM prototype) |
@@ -55,7 +55,7 @@ No other preference file exists: the rest of the PostHog state lives in memory (
 Not tested in the prototypes. Decision rule for this lot:
 1. Write the test `ReEnable`: stop, then `setConsent(true)` in the same process, then a `capture`.
 2. If it succeeds (one `$exception` request, no duplicate, a single active crash handler, a single `GET /config`), `setConsent(true)` starts the SDK again directly.
-3. Otherwise `setConsent(true)` only records the local consent, and the SDK starts at the next launch, when `AppViewModel` calls the use case. The screen shows no special message. The test becomes a test of the retained behaviour.
+3. Otherwise `setConsent(true)` does not start the SDK in this process, and the SDK starts at the next launch, when `AppViewModel` calls the use case. The screen shows no special message. The test becomes a test of the retained behaviour.
 
 ### Other behaviours
 - After the stop, `capture` does nothing and a crash writes no `.event`; the previous crash handler is still called (test `CrashAfterDisable`).
@@ -68,7 +68,7 @@ Not tested in the prototypes. Decision rule for this lot:
 3. Tests below, then the acceptance measurement.
 
 ## Tests
-JVM tests with `mockwebserver3`. After `setConsent(false)` returns, the test waits 500 ms, then counts the requests received: the count must not have changed.
+JVM tests with `mockwebserver3` and a fake `TelemetrySettings` whose `consent` the test sets to `false` before calling `setConsent(false)`, as the persisted consent would. After `setConsent(false)` returns, the test waits 500 ms, then counts the requests received: the count must not have changed.
 
 | Test | Scenario | Expected | Invariant |
 |---|---|---|---|

@@ -4,8 +4,8 @@ Purpose: specify the persisted consent, the use case that dispatches it, the `Er
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Identification
-- Needs: LA (the `AppViewModel` and the startup reactions), L1 and L6 (the Preferences screen that holds the switch). Base: `v5`. It does not depend on T1.
-- Consumes: the rules `TEL-3`, `TEL-4`, `TEL-15` and the [consent workflow](00-foundation.md#consent-workflow) of the foundation.
+- Needs: LA (the `AppViewModel` and the startup reactions), L1 and L6 (the Preferences screen that holds the switch), LL (the privacy policy page whose URL the welcome screen links to). Base: `v5`. It does not depend on T1.
+- Consumes: the rules `TEL-3`, `TEL-4`, `TEL-15`, `TEL-17` and the [consent workflow](00-foundation.md#consent-workflow) of the foundation.
 - Exposes: `Consent`, `ConsentRepository`, `ErrorReporter`, `NoOpErrorReporter` and `UpdateTrackingWithConsentUseCase`, which lots 3 to 6 implement or read.
 - Risk: low. Points of attention: the welcome screen must not flash for a user who already chose, and its text must be true.
 
@@ -15,7 +15,7 @@ In:
 - the `ErrorReporter` contract and its no-op implementation, the only one bound in this lot;
 - the use case that dispatches the consent to the reporters;
 - the reaction of `AppViewModel` (created by lot LA) to the consent, including the navigation to the welcome screen;
-- the welcome screen in its own feature module;
+- the welcome screen in its own feature module, with a link to the privacy policy;
 - the consent switch in Settings, Preferences.
 
 Out: any PostHog code (lot 3), the stop of the SDK (lot 4), the remote configuration (lot 5).
@@ -33,25 +33,27 @@ Out: any PostHog code (lot 3), the stop of the SDK (lot 4), the remote configura
 Edges: `:app` to every module above; `:feature:welcome` and `:feature:preferences` to `:data:consent`; `:domain:telemetry` to `:core:logging`; `:data:consent` to `:core`. Checked against `ARCH-DEP-1` and `ARCH-DEP-5`.
 
 ## Rules applied
-`TEL-3`, `TEL-4`, `TEL-15`; `PROD-7` and `PREF-1` to `PREF-3` (startup never blocked); `ARCH-STATE-1`, `ARCH-STATE-2`, `ARCH-STATE-4` to `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12` (state, Route and Screen, stability); `ARCH-NAV-10` and `UI-1` (edge-to-edge); `ARCH-MOD-4`, `ARCH-MOD-8` and `ARCH-MOD-9`.
+`TEL-3`, `TEL-4`, `TEL-15`, `TEL-17`; `PROD-7` and `PREF-1` to `PREF-3` (startup never blocked); `ARCH-STATE-1`, `ARCH-STATE-2`, `ARCH-STATE-4` to `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12` (state, Route and Screen, stability); `ARCH-NAV-10` and `UI-1` (edge-to-edge); `ARCH-MOD-4`, `ARCH-MOD-8` and `ARCH-MOD-9`.
 
 ## Exposes
 ```kotlin
 // :data:consent
 enum class Consent { UNKNOWN, GRANTED, DENIED }
 
-class ConsentRepository(dataSource: ConsentDataSource) {
+class ConsentRepository(dataSource: ConsentDataSource, appScope: CoroutineScope) {
     /** Reactive, from DataStore. UNKNOWN while nothing was chosen or when the file is unreadable. */
     val consent: Flow<Consent>
     /** Persists GRANTED (true) or DENIED (false). May throw an I/O exception. */
     suspend fun setConsent(enabled: Boolean)
+    /** Synchronous, never blocks: true only when the last known consent is GRANTED. False until the first read. */
+    fun isGranted(): Boolean
 }
 
 // :core:logging
 interface ErrorReporter {
-    /** Starts (true) or stops (false) the reporting. No getter: the reporter keeps its own local consent. */
+    /** Starts (true) or stops (false) the reporting. No getter: the reporter reads the consent from its TelemetrySettings (lot 3). */
     suspend fun setConsent(enabled: Boolean)
-    /** No effect while the local consent is false. Never throws. */
+    /** No effect while the consent is not granted. Never throws. */
     fun capture(throwable: Throwable)
 }
 class NoOpErrorReporter : ErrorReporter   // does nothing
@@ -70,7 +72,7 @@ Binding: `PostHogErrorReporter` replaces the `NoOpErrorReporter` in lot 3. This 
 ### Persistence
 - `ConsentDataSource` owns a DataStore of its own. One optional boolean key `telemetry_consent`: absent is `UNKNOWN`, `true` is `GRANTED`, `false` is `DENIED`. A read error (for example a corrupted file) gives `UNKNOWN`, which shows the welcome screen again.
 - `ConsentRepository.setConsent` writes first. If the write throws, the flow does not change and the exception propagates to the ViewModel that called it.
-- The flow is the only way to read the consent. There is no synchronous read: startup is never blocked (`PROD-7`).
+- `consent` is the flow that drives the app (`AppViewModel`, the switch). `isGranted()` is the synchronous read used by `TelemetrySettings` (lot 3), which needs the latest value at every event. It never reads the disk: it returns the last value collected from the same DataStore flow by a snapshot that the repository keeps in an application scope, started at the creation of the repository. Until the first emission it returns `false`, so an event raised before the consent is known is dropped (closed by default). Startup is never blocked (`PROD-7`).
 
 ### `AppViewModel`
 The class and its mechanism (loading gate, root state, registration of reactions to flows) belong to lot LA. This lot registers one reaction:
@@ -85,7 +87,8 @@ Status: Decided (existence, own module, content blocks, buttons); Open (final te
 
 The screen presents the app in a few lines, then explains why a consent is asked, then offers the choice. It is shown only when the consent is `UNKNOWN`.
 1. Presentation: the name and the icon of the app, one sentence, and three short highlights of what the app does (your list available offline, search and discover, edit your list when logged in). Illustration and wording are for the lot specification.
-2. Explanation, in plain language: what is sent (crash reports and some error reports: app version, system version, device model, language, a filtered technical trace; the message is filtered but may still contain a search term); what is never sent (the VNDB token, the account, the list, the usage of the app); where (PostHog, servers in the EU); that the server sees the IP address (wording subject to the server setting confirmed in lot 6); that nothing is sent without agreement; that the app works the same if the user declines; that the choice can be changed at any time in Settings, Preferences.
+2. Explanation, in plain language: what is sent (crash reports and some error reports: app version, system version, device model, language, a filtered technical trace; the message is filtered but may still contain a search term); what is never sent (the VNDB token, the account, the list, the usage of the app); where (PostHog, servers in the EU); that the server sees the IP address (wording subject to the server setting confirmed in lot 6); that nothing is sent without agreement; that the app works the same if the user declines; that the choice can be changed at any time in Settings, Preferences. The text ends with a link "Privacy policy" that opens the page in the browser (below).
+   The privacy policy link opens `RemoteConfig.privacyPolicyUrl` with an `ACTION_VIEW` intent, never in a `WebView` of the app. The value is read from the local cache of the remote configuration (lot 5), which exists without consent once it was fetched; otherwise it is the default URL compiled into the app. The page itself is the work of lot LL. Showing the welcome screen still depends only on the consent being `UNKNOWN`: the link is a plain value and never gates the screen.
 3. Two buttons of equal visual weight and size, "Accept" and "Decline", at least 48 dp. Accept calls `ConsentRepository.setConsent(true)`; Decline calls `setConsent(false)`.
 4. There is no way to dismiss the screen without choosing. Back leaves the app. The consent stays `UNKNOWN` and the screen shows again at the next start.
 5. After the choice, the flow emits and `AppViewModel` replaces the welcome screen by the destinations. The welcome screen does no navigation by itself.
@@ -97,7 +100,7 @@ The welcome screen is outside the four back stacks: no bottom bar, no rail. It i
 
 ### Preferences row
 - A row "Send crash reports" with a switch in Settings, Preferences. It is checked when the consent is `GRANTED` and unchecked otherwise.
-- The summary under the title says in one sentence what is sent. A "Learn more" entry shows the same explanation as the welcome screen.
+- The summary under the title says in one sentence what is sent. A "Learn more" entry shows the same explanation as the welcome screen, with the same link to the privacy policy.
 - Toggling calls `ConsentRepository.setConsent(checked)`. The switch always follows the flow, not the tap. The row has no busy state: the stop of the SDK happens behind it, in `AppViewModel` and lot 4.
 - The row is part of the state of the Preferences screen. There is no consent screen of its own.
 
@@ -128,6 +131,9 @@ Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeView
 | Two consent changes in a row | the use case calls are sequential, none cancelled |
 | Use case throws | logged locally, no crash |
 | `NoOpErrorReporter.setConsent`, `capture` | do nothing and do not throw |
+| `isGranted()` before the first emission | `false` |
+| `isGranted()` after `setConsent(true)` then `setConsent(false)` | follows the stored value, with no disk read on the calling thread |
+| Privacy policy link | opens `ACTION_VIEW` on the cached or default URL; no `WebView`; the screen is shown with or without a cached remote value |
 | Accessibility | both buttons at least 48 dp; the switch announces its label and state |
 | Font scale 2.0, landscape, 600 dp and more | the content scrolls or centres, nothing is cut |
 

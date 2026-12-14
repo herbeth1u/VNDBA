@@ -56,7 +56,7 @@ Conventions used in all documents:
 ## Roadmap and process
 | Document | Answers |
 |---|---|
-| [roadmap.md](roadmap.md) | The ordered lots L0 to L16, LP and T1 to T6, dependencies, critical path, gates and their status |
+| [roadmap.md](roadmap.md) | The ordered lots L0 to L16, LP, LA, LL and T1 to T6, dependencies, critical path, gates and their status |
 | [process/workflow.md](process/workflow.md) | Hybrid workflow, discussions per lot, branches, commits, pull requests, review checklist, definition of done |
 | [process/lots.md](process/lots.md) | Per lot: scope, modules, questions to specify, acceptance criteria, tests, gates, risks |
 | [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written and stored, corrections during a lot, the template, the start-of-lot prompt |
@@ -73,14 +73,14 @@ The code is not written yet; lots T1 to T6 are scheduled in the roadmap.
 | Document | Answers |
 |---|---|
 | [telemetry/README.md](telemetry/README.md) | Index of the telemetry documents, reading order, status of each lot |
-| [telemetry/00-foundation.md](telemetry/00-foundation.md) | Rules `TEL-1` to `TEL-15`, vocabulary, modules, consent workflow, local storage, invariants, global parameters |
+| [telemetry/00-foundation.md](telemetry/00-foundation.md) | Rules `TEL-1` to `TEL-17`, vocabulary, modules, consent workflow, local storage, invariants, global parameters |
 | [telemetry/lot-1.md](telemetry/lot-1.md) | Masking of exception messages, normalised HTTP errors, volume guard (T1) |
 | [telemetry/lot-2.md](telemetry/lot-2.md) | Consent, welcome screen, `ErrorReporter` contract (T2) |
 | [telemetry/lot-3.md](telemetry/lot-3.md) | PostHog adapter, crash capture (T3) |
 | [telemetry/lot-4.md](telemetry/lot-4.md) | Withdrawal of consent: DRAIN then DROP (T4) |
 | [telemetry/lot-5.md](telemetry/lot-5.md) | Remote configuration by feature flags (T5) |
 | [telemetry/lot-6.md](telemetry/lot-6.md) | F-Droid delivery and trace deobfuscation (T6) |
-| [telemetry/acceptance.md](telemetry/acceptance.md) | Acceptance recipe: cases R1 to R18, properties P1 to P5 |
+| [telemetry/acceptance.md](telemetry/acceptance.md) | Acceptance recipe: cases R1 to R20, properties P1 to P5 |
 | [decisions/0014-telemetry.md](decisions/0014-telemetry.md) | Decision record: PostHog Cloud EU, core artifact behind a wrapper, opt-in only |
 | [decisions/0015-consent-flow-and-welcome-screen.md](decisions/0015-consent-flow-and-welcome-screen.md) | Decision record: consent repository, use case and welcome screen |
 | [decisions/0016-one-okhttpclient-per-library.md](decisions/0016-one-okhttpclient-per-library.md) | Decision record: one `OkHttpClient` per library, built by a factory |

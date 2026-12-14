@@ -29,16 +29,17 @@ Notes:
 - Every default still written "To specify in L6" must be fixed there: acceptance of L6 requires that this table contains no such text.
 
 ## Remote configuration
-Status: Decided (mechanism and keys), Open (the key of the genres flag).
-- Mechanism: one PostHog feature flag per property, all read in one request, owned by `:data:config`. A flag has one property and its format never changes: no schema version, no flag that groups several properties. Telemetry is opt-in: with no consent, nothing is read and the local defaults apply. See the [telemetry docs](../telemetry/README.md).
-- Every property has a local default. A flag that is missing, disabled or unreadable uses its default.
+Status: Decided (mechanism, cache and keys), Open (the key of the genres flag).
+- Mechanism: one PostHog feature flag per property, all read in one request, owned by `:data:config`. A flag has one property and its format never changes: no schema version, no flag that groups several properties. Telemetry is opt-in: with no consent, nothing is fetched. Every fetched value is cached in DataStore in `:data:config`, one independent key per property, and the cache is read with or without network and with or without consent; a refusal never clears it (`TEL-16`). See the [telemetry docs](../telemetry/README.md).
+- Every property has a local default. A flag that is missing or disabled falls back to its default, and an unreadable one keeps its last cached value, as [telemetry lot 5](../telemetry/lot-5.md#local-cache) specifies.
 
 | Flag key | Payload | Default | Used by |
 |---|---|---|---|
 | `genres` | list of tag names | the list below | Tags tab (Genres), lot L9 |
 | `telemetry.error_sample_rate` | number from 0.0 to 1.0 | 1.0 | Sampling of non-fatal error reports, [telemetry lot 5](../telemetry/lot-5.md) |
 | `telemetry.max_message_chars` | number, integer from 50 to 1000 | 300 | Length of a masked error message, [telemetry lot 5](../telemetry/lot-5.md) |
-| `telemetry.min_supported_app_version` | text `major.minor.patch`, or none | none | No consumer yet, [telemetry lot 5](../telemetry/lot-5.md) |
+| `min_supported_app_version` | text `major.minor.patch`, or none | none | No consumer yet, [telemetry lot 5](../telemetry/lot-5.md). Concerns the whole application, hence no `telemetry.` prefix. |
+| `privacy_policy_url` | text, an absolute `https` URL | the URL fixed by lot LL, compiled into the app | Link of the welcome screen and of the Preferences row, opened in the browser. [telemetry lot 5](../telemetry/lot-5.md), [lot LL](../process/lots.md#ll---privacy-policy) |
 
 Default genres list (also the fallback when the remote value is absent):
 `Action, Adventure, Cars, Comedy, Dementia, Demons, Drama, Ecchi, Fantasy, Game, Harem, Hentai, Historical, Horror, Josei, Kids, Magic, Martial Arts, Mecha, Military, Music, Mystery, Parody, Police, Psychological, Romance, Samurai, School, Sci-Fi, Seinen, Shoujo, Shoujo Ai, Shounen, Shounen Ai, Slice of Life, Space, Sports, Super Power, Supernatural, Thriller, Vampire, Yaoi, Yuri`

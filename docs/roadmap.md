@@ -31,6 +31,7 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L7 | My VN list | L5 | - | Critical |
 | L8 | VN details: core | L7 | - | Critical |
 | LP | Description parser | L0 | - | Parallel |
+| LL | Privacy policy | L0 | - | Parallel |
 | L9 | VN details: tabs | L8, LP | - | Critical |
 | L10 | List editing | L9 | - | Critical |
 | L11 | Search | L1, L2 | - | Parallel |
@@ -38,14 +39,14 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L13 | Statistics | L1, L2 | - | Parallel |
 | L14 | Explore (hub) | L11, L12, L13 as drawn in the graph below | - | Parallel |
 | L15 | Recommendations (candidate for a cut) | L14 | - | Parallel |
-| L16 | Delivery of 5.0.0 | L10, T6, the acceptance recipe | G3 (real app) | Critical |
+| L16 | Delivery of 5.0.0 | L10, LL, T6, the acceptance recipe | G3 (real app) | Critical |
 | T1 | Telemetry: masking of messages | L0 | - | Parallel |
-| T2 | Telemetry: consent, welcome screen | LA, L1, L6 | - | Parallel |
+| T2 | Telemetry: consent, welcome screen | LA, L1, L6, LL | - | Parallel |
 | T3 | Telemetry: PostHog adapter, crash capture | T1, T2, L2 | G4 | Parallel |
 | T4 | Telemetry: withdrawal of consent | T3 | - | Parallel |
 | T5 | Telemetry: remote configuration | T3 | - | Parallel |
 | T6 | Telemetry: delivery and trace deobfuscation | T1 to T5, just before L16 | - | Critical (before L16) |
-| Recette | Acceptance recipe of the telemetry (invariants `TEL-I1` to `TEL-I12`) | T1 to T6, just before L16 | - | Critical (before L16) |
+| Recette | Acceptance recipe of the telemetry (invariants `TEL-I1` to `TEL-I13`) | T1 to T6, just before L16 | - | Critical (before L16) |
 
 T1 to T6 are the six telemetry lots. They are designed in the [telemetry documents](telemetry/README.md); the foundation there is a prerequisite of T1.
 
@@ -54,6 +55,7 @@ T1 to T6 are the six telemetry lots. They are designed in the [telemetry documen
 Docs D1-D4 -> L0 -> L1 -+-> L6 --+ (L6 and LA also feed T2)
                         +-> LA
                   L0 -> T1
+                  L0 -> LL -> T2 (the URL of the privacy policy), and LL -> L16
             L0 -> L2 ---+        |
             L0 -> L3 ---+--------+-> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16
                  LP (from L0) -----------------------------> L9
@@ -65,7 +67,7 @@ Docs D1-D4 -> L0 -> L1 -+-> L6 --+ (L6 and LA also feed T2)
 D1-D4 -> L0 -> L1 -> L2 -> L3 -> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16, with T6 and the acceptance recipe before L16.
 
 ## Lots that can run in parallel
-LP, L6, L11, L12, L13, L14, L15 and T1 to T5. Parallel does not mean unspecified: each lot still needs its specification and its own discussion.
+LP, LL, L6, L11, L12, L13, L14, L15 and T1 to T5. Parallel does not mean unspecified: each lot still needs its specification and its own discussion.
 
 ## Gates
 Defined in [quality gates](architecture/quality-gates.md); repeated here with the lot that checks each one and the fallback.
@@ -94,4 +96,5 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 - L4 and L6: the graph draws L6 as feeding the chain of L4, while L6 is also listed as parallel. Whether L4 waits for the Settings hub of L6 or ships its Login screen in the empty Settings destination of L1 is to settle when L4 is specified.
 - L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
 - LA is placed after L1 and is needed by T2; L4, L5 and L6 will register their reactions in it. Whether L4 also needs LA is to settle when L4 is specified.
+- LL is needed by T2 only for the URL of the privacy policy and by L16 for the published page. Whether T2 can start with the URL fixed and the page still a draft is to settle when T2 is specified.
 - T2 needs L6 for the Preferences row of the consent. Whether T2 delivers the row or L6 does: to settle when T2 is specified.
