@@ -1,0 +1,88 @@
+# AGENTS.md
+
+Instructions for AI agents and developers working on VNDBA. Read this file first, then the document that answers your question.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+## The project
+- VNDBA is a native Android client for VNDB.org (kana v2 API), written in Kotlin and Jetpack Compose.
+- Version 5.0.0 is a full rewrite from scratch, in progress on the branch `v5`. Nothing of earlier versions is reused.
+- Offline-first with one-way sync (VNDB to local), free and open source (GPL-3.0-only), distributed through F-Droid only.
+- Application id `org.vndba.app`, minSdk 26, English-only UI.
+- The repository is the shared memory: decisions, specifications and rules are in `docs/`. Do not rely on anything else.
+
+## Reading map
+| You need to know | Read |
+|---|---|
+| What the app is, its principles | [docs/product/overview.md](docs/product/overview.md) |
+| Which features exist and their status, non-goals | [docs/product/scope.md](docs/product/scope.md) |
+| Screens, navigation destinations, product rules per screen | [docs/product/navigation-and-screens.md](docs/product/navigation-and-screens.md) |
+| UI ideas, flaws to avoid, adaptive and edge-to-edge rules | [docs/product/ui-principles.md](docs/product/ui-principles.md) |
+| Preferences, remote config, defaults, startup rule | [docs/product/preferences.md](docs/product/preferences.md) |
+| VNDB and project vocabulary | [docs/product/glossary.md](docs/product/glossary.md) |
+| Layers and data flow | [docs/architecture/overview.md](docs/architecture/overview.md) |
+| Modules, naming, what goes where | [docs/architecture/modules.md](docs/architecture/modules.md) |
+| Allowed dependencies, architecture tests | [docs/architecture/dependency-rules.md](docs/architecture/dependency-rules.md) |
+| ViewModels, state, Route and Screen, text fields, Compose stability | [docs/architecture/state-and-viewmodels.md](docs/architecture/state-and-viewmodels.md) |
+| Navigation 3, list-detail, adaptive layout | [docs/architecture/navigation-and-adaptive.md](docs/architecture/navigation-and-adaptive.md) |
+| Room, sync, caches, images | [docs/architecture/data-layer.md](docs/architecture/data-layer.md) |
+| JDK, Gradle, versions, release pipeline | [docs/architecture/build-and-toolchain.md](docs/architecture/build-and-toolchain.md) |
+| Checks, test stack, gates | [docs/architecture/quality-gates.md](docs/architecture/quality-gates.md) |
+| Which libraries are allowed, how to add one | [docs/architecture/dependencies.md](docs/architecture/dependencies.md) |
+| Token, backups, telemetry, secrets | [docs/architecture/security-and-privacy.md](docs/architecture/security-and-privacy.md) |
+| The full index of documents | [docs/README.md](docs/README.md) |
+
+Documents for the VNDB API, architecture decision records, process, roadmap, skills and telemetry are written after these ones; the index lists them.
+
+## Hard rules
+Each rule has an ID. The linked document explains it and gives the evidence. Do not break a rule silently: if it blocks you, stop and ask.
+
+| Rule | ID | Document |
+|---|---|---|
+| Module order `:app -> :feature -> :domain -> :data -> :support -> :core`, strict "may depend on". `:data` never depends on `:domain`. | `ARCH-OVR-1`, `ARCH-DEP-1`, `ARCH-DEP-5` | [dependency rules](docs/architecture/dependency-rules.md) |
+| `:core` holds generic code only. Nothing specific to VNDB or VNDBA. | `ARCH-DEP-3` | [dependency rules](docs/architecture/dependency-rules.md) |
+| Every `:data` module has a Repository and a DataSource. No SQL across modules. | `ARCH-MOD-4`, `ARCH-DEP-6` | [modules](docs/architecture/modules.md) |
+| Room split: entities and DAOs in `:data`, `@Database`, builder, driver and KSP in `:app`. No shared database module. | `ARCH-DEP-7`, `ARCH-DATA-3`, `ARCH-DATA-4` | [data layer](docs/architecture/data-layer.md) |
+| Junction tables are `withoutRowId = true`, with a test. | `ARCH-DATA-6` | [data layer](docs/architecture/data-layer.md) |
+| One JDK, 21, from `gradle/gradle-daemon-jvm.properties`. | `BUILD-3` to `BUILD-5` | [build and toolchain](docs/architecture/build-and-toolchain.md) |
+| One source of truth, unidirectional data flow. `mutableStateOf` for pure UI state only. | `ARCH-STATE-1`, `ARCH-STATE-2` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
+| Text field: its own synchronous `StateFlow<String>` read by the Route. | `ARCH-STATE-4` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
+| ViewModel: one private `MutableStateFlow` per datum, `update { value }`, one `uiState` through `combine` and `stateIn`. | `ARCH-STATE-5`, `ARCH-STATE-6` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
+| Route and Screen split. No ViewModel parameter in a composable. `koinViewModel` only in a `*Route`. | `ARCH-STATE-9`, `ARCH-STATE-10` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
+| Compose stability: every composable parameter is `stable`; `ImmutableList`, not `List`. | `ARCH-STATE-12` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
+| Navigation: per-stack back stacks, Material list-detail with `PopLatest` and the base `BackHandler`, 600 dp rule. | `ARCH-NAV-1`, `ARCH-NAV-6`, `ARCH-NAV-8` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
+| Every screen is edge-to-edge and handles its insets. | `ARCH-NAV-10`, `UI-1` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
+| Dependencies and versions only in the version catalog. | `BUILD-6`, `DEPS-3` | [dependencies](docs/architecture/dependencies.md) |
+| Stable library versions only. Experimental APIs are allowed. | `DEPS-1` | [dependencies](docs/architecture/dependencies.md) |
+| F-Droid constraints: free software only, no Google proprietary library, literal `versionCode` and `versionName`, reproducible release build. | `DEPS-2`, `DEPS-8`, `BUILD-7`, `BUILD-9` | [build and toolchain](docs/architecture/build-and-toolchain.md) |
+| Edits to the VNDB list are online only. No local-only data. | `PROD-2`, `PROD-3`, `ARCH-DATA-1` | [overview](docs/product/overview.md) |
+| Startup is never blocked by preferences or remote config. Every preference has a default. | `PROD-7`, `PREF-1` | [preferences](docs/product/preferences.md) |
+| No secret in the repository, a log, a document or a pull request. | `SEC-2`, `SEC-9` | [security and privacy](docs/architecture/security-and-privacy.md) |
+| English only: code, comments, documents, commits, pull requests and UI strings. | `PROD-5` | [overview](docs/product/overview.md) |
+
+## Working method
+- One lot at a time. Do not start a lot that is not specified. A lot is one discussion and one or more pull requests.
+- While working, run the tests that concern your change. Before opening a pull request, run all tests and all guards.
+- Commit messages follow Conventional Commits in English, for example `feat(vnlist): add advanced filters panel`.
+- Open pull requests against `v5`. Never push to `v5` directly. Never merge: the project owner merges.
+- Anything not decided or not specified is an open point. Write it as a question; do not fill the gap with a plausible choice.
+- Measurements are reported with the unit and "emulator, indicative" when taken on an emulator. No physical phone is available.
+- Every new decision about architecture is recorded as a decision record.
+- Build and test commands: none exist yet. They are added in lot L0.
+
+## What NOT to do
+- Do not put `org.gradle.java.home` in a committed file. Do not add the Foojay resolver or the Gradle Plugin Portal.
+- Do not use any JDK other than 21 and do not set a vendor.
+- Do not use `TextFieldState` or `rememberTextFieldState`.
+- Do not assume that ViewModels take no parameters: `koinViewModel { parametersOf(key) }` is allowed and is the way to pass a navigation key.
+- Do not add a library without a validated proposal (see [dependencies](docs/architecture/dependencies.md)).
+- Do not use `com.posthog:posthog-android`; use the core artifact behind the wrapper.
+- Do not put anything specific to VNDB in `:core`, and do not create a catch-all module.
+- Do not copy the 3.x UI strictly: keep its ideas and avoid its flaws (see [UI principles](docs/product/ui-principles.md)).
+- Do not write to the VNDB API in tests, except the integration tests of the list-editing lot, and never empty the test account.
+- Do not rely on nested `CLAUDE.md` files: module rules stay in this file or in `docs/`.
+- Do not commit keystores, tokens or `local.properties`.
+
+## Where specifications live
+- Product rules: `docs/product`. Technical rules: `docs/architecture`. Rule IDs such as `ARCH-DEP-1` are stable: cite them in reviews, tests and commits, and never renumber them.
+- The documents for the API, decision records, process, roadmap, skills and telemetry are listed in [docs/README.md](docs/README.md) as they are written.
+- A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required.
