@@ -9,8 +9,9 @@ plugins {
     alias(libs.plugins.room3) apply false
     alias(libs.plugins.spotless) apply false
     alias(libs.plugins.detekt) apply false
-    // The guards that look at the whole project: `checkModuleGraph` (architecture test 1).
+    // The guards that look at the whole project: `checkModuleGraph` (architecture test 1) and `checkVersionTag`.
     id("vndba.module.graph")
+    id("vndba.version.tag")
 }
 
 // `./gradlew test` also runs the tests of build-logic: the unit tests of the rules and the TestKit samples that make
