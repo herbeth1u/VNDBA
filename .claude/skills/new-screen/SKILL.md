@@ -1,0 +1,50 @@
+---
+name: new-screen
+description: Use when adding a screen or a destination to VNDBA (Route, Screen, ViewModel, UiState, preview, navigation entry), or when adding a text field, a list, a pull-to-refresh or a card to a screen. Do not use for a new Gradle module (use new-module).
+---
+
+# New screen
+
+Read first: `AGENTS.md`, `docs/architecture/state-and-viewmodels.md`, `docs/architecture/navigation-and-adaptive.md`, `docs/product/ui-principles.md`, and the entry of the screen in `docs/product/navigation-and-screens.md`.
+Check that the lot that owns the screen is specified (`docs/process/lots.md`). If a question of that lot is open, stop.
+
+## Files to create in the feature module
+- `XRoute`, `XScreen`, `XViewModel`, `XUiState` (and `XMessageUiState` if the screen shows one-shot messages).
+- The navigation key and the entries extension of `EntryProviderScope` (`ARCH-NAV-11`). The feature receives navigation callbacks and does not know other features (`ARCH-MOD-8`).
+- The feature Koin module with `viewModelOf` (`ARCH-MOD-9`).
+- Previews and tests.
+
+## Route and Screen
+- Split the screen in a `Route` and a `Screen` (`ARCH-STATE-9`).
+- The `Route` gets the ViewModel from Koin, collects the state and passes state and callbacks down. A navigation key is passed with `parametersOf` (`ARCH-STATE-10`, `ARCH-STATE-14`).
+- The `Screen` has no ViewModel parameter, a `Scaffold`, and no Koin import. A ViewModel is never a composable parameter (`ARCH-STATE-10`).
+- No formatting of numbers, dates, plurals or strings in composables (`ARCH-STATE-11`, `UI-8`).
+
+## State
+- One source of truth and a unidirectional flow (`ARCH-STATE-1`). `mutableStateOf` only for 100 % UI state (`ARCH-STATE-2`).
+- ViewModel: one private `MutableStateFlow` per datum, `update { value }`, one `uiState` through `combine` and `stateIn` (`ARCH-STATE-5`, `ARCH-STATE-6`).
+- `UiState` is immutable, with `ImmutableList` and not `List`, and every composable parameter is stable (`ARCH-STATE-7`, `ARCH-STATE-12`).
+- A one-shot message is a field of `uiState` with `onMessageShown()` (`ARCH-STATE-8`).
+- Text field: its own synchronous `StateFlow<String>` read by the Route, never in `uiState`. No `TextFieldState` (`ARCH-STATE-3`, `ARCH-STATE-4`). Text fields are used only after the typing regression test of lot L1 passes.
+
+## Preview
+- Every Screen has a `@Preview` built from plain `UiState` values (`ARCH-STATE-13`). Preview the states the screen has, including its loading state (`UI-9`), and both cases of the adaptive rule.
+
+## Cache, refresh and offline
+- A screen backed by a cache has a pull-to-refresh that forces the refresh of its own data (`UI-6`, `API-CLI-10`).
+- Offline, the screen shows its cached copy, or an offline state if it has none (`API-CLI-11`). Every screen has a presentable loading state (`UI-9`).
+- Edits are online only and disabled offline and in read-only mode (`PROD-3`, `API-EDIT-2`).
+
+## UI rules
+- Edge-to-edge, with the insets handled by the screen (`ARCH-NAV-10`, `UI-1`).
+- Adaptive: two cases only, below 600 dp and from 600 dp (`UI-2`, `ARCH-NAV-8`). Cards must read well in a list pane. Grids size columns from the container (`ARCH-NAV-9`). Text screens cap and centre their width (`UI-7`).
+- Long lists have the fast scroller of `:domain:designsystem` (`UI-5`).
+
+## Checks to run
+Available after lot L0: the ViewModel tests with `UnconfinedTestDispatcher` (`docs/process/testing.md`), the Konsist rules, the Compose stability task, Spotless and Detekt, then all tests.
+Verify layout and insets by screenshot on the emulator, not only by the layout dump.
+
+## Stop and ask the owner if
+- The screen is not specified or the lot has an open question.
+- A rule would be broken (a ViewModel parameter, a text in `uiState`, a `List` in a `UiState`).
+- You need a library, a new module, or a shared component that is not in the design system.
