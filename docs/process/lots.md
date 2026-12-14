@@ -13,6 +13,7 @@ How to read this document:
 - Gates are defined in [quality gates](../architecture/quality-gates.md) and repeated in the roadmap.
 
 ## L0 - Skeleton and guards
+**Specification.** [docs/specs/L0.md](../specs/L0.md).
 **Scope.** Gradle wrapper, `settings`, `build-logic` (conventions for application, library, JVM, Compose, quality and Compose stability), version catalog, one module per root, the single JDK ([build and toolchain](../architecture/build-and-toolchain.md), `BUILD-3` to `BUILD-5`), `.editorconfig`, `.gitattributes`, hardened manifest, R8 configuration, the architecture tests (Konsist, in `src/test` of `:app`), the module graph task, a Koin test, the GitHub Actions workflows, and the fastlane skeleton.
 The workflows are `checks`, `release-build` (unsigned build and scanner in APK mode) and `release` (tag, `assembleRelease`, Gradle signing with secrets, GitHub release, reproducibility job on a tag). See [release](release.md).
 The analysis spikes are not part of the repository: L0 is written from the documents. The facts and pitfalls that the spikes produced are recorded in [quality gates](../architecture/quality-gates.md) and [build and toolchain](../architecture/build-and-toolchain.md).
