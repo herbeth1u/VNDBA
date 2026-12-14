@@ -77,6 +77,10 @@ gradlePlugin {
             id = "vndba.module.graph"
             implementationClass = "ModuleGraphPlugin"
         }
+        register("composeStabilityCheck") {
+            id = "vndba.compose.stability.check"
+            implementationClass = "ComposeStabilityCheckPlugin"
+        }
         register("composeStability") {
             id = "vndba.compose.stability"
             implementationClass = "ComposeStabilityConventionPlugin"
