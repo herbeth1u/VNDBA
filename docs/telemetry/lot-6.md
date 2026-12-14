@@ -17,7 +17,7 @@ Out: any change to the behaviour of capture, consent or remote configuration.
 `:app` (R8 rules, CI configuration), the GitHub Actions workflows, and documents. No other module.
 
 ## Rules applied
-`TEL-2`, `TEL-10`, `TEL-11`, `TEL-14`, `TEL-I6`, `TEL-I11`; `QUAL-9` and `FDR-5` (scanner in APK mode, JSON parsed); `SEC-4` (`allowBackup="false"`); `BUILD-9`, `REL-7` (R8 defaults, `mapping.txt` kept); `ROAD-6` (no physical phone).
+`TEL-2`, `TEL-10`, `TEL-11`, `TEL-14`, `TEL-I6`, `TEL-I11`; `QUAL-9` and `FDR-5` (scanner in APK mode, verdict from its exit code, JSON and log); `SEC-4` (`allowBackup="false"`); `BUILD-9`, `REL-7` (R8 defaults, `mapping.txt` kept); `ROAD-6` (no physical phone).
 
 ## Exposes
 Files and procedures, not Kotlin signatures:
@@ -29,7 +29,7 @@ Files and procedures, not Kotlin signatures:
 ## Specification
 
 ### 1. F-Droid scanner (`TEL-I6`)
-- The scanner runs in CI in APK mode on the release APK and its JSON output is parsed (`QUAL-9`, `FDR-5`). The prototype reference is 0 problems for the core and 1 source problem plus 3 APK references for `posthog-android`.
+- The scanner runs in CI in APK mode on the release APK, and `checkScannerOutput` reads its exit code, JSON and log (`QUAL-9`, `FDR-5`; in APK mode the JSON is always `{}`). The prototype reference is 0 problems for the core and 1 source problem plus 3 APK references for `posthog-android`.
 - Test `NoPostHogAndroid`: the release dependency tree does not contain `com.posthog:posthog-android`.
 - Test `VersionPin`: fails when the version of `com.posthog:posthog` in the catalog is not 7.4.4.
 - To ask F-Droid (owner action): is the core alone accepted, and with which anti-features? The hypothesis that a strict opt-in does not impose the anti-feature "Tracking" is not confirmed. Prepare a draft of the metadata, not submitted.
@@ -66,7 +66,7 @@ Status: Decided (`TEL-14`).
 
 ## Steps
 1. Read the repository: CI workflows, R8 rules, manifest, extraction rules.
-2. Scanner task in CI (APK mode, JSON parsed), `NoPostHogAndroid`, `VersionPin`, `NoDontObfuscate` and its faulty sample.
+2. Scanner task in CI (APK mode, `checkScannerOutput`), `NoPostHogAndroid`, `VersionPin`, `NoDontObfuscate` and its faulty sample.
 3. Check of the manifest and the extraction rules.
 4. The update of the page of lot LL and the test `PrivacyHosts`.
 5. `docs/telemetry/operations.md`: the procedure of section 5, the trace reading of section 2, and the list of what the owner does by hand.

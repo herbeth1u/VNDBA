@@ -14,7 +14,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | QUAL-6 | In continuous integration, a module that contains `@Composable` sources and has an empty or missing stability report fails the check. | Recommended |
 | QUAL-7 | Every guard must fail on a violating sample, not only pass on the project (gate G5). | Decided |
 | QUAL-8 | Test stack: JUnit 4.13.2, `kotlinx-coroutines-test`, Turbine 1.2.1, `koin-test`, `mockwebserver3` 5.5.1, mockk 1.14.13 (prefer fakes), Robolectric 4.18.1 only when justified. | Decided |
-| QUAL-9 | The F-Droid scanner runs in APK mode in continuous integration and its JSON output is parsed. | Measured |
+| QUAL-9 | The F-Droid scanner runs in APK mode in continuous integration, with `--exit-code`. In APK mode its JSON is always `{}` and the problems are only in its log, so the verdict reads the exit code, the JSON and the log together (`checkScannerOutput`). | Decided; Open (read in the source of 2.4.6, not yet run in CI) |
 | QUAL-10 | Agent "journeys" are local checks, not blocking CI tests. The blocking CI tests are classic instrumented tests on an emulator, first in a non-blocking job. | Measured |
 | QUAL-11 | While working, run the tests that concern the change. Before a pull request, run all tests and all guards. | Decided |
 
@@ -28,7 +28,7 @@ Timings are wall-clock on a small spike, indicative only.
 | Spotless + ktlint | 8.12.0 + 1.8.0 | `spotlessCheck` 1.8 s warm. |
 | Detekt | 1.23.8 | 3 to 11 s. Runs on Kotlin 2.5.0 sources; type-resolution tasks were not tried. |
 | Compose stability task | custom | 15 to 30 s (it needs a fresh Kotlin compile). |
-| fdroidserver scanner | 2.4.6 | APK mode catches what the source mode does not. |
+| fdroidserver scanner | 2.4.6 | APK mode catches what the source mode does not. Its source shows that in APK mode the JSON is `{}` and the problems are only logged (see below). |
 
 ### Spotless and ktlint
 - `.editorconfig`: `ktlint_code_style = ktlint_official`, `max_line_length = 120`, `ktlint_function_naming_ignore_when_annotated_with = Composable`, `ktlint_standard_filename = disabled` (previews and small composables share a file), `end_of_line = lf`.
@@ -66,7 +66,7 @@ Timings are wall-clock on a small spike, indicative only.
 | Reproducibility job (`fdroid build` and `apksigcopier`) | no | no | yes, and on demand |
 | Instrumented tests on an emulator | on request | a non-blocking job first | not decided |
 | Journeys (agent-driven) | yes, local | no | no |
-Status: Recommended for this distribution; the workflows are written at lot L0.
+Status: Recommended for this distribution. The workflows `checks` and `release-build` are written (lot L0); `release` follows in the next pull request of the lot.
 
 ## Gates
 | Gate | What | Where checked | If it fails | Status |
@@ -84,4 +84,3 @@ A gate applies to the lot that lists it; the [roadmap](../roadmap.md) repeats th
 - Per-source-set `max-line-length`.
 - Detekt on newer Kotlin syntax and type-resolution tasks.
 - Whether instrumented tests on an emulator block merges, and CI durations (not measured on GitHub).
-- Pinning GitHub Actions by commit hash (the draft used version tags).

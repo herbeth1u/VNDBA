@@ -50,4 +50,4 @@ Measured on a small app (spike), JDK 21 only.
 - Names of the GitHub secrets: lot L1.
 - Whether a GitHub protected `environment` is available for the release secrets: not verified.
 - Reproducibility on the real app and with R8 on the real code: lots L0 and L16 (gate G3).
-- Pinning GitHub Actions by commit hash: the draft used version tags.
+- Pinning GitHub Actions by commit hash: the draft used version tags. Decided in the specification of lot L0: by commit hash, with the version in a comment. `checks` and `release-build` apply it.

@@ -60,5 +60,5 @@ Wall-clock on a small spike (indicative).
 - Per-source-set `max-line-length`.
 - Detekt on newer Kotlin syntax and type-resolution tasks: lot L0.
 - Whether instrumented tests on an emulator block merges, and CI durations.
-- Pinning GitHub Actions by commit hash.
+- Pinning GitHub Actions by commit hash. Decided in the specification of lot L0: by commit hash, with the version in a comment.
 - Gates G2 to G6 are checked at the lots that list them (see [quality gates](../architecture/quality-gates.md)).

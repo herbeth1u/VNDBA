@@ -3,7 +3,7 @@
 Purpose: describe the release flow: the tag, the version literals and their check, the workflows, the reproducibility job, the secrets and keystore procedure, the changelog texts and how to roll back.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-The decisions are in [ADR 0009](../decisions/0009-build-signature-and-release-by-github-actions.md) and [build and toolchain](../architecture/build-and-toolchain.md). The F-Droid side is in [fdroid](fdroid.md). The workflows are written in lot L0 and rehearsed at the end of lot L1; nothing in this document exists as code yet.
+The decisions are in [ADR 0009](../decisions/0009-build-signature-and-release-by-github-actions.md) and [build and toolchain](../architecture/build-and-toolchain.md). The F-Droid side is in [fdroid](fdroid.md). The workflows are written in lot L0 and rehearsed at the end of lot L1. `checks` and `release-build` exist as code (`.github/workflows`); `release` does not yet.
 
 ## Rules
 | ID | Rule | Status |
@@ -40,13 +40,18 @@ Written in lot L0. See [quality gates](../architecture/quality-gates.md) for wha
 | Workflow | Trigger | Does | Secrets |
 |---|---|---|---|
 | `checks` | Pull request, push | Spotless, Detekt, the Compose stability task with `--no-build-cache`, architecture tests alone, all unit tests | None |
-| `release-build` | Pull request, push | Unsigned `assembleRelease --no-build-cache`, the scanner in APK mode with its JSON parsed, the APK as an artifact | None |
+| `release-build` | Pull request, push | Unsigned `assembleRelease --no-build-cache`, the APK as an artifact, the scanner in APK mode and `checkScannerOutput` on its exit code, JSON and log | None |
 | `release` | Tag `vX.Y.Z`, and `workflow_dispatch` for rehearsals | The tag check, `assembleRelease --no-build-cache` with Gradle signing, the fingerprint in the summary, the GitHub release with the signed APK, the reproducibility job | The release secrets, only on the tag or manual run |
 
 - The JDK is read from `gradle/gradle-daemon-jvm.properties` in one shell line and passed to `actions/setup-java`: `sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r'` (`BUILD-3`).
 - Chain tasks in one Gradle invocation so that one daemon is reused. Measured on a small spike (indicative): a clean release build took 124 s without a daemon and 42 s with a warm daemon.
 - Estimated durations, not measured on GitHub: `checks` 8 to 15 minutes, `release-build` 8 to 12, reproducibility 20 to 30.
 - A rehearsal with `workflow_dispatch` produces the APK as an artifact and publishes no release. It is done at the end of lot L1.
+- Every action is pinned by commit hash with its version in a comment (`uses: org/action@<sha> # vX.Y.Z`). The hashes are resolved from the release tag of each action with `gh api`, not typed from memory.
+- `checks` and `release-build` run on pull requests and on pushes to `v5`, on `ubuntu-24.04`, with `permissions: contents: read`. They use no secret and never `pull_request_target` (`SEC-9`).
+- `actions/setup-java` needs a `distribution`: it is `temurin`, chosen by the owner on 2026-12-14 (it matches the JDK of the development machine). The version comes from `gradle/gradle-daemon-jvm.properties` (`BUILD-3`).
+- Platform 37.2 is installed with `sdkmanager "platforms;android-37.2"` before the build (`BUILD-2`, gate G2). Whether that package id exists on the runner is Open until the first run.
+- The scanner is fdroidserver 2.4.6 in a Python virtual environment under `RUNNER_TEMP`. Its own dependencies are not pinned (Open).
 
 ## The reproducibility job
 - Purpose: prove that F-Droid can rebuild the same APK and copy the developer's signature onto it.
@@ -101,7 +106,6 @@ Status: Recommended. Nothing here was exercised.
 ## Open points
 - Names of the GitHub secrets, and key algorithm, size and validity.
 - Whether a GitHub protected `environment` is available for the release secrets.
-- Whether GitHub Actions are pinned by commit hash.
 - The limits of the F-Droid fastlane texts.
 - The procedure after a keystore loss or leak.
 - Where the master copy of the keystore and its passwords is kept, and the name of the environment variable that carries the keystore path.

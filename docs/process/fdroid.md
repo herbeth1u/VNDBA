@@ -12,7 +12,7 @@ The decision is in [ADR 0010](../decisions/0010-fdroid-distribution.md). The bui
 | FDR-2 | Signing path B: the developer signs the release APK with a new keystore, and F-Droid publishes that signature on its own reproducible build. | Decided |
 | FDR-3 | No anti-feature is declared at first. Only what is strictly necessary is declared, and the reviewers may decide otherwise. | Decided |
 | FDR-4 | `AllowedAPKSigningKeys` holds the lower-case SHA-256 of the signing certificate and is always quoted in YAML. | Measured |
-| FDR-5 | The scanner runs in APK mode in CI, and its JSON output is parsed (`QUAL-9`). | Measured |
+| FDR-5 | The scanner runs in APK mode in CI with `--exit-code`. The verdict reads its exit code, its JSON (always `{}` in APK mode) and its log (`QUAL-9`). | Decided; Open (read in the source of 2.4.6, not yet run in CI) |
 | FDR-6 | No library that F-Droid rejects: free software only, no Google proprietary library, no Firebase, no Play Services, no `com.posthog:posthog-android` (`DEPS-2`, `DEPS-8`). | Decided |
 
 ## Path B explained
@@ -75,6 +75,7 @@ Goal: gate G2. Run a local `fdroid build` of the skeleton and observe what F-Dro
 - `fdroid scanner` in APK mode needs `dexdump` from the Android build-tools under `ANDROID_HOME`.
 - Observe: which JDK the build uses, what it downloads, whether platform 37.2 downloads, and whether the unsigned APK is identical to the one built in CI.
 - In source mode the scanner does not read the version catalog and its exit code is unreliable: parse the JSON `errors`. APK mode is the real guard. The scanner does not inspect `.so` files.
+- In APK mode (fdroidserver 2.4.6, `scanner.py`, read on 2026-12-14): the JSON on stdout is always `{}`, because `scan_binary` only logs "Found N problems in <apk>" (level CRITICAL) and counts them. The exit code is non-zero only with `--exit-code`. The two INFO lines "Scanning APK with dexdump for known non-free classes." and "Scanning APK for extra signing blocks." prove that the scan ran; `--verbose` shows them with `--json`. The check of the "Dependency metadata" block works only on a signed APK, because it reads the v2 and v3 signing block: the unsigned APK of `release-build` has none (measured: no `APK Sig Block 42` in the 5,622,975 byte skeleton APK, local Windows build).
 - A clean scanner result is silent: a clean APK scan prints only information lines. Negative controls exist: `com.posthog:posthog-android` is flagged in source and in the APK, and an APK built without the `dependenciesInfo` setting is flagged for its "Dependency metadata" block.
 - Record the result in the pull request of lot L0.
 

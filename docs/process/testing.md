@@ -43,7 +43,7 @@ From the base up. The base is large and fast; the top is small and slow.
 | On request | Contract tests, instrumented tests, journeys, the typing regression test |
 The Gradle task names are fixed in lot L0.
 ## Commands
-Status: lot L0 in progress. Only the commands that exist are listed; the scanner and the release checks are added by the next pull requests of the lot.
+Status: lot L0 in progress. Only the commands that exist are listed; the signed release build and the reproducibility job are added by the next pull request of the lot.
 
 Run from the repository root, with the wrapper (`./gradlew` on Linux and macOS, `gradlew.bat` on Windows). Gradle needs a JDK 21 that it can find, and refuses to run without one (`BUILD-3`).
 
@@ -58,11 +58,15 @@ Run from the repository root, with the wrapper (`./gradlew` on Linux and macOS, 
 | Module graph (`ARCH-DEP-8`) | `./gradlew checkModuleGraph` |
 | Compose stability (`ARCH-STATE-12`) | `./gradlew checkComposeStability` (add `--strict` for the failing mode of CI, `QUAL-6`) |
 | Release tag against the literal version (`BUILD-8`) | `./gradlew checkVersionTag --tag=v5.0.0` |
+| Verdict on a run of the F-Droid scanner (`QUAL-9`) | `./gradlew checkScannerOutput --exit-code=0 --json-file=<stdout file> --log-file=<stderr file>` |
+| GitHub Actions workflows | `actionlint .github/workflows/*.yml` (actionlint 1.7.12, a binary from its release page, checksum verified; not a project dependency) |
 | Debug build | `./gradlew assembleDebug` |
 | Unsigned release build, with R8 | `./gradlew assembleRelease --no-build-cache` |
 
 The unsigned release APK is `app/build/outputs/apk/release/app-release-unsigned.apk` and the R8 mapping is `app/build/outputs/mapping/release/mapping.txt`. Without the signing variables the release build stays unsigned (`BUILD-10`).
 A long build runs in the background and is polled: a tool call over about 2 minutes times out.
+The three Gradle steps of the `checks` workflow, run on the local Windows machine with a warm daemon (indicative, not GitHub): `spotlessCheck detekt checkModuleGraph` 12 s; `clean :app:testDebugUnitTest --tests "*architecture*" checkComposeStability` 50 s; `test` 14 s after the previous step. The unsigned `assembleRelease --no-build-cache` took 2 min 14 s with Spotless, Detekt and `checkModuleGraph` in the same run (one run, cold).
+The scanner (`fdroid scanner`) runs only in CI for now: fdroidserver 2.4.6 needs Python 3.9 or newer, and the WSL image of the development machine has Python 3.8 and no `sudo`. `checkScannerOutput` is tested without it, on recorded outputs.
 `checkComposeStability` reads the Compose compiler reports, which an incremental compilation rewrites only in part. Before a verdict that counts (a pull request, CI), run `./gradlew clean checkComposeStability --strict`; a partial report is a warning locally and a failure with `--strict`.
 The proof that Gradle refuses to run without a JDK 21: with a `GRADLE_USER_HOME` that holds only the wrapper distribution (so `~/.gradle/jdks` is empty) and `JAVA_HOME` set to a JDK 17, `./gradlew help` fails with `Unable to download toolchain matching the requirements ({languageVersion=21, ...}) ... No defined toolchain download url` (Gradle 9.9.4, Windows). With a JDK 21 as `JAVA_HOME` the same run passes the toolchain check.
 After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`: its configuration cache entry does not track that file.
