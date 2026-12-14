@@ -1,0 +1,53 @@
+---
+name: review-against-rules
+description: Use to review a VNDBA diff or pull request against the documented rule IDs (modules, state, Compose, UI, API, data, build, dependencies, security, product), or before opening a pull request to check your own change. Do not use for reviewing code style that Spotless or Detekt already checks.
+---
+
+# Review against the rules
+
+Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff touches. Cite rule IDs in every finding. Never renumber or reword an ID.
+
+## Rule IDs to verify, by area
+- Modules and dependencies (`docs/architecture/dependency-rules.md`, `docs/architecture/modules.md`): `ARCH-OVR-1`, `ARCH-DEP-1` to `ARCH-DEP-10`, `ARCH-MOD-1` to `ARCH-MOD-11`.
+- State and Compose (`docs/architecture/state-and-viewmodels.md`): `ARCH-STATE-1` to `ARCH-STATE-14`.
+- Navigation and adaptive (`docs/architecture/navigation-and-adaptive.md`): `ARCH-NAV-1` to `ARCH-NAV-13`.
+- UI (`docs/product/ui-principles.md`): `UI-1` to `UI-9`.
+- Data layer (`docs/architecture/data-layer.md`): `ARCH-DATA-1` to `ARCH-DATA-14`.
+- API use (`docs/api/`): `API-OVR-*`, `API-CLI-*`, `API-FLD-*`, `API-FLT-*`, `API-PIT-*`, `API-SYNC-*`, `API-RNK-*`, `API-EDIT-*`, `API-TEST-*`.
+- Build and toolchain (`docs/architecture/build-and-toolchain.md`): `BUILD-1` to `BUILD-12`.
+- Dependencies (`docs/architecture/dependencies.md`): `DEPS-1` to `DEPS-9`.
+- Quality (`docs/architecture/quality-gates.md`): `QUAL-1` to `QUAL-11`.
+- Security and privacy (`docs/architecture/security-and-privacy.md`): `SEC-1` to `SEC-12`.
+- Product and preferences (`docs/product/overview.md`, `docs/product/preferences.md`): `PROD-1` to `PROD-8`, `PREF-1` to `PREF-3`.
+- Process (`docs/process/`): `PROC-*`, `TEST-*`, `REL-*`, `FDR-*`, `SPEC-*`, `ROAD-*`.
+
+## What to look at first
+1. Edges between modules, and anything specific to VNDB in `:core` (`ARCH-DEP-1`, `ARCH-DEP-3`).
+2. A ViewModel as a composable parameter, `koinViewModel` outside a `*Route`, `TextFieldState`, a text value in `uiState`, `update { it.copy(...) }`, a `List` in a composable parameter or a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`, `ARCH-STATE-5`, `ARCH-STATE-10`, `ARCH-STATE-12`).
+3. A missing `@Preview`, missing insets handling, a screen that ignores the adaptive rule (`ARCH-STATE-13`, `ARCH-NAV-10`, `UI-1`, `UI-2`).
+4. A cached screen without pull-to-refresh (`UI-6`, `API-CLI-10`).
+5. Room: `@Entity` and `@Dao` outside `:data`, `@Database` outside `:app`, SQL across modules, a junction table without `withoutRowId` (`ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DATA-6`).
+6. A dependency or version outside the catalog, a pre-release, a library without a validated proposal, `posthog-android` (`BUILD-6`, `DEPS-1`, `DEPS-5`, `DEPS-8`).
+7. A secret or token in code, a log, a document or a pull request; cleartext traffic; a write to VNDB in a test outside lot L10 (`SEC-2`, `SEC-3`, `SEC-7`, `SEC-9`).
+8. Local-only data, offline edits, a startup blocked by preferences or the network (`PROD-2`, `PROD-3`, `PROD-7`, `PREF-1`).
+9. A gap filled with a guess instead of a question, a missing decision record, non-English text (`PROC-6`, `PROC-7`, `PROC-9`).
+10. A new guard without a faulty sample that makes it fail (`QUAL-7`).
+
+## Output format
+Write the review in English, with two sections, most serious first. Each finding has: file and line, the rule ID, what is wrong, and what to do.
+
+```
+Blocking
+- <file>:<line> <RULE-ID> <what is wrong>. <what to do>.
+
+Non-blocking
+- <file>:<line> <RULE-ID or "style"> <suggestion>.
+```
+
+- Blocking: a hard rule of `AGENTS.md`, a rule ID marked Decided, an unmet acceptance criterion, a failing test or guard, a secret.
+- Non-blocking: a rule marked Recommended, naming, readability, a missing test that the lot does not require.
+- If nothing is found in a section, write "None". End with the tests and guards that were run, and those that were not.
+
+## Stop and ask the owner if
+- A rule seems wrong or two rules conflict. Report it; do not decide.
+- The change cannot be reviewed without information that is not in the repository.
