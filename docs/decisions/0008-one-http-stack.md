@@ -1,7 +1,7 @@
 # ADR 0008: One HTTP stack: Ktor with the OkHttp engine, one shared OkHttp
 
 Purpose: record the HTTP client stack and why a single `OkHttpClient` serves VNDB calls, images and telemetry.
-Status: Accepted
+Status: Superseded by 0016
 Date: 2026-12-14
 
 ## Context

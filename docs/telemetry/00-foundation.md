@@ -1,223 +1,199 @@
-# Telemetry foundation: PostHog telemetry (crash reporting and remote config)
+# Telemetry foundation
 
-Purpose: state everything that the six telemetry lots share: decisions, vocabulary, cross-cutting model, invariants, global parameters and the decision register.
+Purpose: state what the six telemetry lots share: rules, modules, the consent workflow, the PostHog configuration, local storage, invariants and global parameters.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-Translation of the French "Socle" specification. Differences with the current plan are not applied here: they are listed in [conformance notes](conformance-notes.md) and marked "Conformance" in the text.
+## Scope
+VNDBA sends two things to PostHog Cloud (EU) and nothing else: crash reports and non-fatal error reports, and it reads a few remote-configuration values. There is no usage analytics. Everything is opt-in (`PROD-6`, `SEC-10`).
 
-## In brief
+The code is not written yet. The work is split into the lots T1 to T6 of the [roadmap](../roadmap.md); each lot has its own document in this directory. Anything that is not written in these documents is an open point, not a free choice.
 
-This foundation carries everything that the 6 telemetry lots of VNDBA v5 share: crash reports and non-fatal error reports, and remote configuration, sent to PostHog Cloud (EU) with the core `com.posthog:posthog` 7.4.4 and project code. **Status: design-only, no lot is started; start a lot only on explicit request.** The figures come from 4 prototypes (REPORT-1 to REPORT-4: Robolectric/JVM, a local relay and a PostHog test project). What was not measured is marked "proposal" or "to confirm by measurement in lot N".
-
-## Context
-
-VNDBA v5 is a native Android client of VNDB.org (Kotlin, Jetpack Compose, modular, MVVM), targeting F-Droid. Need: know when the app crashes and tune a few parameters remotely, without paying or hosting anything. This design replaces the former Cloudflare Worker + D1 plan (obsolete).
-
-Validated product decisions:
-
-1. **Zero cost.** PostHog Cloud, plan "Free without credit card". Quotas read in the test project: Product analytics 1 M, Feature flags 1 M, Error tracking 100 K (per month). Behaviour at the limit: not read, to verify (lot 6).
-2. **Passing `fdroid scanner` is mandatory.** `posthog-android` 4.3.3: 1 source problem + 3 APK references; an F-Droid contributor judged it "non-FLOSS". Core 7.4.3: 0 problems (source, release APK, R8 APK).
-3. **Strict opt-in.** Without an explicit agreement, nothing is initialised or sent.
-4. **Raw exception messages kept** (useful for diagnosis); defensive masking only, no custom exceptions.
-5. **Sentry and ACRA dropped.** The back end is PostHog.
-6. **Remote config v1 = telemetry + minimum version**, nothing else.
-
-> Conformance: decision 6 and the payload of lot 5 do not contain the `genres` key that the product docs require (CN-C03).
+## Rules
+| ID | Rule | Status |
+|---|---|---|
+| TEL-1 | The back end is PostHog Cloud, EU region, free plan without a credit card. A debug build reports to the PostHog test project, a release build to the production project. No other build variant exists. | Decided |
+| TEL-2 | The dependency is the core artifact `com.posthog:posthog` 7.4.4, behind a project wrapper. `com.posthog:posthog-android` is never used. 7.4.4 is the version to use: its behaviour is not re-measured. | Decided; Measured |
+| TEL-3 | Strict opt-in. Until the consent is `GRANTED`, `PostHog.setup` is not called: no request, no file. | Decided |
+| TEL-4 | The consent is asked on a welcome screen at first launch (no dialog, it is not a system permission) and can be changed in Settings, Preferences. The workflow is in [Consent workflow](#consent-workflow). | Decided |
+| TEL-5 | Raw exception messages are kept for diagnosis. Only defensive masking is applied, there are no custom exceptions. The residual leaks listed in [lot 1](lot-1.md) are accepted. | Decided |
+| TEL-6 | There is no custom crash handler: the handler of the SDK (`errorTrackingConfig.autoCapture = true`) chains the previous one. | Decided |
+| TEL-7 | The remote configuration is one PostHog feature flag per property, all read in one request. A flag has one property and its format never changes. There is no schema version and no catch-all flag. Every property has a local default (`PREF-1`). | Decided |
+| TEL-8 | A refusal or a withdrawal stops the SDK by DRAIN with a DROP fallback after 3 s. | Decided |
+| TEL-9 | PostHog has its own `OkHttpClient`, a named singleton built with the factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). | Decided |
+| TEL-10 | The PostHog project token (`phc_...`) is public by design. It is a constant in the source, one per build type, so that F-Droid builds include it and stay reproducible. Only the personal API key (`phx_...`), the VNDB token and the keystore are secrets (`SEC-2`). | Decided |
+| TEL-11 | Obfuscation is mandatory. R8 keeps its defaults, `-dontobfuscate` is forbidden, and the `mapping.txt` of each release is kept to read the traces (`BUILD-9`, `REL-7`, T6). | Decided |
+| TEL-12 | Volume guard on non-fatal errors: 10 per process, 2 per fingerprint. The values are a proposal, to adjust after observing real volumes. | Recommended |
+| TEL-13 | The remote configuration is read once at each cold start, after the SDK is enabled, without throttling. | Decided |
+| TEL-14 | Tests run on an emulator and on the JVM. To test PostHog outside VNDBA: local release builds of VNDBA, or an independent minimal PostHog shell app in its own Android application module, never shipped. No separate build variant, no canary. | Decided |
+| TEL-15 | The only persisted telemetry data of the project is the consent, in DataStore. PostHog keeps its identity and flag cache in memory (default preferences), and only its event queue on disk. | Decided |
 
 ## Vocabulary
+| Term | Meaning |
+|---|---|
+| Telemetry | Error reports and the reading of the remote configuration. No usage analytics. |
+| Consent | `Consent { UNKNOWN, GRANTED, DENIED }`: the choice of the user. `UNKNOWN` means that no choice was made. |
+| `ConsentRepository` | In `:data:consent`. Persists the consent in DataStore and exposes `consent: Flow<Consent>`. |
+| `UpdateTrackingWithConsentUseCase` | In `:domain:telemetry`. Dispatches the consent to every telemetry SDK. |
+| `ErrorReporter` | Generic interface of `:core:logging`: `suspend setConsent(enabled)` and `capture(throwable)`. |
+| `NoOpErrorReporter` | `ErrorReporter` that does nothing (tests, builds without a token). |
+| `PostHogErrorReporter` | `ErrorReporter` backed by PostHog. Holds its own local consent. |
+| `PhScrub`, `PhHttp`, `PhThrottle` | Masking of messages, normalised HTTP error message, volume guard. Lot 1. |
+| `PhContext` | Device context given to the SDK (`PostHogContext`). |
+| `PhBeforeSend` | The `beforeSend` filter of the SDK: only `$exception`, masked, limited in volume. |
+| `TelemetrySettings` | Values read at every event (sample rate, message length). Interface in `:core:logging`, implemented by `:data:config`. |
+| `RemoteConfigRepository` | In `:data:config`. Reads the feature flags and exposes typed values with defaults. |
+| Fatal / non-fatal | Process crash / error given to `capture`. |
+| Fingerprint | Grouping key of an exception: type and frames, never the message. |
+| DRAIN / DROP | Stop by sending the queue / by deleting it. |
+| Queue | The folder `noBackupFilesDir/ph-queue`, one `.event` file per event. |
+| Test / production project | Two PostHog projects (EU). Debug builds use the first, release builds the second. |
 
-| Term | Meaning / exact name |
-| --- | --- |
-| Telemetry | Error reports + reading of the remote config. No usage analytics. |
-| Consent | `Consent { UNKNOWN, GRANTED, DENIED }`, the user's choice. |
-| `ErrorReporter` | App interface: `consent`, `setConsent`, `capture`. Lot 2. |
-| `NoOpErrorReporter` | Empty implementation (tests, debug, missing token). Lot 2. |
-| `PostHogErrorReporter` | PostHog implementation of `ErrorReporter`. Lot 3. |
-| PostHog core | `com.posthog:posthog` 7.4.4, without the Android module. |
-| `posthog-android` | Forbidden module (flagged by the scanner). Never a dependency. |
-| `PhContext` | Project code: device context of the SDK (`PostHogContext`). Lot 3. |
-| `PhPrefs` | Project code: preference storage of the SDK (`PostHogPreferences`). Lot 3. |
-| `Tracking` | Project code: glue between activation (`enable`, lot 3) and deactivation (`disable`, lot 4). |
-| `PhScrub` | Masking of exception messages. Lot 1. |
-| `PhHttp` | Normalised message of an HTTP error. Lot 1. |
-| `PhThrottle` | Client-side volume guard. Lot 1. |
-| `RemoteConfig` | Remote configuration values + reading. Lot 5. |
-| `vndba-config` | Key of the "remote configuration" feature flag that carries the payload. |
-| DRAIN / DROP | Deactivation: empty the queue by sending it / delete it. Lot 4. |
-| Queue | Folder `noBackupFilesDir/ph-queue`, one `.event` file per event. |
-| Fatal / non-fatal | Process crash / error captured through `capture`. |
-| Fingerprint | Grouping key of a `$exception`: type + frames (never the message). |
-| Test / production project | Two distinct PostHog projects (EU). Only the test project was used for measurements. |
-| PhBeforeSend | The SDK's beforeSend filter: masks, samples, lets only `$exception` through. Lot 3. |
-| TelemetrySettings | Values read at every event (sampling, message length). Contract in lot 3, remote implementation in lot 5. |
-| ConsentStore / ConsentState | Persistence of the user's choice / state shared by all `ErrorReporter` implementations. Lot 2. |
-| canary | Build variant outside F-Droid, test project, "Trigger a crash" item. Lot 6. |
-
-## Repository rules
-
-- **Stack**: Kotlin, Jetpack Compose, modular architecture, MVVM. Root package, DI, preference model and module layout: read them in the repository, invent nothing.
-- **Repository**: GitHub `herbeth1u/VNDBA` (integration branch `v5`). Delivery by pull request. **One lot = one branch = one reviewable PR**, green tests, a working project at each lot.
-- **Push mode and how the PR is opened**: pull requests are opened against `v5`; nothing is pushed to `v5` directly; the project owner merges, by rebase (see [workflow](../process/workflow.md) and AGENTS.md). CI: GitHub Actions.
-- **Language**: everything written in the repository (code, comments, docs, commits, PRs) is in English, these specification documents being translated into docs/ now that they enter the repository; UI in English only, labels in resources (no `values-fr`); code and identifiers in English.
-- **Tests**: JUnit for pure bricks; Robolectric + `MockWebServer` (OkHttp) for the adapter, as in the prototypes. These tests are final, outside the prototype folder.
-- **Validators**: those of the repository (`check`, lint, formatting if they exist). Read the README, `CLAUDE.md`/`AGENTS.md` and the architecture docs before coding.
-- **Secrets**: never committed. The personal PostHog API key is never used by the app. The project token is public by design and is versioned in the code (decision of the user); only the personal key (phx\_), the VNDB token and the keystore are secrets.
-- **Design-only**: these docs ask for no code before a lot is explicitly started.
-
-> Conformance: the "one lot = one branch = one PR" rule and the test stack (Robolectric, `MockWebServer`) differ from the project rules (CN-C11, CN-C13).
-
-## Cross-cutting model
-
-### Modules and dependencies
+## Modules
+Module roots and their order are in [modules](../architecture/modules.md). Every module of this table follows `ARCH-DEP-1` to `ARCH-DEP-10`.
 
 | Module | Content | PostHog dependency |
-| --- | --- | --- |
-| `:core:logging` | `Consent`, `ErrorReporter`, `NoOpErrorReporter`, `PhScrub`, `PhHttp`, `PhThrottle` (pure Kotlin or Android without PostHog) | none |
-| `:core:logging-posthog` (proposal, Q13) | `PostHogErrorReporter`, `Tracking`, `PhContext`, `PhPrefs`, `RemoteConfig` | `com.posthog:posthog:7.4.4` |
-| `:app` | consent screens, DI wiring, `Application.onCreate`, R8, backup rules | through the module above |
+|---|---|---|
+| `:core:network` | Factory of `OkHttpClient` shared by the three HTTP libraries (see [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)) | none |
+| `:core:logging` | `ErrorReporter`, `NoOpErrorReporter`, `TelemetrySettings`, a generic feature-flag reader, the bricks of lot 1, the PostHog adapter (`PostHogErrorReporter`, `PhContext`, `PhBeforeSend`) and its named `OkHttpClient`. Generic: nothing named after VNDB (`ARCH-DEP-3`). | `com.posthog:posthog:7.4.4`, the only module |
+| `:data:consent` | `ConsentRepository`, `ConsentDataSource` (DataStore), `Consent` | none |
+| `:data:config` | `RemoteConfigRepository`, `RemoteConfigDataSource`: the flag keys, the defaults, the tolerant decoding | none (reads flags through the generic reader of `:core:logging`) |
+| `:domain:telemetry` | `UpdateTrackingWithConsentUseCase` | none |
+| `:feature:welcome` | `WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel`, `WelcomeUiState` | none |
+| `:feature:preferences` | The consent row of the Preferences screen (lot L6) | none |
+| `:app` | `AppViewModel`, navigation to the welcome screen, R8 rules, build-type tokens | none |
 
-> Conformance: `RemoteConfig` carries VNDBA-specific content and cannot stay in `:core:logging-posthog` (CN-C01). The placement of the consent screens and of the persistence is not settled (CN-C06).
+Dependency tree expected for the PostHog core: `okhttp`, `okio-jvm`, `gson`, `kotlin-stdlib`, `org.jetbrains:annotations`. No `androidx.*` brought by PostHog, no `.so`. Gradle resolves OkHttp to 5.5.1 for the whole build (`DEPS-7`). The interfaces `PostHogContext` and `PostHogConfig.httpClient` are `@PostHogInternal`: they compile without opt-in but carry no stability guarantee, hence the pinned version.
 
-Expected dependency tree for the core: 8 artifacts (`okhttp` 4.12.1, `okio-jvm` 3.11.0, `gson` 2.10.1, `kotlin-stdlib` ×3, `org.jetbrains:annotations`, `com.posthog:posthog` 7.4.4). No `androidx.*` added by PostHog, no `.so`. Version **pinned** at 7.4.4 (the prototypes were measured on 7.4.3). The interfaces `PostHogContext` and `PostHogPreferences` are `@PostHogInternal`: they compile without opt-in but have no stability guarantee; any version change replays the tests of lots 3 to 5.
+## Consent workflow
+Status: Decided.
 
-> Conformance: the project resolves OkHttp to 5.5.1, not 4.12.1 (CN-C04). The version change from 7.4.3 to 7.4.4 is CN-V02.
+```
+WelcomeViewModel / Preferences row
+        |  ConsentRepository.setConsent(enabled)        (writes DataStore)
+        v
+ConsentRepository.consent : Flow<Consent>               (reactive, from DataStore)
+        |  collected by
+        v
+AppViewModel
+        |  UNKNOWN : navigate to WelcomeRoute
+        |  GRANTED / DENIED : UpdateTrackingWithConsentUseCase(enabled)
+        v
+UpdateTrackingWithConsentUseCase (:domain:telemetry)
+        |  dispatches to every telemetry SDK (for now PostHog only)
+        v
+ErrorReporter.setConsent(enabled)                       (suspend, no getter)
+        v
+PostHogErrorReporter: local consent, starts or stops the SDK
+```
 
-### Reference PostHog configuration (lot 3 implements it)
+- `ConsentRepository` is the only owner of the persisted consent. `ConsentRepository.setConsent(enabled)` is `suspend` and writes `GRANTED` or `DENIED`. No other class writes the consent.
+- `AppViewModel` collects `ConsentRepository.consent`. The first emission is read asynchronously behind the splash screen (`PREF-2`): until then the state is "loading", so the welcome screen never flashes for a user who already chose. On `UNKNOWN` it navigates to `WelcomeRoute`. On `GRANTED` or `DENIED` it calls the use case. The collection is sequential (`collect`, not `collectLatest`): a DRAIN in progress is never cancelled by a following change.
+- `UpdateTrackingWithConsentUseCase(enabled)` calls `ErrorReporter.setConsent(enabled)`. When another SDK is added later, it is dispatched here. After a successful enable, it asks `RemoteConfigRepository` to refresh (lot 5).
+- `ErrorReporter` has no `consent` getter. `PostHogErrorReporter` declares its own local consent, updated by `setConsent`: it starts the SDK when `true`, stops it when `false`, and `capture` does nothing while the local consent is `false`.
+- `setConsent` is `suspend`: the stop of the SDK can block for up to 3 s, so the implementation switches to `Dispatchers.IO` itself. No class creates its own thread, and no UI state shows a busy indicator.
+- There is no `ConsentRoute`, `ConsentScreen` or `ConsentUiState`. The welcome screen is the only place where a first choice is made. The Preferences screen shows a switch bound to the same repository.
+- At cold start with a stored choice, the SDK starts after the first emission, not in `Application.onCreate`: startup is never blocked (`PROD-7`). A crash before that point is not captured. This is accepted.
+
+The welcome screen is specified in [lot 2](lot-2.md) and [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md).
+
+## Reference PostHog configuration
+Status: Recommended. Lot 3 implements it; the exact names are read in the 7.4.4 API at compilation.
 
 ```kotlin
-val config = PostHogConfig(token, host).apply {   // exact names to read in the 7.4.4 API
+val config = PostHogConfig(token, host).apply {
+    httpClient = postHogOkHttpClient           // named singleton built by the :core:network factory
     storagePrefix = File(app.noBackupFilesDir, "ph-queue").absolutePath
-    cachePreferences = PhPrefs(app, token, this)
     context = PhContext(app)
     releaseIdentifier = "${app.packageName}@$versionName+$versionCode"
-    errorTrackingConfig.autoCapture = true          // false by default in core 7.4.3
+    errorTrackingConfig.autoCapture = true     // false by default in the core
     errorTrackingConfig.inAppIncludes.add(app.packageName)
     preloadFeatureFlags = false
     sendFeatureFlagEvent = false
     personProfiles = PersonProfiles.IDENTIFIED_ONLY
     disableGeoIp = true
-    addBeforeSend(PhBeforeSend(...))           // masking + volume guard, lot 3
+    addBeforeSend(PhBeforeSend(...))
 }
 PostHog.setup(config)
-PostHog.optIn()
 ```
 
-Core parameters left at their defaults: `flushAt` 20, `maxBatchSize` 50, `maxQueueSize` 1000, `flushIntervalSeconds` 30. The crash handler is the core's (`PostHogErrorTrackingAutoCaptureIntegration`), which chains the previous handler; **no custom handler** (Q5).
+- `cachePreferences` is not set: the SDK uses its in-memory preferences (see [Local storage](#local-storage)).
+- Core parameters left at their defaults: `flushAt` 20, `maxBatchSize` 50, `maxQueueSize` 1000, `flushIntervalSeconds` 30.
+- `PostHog.flush()` is called right after `setup` to send a crash left on disk by the previous process. Without it the recovery takes about 30 s, with it about 1 s (emulator, indicative).
 
-### Event sent
+## Event sent
+A single event type: `$exception`. Properties set by the client: `$app_version`, `$os_version`, `$device_model`, `$locale`, `$exception_list` (type, masked value, mechanism, frames with `in_app`), and the level (`fatal` for a crash). The SDK and the server add the technical properties (`$lib`, `$lib_version`, `$session_id`, `$geoip_disable`, ...). There is no `identify`, no screen capture and no `$feature_flag_called`.
 
-A single type: `$exception`. Properties set by the client: `$app_version`, `$os_version`, `$device_model`, `$locale`, `$is_identified`, `$recording_status`, `$geoip_disable`, `$exception_list` (type, masked value, mechanism, frames with `in_app`), level (`fatal` for a crash). The server adds `$lib` (`posthog-java`, kept, Q9), `$lib_version`, `$sent_at`, `$session_id`, `$process_person_profile`. Nothing else: no `identify`, no screen autocapture, no `$feature_flag_called`.
+## Network
+After consent only.
 
-### Network (after consent only)
-
-| Call | When | Default host |
-| --- | --- | --- |
+| Call | When | Host |
+|---|---|---|
 | `GET /array/<token>/config` | at every `setup()` | `eu-assets.i.posthog.com` |
 | `POST /i/v1/analytics/events` (gzip, `Authorization: Bearer`) | sending the queue | `eu.i.posthog.com` |
-| `POST /flags/?v=2` | only if the app calls `reloadFeatureFlags()` (lot 5) | `eu.i.posthog.com` |
+| `POST /flags/?v=2` | once per cold start, by the remote configuration (lot 5) | `eu.i.posthog.com` |
 
-> Conformance: the plan and gate G4 name the upload call `POST /batch`; this table names `POST /i/v1/analytics/events` (CN-C04).
+The SDK replaces `eu.i.posthog.com` by `eu-assets.i.posthog.com` for `/config` only when the configured host is exactly the default one. The VNDB token never reaches these requests: the PostHog client is not the VNDB client, and none of the shared logic of the factory adds an `Authorization` header (`SEC-2`).
 
-Two hosts in production: the SDK replaces `eu.i.posthog.com` with `eu-assets.i.posthog.com` for `/config` only if the configured host is exactly the default one.
+## Local storage
+- **Consent**: DataStore, owned by `:data:consent`. This is the only telemetry value that the project persists.
+- **Event queue**: `noBackupFilesDir/ph-queue/*.event`, written by the SDK so that a crash event survives the death of the process (about 0.5 KB for a simple event, 5.8 KB for an exception, 1000 events at most, deleted after sending). `noBackupFilesDir` is never part of a backup.
+- **Everything else is in memory**, inside the SDK, and dies with the process:
+  - the anonymous identifier and the `deviceId`: random identifiers generated by the SDK. A new process gets new ones. They are not derived from anything of the user or of VNDB;
+  - the cache of the feature flags: the SDK reads the flags in the same request at each cold start, so no persistent cache is kept. Offline at startup, the local defaults apply (`TEL-I8`);
+  - `isIdentified`: set only by `identify`, which is never called. It is never derived from the presence of a VNDB token, because nothing coming from the VNDB account may reach PostHog (`TEL-I7`);
+  - the opt-out flag: not persisted. The consent in DataStore is the single source, and `setConsent` starts and stops the SDK from it;
+  - the session identifier: managed entirely by the SDK in memory. The project adds no session rule.
+- The consequence of in-memory identity is that every cold start is a new anonymous user for PostHog. A crash event recovered at the next launch keeps the identifier of the process that crashed.
 
-### Local storage
-
-- Preferences: SharedPreferences `ph-<token>.xml` (anonymous identifier, `deviceId`, opt-out, `isIdentified`, cached flags and payloads). **Excluded from backup** (I11).
-- Queue: `noBackupFilesDir/ph-queue/*.event` (≈ 0.5 KB for a simple event, ≈ 5.8 KB for an exception; 1000 max; deleted after sending). No age limit found in the core.
-- Session identifier: in memory, renewed after 30 min of inactivity.
-
-### Network error message
-
-Convention for writing the app's HTTP errors: `HTTP <status> for <METHOD> <normalised path>: <API message ≤ 120 chars>`. No body, no query (`?q=`), no payload. Contract defined in lot 1.
+## Network error message
+Convention for writing the HTTP errors of the app: `HTTP <status> for <METHOD> <normalised path>: <API message up to 120 chars>`. No body, no query (`?q=`), no payload. The contract is in [lot 1](lot-1.md).
 
 ## Invariants
-
-| Id | Invariant (always true) | Tested by |
-| --- | --- | --- |
-| I1 | As long as consent is not `GRANTED`, `PostHog.setup` is not called: no PostHog network call, no `ph-*` file, no queue. | Lot 3 |
-| I2 | After `Tracking.disable()` returns, no PostHog request is issued and the queue is empty (zero `.event`). | Lot 4 |
-| I3 | Every exception message goes through `PhScrub.message` before leaving the device (`beforeSend`, the whole cause chain). | Lots 1 and 3 |
-| I4 | The only events emitted are `$exception`; never `identify`, `$feature_flag_called` or screen capture. | Lot 3 |
-| I5 | A crash produces exactly 1 fatal `$exception`, written to disk before the process dies and sent at the latest at the next launch if consent is `GRANTED`. | Lot 3 |
-| I6 | The dependency graph contains neither `posthog-android` nor `.so`, and `fdroid scanner` reports 0 problems (source, release APK, R8 APK). | Lot 6 |
-| I7 | No VNDB token, device name, VNDB account identifier or HTTP request/response body is sent. | Lots 1 and 3 |
-| I8 | The remote config never has a blocking effect: absent, invalid or offline, the local default values apply. | Lot 5 |
-| I9 | Debug builds never initialise PostHog. | Lot 3 |
-| I10 | `Tracking.disable()` never runs on the main thread (it throws if called there). | Lot 4 |
-| I11 | The `ph-*.xml` files are excluded from the Android backup. | Lot 6 |
-| I12 | The remote config keys contain no secret (the payload is public for anyone who extracts the token from the APK). | Lot 5 |
+| ID | Invariant (always true) | Tested by |
+|---|---|---|
+| TEL-I1 | As long as the consent is not `GRANTED`, `PostHog.setup` is not called: no PostHog request, no queue folder. | Lots 2 and 3 |
+| TEL-I2 | After `setConsent(false)` returns, no PostHog request is issued and the queue is empty (zero `.event`). | Lot 4 |
+| TEL-I3 | Every exception message goes through `PhScrub.message` before leaving the device, the whole cause chain included. | Lots 1 and 3 |
+| TEL-I4 | The only events emitted are `$exception`: never `identify`, `$feature_flag_called` or screen capture. | Lot 3 |
+| TEL-I5 | A crash produces exactly one fatal `$exception`, written to disk before the process dies and sent at the latest at the next launch if the consent is `GRANTED`. | Lot 3 |
+| TEL-I6 | The dependency graph contains neither `posthog-android` nor a `.so` brought by PostHog, and the F-Droid scanner reports nothing on the APK. | Lot 6 |
+| TEL-I7 | No VNDB token, VNDB account identifier, device name or HTTP body is sent, and no PostHog identity is derived from VNDB data. | Lots 1 and 3 |
+| TEL-I8 | The remote configuration never blocks anything: absent, invalid or offline, the local defaults apply. | Lot 5 |
+| TEL-I9 | A build reports to exactly one PostHog project: debug to the test project, release to the production project. | Lot 3 |
+| TEL-I10 | `setConsent(false)` never blocks the main thread: it is `suspend` and runs the stop on `Dispatchers.IO`. | Lot 4 |
+| TEL-I11 | Everything that PostHog writes to disk is under `noBackupFilesDir`. | Lot 3 |
+| TEL-I12 | A remote-configuration property contains no secret: its value is public for anyone who extracts the token from the APK. | Lot 5 |
 
 ## Global parameters
+| Name | Default | Meaning | Where |
+|---|---|---|---|
+| `POSTHOG_TOKEN` | the public token of the project | One constant per build type: test project in debug, production project in release. Empty means `NoOpErrorReporter` (tests, forks). | `BuildConfig` per build type, no Gradle property |
+| `POSTHOG_HOST` | `https://eu.i.posthog.com` | Ingestion host (EU). Do not change it: see [Network](#network). | `BuildConfig`, fixed |
+| PostHog core | 7.4.4 | `com.posthog:posthog`, pinned. | Version catalog |
+| `DRAIN_TIMEOUT_MS` | 3000 | Maximum wait for the empty queue before the DROP. | Constant, lot 4 |
+| `MESSAGE_MAX_CHARS` | 300 | Maximum length of a masked message, from 50 to 1000. Remote property `telemetry.max_message_chars`. | Constant default, lot 5 |
+| `ERROR_SAMPLE_RATE` | 1.0 | Share of non-fatal errors sent, from 0.0 to 1.0. Fatal errors always pass. Remote property `telemetry.error_sample_rate`. | Constant default, lot 5 |
+| `MIN_SUPPORTED_APP_VERSION` | none | Remote property `telemetry.min_supported_app_version`. No consumer yet. | Lot 5 |
+| `THROTTLE_MAX_PER_PROCESS` | 10 | Maximum non-fatal errors per process (proposal). | Constant, lot 1 |
+| `THROTTLE_MAX_PER_FINGERPRINT` | 2 | Maximum non-fatal errors per fingerprint and per process (proposal). | Constant, lot 1 |
+| `API_MESSAGE_MAX_CHARS` | 120 | Maximum length of the API message in an HTTP error. | Constant, lot 1 |
+| Queue folder | `noBackupFilesDir/ph-queue` | Event storage. | Lot 3 |
 
-| Name | Default | Meaning | Where to configure |
-| --- | --- | --- | --- |
-| `POSTHOG_TOKEN` | empty | Public token of the production project, versioned in the code. Empty = `NoOpErrorReporter`, no telemetry. | Versioned constant in the code (`BuildConfig` or source), without a Gradle property (decided, Q22) |
-| `POSTHOG_HOST` | `https://eu.i.posthog.com` | Ingestion host (EU). Do not change it: see network. | `BuildConfig`, fixed |
-| Core version | 7.4.4 | `com.posthog:posthog`, pinned. | Gradle version catalog |
-| `DRAIN_TIMEOUT_MS` | 3000 | Maximum wait for the empty queue before falling back to DROP. | constant, lot 4 |
-| `MESSAGE_MAX_CHARS` | 300 | Maximum length of a masked message; range 50-1000; driven by the remote config. | constant + lot 5 |
-| `ERROR_SAMPLE_RATE` | 1.0 | Share of non-fatal errors sent (0.0-1.0). Fatal errors always pass. | constant + lot 5 |
-| `THROTTLE_MAX_PER_PROCESS` | 10 | Maximum non-fatal errors per process (proposal, not measured). | constant, lot 1 |
-| `THROTTLE_MAX_PER_FINGERPRINT` | 2 | Maximum non-fatal errors per fingerprint and per process (proposal). | constant, lot 1 |
-| `API_MESSAGE_MAX_CHARS` | 120 | Maximum length of the API message in an HTTP error. | constant, lot 1 |
-| `RC_FLAG_KEY` | `vndba-config` | Key of the remote config flag. | constant, lot 5 |
-| `RC_SCHEMA_VERSION` | 1 | Payload schema version understood by the app. | constant, lot 5 |
-| Refresh | at every cold start | One `reloadFeatureFlags()` after `setup` (proposal, Q17). | lot 5 |
-| Queue folder | `noBackupFilesDir/ph-queue` | Event storage. | lot 3 |
+## Measurements behind these documents
+Measured on prototypes (JVM with a local relay and a PostHog test project, process death simulated). Nothing was measured on a physical device, and none is available (`ROAD-6`).
 
-## Decision register
+- F-Droid scanner (simulated): the core has 0 problems on source, release APK and R8 APK. `posthog-android` has 1 source problem and 3 APK references. Exodus finds 0 trackers in the core.
+- Crash: the event is written to disk at the death of the process and never received before it (0 of 12); it is sent 30 to 95 ms later if the network works; it is recovered at relaunch 18 times out of 18 with a `flush()` at startup (0.55 to 1.2 s after `setup`, against 30.5 to 30.9 s without).
+- Withdrawal: a normal DRAIN takes 119 ms. With the network cut it takes 3025 ms, then the DROP leaves zero `.event`. A plain flush, opt-out and close without waiting still sends a request 24 to 78 ms after the opt-out.
+- Flags: `/flags/?v=2` answers with the flags; a changed value is served within about one minute.
+- Masking: a synthetic corpus of 25 cases passes. It was written for the tests and is not a leak frequency.
+- Free plan quotas read in the test project: product analytics 1 M, feature flags 1 M, error tracking 100 K events per month.
 
-Final decisions (changed only with the agreement of the user). A decision marked **proposal** was not explicitly validated: the agent of a lot applies it and reports it in the PR.
-
-| Qn | Decision (final state) | Lots |
-| --- | --- | --- |
-| Q1 | Back end = PostHog Cloud EU, free plan without card. Production project distinct from the test project. | 3, 5, 6 |
-| Q2 | Passing `fdroid scanner` without any report is a mandatory condition. | 3, 6 |
-| Q3 | Architecture P1: core `com.posthog:posthog` 7.4.4 + project code. Never `posthog-android`, no local copy of its sources. | 3, 6 |
-| Q4 | Sentry dropped (and ACRA, which requires hosting). No more re-evaluation. | all |
-| Q5 | No custom crash handler: the core's is enough (`autoCapture = true`, `flush()` at startup). | 3 |
-| Q6 | Raw exception messages kept; only defensive masking; no custom exceptions. Residual leaks accepted for the MVP (see lot 1). | 1, 3 |
-| Q7 | Deactivation = DRAIN with DROP fallback after 3 s. | 4 |
-| Q8 | Strict opt-in: `setup` only if `GRANTED`; no server address editable by the user. | 2, 3, 4 |
-| Q9 | `$lib` left at its default (deduced by the server). | 3 |
-| Q10 | Remote config = "remote configuration" feature flag `vndba-config`, versioned JSON payload, local default values mandatory. | 5 |
-| Q11 | `sendFeatureFlagEvent=false`, `preloadFeatureFlags=false`, `IDENTIFIED_ONLY`, `disableGeoIp=true`. | 3, 5 |
-| Q12 | Class names = those of the prototypes (`PhContext`, `PhPrefs`, `PhScrub`, `PhHttp`, `Tracking`) for traceability. | 1, 3, 4 |
-| Q13 | Modules: pure bricks and contracts in `:core:logging`, PostHog adapter in `:core:logging-posthog`. **Proposal.** | 1-6 |
-| Q14 | Consent: dialog at first launch (after the welcome) + setting in the settings. Taken from the former validated plan. | 2 |
-| Q15 | Client volume guard (per-process cap + deduplication by fingerprint). Principle validated, **values are a proposal**. | 1, 3 |
-| Q16 | R8: `-dontobfuscate` and `-keepattributes SourceFile,LineNumberTable`, for readable traces without a mapping file. **Proposal.** | 6 |
-| Q17 | Remote config re-read at every cold start, without throttling. **Proposal.** | 5 |
-| Q18 | `ph-*.xml` excluded from the Android backup; the privacy policy lists the 2 hosts. | 6 |
-| Q19 | Nothing is ever made secret in the remote config payload; changing the flag in production = deploying. | 5, 6 |
-| Q20 | Split into 6 lots, one doc per lot, plus Index, Foundation, Acceptance recipe. | all |
-| Q21 | Payload v1 = `schema_version`, `telemetry` (`error_sample_rate`, `max_message_chars`) and `min_supported_app_version`. No `features` object. | 5 |
-| Q22 | Production token (public by design) versioned in the code, identical for F-Droid builds; empty = NoOpErrorReporter (tests, forks). Decided: no more Gradle property. | 3, 6 |
-| Q23 | Canary build variant (outside F-Droid, test project, "Trigger a crash" item) for the real-crash recipe and the canary of each release. Proposal. | 6 |
-
-> Conformance: Q14 (welcome screen), Q16 (`-dontobfuscate`), Q17, Q21 and Q23 conflict with, or are absent from, the current plan (CN-C02, CN-C03, CN-C07, CN-C08, CN-C12).
-
-## Validated assumptions and sources
-
-Measurements made on Robolectric/JVM with a local relay (`MockWebServer`) and a PostHog Cloud EU test project; the process death is simulated. Nothing was measured on a real device.
-
-- F-Droid scanner (simulated with the SUSS rules): core 7.4.3 = 0 problems source / release APK / R8 APK; `posthog-android` 4.3.3 = 1 + 3. Exodus: 0 trackers for the core. APK: 1,405,083 B (release), 300,015 B (R8).
-- Crash: event written to disk at death, never received before it (0/12), sent 30-95 ms afterwards if the network works; recovered at relaunch 18/18 with `flush()` at startup (≈ 0.55-1.2 s after `setup`, against 30.5-30.9 s without); same `distinct_id`, 1 `$exception`.
-- Deactivation: normal DRAIN 119 ms; network cut: 3025 ms then DROP, 0 `.event`. A plain flush → optOut → close without waiting still sends 1 request 24-78 ms after the opt-out.
-- Flags: `/flags/?v=2`; `getFeatureFlagPayload()` does not exist in 7.4.3; payload propagated in about ≤ 1 min; without an extended `PhPrefs` the flags are lost after a relaunch while offline.
-- Masking: corpus of 25 cases, all green (lot 1). It comes from a synthetic corpus written by an agent, not from real VNDB data: it is not a leak frequency.
-- The reports themselves (`RAPPORT.md` to `RAPPORT-4.md`, in the prototype folder of the user) stay outside these docs; the useful values are copied into the "References" tab of each lot.
-
-> The "References" tabs of the original specifications were not part of the export that was translated (see Open points in the [README](README.md)).
-
-Sources: [`posthog-android` repository](https://github.com/PostHog/posthog-android) (the `posthog` core is published there too), [`fdroidserver` (scanner)](https://gitlab.com/fdroid/fdroidserver).
-
-### Open points
-
-Ambiguities and gaps of the original, copied without resolution:
-
-- Quota behaviour at the free-plan limit: "not read, to verify (lot 6)".
-- Whether F-Droid accepts the core alone, and with which anti-features: a hypothesis, to ask F-Droid (lot 6).
-- Q13, the values of Q15, Q16, Q17 and Q23 are proposals, not validated.
-- The exact names of the PostHog API (constructor of `PostHogConfig`, `PersonProfiles`, `captureException`, ...) are read at compilation (lot 3).
-- The 8-artifact dependency tree and all measurements were taken on 7.4.3; the original does not say whether 7.4.4 gives the same tree (it only says that 7.4.4 "exists, not tested").
+## Open points
+- Behaviour at the quota limits of the free plan: to read on the billing page (lot 6).
+- Whether F-Droid accepts the core alone, and with which anti-features: to ask F-Droid (lot 6).
+- With in-memory identity, the count of affected users in PostHog is inflated (each launch is a new anonymous user). Whether a stable random identifier is wanted: to decide with the owner (lot 3).
+- The name of the property for the genres list (`genres` is the current key in [preferences](../product/preferences.md)) and whether it keeps its place outside the `telemetry.` namespace: lot 5.
+- Whether the PostHog adapter stays in `:core:logging` or moves to its own `:core` module: lot 3.
+- Which class asks `RemoteConfigRepository` to refresh (the use case is proposed above): lot 5.
+- Whether the welcome screen is still shown by a build with an empty token: lot 2.

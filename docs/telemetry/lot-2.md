@@ -1,148 +1,143 @@
-# Telemetry lot 2: consent and error reporter contracts, screens
+# Telemetry lot 2 (T2): consent, welcome screen and error reporter contract
 
-Purpose: specify the contracts `Consent`, `ConsentStore`, `ErrorReporter` and `NoOpErrorReporter`, the persistence of the user's choice, and the two consent screens (first-launch dialog and setting).
+Purpose: specify the persisted consent, the use case that dispatches it, the `ErrorReporter` contract, the welcome screen that asks for the consent at first launch, and the switch in Preferences.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-Translation of the French "Lot 2" specification. See the [foundation](00-foundation.md) for the shared decisions, vocabulary and invariants. On the roadmap this lot is T2.
+## Identification
+- Needs: L1 (shell, design system, `AppViewModel`) and L6 (the Preferences screen that holds the switch). Base: `v5`. It does not depend on T1.
+- Consumes: the rules `TEL-3`, `TEL-4`, `TEL-15` and the [consent workflow](00-foundation.md#consent-workflow) of the foundation.
+- Exposes: `Consent`, `ConsentRepository`, `ErrorReporter`, `NoOpErrorReporter` and `UpdateTrackingWithConsentUseCase`, which lots 3 to 6 implement or read.
+- Risk: low. Points of attention: the welcome screen must not flash for a user who already chose, and its text must be true.
 
-## In brief
+## Scope
+In:
+- the consent persisted in DataStore and exposed as a `Flow`;
+- the `ErrorReporter` contract and its no-op implementation, the only one bound in this lot;
+- the use case that dispatches the consent to the reporters;
+- the reaction of `AppViewModel` to the consent, including the navigation to the welcome screen;
+- the welcome screen in its own feature module;
+- the consent switch in Settings, Preferences.
 
-Goal: define the contracts `Consent`, `ConsentStore`, `ErrorReporter` and `NoOpErrorReporter`, persist the user's choice, and deliver the two consent screens (dialog at first launch, setting). This lot wires no SDK: only `NoOpErrorReporter` is bound in DI. Nothing is sent anywhere. Unchanged: the rest of the app.
+Out: any PostHog code (lot 3), the stop of the SDK (lot 4), the remote configuration (lot 5).
 
-## Position
+## Modules touched
+| Module | New or changed | Content |
+|---|---|---|
+| `:data:consent` | new | `Consent`, `ConsentRepository`, `ConsentDataSource` (DataStore) |
+| `:core:logging` | new | `ErrorReporter`, `NoOpErrorReporter` |
+| `:domain:telemetry` | new | `UpdateTrackingWithConsentUseCase` |
+| `:feature:welcome` | new | `WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel` |
+| `:feature:preferences` | changed | the consent row |
+| `:app` | changed | `AppViewModel`, the switch between the welcome screen and the destinations, Koin wiring |
 
-- **Branch**: `telemetry/lot-2-consent`.
-- **Depends on**: nothing (independent of lot 1).
-- **Unblocks**: lots 3, 4, 5 (they implement or read these contracts) and 6.
-- **Risk**: low. Points of attention: the dialog must not flash for a user who has already chosen, and the text must be true (see Specification).
+Edges: `:app` to every module above; `:feature:welcome` and `:feature:preferences` to `:data:consent`; `:domain:telemetry` to `:core:logging`; `:data:consent` to `:core`. Checked against `ARCH-DEP-1` and `ARCH-DEP-5`.
 
-> Conformance: the roadmap makes T2 depend on T1 and on L1, while this lot depends on nothing (CN-C05). The text of this lot must be reread against the defaults rule before it is run (CN-C02). No "welcome screen" exists in the project's screen inventory, and the consent setting belongs to Settings, Preferences (CN-C07).
-
-## Consumes
-
-Not applicable: no contract of another lot. The lot reads, in the foundation, the Vocabulary, the repository rules, the invariant I1 and the decisions Q8, Q13 and Q14.
+## Rules applied
+`TEL-3`, `TEL-4`, `TEL-15`; `PROD-7` and `PREF-1` to `PREF-3` (startup never blocked); `ARCH-STATE-1`, `ARCH-STATE-2`, `ARCH-STATE-4` to `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12` (state, Route and Screen, stability); `ARCH-NAV-10` and `UI-1` (edge-to-edge); `ARCH-MOD-4`, `ARCH-MOD-8` and `ARCH-MOD-9`.
 
 ## Exposes
-
-Module `:core:logging`, package `<root>.core.logging.consent`. Contracts that are authoritative for lots 3 to 6.
-
 ```kotlin
+// :data:consent
 enum class Consent { UNKNOWN, GRANTED, DENIED }
 
-interface ConsentStore {
-    /** Persisted value; UNKNOWN if absent or unreadable. Synchronous read, called once per process. */
-    fun current(): Consent
-    /** Persists before returning. May throw an I/O exception. */
-    suspend fun write(consent: Consent)
+class ConsentRepository(dataSource: ConsentDataSource) {
+    /** Reactive, from DataStore. UNKNOWN while nothing was chosen or when the file is unreadable. */
+    val consent: Flow<Consent>
+    /** Persists GRANTED (true) or DENIED (false). May throw an I/O exception. */
+    suspend fun setConsent(enabled: Boolean)
 }
 
-/** State shared by all ErrorReporter implementations. */
-class ConsentState(private val store: ConsentStore) {
-    val flow: StateFlow<Consent>          // initialised with store.current()
-    suspend fun set(granted: Boolean)     // write(GRANTED|DENIED) then flow.value; if write throws, flow is unchanged and the exception propagates
-}
-
+// :core:logging
 interface ErrorReporter {
-    /** false: nothing to consent to (build without a token). The UI hides the dialog and the setting. */
-    val available: Boolean
-    val consent: StateFlow<Consent>
-    /** Called from Application.onCreate. Initialises nothing if !available, if consent is not GRANTED, or in debug. */
-    fun startIfAllowed()
-    /** Persists the choice first, then starts (granted) or stops (refusal) the SDK. Must not run on the main thread for a refusal: see lot 4. */
-    suspend fun setConsent(granted: Boolean)
-    /** No effect as long as consent is not GRANTED and the SDK is not started. Never throws. */
+    /** Starts (true) or stops (false) the reporting. No getter: the reporter keeps its own local consent. */
+    suspend fun setConsent(enabled: Boolean)
+    /** No effect while the local consent is false. Never throws. */
     fun capture(throwable: Throwable)
 }
+class NoOpErrorReporter : ErrorReporter   // does nothing
 
-class NoOpErrorReporter(store: ConsentStore, override val available: Boolean = false) : ErrorReporter
-// consent through ConsentState; startIfAllowed() and capture() do nothing; setConsent() only persists.
+// :domain:telemetry
+class UpdateTrackingWithConsentUseCase(errorReporter: ErrorReporter) {
+    /** Dispatches the consent to every telemetry SDK. For now: ErrorReporter.setConsent. */
+    suspend operator fun invoke(enabled: Boolean)
+}
 ```
 
-DI binding (expected result): release with a token → `PostHogErrorReporter` (lot 3); release without a token → `NoOpErrorReporter(available = false)`; debug → `NoOpErrorReporter(available = true)` (the UI can be tested, nothing leaves). This lot binds only the `NoOpErrorReporter`.
-
-Screens: `ConsentViewModel` (state `ConsentUiState(showPrompt, checked, busy)`; actions `accept()`, `decline()`, `dismissPrompt()`, `toggle(granted)`), `ConsentDialog`, `CrashReportSetting`. Texts: keys in the "References" tab.
-
-> Conformance: the `ConsentStore.current()` synchronous read and the module placement of the contracts, store and screens conflict with, or are not settled by, the project rules (CN-C02, CN-C06). The shape of `ConsentViewModel` and `ConsentUiState` must follow `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10` and `ARCH-STATE-12` (CN-C14).
+Binding: a release build with a token binds `PostHogErrorReporter` (lot 3); a build with an empty token binds `NoOpErrorReporter`. This lot binds only the `NoOpErrorReporter`.
 
 ## Specification
 
 ### Persistence
+- `ConsentDataSource` owns a DataStore of its own. One optional boolean key `telemetry_consent`: absent is `UNKNOWN`, `true` is `GRANTED`, `false` is `DENIED`. A read error (for example a corrupted file) gives `UNKNOWN`, which shows the welcome screen again.
+- `ConsentRepository.setConsent` writes first. If the write throws, the flow does not change and the exception propagates to the ViewModel that called it.
+- The flow is the only way to read the consent. There is no synchronous read: startup is never blocked (`PROD-7`).
 
-- Key `telemetry_consent` in the preference mechanism already used by the app (read it in the repository). Values `granted` and `denied`; absent key or unknown value → `UNKNOWN`.
-- This file is **distinct** from `ph-<token>.xml` (PostHog): the choice survives the deletion of PostHog data and does not depend on it.
-- `ConsentStore.current()` is read once, in the constructor of `ConsentState`. With DataStore, use a single first blocking read; its duration is to be measured in lot 6.
-- `ConsentState.set`: `write` first, then update the flow. If `write` throws, the flow does not change and the exception propagates to the ViewModel.
+### `AppViewModel`
+- Collects `ConsentRepository.consent` in its own scope, sequentially (`collect`).
+- Until the first emission the app state is "loading": the splash screen stays (`PREF-2`), nothing is navigated, and the use case is not called.
+- `UNKNOWN`: the app shows the welcome screen instead of the four destinations. The use case is not called.
+- `GRANTED` or `DENIED`: the app shows the destinations, and the use case is called with `enabled = (consent == GRANTED)`. At every cold start with a stored choice it is therefore called once, which is what starts the SDK in lot 3.
+- If the use case throws, the error is logged locally and the consent stays as stored. Nothing is sent.
 
-### Dialog at first launch (Q14)
+### Welcome screen
+Status: Decided (existence, own module, content blocks, buttons); Open (final texts and visuals).
 
-1. Display condition: `reporter.available && consent == UNKNOWN`, **after** the welcome screen (otherwise, on the welcome screen of the app).
-2. Shown at most once per process (flag held by the ViewModel, which survives rotations).
-3. Two buttons of equal visual weight, "Accept" and "Decline" (both `TextButton`, ≥ 48 dp). Accept → `setConsent(true)`; Decline → `setConsent(false)`.
-4. Closing without choosing (back, touch outside the dialog) leaves `UNKNOWN`: it reappears at the next cold start.
-5. The text says what is sent, what is not, where (PostHog, EU servers), that the IP is seen by the server, that the error message is filtered but may contain a search term, and that the choice can be changed in the settings. Full text (English) in the References. The sentence about the IP is **subject to** the server setting confirmed in lot 6.
+The screen presents the app in a few lines, then explains why a consent is asked, then offers the choice. It is shown only when the consent is `UNKNOWN`.
+1. Presentation: the name and the icon of the app, one sentence, and three short highlights of what the app does (your list available offline, search and discover, edit your list when logged in). Illustration and wording are for the lot specification.
+2. Explanation, in plain language: what is sent (crash reports and some error reports: app version, system version, device model, language, a filtered technical trace; the message is filtered but may still contain a search term); what is never sent (the VNDB token, the account, the list, the usage of the app); where (PostHog, servers in the EU); that the server sees the IP address (wording subject to the server setting confirmed in lot 6); that nothing is sent without agreement; that the app works the same if the user declines; that the choice can be changed at any time in Settings, Preferences.
+3. Two buttons of equal visual weight and size, "Accept" and "Decline", at least 48 dp. Accept calls `ConsentRepository.setConsent(true)`; Decline calls `setConsent(false)`.
+4. There is no way to dismiss the screen without choosing. Back leaves the app. The consent stays `UNKNOWN` and the screen shows again at the next start.
+5. After the choice, the flow emits and `AppViewModel` replaces the welcome screen by the destinations. The welcome screen does no navigation by itself.
+6. `WelcomeViewModel` takes `ConsentRepository`, ignores any call after the first choice, and exposes no busy state. If the write throws, the screen stays and the user can choose again.
+7. The screen is edge-to-edge and handles its insets. From 600 dp the content is centred in a column of limited width. It scrolls when the text does not fit (large font, landscape).
+8. All texts are string resources, English only.
 
-### Setting
+The welcome screen is outside the four back stacks: no bottom bar, no rail. It is added to the [screen inventory](../product/navigation-and-screens.md).
 
-- Row "Send crash reports" in the settings screen, with a switch (`Switch`, role declared for accessibility); hidden if `!available`.
-- Checked only if `GRANTED` (`UNKNOWN` is displayed unchecked). Summary text under the title; a "Learn more" link opens the same text as the dialog, with a single "Close" button.
-- During `setConsent` (a refusal can last up to 3 s, lot 4), the switch is disabled and a progress indicator is shown (`busy = true`).
-- If `setConsent` throws an exception: the switch returns to its previous value, no message, nothing is sent to the reporter (no loop).
-
-### Behaviour rules
-
-- No network request, no SDK in this lot.
-- Strings are in resources, English only (UI in English, no `values-fr`).
-- The dialog and the setting read the state of the same `ErrorReporter`: a single owner of the state.
+### Preferences row
+- A row "Send crash reports" with a switch in Settings, Preferences. It is checked when the consent is `GRANTED` and unchecked otherwise.
+- The summary under the title says in one sentence what is sent. A "Learn more" entry shows the same explanation as the welcome screen.
+- Toggling calls `ConsentRepository.setConsent(checked)`. The switch always follows the flow, not the tap. The row has no busy state: the stop of the SDK happens behind it, in `AppViewModel` and lot 4.
+- The row is part of the state of the Preferences screen. There is no consent screen of its own.
 
 ## Steps
-
-1. Read the repository: preference mechanism, DI, welcome screen, settings screen, Compose theme, ViewModel conventions.
-2. In `:core:logging`, package `consent`: `Consent`, `ConsentStore`, `ConsentState`, `ErrorReporter`, `NoOpErrorReporter` with the signatures of the Exposes section.
-3. Implement `ConsentStore` with the preference mechanism of the repository (key `telemetry_consent`, values `granted` and `denied`), in the module that already owns the preferences.
-4. Bind `NoOpErrorReporter` in DI: `available = false` in release, `true` in debug. Call `startIfAllowed()` from `Application.onCreate` (no effect here).
-5. Add the English strings in `values/strings.xml` (keys and texts in the References).
-6. `ConsentViewModel` and `ConsentUiState`; `ConsentDialog` (Compose); `CrashReportSetting` (settings row); wiring on the screen after the welcome and on the settings screen.
-7. Tests (below) with an in-memory fake `ConsentStore`.
-8. Update the repository docs (the architecture README if it lists the modules). Lot status in the [README](README.md).
+1. Read the repository: DataStore conventions of `:data:preferences`, `AppViewModel`, the Preferences screen, Koin modules.
+2. `:data:consent`: `Consent`, `ConsentDataSource`, `ConsentRepository`, Koin module.
+3. `:core:logging`: `ErrorReporter`, `NoOpErrorReporter`. `:domain:telemetry`: the use case.
+4. `AppViewModel`: collect the consent, expose the loading, welcome and main states, call the use case.
+5. `:feature:welcome`: Route, Screen, ViewModel, previews, strings. Wiring in `:app`.
+6. The row in `:feature:preferences`.
+7. Tests below, with fakes of `ErrorReporter` and of the DataStore file.
+8. Update the [screen inventory](../product/navigation-and-screens.md) if the final screens differ.
 
 ## Tests
-
-Unit tests (`ConsentStateTest`, `ConsentViewModelTest`, `NoOpErrorReporterTest`) and Compose tests (`ConsentDialogTest`, `CrashReportSettingTest`).
+Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeViewModelTest`, `UpdateTrackingWithConsentUseCaseTest`, `NoOpErrorReporterTest`) and Compose tests (`WelcomeScreenTest`, preferences row).
 
 | Edge case | Expected behaviour |
-| --- | --- |
-| No persisted value | `UNKNOWN`, dialog shown if `available` |
-| Unknown persisted value (`maybe`) | `UNKNOWN` |
-| `available = false` | neither dialog nor settings row, whatever the consent |
-| `GRANTED` or `DENIED` persisted | no dialog, no flash at startup |
-| Dialog closed without a choice | `UNKNOWN` kept, not shown again before the next cold start |
-| Rotation during the dialog | a single dialog, same state |
-| Process killed during the dialog | `UNKNOWN` at restart, dialog shown again |
-| `ConsentStore.write` throws an exception | flow unchanged, switch returns to its value, no crash |
-| Two quick taps on the switch | the second is ignored while `busy` |
-| `NoOpErrorReporter.setConsent(true)` | persists `GRANTED`, no other action |
-| `capture(…)` on `NoOpErrorReporter` | does nothing and does not throw |
-| Languages | English strings present for all keys (resource test) |
-| Accessibility | buttons ≥ 48 dp; the switch announces its state and its label |
+|---|---|
+| No stored value | `UNKNOWN`, welcome screen shown |
+| Unreadable DataStore file | `UNKNOWN` |
+| `GRANTED` or `DENIED` stored | no welcome screen, no flash at startup, use case called once |
+| Consent not read yet | loading state, use case not called |
+| Back on the welcome screen | the app closes, consent still `UNKNOWN` |
+| Rotation on the welcome screen | one screen, same state |
+| Process killed on the welcome screen | `UNKNOWN` at restart, welcome screen again |
+| `setConsent` throws | the flow is unchanged, no crash, the user can choose again |
+| Two quick taps on the buttons | only the first choice counts |
+| Two consent changes in a row | the use case calls are sequential, none cancelled |
+| Use case throws | logged locally, no crash |
+| `NoOpErrorReporter.setConsent`, `capture` | do nothing and do not throw |
+| Accessibility | both buttons at least 48 dp; the switch announces its label and state |
+| Font scale 2.0, landscape, 600 dp and more | the content scrolls or centres, nothing is cut |
 
-## Acceptance measurement and criteria
-
-No prototype measurement for this lot. Criteria:
-
-- Tests green; build, lint and resource tests of the repository green.
+## Acceptance criteria
+- The tests pass, with the build and the guards of the repository.
 - Text search: no `com.posthog` import in the repository at the end of the lot.
-- Manual check (device or emulator): 1st launch → dialog after the welcome; Accept then relaunch → no dialog, switch on; Decline → switch off; close the dialog without choosing → it returns at the next start; TalkBack reads the label and the state.
-- Invariant I1 prepared: `NoOpErrorReporter` has no network effect (the full proof is in lot 3).
+- Manual check on the emulator: first launch shows the welcome screen; Accept then relaunch shows no welcome screen and the switch on; Decline then relaunch shows the switch off; closing the app on the welcome screen shows it again at the next start; TalkBack reads the label and the state.
+- `TEL-I1` is prepared: `NoOpErrorReporter` has no network effect (the full proof is in lot 3).
 
-## Corrections made
-
-No correction made so far. One line per correction: what, why, evidence, lots impacted.
-
-### Open points
-
-Ambiguities and gaps of the original, copied without resolution:
-
-- What "the welcome screen" is, and in which module the dialog is attached (the original says "after the welcome screen (otherwise, on the welcome screen of the app)").
-- "The preference mechanism already used by the app" and "the module that already owns the preferences" are left to be read in the repository; the duration of a first blocking DataStore read is "to be measured in lot 6".
-- The sentence about the IP depends on the server setting "Discard client IP data", confirmed in lot 6.
-- The full dialog text, the string keys and the "Learn more" text are in the "References" tab, which was not provided with the translated export. The English labels used above ("Accept", "Decline", "Send crash reports", "Learn more", "Close") are translations of the French labels of the original, and are provisional (CN-V04).
+## Open points
+- The final texts and the visuals of the welcome screen, and the "Learn more" form: to write in the specification of T2.
+- Whether a build with an empty token still shows the welcome screen (it has nothing to ask there): to decide with the owner.
+- The sentence about the IP address depends on the server setting "Discard client IP data", confirmed in lot 6.
+- Whether T2 waits for L6 or the row is delivered by L6: see the needs above.

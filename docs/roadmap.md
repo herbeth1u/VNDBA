@@ -38,25 +38,25 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L14 | Explore (hub) | L11, L12, L13 as drawn in the graph below | - | Parallel |
 | L15 | Recommendations (candidate for a cut) | L14 | - | Parallel |
 | L16 | Delivery of 5.0.0 | L10, T6, the acceptance recipe | G3 (real app) | Critical |
-| T1 | Telemetry, lot 1 | L0, L1 | G4 | Parallel |
-| T2 | Telemetry, lot 2 (consent) | T1, L1 | - | Parallel |
-| T3 | Telemetry, lot 3 | L1, L2 | - | Parallel |
-| T4 | Telemetry, lot 4 | L1, L2 | - | Parallel |
-| T5 | Telemetry, lot 5 | L1, L2 | - | Parallel |
-| T6 | Telemetry, lot 6 (trace deobfuscation) | Just before L16 | - | Critical (before L16) |
-| Recette | Acceptance recipe of the telemetry (invariants I1 to I12) | Just before L16 | - | Critical (before L16) |
+| T1 | Telemetry: masking of messages | L0 | - | Parallel |
+| T2 | Telemetry: consent, welcome screen | L1, L6 | - | Parallel |
+| T3 | Telemetry: PostHog adapter, crash capture | T1, T2, L2 | G4 | Parallel |
+| T4 | Telemetry: withdrawal of consent | T3 | - | Parallel |
+| T5 | Telemetry: remote configuration | T3 | - | Parallel |
+| T6 | Telemetry: delivery and trace deobfuscation | T1 to T5, just before L16 | - | Critical (before L16) |
+| Recette | Acceptance recipe of the telemetry (invariants `TEL-I1` to `TEL-I12`) | T1 to T6, just before L16 | - | Critical (before L16) |
 
-T1 to T6 are the six telemetry lots. They are written in the [telemetry documents](telemetry/README.md); the conflicts between those documents and this roadmap (needs, gate G4, the title of T6) are in the [conformance notes](telemetry/conformance-notes.md), entry CN-C05. The telemetry foundation document is written after L0 and is a prerequisite of T1.
+T1 to T6 are the six telemetry lots. They are designed in the [telemetry documents](telemetry/README.md); the foundation there is a prerequisite of T1.
 
 ## Dependency graph
 ```
-Docs D1-D4 -> L0 -> L1 -+-> T1 -> T2
-                        +-> L6 --+
+Docs D1-D4 -> L0 -> L1 -+-> L6 --+ (L6 also feeds T2)
+                  L0 -> T1
             L0 -> L2 ---+        |
             L0 -> L3 ---+--------+-> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16
                  LP (from L0) -----------------------------> L9
             L2 + L1 -> L11, L12, L13 -> L14 (Explore) -> L15 (recommendations, optional)
-            T3 to T5 after L2 and L1          T6 and the acceptance recipe just before L16
+            T3 after T1, T2 and L2; T4 and T5 after T3          T6 and the acceptance recipe just before L16
 ```
 
 ## Critical path
@@ -73,7 +73,7 @@ Defined in [quality gates](architecture/quality-gates.md); repeated here with th
 | G1 | The F-Droid scanner finds nothing on the full stack | Before the rewrite | - | Passed |
 | G2 | A local `fdroid build` works; platform 37.2 is downloadable | L0 | Older Compose BOM; `sudo:` lines in the recipe for the JDK | Open |
 | G3 | Reproducible build on the skeleton, then on the real app | L0, then L16 | Track down the source of the difference | Open |
-| G4 | PostHog `POST /batch` works under OkHttp 5.5.1 | T1 | Pin OkHttp 4.12.1 | Open |
+| G4 | The PostHog event upload works under OkHttp 5.5.1 | T3 | Pin OkHttp 4.12.1 | Open |
 | G5 | Every guard fails on a faulty sample | L0 | Fix the rule | Open |
 | G6 | `@Preview` renders in Android Studio | L1 | A dedicated test module | Open |
 | G7 | Results of the design-verification spikes | Done | - | Passed |
@@ -91,4 +91,4 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 ## Open points
 - L4 and L6: the graph draws L6 as feeding the chain of L4, while L6 is also listed as parallel. Whether L4 waits for the Settings hub of L6 or ships its Login screen in the empty Settings destination of L1 is to settle when L4 is specified.
 - L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
-- The exact content and numbering of the telemetry lots T3 to T5: in the [telemetry documents](telemetry/README.md) (lot 3 is T3, lot 4 is T4, lot 5 is T5); the needs of each lot are to align with them (CN-C05).
+- T2 needs L6 for the Preferences row of the consent. Whether T2 delivers the row or L6 does: to settle when T2 is specified.

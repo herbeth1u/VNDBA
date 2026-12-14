@@ -1,152 +1,116 @@
-# Telemetry lot 6: F-Droid delivery, backup, R8 and device recipe
+# Telemetry lot 6 (T6): F-Droid delivery and trace deobfuscation
 
-Purpose: specify what makes the telemetry deliverable on F-Droid: scanner check, backup exclusion, R8 rules, public token, privacy policy, operating procedure, `canary` variant and the recipe on a real device.
+Purpose: specify what makes the telemetry deliverable on F-Droid and readable in production: scanner guards, obfuscation and trace reading, privacy text, operating procedure and the emulator recipe.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-Translation of the French "Lot 6" specification. See the [foundation](00-foundation.md) for the shared decisions, vocabulary and invariants. On the roadmap this lot is T6.
+## Identification
+- Needs: T1 to T5 merged. It runs just before L16. Base: `v5`.
+- Consumes: the reporter of [lot 3](lot-3.md#exposes), the stop of [lot 4](lot-4.md#specification), the flags of [lot 5](lot-5.md#specification), the welcome text of [lot 2](lot-2.md#specification), `TEL-I6`, `TEL-I11`, `TEL-11` of the [foundation](00-foundation.md).
+- Exposes: the CI guards, the privacy text and the operating procedure of the telemetry.
+- Risk: high, but outside the code. The decision of the F-Droid reviewers on the core alone is not known, and several settings are made by the owner in the PostHog interface. An agent never creates an account, a project or a flag.
 
-## In brief
+## Scope
+In: the scanner and dependency guards in CI, the R8 and mapping rules, the reading of traces, the privacy text, the operating procedure, the draft of the F-Droid metadata, the recipe on an emulator.
+Out: any change to the behaviour of capture, consent or remote configuration.
 
-Goal: make the telemetry deliverable on F-Droid: automatic check by the F-Droid scanner, exclusion of the PostHog preferences from the backup, R8, public token versioned in the code, privacy policy, operating procedure, `canary` build variant, and recipe on a real device. This lot changes no behaviour of capture, consent or remote config.
+## Modules touched
+`:app` (R8 rules, CI configuration), the GitHub Actions workflows, and documents. No other module.
 
-## Position
-
-- **Branch**: `telemetry/lot-6-delivery`.
-- **Depends on**: lots 1 to 5 merged.
-- **Unblocks**: the publication. It is the last lot.
-- **Risk**: high, but outside the code: the decision of the F-Droid reviewers on the core alone is not known, and several settings are made in the PostHog interface by the user. The user's prerequisites are listed in the References: the agent never creates an account, a project or a flag.
-
-> Conformance: the roadmap labels T6 "trace deobfuscation", which this lot does not specify (CN-C05, CN-C08). The real-device recipe, the R8 rule `-dontobfuscate`, the scanner modes and the `canary` variant conflict with, or are absent from, the current plan (CN-C08, CN-C09, CN-C10, CN-C12).
-
-## Consumes
-
-| Source lot | Contract | Section |
-| --- | --- | --- |
-| Lot 2 | `ErrorReporter.available`, dialog and setting (texts in English) | [Lot 2, "Exposes"](lot-2.md#exposes) and References |
-| Lot 3 | `PostHogErrorReporter`, `Tracking.crashHandlerInstalled()`, queue folder, preferences `ph-<token>` | [Lot 3, "Exposes"](lot-3.md#exposes) |
-| Lot 4 | retained `ReEnable` behaviour, duration of the withdrawal | [Lot 4, "Specification"](lot-4.md#specification) |
-| Lot 5 | key `vndba-config`, schema v1 | [Lot 5, "Exposes"](lot-5.md#exposes) |
-| Foundation | I6, I11, Q1, Q2, Q16, Q18, Q22, global parameters | [Foundation](00-foundation.md) |
+## Rules applied
+`TEL-2`, `TEL-10`, `TEL-11`, `TEL-14`, `TEL-I6`, `TEL-I11`; `QUAL-9` and `FDR-5` (scanner in APK mode, JSON parsed); `SEC-4` (`allowBackup="false"`); `BUILD-9`, `REL-7` (R8 defaults, `mapping.txt` kept); `ROAD-6` (no physical phone).
 
 ## Exposes
-
-This lot exposes files and procedures, not Kotlin signatures:
-
-- File `docs/telemetry.md` of the repository: operating procedure (flag edition, canary, settings of the production project).
-- File `PRIVACY.md` of the repository: public inventory (hosts, identifiers, content, consent).
-- CI task `fdroid-scanner`: fails as soon as a problem is reported.
-- Build type `canary`: variant outside F-Droid, pointing to the **test project**, with the settings item "Trigger a crash".
-- Backup rules excluding the PostHog preferences (I11).
-
-> Conformance: the file name `docs/telemetry.md` is the English form of the original `docs/telemetrie.md` and shares its stem with the directory `docs/telemetry/` (CN-V06).
+Files and procedures, not Kotlin signatures:
+- `docs/telemetry/operations.md`: the operating procedure of the PostHog projects and the flags.
+- `PRIVACY.md`: the public inventory (hosts, identifiers, content of a report, consent).
+- A CI task: the scanner on the APK, failing at the first problem.
+- A guard that fails when `-dontobfuscate` appears in any R8 or ProGuard file.
 
 ## Specification
 
-### 1. F-Droid scanner (I6, Q2)
-
-- CI task that runs the scanner on the **source code**, on the **release APK** and on the **R8 APK**; failure at the first problem. Prototype reference: core 7.4.3 = 0 / 0 / 0; `posthog-android` 4.3.3 = 1 source problem + 3 APK references. The exact command is validated in the repository: the prototypes simulated the scanner with its SUSS rules.
+### 1. F-Droid scanner (`TEL-I6`)
+- The scanner runs in CI in APK mode on the release APK and its JSON output is parsed (`QUAL-9`, `FDR-5`). The prototype reference is 0 problems for the core and 1 source problem plus 3 APK references for `posthog-android`.
 - Test `NoPostHogAndroid`: the release dependency tree does not contain `com.posthog:posthog-android`.
-- Test `VersionPin`: fails if the version of `com.posthog:posthog` is not 7.4.4; a version change replays lots 3 to 5.
-- To ask F-Droid (user action): is the core alone accepted, and with which anti-features? Unconfirmed hypothesis: sending reports with strict consent does not impose "Tracking". Prepare a draft of metadata, without submitting it.
+- Test `VersionPin`: fails when the version of `com.posthog:posthog` in the catalog is not 7.4.4.
+- To ask F-Droid (owner action): is the core alone accepted, and with which anti-features? The hypothesis that a strict opt-in does not impose the anti-feature "Tracking" is not confirmed. Prepare a draft of the metadata, not submitted.
 
-### 2. Production token (Q22, decided: public and versioned)
+### 2. Obfuscation and trace reading (`TEL-11`)
+- R8 default obfuscation stays on. `proguard-rules.pro` keeps `-keepattributes SourceFile,LineNumberTable` and `-renamesourcefileattribute SourceFile` ([build and toolchain](../architecture/build-and-toolchain.md)). No `-dontwarn` unless an R8 warning is observed; note it in the pull request.
+- Guard `NoDontObfuscate`: fails when `-dontobfuscate` appears in a ProGuard or R8 file of the project. It has a faulty sample that makes it fail (`QUAL-7`).
+- The `mapping.txt` of every release is kept as a release artifact (`REL-7`). The release identifier sent with every event (`releaseIdentifier`, `package@versionName+versionCode`) tells which mapping to use.
+- Reading a trace: copy the frames from the PostHog issue into a file and run the R8 `retrace` tool with the `mapping.txt` of the same release. The procedure is written in `operations.md`.
+- The frames of a crash are obfuscated in PostHog, and so is the fingerprint: it is stable inside one release only.
+- Open: whether PostHog can deobfuscate on its side. Its upload tooling for Android mappings is not in the validated stack and would need a proposal (`DEPS-5`); this lot does not add it.
+- Open: the F-Droid build must produce the same `mapping.txt` as the GitHub Actions build. Equality of `mapping.txt` across builds is not tested ([build and toolchain](../architecture/build-and-toolchain.md)); it is checked with the reproducibility gate G3 on the real app.
 
-- The PostHog project token (`phc_…`) is public by design: it is a constant versioned in the code (`BuildConfig.POSTHOG_TOKEN` or source), without a Gradle property or CI variable.
-- Local, CI and F-Droid builds use the same versioned token: the build stays reproducible. Only the personal API key (`phx_…`), the VNDB token and the keystore are secrets, never committed.
-- F-Droid builds: the public token is included, telemetry stays subject to consent. An empty token (tests, forks) gives `available = false`: no dialog nor setting, no telemetry.
+### 3. Backup (`TEL-I11`)
+- `allowBackup="false"` with extraction rules is the project rule (`SEC-4`). PostHog writes only under `noBackupFilesDir`, which a backup never includes (test `QueueLocation` of lot 3).
+- This lot checks the merged manifest: no PostHog path is added to any extraction rule, and nothing of PostHog is in the shared preferences.
 
-### 3. Backup (I11, Q18)
+### 4. Privacy
+`PRIVACY.md` lists: both hosts (`eu.i.posthog.com`, `eu-assets.i.posthog.com`), the content of a report, the identifiers (random, in memory, new at every launch), that the consent is asked on the welcome screen and changeable in Preferences, how the choice is withdrawn, and the treatment of the IP address according to the confirmed server setting. The text of the welcome screen (lot 2) stays consistent with this file. Test `PrivacyHosts`: the two hosts deduced from `POSTHOG_HOST` appear in `PRIVACY.md`.
 
-- Read the current policy (`allowBackup`, `dataExtractionRules`, `fullBackupContent`). If the backup is already disabled: nothing to change, the test below passes anyway.
-- Otherwise, exclude `sharedpref/ph-<token>.xml` in both rule files (API 31+ and before). The path tolerates no wildcard; since the token is public and versioned, the file name is written in the rules, and the test `BackupExcludesPh` verifies that it matches the token of the code.
-- Test `BackupExcludesPh`: for each `ph-*.xml` file created after `enable()` (Robolectric), a matching exclusion rule exists.
+### 5. Production project and operation (`docs/telemetry/operations.md`)
+- The production project is distinct from the test project, EU region, created by the owner.
+- "Discard client IP data" is enabled. "Exception autocapture" is enabled permanently: disabling it cuts the crash capture for every user as soon as `/config` reloads (5 minute cache, not measured).
+- The four flags of [lot 5](lot-5.md#the-flags) are created in each project by the owner, with the type "remote configuration", at 100 %.
+- Editing a flag is deploying: check the value in the test project, then change the production project. The effect is at the next cold start, about one minute after on the server side. Never a secret in a flag.
+- Release check: install the release APK of the tag on the emulator, grant the consent, cause a crash with `adb shell am crash org.vndba.app` (to verify that this goes through the uncaught-exception handler), relaunch, and verify that the event arrives in the production project with the right `releaseIdentifier`. There is no dedicated variant and no crash item in the app (`TEL-14`).
+- Quota: the behaviour at the limit of the free plan is read on the billing page and recorded in this file.
 
-### 4. R8 rules (Q16, proposal)
-
-`-dontobfuscate` and `-keepattributes SourceFile,LineNumberTable`, for readable traces without a mapping file. No `-dontwarn` unless an R8 warning is observed; note it in the PR. Measure the R8 APK and the release APK and report the difference due to PostHog (no threshold).
-
-### 5. Privacy
-
-`PRIVACY.md` takes over the inventory of the References: **both hosts** (`eu.i.posthog.com`, `eu-assets.i.posthog.com`), the content of a report, the local identifiers, consent, how to withdraw it, the treatment of the IP according to the confirmed server setting. The text of the dialog (lot 2) stays consistent with this file; test `PrivacyHosts`: the two hosts deduced from `POSTHOG_HOST` appear in `PRIVACY.md`.
-
-### 6. Production project and operation (`docs/telemetry.md`)
-
-- PostHog project **distinct** from the test project, EU region, created by the user.
-- "Discard client IP data" enabled. "Exception autocapture" **enabled** permanently: disabling it cuts crash capture for all users as soon as `/config` reloads (5 min cache, not measured).
-- Editing `vndba-config` = deploying: check the JSON in the test project, then modify the production; effect at the next cold start (≤ about 1 min server side). Never a secret in the payload.
-- **Canary crash at each release**: install the `canary` variant (test project), accept consent, trigger a crash, verify reception.
-
-### 7. `canary` variant (Q23, proposal)
-
-Build type derived from `release`: identifier suffix `.canary`, token of the test project, item "Trigger a crash" visible only in this variant. It is never published on F-Droid.
+### 6. Tools for testing outside the release path
+Status: Decided (`TEL-14`).
+- Local release builds of VNDBA, for the tests that need R8 (never published).
+- An independent minimal app with a PostHog shell, in its own Android application module, never shipped, for an enclosed integration test outside VNDBA. The owner can provide a test project token.
+- Neither needs a build variant.
 
 ## Steps
-
-1. Read the repository: CI, backup policy, R8 rules, build types, settings screen. Read `docs/` and `PRIVACY.md` if they exist.
-2. Constant `BuildConfig.POSTHOG_TOKEN` (public versioned token); build type `canary` (versioned test token, `.canary`, item "Trigger a crash").
-3. Backup rules (generated from a template if needed); test `BackupExcludesPh`.
-4. R8 rules; release and R8 builds; size measurement.
-5. CI task `fdroid-scanner`; tests `NoPostHogAndroid` and `VersionPin`.
-6. `PRIVACY.md` from the inventory of the References; test `PrivacyHosts`.
-7. `docs/telemetry.md`: operating procedure (section 6) and list of the user's prerequisites.
-8. Draft of F-Droid metadata, not submitted.
-9. Recipe on a real device with the `canary` variant (list below); results in the PR.
-10. Lot status in the [README](README.md); carry into the [foundation](00-foundation.md) the settings confirmed by measurement.
+1. Read the repository: CI workflows, R8 rules, manifest, extraction rules.
+2. Scanner task in CI (APK mode, JSON parsed), `NoPostHogAndroid`, `VersionPin`, `NoDontObfuscate` and its faulty sample.
+3. Check of the manifest and the extraction rules.
+4. `PRIVACY.md` and the test `PrivacyHosts`.
+5. `docs/telemetry/operations.md`: the procedure of section 5, the trace reading of section 2, and the list of what the owner does by hand.
+6. Draft of the F-Droid metadata, not submitted.
+7. The emulator recipe below; results in the pull request.
+8. Carry the confirmed values into the [foundation](00-foundation.md).
 
 ## Tests
-
 | Test | Verifies | Invariant |
-| --- | --- | --- |
-| `NoPostHogAndroid` | no `posthog-android` in the release tree | I6 |
-| `VersionPin` | `com.posthog:posthog` is 7.4.4 | I6 |
-| `BackupExcludesPh` | each `ph-*.xml` is excluded from the backup | I11 |
+|---|---|---|
+| `NoPostHogAndroid` | no `posthog-android` in the release tree | `TEL-I6` |
+| `VersionPin` | `com.posthog:posthog` is 7.4.4 | `TEL-I6` |
+| `NoDontObfuscate` | no `-dontobfuscate` in any R8 or ProGuard file | `TEL-11` |
 | `PrivacyHosts` | both hosts appear in `PRIVACY.md` | - |
-| CI `fdroid-scanner` | 0 problems source / release / R8 | I6 |
-| `release` build with an empty token (tests, forks) | `available = false`, no dialog, no setting | I1 |
-| `canary` build | test token, crash item visible; `release` build: item absent | - |
+| CI scanner | no problem on the release APK | `TEL-I6` |
+| Build with an empty token | `NoOpErrorReporter`, no request | `TEL-I1` |
 
-Recipe on a real device (`canary` variant, test project), to tick in the PR:
-
-1. Real crash with network: fatal `$exception` received less than 5 s after relaunch.
-2. Crash in airplane mode, then network and relaunch: received once.
-3. `force-stop` or SIGKILL: no event (expected behaviour).
-4. Cycle accept, decline, accept: duration of the decline on a mobile network; 0 requests after return; `ReEnable` consistent with lot 4.
-5. Duration of `enable()` and cold start time before/after (5 measurements each): decides synchronous or background (lot 3).
-6. Test project: disable "Exception autocapture", wait 5 min, relaunch, trigger a crash: no event; re-enable; measure the propagation delay of `/config`.
-7. Restore from a backup: no `ph-*.xml` restored.
+Emulator recipe (local release build or debug build, as stated), to tick in the pull request. Figures are "emulator, indicative" (`ROAD-6`):
+1. Real crash with network, caused by `adb shell am crash`: the fatal `$exception` is received less than 5 s after the relaunch.
+2. Crash with the network off, then on and relaunch: received once.
+3. `adb shell am force-stop` and `kill`: no event (expected behaviour).
+4. Cycle accept, decline, accept: duration of the decline; no request after return; `ReEnable` consistent with lot 4.
+5. Cold start time with and without a stored `GRANTED` (5 runs each, median and p95).
+6. Test project: disable "Exception autocapture", wait 5 minutes, relaunch, cause a crash: no event; re-enable; measure the propagation delay of `/config`.
+7. A release build is installed and the trace of a crash is read with `retrace` and the matching `mapping.txt`.
 
 | Edge case | Expected behaviour |
-| --- | --- |
-| F-Droid build (public token included) | no `ph-*` write nor PostHog request before consent; after agreement, behaviour of the `release` build |
-| Backup already disabled | no rule to add, test passing |
-| "Exception autocapture" disabled by mistake in production | crashes not reported: the release canary detects it |
-| Free quota reached | behaviour read on the billing page, recorded in `docs/telemetry.md` |
+|---|---|
+| F-Droid build | the public token is included; nothing is written or sent before the consent |
+| "Exception autocapture" disabled by mistake in production | crashes are not reported: the release check detects it |
+| Free quota reached | behaviour recorded in `operations.md` |
 
-## Acceptance measurement and criteria
+## Acceptance criteria
+- Scanner: no problem on the release APK. The guards above pass, with the build and the guards of the repository.
+- `PRIVACY.md` and `operations.md` are present and consistent with the welcome screen of lot 2.
+- The emulator recipe is filled in the pull request, with the figures of points 4 to 6.
+- The settings "to confirm by measurement" of the [acceptance recipe](acceptance.md) are confirmed or carried over with a reason.
+- No personal API key, VNDB token, password or keystore in the history of the repository (text search on `phx_`). `phc_` is allowed: the project token is public.
 
-**Measurement**: replay the scanner (reference 0 / 0 / 0) and measure on the real app: size of the release and R8 APKs with and without the module (informative, no threshold), cold start, duration of `enable()` and of the withdrawal. Prototype references: minimal APK 1,405,083 B (release) and 300,015 B (R8); `enable()` ≈ 0.6 s under Robolectric. A difference is reported, not adjusted.
-
-Criteria:
-
-- Scanner: 0 problems on source code, release APK and R8 APK.
-- The tests above green; build and lint of the repository green.
-- `PRIVACY.md` and `docs/telemetry.md` present, consistent with the dialog of lot 2.
-- Real-device recipe list filled in the PR, with the figures of points 4 to 6.
-- The settings "to confirm by measurement" of the foundation are either confirmed or carried over with a reason.
-- No personal API key, VNDB token, password or keystore in the history of the repository (text search on `phx_`); `phc_` is allowed: the project token is public.
-
-## Corrections made
-
-No correction made so far. One line per correction: what, why, evidence, lots impacted.
-
-### Open points
-
-Ambiguities and gaps of the original, copied without resolution:
-
-- Whether F-Droid reviewers accept the core alone, and with which anti-features: unknown; a draft of metadata is prepared, not submitted.
-- The exact scanner command is "validated in the repository": the prototypes only simulated it.
-- The behaviour at the free-quota limit is to be read on the billing page and recorded.
-- The propagation delay of `/config` (5 min cache) and of the "Exception autocapture" switch is not measured.
-- The `canary` variant (Q23) is a proposal; the original gives no alternative way to cause a real crash except "another means" in the acceptance recipe.
-- The inventory of `PRIVACY.md` and the list of the user's prerequisites are in the "References" tab, which was not provided with the translated export.
-- The server setting "Discard client IP data" is to be enabled by the user in the production project; its confirmed state decides the wording of the IP sentence of the dialog (lot 2).
+## Open points
+- Acceptance of the core alone by the F-Droid reviewers, and the anti-features: unknown.
+- Whether PostHog can deobfuscate Android traces with an uploaded mapping, and at what dependency cost.
+- Equality of `mapping.txt` between the GitHub Actions build and the F-Droid build.
+- The behaviour at the free-quota limit.
+- The propagation delay of `/config` and of the "Exception autocapture" switch.
+- Whether `adb shell am crash` reaches the SDK crash handler on the emulator.
+- The location of `PRIVACY.md` (the repository root is proposed), and the wording of the IP sentence, which depends on the confirmed "Discard client IP data" setting.

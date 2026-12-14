@@ -8,7 +8,7 @@ Evidence: see "How to read the evidence" in [overview](overview.md). API timings
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| API-CLI-1 | One HTTP stack: Ktor with the OkHttp engine, and one `OkHttpClient` instance shared with Coil and PostHog. See [dependencies](../architecture/dependencies.md) (`DEPS-7`). | Decided; Measured |
+| API-CLI-1 | One HTTP stack: Ktor with the OkHttp engine, with its own `OkHttpClient` built by the factory of `:core:network`; Coil and PostHog have their own clients, built the same way. See [dependencies](../architecture/dependencies.md) (`DEPS-7`) and [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md). | Decided; Measured |
 | API-CLI-2 | The client throttles itself with a token bucket that sustains about 1 request every 1.5 seconds (200 requests per 5 minutes). The bucket capacity and the way the bucket is shared by the screens are to specify in lot L2. | Recommended |
 | API-CLI-3 | The request timeout is at least 10 seconds. | Recommended |
 | API-CLI-4 | On `429`, the client waits and retries with a backoff, honours `Retry-After` when the header is present, and reports `RateLimited` when it gives up. The backoff values are to specify in lot L2. | Recommended |

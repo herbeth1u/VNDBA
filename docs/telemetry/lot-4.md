@@ -1,135 +1,101 @@
-# Telemetry lot 4: withdrawal of consent: DRAIN then DROP fallback
+# Telemetry lot 4 (T4): withdrawal of consent, DRAIN then DROP
 
-Purpose: specify how the SDK is stopped when the user withdraws consent, without any PostHog request after `Tracking.disable()` returns, and how consent is granted again in the same process.
+Purpose: specify how the SDK stops when the consent is refused or withdrawn, with no PostHog request after `setConsent(false)` returns, and how a consent granted again is handled in the same process.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-Translation of the French "Lot 4" specification. See the [foundation](00-foundation.md) for the shared decisions, vocabulary and invariants. On the roadmap this lot is T4.
+## Identification
+- Needs: T3. Base: `v5`.
+- Consumes: `PostHogErrorReporter` and the queue folder of [lot 3](lot-3.md#exposes), `ErrorReporter.setConsent` and the use case of [lot 2](lot-2.md#exposes), `DRAIN_TIMEOUT_MS` and `TEL-I2`, `TEL-I10` of the [foundation](00-foundation.md).
+- Exposes: the behaviour of `PostHogErrorReporter.setConsent(false)`.
+- Risk: medium. A plain flush, opt-out and close still sends a request 24 to 78 ms after the opt-out (measured on the JVM prototype): this is why the empty queue is awaited.
 
-## In brief
+## Scope
+In: the stop of the SDK, the cleanup of the queue, the behaviour of a consent granted again in the same process.
+Out: capture, masking and remote configuration (unchanged).
 
-Goal: when the user withdraws consent, stop the SDK without losing what can be sent quickly, and without any PostHog request leaving after `Tracking.disable()` returns (I2). **DRAIN with DROP fallback** method (Q7): the queue is sent, and if it is not empty after 3 s it is deleted. This lot also delivers the local data erased and the re-activation in the same process. Unchanged: capture, masking, remote config.
+## Modules touched
+`:core:logging` only. No UI change: the welcome screen and the Preferences row have no busy state, the stop runs behind `AppViewModel` and the use case.
 
-## Position
-
-- **Branch**: `telemetry/lot-4-withdrawal`.
-- **Depends on**: lot 3 merged.
-- **Unblocks**: lot 6 (end-to-end recipe). Lot 5 is independent, but must be merged after this one if both touch `Tracking`.
-- **Risk**: medium. A plain `flush` → `optOut` → `close` still sends 1 request 24-78 ms after the opt-out (measured): this is why the empty queue is awaited.
-
-> Conformance: the roadmap says T4 needs L1 and L2 and does not mention lot 3 (CN-C05).
-
-## Consumes
-
-| Source lot | Contract | Section |
-| --- | --- | --- |
-| Lot 3 | `Tracking` (`enable`, `isEnabled`), `PostHogErrorReporter`, queue folder `noBackupFilesDir/ph-queue`, `PhPrefs` (`ph-<token>`) | [Lot 3, "Exposes"](lot-3.md#exposes) |
-| Lot 2 | `ConsentState.set`, `ErrorReporter.setConsent`, `ConsentUiState.busy` | [Lot 2, "Exposes"](lot-2.md#exposes) |
-| Foundation | `DRAIN_TIMEOUT_MS`, I2, I10, Q7 | [Foundation, "Global parameters"](00-foundation.md#global-parameters) |
+## Rules applied
+`TEL-8`, `TEL-15`; `TEL-I2`, `TEL-I10`, `PROD-7`.
 
 ## Exposes
-
 ```kotlin
-// internal class Tracking (module :core:logging-posthog), additions of this lot
-fun disable()    // blocking, never on the main thread (I10); idempotent; at the end isEnabled == false
-                 // Guarantee I2: on return, 0 PostHog request in flight or to come; 0 .event file; ph-<token> preferences deleted
-const val DRAIN_TIMEOUT_MS = 3000
+// PostHogErrorReporter (lot 3), behaviour added by this lot
+override suspend fun setConsent(enabled: Boolean)
+// enabled = false: local consent = false, then withContext(Dispatchers.IO) { stop() }
+// Guarantee TEL-I2: on return, no PostHog request is in flight or to come, and no .event file remains.
 
-// PostHogErrorReporter.setConsent(false): state.set(false) THEN withContext(Dispatchers.IO) { tracking.disable() }
-// PostHogErrorReporter.setConsent(true):  state.set(true) THEN enable() (re-activation, see Specification)
+const val DRAIN_TIMEOUT_MS = 3000
 ```
 
-`disable()` called on the main thread throws `IllegalStateException`. Consent is **persisted before** the stop: if the process dies during the DRAIN, the next start does not restart the SDK.
+`setConsent` is `suspend` and does the blocking work on `Dispatchers.IO`: it never blocks the main thread (`TEL-I10`) and needs no check of the calling thread. The consent is already persisted by `ConsentRepository` before the use case runs: if the process dies during the DRAIN, the next start does not start the SDK.
 
 ## Specification
 
-### `Tracking.disable()`
-
-1. If the call comes from the main thread (`Looper.myLooper() == Looper.getMainLooper()`) → `IllegalStateException`.
-2. Under a lock. If the SDK is not active in this process, go directly to step 7 (idempotent cleanup).
+### The stop
+1. Set the local consent to `false`.
+2. Under a lock. If the SDK is not set up in this process, go to step 6 (idempotent cleanup: a previous process may have left a queue).
 3. `PostHog.flush()`.
-4. Wait for the queue to be empty: every 25 ms, count the `*.event` files of `noBackupFilesDir/ph-queue`; exit when the count is 0, or after `DRAIN_TIMEOUT_MS` (3000 ms).
+4. Wait for the empty queue: every 25 ms, count the `*.event` files of `noBackupFilesDir/ph-queue`; leave when the count is 0, or after `DRAIN_TIMEOUT_MS`.
 5. `PostHog.optOut()` then `PostHog.close()`.
-6. **DROP fallback**: if the queue was not empty at the deadline, recursively delete `ph-queue` and check that no `.event` remains (otherwise `IllegalStateException`, local report only).
-7. Delete the preference file `ph-<token>` (anonymous identifier, `deviceId`, cached flags). **Proposal**: the withdrawal erases the local identity; the remote config restarts from its default values (lot 5).
-8. Mark `isEnabled = false`.
+6. DROP fallback: recursively delete `ph-queue` and check that no `.event` remains (otherwise an `IllegalStateException`, reported locally only).
+7. Mark the SDK as not set up.
 
-### Why wait (measured values)
+There is no preference file to erase: the identity lives in memory (see [Local storage](00-foundation.md#local-storage)).
 
-| Case | Result |
-| --- | --- |
-| Normal DRAIN | queue emptied in 119 ms; 0 requests after the opt-out |
-| Server cut | 3025 ms then DROP; 0 `.event`; 0 requests after the opt-out |
-| `flush` → `optOut` → `close` without waiting | 1 request 24-78 ms after the opt-out (not to be reproduced) |
+### Why wait
+| Case | Result (JVM prototype) |
+|---|---|
+| Normal DRAIN | queue emptied in 119 ms; no request after the opt-out |
+| Server cut | 3025 ms, then DROP; zero `.event`; no request after the opt-out |
+| `flush`, `optOut`, `close` without waiting | one request 24 to 78 ms after the opt-out (not to reproduce) |
 
-### Re-activation in the same process
-
+### Consent granted again in the same process
 Not tested in the prototypes. Decision rule for this lot:
-
-1. Write the `ReEnable` test: `disable()`, then `enable()` in the same process, then a `capture`.
-2. If this test succeeds (1 `$exception` request, 0 duplicate, a single active crash handler, 1 single `GET /config`), `setConsent(true)` calls `enable()` directly.
-3. Otherwise, `setConsent(true)` persists `GRANTED` and the SDK starts at the next launch (`startIfAllowed`). The screen shows no special message. The test becomes a test of the retained behaviour.
+1. Write the test `ReEnable`: stop, then `setConsent(true)` in the same process, then a `capture`.
+2. If it succeeds (one `$exception` request, no duplicate, a single active crash handler, a single `GET /config`), `setConsent(true)` starts the SDK again directly.
+3. Otherwise `setConsent(true)` only records the local consent, and the SDK starts at the next launch, when `AppViewModel` calls the use case. The screen shows no special message. The test becomes a test of the retained behaviour.
 
 ### Other behaviours
-
-- After `disable()`, `capture` does nothing and a crash writes no `.event`; the previous handler is still called (test `CrashAfterDisable`).
-- `setConsent` runs on `Dispatchers.IO`: the switch of lot 2 is `busy` for at most ≈ 3.1 s.
-- If `disable()` throws an exception: the error is logged locally (`Log`), consent stays `DENIED`, no event is sent.
+- After the stop, `capture` does nothing and a crash writes no `.event`; the previous crash handler is still called (test `CrashAfterDisable`).
+- If the stop throws, the error is logged locally. The consent stays `DENIED` and nothing is sent.
+- A refusal at cold start (stored `DENIED`) goes through the same path: no SDK is set up, so only the cleanup of a leftover queue runs.
 
 ## Steps
-
-1. Add `DRAIN_TIMEOUT_MS` and `Tracking.disable()` according to the 8 steps of the Specification; the empty-queue detection lists `*.event` in `ph-queue`.
-2. Wire `PostHogErrorReporter.setConsent(false)`: `state.set(false)`, then `disable()` on `Dispatchers.IO`.
-3. Write `ReEnable` and decide the behaviour of `setConsent(true)` according to the decision rule; record the result in the PR.
-4. Wire the `busy` state of lot 2 to the duration of `setConsent` (no contract change expected: verify).
-5. Tests (below), then replay the acceptance measurement.
-6. Update the [README](README.md) and, if `ReEnable` failed, the "Specification" section of this doc (retained behaviour) and the Decision register of the [foundation](00-foundation.md).
+1. Add `DRAIN_TIMEOUT_MS` and the stop to `PostHogErrorReporter` according to the seven steps; the empty-queue detection lists `*.event` in `ph-queue`.
+2. Write `ReEnable` and decide the behaviour of `setConsent(true)` with the rule above; record the result in the pull request and, if needed, here.
+3. Tests below, then the acceptance measurement.
 
 ## Tests
-
-Robolectric + `MockWebServer`. After `disable()` returns, the test **waits 500 ms** then counts the requests received: the count must not have changed.
+JVM tests with `mockwebserver3`. After `setConsent(false)` returns, the test waits 500 ms, then counts the requests received: the count must not have changed.
 
 | Test | Scenario | Expected | Invariant |
-| --- | --- | --- | --- |
-| `DrainNormal` | 3 events in the queue, relay answers 200 | queue empty < 1 s, 0 requests after return, 0 `.event` | I2 |
-| `DrainServerCut` | relay cuts the connection | return in 3.0 to 3.3 s, DROP, 0 `.event`, 0 requests after return | I2, I11 |
-| `DrainNoNetwork` | relay stopped | same as `DrainServerCut` | I2 |
-| `MainThread` | `disable()` from the main thread | `IllegalStateException` | I10 |
-| `Idempotent` | `disable()` twice | no exception, same state | - |
-| `NeverEnabled` | `disable()` without `enable()` | deletes any files, no exception | - |
-| `PrefsDeleted` | after `disable()` | `ph-<token>.xml` absent | - |
-| `CrashAfterDisable` | simulated crash after `disable()` | 0 `.event`, previous handler called | I2 |
-| `ConsentFirst` | refusal then process death before the end of the DRAIN | consent `DENIED` persisted, no restart of the SDK | I1 |
-| `ReEnable` | `disable()`, `enable()`, `capture` | see decision rule | - |
+|---|---|---|---|
+| `DrainNormal` | 3 events in the queue, the relay answers 200 | queue empty in under 1 s, no request after return, zero `.event` | `TEL-I2` |
+| `DrainServerCut` | the relay cuts the connection | return in 3.0 to 3.3 s, DROP, zero `.event`, no request after return | `TEL-I2` |
+| `DrainNoNetwork` | the relay is stopped | same as `DrainServerCut` | `TEL-I2` |
+| `MainThread` | `setConsent(false)` called from the main dispatcher | the blocking work runs on `Dispatchers.IO`; the main thread is never blocked | `TEL-I10` |
+| `Idempotent` | `setConsent(false)` twice | no exception, same state | - |
+| `NeverStarted` | `setConsent(false)` without a start | deletes a leftover queue, no exception | - |
+| `CrashAfterDisable` | simulated crash after the stop | zero `.event`, previous handler called | `TEL-I2` |
+| `ConsentFirst` | refusal, then process death before the end of the DRAIN | next start: consent `DENIED`, the SDK is not started, the leftover queue is deleted | `TEL-I1` |
+| `ReEnable` | stop, start, `capture` | see the decision rule | - |
 
 | Edge case | Expected behaviour |
-| --- | --- |
+|---|---|
 | Queue at 1000 events | the DRAIN probably exceeds 3 s: DROP, accepted |
 | Send in flight at the time of the call | awaited with the queue; at the deadline, DROP then `close()` |
-| Two quick consecutive withdrawals (UI) | the second is ignored by `busy`; otherwise idempotent |
+| Two quick consecutive withdrawals | idempotent; the use case calls are sequential |
 | `ph-queue` folder absent | queue considered empty |
 | Unreadable `.event` file | counted as non-empty, deleted at the DROP |
 
-## Acceptance measurement and criteria
+## Acceptance criteria
+- All tests pass, with the build and the guards of the repository.
+- Measurement: `DrainNormal`, `DrainServerCut` and `DrainNoNetwork`, 10 runs each. Zero request after return in the 30 runs; normal DRAIN under 1 s; DROP between 3.0 and 3.3 s; zero `.event`. A difference with the reference (119 ms; 3025 ms) is reported, not adjusted.
+- `ReEnable` decided and recorded in the pull request.
+- Text search: the stop is called only from `PostHogErrorReporter`, and never from a UI component or a ViewModel.
 
-**Measurement to replay** (outside the repository, results copied into the PR): `DrainNormal`, `DrainServerCut` and `DrainNoNetwork`, 10 repetitions each. Reference: 119 ms for the normal DRAIN; 3025 ms for the cut; 0 requests after the opt-out; 0 `.event`. The third case of the prototypes is not named in the reports: `DrainNoNetwork` is the closest equivalent. A duration difference is reported, not adjusted.
-
-Criteria:
-
-- All tests green; build, lint and tests of the repository green.
-- 0 requests after return in the 30 runs of the measurement.
-- Normal DRAIN duration < 1 s; DROP duration between 3.0 and 3.3 s.
-- `ReEnable` decided and recorded in the PR.
-- Text search: `disable()` is called only from `PostHogErrorReporter` and never from a UI component.
-
-## Corrections made
-
-No correction made so far. One line per correction: what, why, evidence, lots impacted.
-
-### Open points
-
-Ambiguities and gaps of the original, copied without resolution:
-
-- Re-activation in the same process (`ReEnable`) was not tested; the lot decides it with the rule above.
-- Erasing the local identity at withdrawal is a **proposal**.
-- The third measurement case of the prototypes is not named in the reports; `DrainNoNetwork` is "the closest equivalent".
-- The real duration of the withdrawal on a mobile network is measured in lot 6 (see the [acceptance recipe](acceptance.md)).
+## Open points
+- Whether a consent granted again in the same process restarts the SDK at once: decided by `ReEnable` in this lot.
+- The real duration of a withdrawal on a mobile network is not measurable without a physical phone (`ROAD-6`); the emulator figure is indicative.

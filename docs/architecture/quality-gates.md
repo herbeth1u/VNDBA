@@ -72,7 +72,7 @@ Status: Recommended for this distribution; the workflows are written at lot L0.
 | G1 | F-Droid scanner on the full stack | before the rewrite | - | Passed |
 | G2 | A local `fdroid build` works; platform 37.2 is downloadable | Lot L0 | Older Compose BOM; `sudo:` lines for the JDK | Open |
 | G3 | Reproducible build on the skeleton, then on the real app | Lots L0 and L16 | Track down the source | Open |
-| G4 | PostHog `POST /batch` works under OkHttp 5.5.1 | Lot T1 | Pin OkHttp 4.12.1 | Open |
+| G4 | The PostHog event upload works under OkHttp 5.5.1 | Lot T3 | Pin OkHttp 4.12.1 | Open |
 | G5 | Every guard fails on a faulty sample | Lot L0 | Fix the rule | Open |
 | G6 | `@Preview` renders in Android Studio | Lot L1 | A dedicated test module | Open |
 | G7 | Results of the design-verification spikes | Done | - | Passed |

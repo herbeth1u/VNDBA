@@ -15,7 +15,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | BUILD-7 | `versionCode` and `versionName` are literals in `defaultConfig` of `app/build.gradle.kts`, and nowhere else. `versionCode = major * 10000 + minor * 100 + patch` (5.0.0 gives 50000). | Decided (formula); Measured (literals) |
 | BUILD-8 | A continuous integration check fails when the tag `vX.Y.Z` differs from `versionName`. | Recommended |
 | BUILD-9 | Release builds are reproducible: `dependenciesInfo { includeInApk = false; includeInBundle = false }`, `vcsInfo.include = false`, R8 defaults, `--no-build-cache`. | Measured |
-| BUILD-10 | Build, signing and release are done by GitHub Actions on a tag `vX.Y.Z`, with `assembleRelease`. No local release build. | Decided |
+| BUILD-10 | Build, signing and release are done by GitHub Actions on a tag `vX.Y.Z`, with `assembleRelease`. A local release build is allowed for tests that need R8 (for example the telemetry tests); it is never signed with the release key and never published. | Decided |
 | BUILD-11 | One universal APK, no ABI splits. | Decided |
 | BUILD-12 | `gradle.properties` carries the performance and AndroidX settings listed below. | Measured |
 
@@ -70,7 +70,7 @@ kotlin.code.style=official
 ## R8 and reproducibility
 Status: Measured on a spike. To redo on the real app (lot L0 for the skeleton, lot L16 for the app).
 - R8 default obfuscation is on. `proguard-rules.pro` has `-keepattributes SourceFile,LineNumberTable`, `-renamesourcefileattribute SourceFile` and the one Room rule of `ARCH-DATA-9`. No other keep rule was needed for Navigation 3 keys, Room, Koin, Ktor, Coil, DataStore and PostHog.
-- `mapping.txt` is kept for every release (used to read crash traces; the trace-deobfuscation chain is in the telemetry lot T6).
+- `mapping.txt` is kept for every release (used to read crash traces with R8 `retrace`; the chain is in the telemetry lot T6). `-dontobfuscate` is forbidden.
 - Reproducibility was proven on a small app: two `assembleRelease` builds were byte-identical across two Windows folders, Windows against Linux, and JDK 21 only (same size, 1,137,200 bytes, in the last run).
 - The only source of non-determinism found was the "Dependency metadata" block of the APK signing block, removed by `dependenciesInfo { includeInApk = false; includeInBundle = false }`. The F-Droid scanner also flags that block.
 - `vcsInfo.include = false` is a precaution, not tested with a Git repository.

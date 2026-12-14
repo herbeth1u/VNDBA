@@ -37,7 +37,7 @@ Why: measured on a spike of two pure-JVM `:data` modules and one `:app`. See [da
 - Limits that justify the checks of `ARCH-DEP-7`: an SQL or entity error only surfaces when `:app` is compiled; an `@Entity` forgotten in the `entities` list of the `@Database` compiles in `:data` and only fails in the annotation processing of `:app`; `internal` entities and DAOs were not tested for visibility from the generated code in `:app`.
 
 ## The `:core` heuristic
-A Konsist rule makes `ARCH-DEP-3` checkable by names only: no type name or package segment in the sources of `:core` contains `Vn`, `Vndb` or `Vndba`. It is a heuristic: it cannot detect VNDB-specific logic with neutral names, so reviews still check the rule.
+A Konsist rule makes `ARCH-DEP-3` checkable by names only: no type name or package segment in the sources of `:core` contains `Vn`, `Vndb` or `Vndba`. The root package of the app (`org.vndba.app`) is ignored: what counts is that the module itself is generic. It is a heuristic: it cannot detect VNDB-specific logic with neutral names, so reviews still check the rule.
 
 ## Enforcement
 - Konsist 0.18.1 rules run as JUnit tests in `src/test` of `:app`. In continuous integration they run alone through a test filter, so that an architecture failure is visible without the rest of the tests.

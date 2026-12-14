@@ -12,7 +12,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | DEPS-4 | A thin library that would contain little logic is implemented by hand instead. | Decided |
 | DEPS-5 | A new library needs a proposal, a validation by the project owner, then an entry in the catalog. Adding a library never requires touching the Konsist or Detekt rules. | Decided |
 | DEPS-6 | The latest stable version is resolved from Maven metadata at the time of adding, not from memory. The date is recorded in the proposal. | Decided |
-| DEPS-7 | There is one HTTP stack: Ktor with the OkHttp engine, one `OkHttpClient` instance shared by Ktor, Coil and PostHog. Gradle resolves OkHttp to 5.5.1. | Decided; Measured |
+| DEPS-7 | There is one HTTP stack: Ktor with the OkHttp engine, Coil and PostHog run on OkHttp too, each library with its own `OkHttpClient` built by a factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). Gradle resolves OkHttp to 5.5.1. | Decided; Measured |
 | DEPS-8 | PostHog is `com.posthog:posthog` (core) behind a wrapper. `com.posthog:posthog-android` is never used: the F-Droid scanner flags it. | Decided; Measured |
 | DEPS-9 | The Coil network artifact is `coil-network-okhttp`. The `coil-network-cache-control` artifact is not used (default cache behaviour kept). | Decided |
 
@@ -80,4 +80,4 @@ The Konsist and Detekt configurations are not changed to accommodate a library.
 - `core-splashscreen`: version and licence.
 - Licences of `androidx.test` libraries and fdroidserver.
 - Reuse of image ids (decides whether `coil-network-cache-control` is needed).
-- PostHog events upload under OkHttp 5.5.1 is unverified (gate G4, lot T1); fallback: pin OkHttp 4.12.1.
+- PostHog events upload under OkHttp 5.5.1 is unverified (gate G4, lot T3); fallback: pin OkHttp 4.12.1.

@@ -81,13 +81,14 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 - Capacity of the token bucket, how the screens share it, and whether the first synchronisation may go faster than one request every 1.5 seconds (`API-CLI-2`).
 - Backoff values, exact timeout values (`API-CLI-3`, `API-CLI-4`).
 - Which layer decompresses gzip, OkHttp or Ktor, checked on the wire (`API-CLI-6`).
+- The parameters of the `OkHttpClient` factory, and which logic is common to the three libraries (ADR 0016).
 - The exact `User-Agent` string (`API-OVR-8`).
 - Which concerns become `:support` modules: client configuration (base URL, token header, the `results` / `more` envelope, error mapping), `VnId`, image and title DTOs (`ARCH-MOD-6`).
 - Where field-set constants live when several `:data` modules need the same one (`API-FLD-1`).
 - Which fake HTTP layer each kind of test uses, where public fixtures live and how they are refreshed, how contract tests are selected so that CI never runs them ([fixtures and tests](../api/fixtures-and-tests.md)).
 
 **Acceptance criteria.**
-- One single OkHttp serves Ktor, Coil and PostHog (`DEPS-7`).
+- `:core:network` exposes the factory of `OkHttpClient` of [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md); the Ktor client is built with it and Coil and PostHog will build theirs the same way (`DEPS-7`).
 - `dependencyInsight` and the dex after R8 show whether `kaml` and `snakeyaml-engine-kmp` enter through `ktor-serialization-kotlinx-json`, and they are excluded if possible.
 - A simulated heavy session stays under 200 requests per 5 minutes.
 - Every field set has a decoding test on a public fixture, and every pitfall of [pitfalls](../api/pitfalls.md) has a test (`API-TEST-6`).
@@ -162,7 +163,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 
 **To specify before starting.**
 - The meaning of "always show NSFW with blur" and the `sexual` and `violence` thresholds that make content NSFW.
-- The exact consent screen and wording (with the telemetry documents).
+- The consent row of the Preferences screen: its behaviour is in [telemetry lot 2](../telemetry/lot-2.md); T2 needs this lot.
 - Light theme and dynamic colours (with L1).
 
 **Acceptance criteria.** Every preference and every remote-config key has a local default (`PREF-1`). Startup is never blocked (`PROD-7`). The snapshot is read once, asynchronously, behind the splash screen.
@@ -326,16 +327,17 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 **Known risks.** The JDK and platform of the F-Droid build server are unknown. Reviewers may require `NonFreeNet` or `TetheredNet`.
 
 ## T1 to T6 and the acceptance recipe - Telemetry lots
-The telemetry lots are specified in the [telemetry documents](../telemetry/README.md) (lot N of the specifications is T N). The placement, gates and criteria below come from the roadmap.
+The telemetry lots are designed in the [telemetry documents](../telemetry/README.md) (lot N of those documents is T N). Each lot still needs its own specification in `docs/specs/` before it starts (`ROAD-1`). The placement, gates and criteria below come from the roadmap.
 
-| Lot | Placement | Criterion added |
+| Lot | Needs | Criterion added |
 |---|---|---|
-| Foundation | After L0 | A prerequisite of T1 |
-| T1 | After L0 and L1 | `POST /batch` works under OkHttp 5.5.1 (gate G4); nothing specific to VNDBA in `:core:*` (`ARCH-DEP-3`) |
-| T2 (consent) | After L1 | Local defaults apply when nothing is consented (`PROD-7`); the text of lot 2 is reread before it is run |
-| T3 to T5 | After L2 and L1 | See the telemetry documents |
-| T6 | Before L16 | Trace deobfuscation through the `mapping.txt` of each release |
-| Recipe | Before L16 | Invariants I1 to I12 |
+| T1 | L0 | Masking bricks tested on a corpus; nothing specific to VNDBA in `:core:*` (`ARCH-DEP-3`) |
+| T2 (consent) | L1, L6 | Welcome screen in `:feature:welcome`; local defaults apply while nothing is consented (`PROD-7`) |
+| T3 | T1, T2, L2 | The PostHog upload works through its own client under OkHttp 5.5.1 (gate G4) |
+| T4 | T3 | No request after `setConsent(false)` returns (`TEL-I2`) |
+| T5 | T3 | One flag per property, defaults for every property (`TEL-7`) |
+| T6 (delivery and trace deobfuscation) | T1 to T5, before L16 | Scanner on the APK, obfuscation on, traces readable with the release `mapping.txt` |
+| Recipe | T1 to T6, before L16 | Invariants `TEL-I1` to `TEL-I12` |
 
-**Gates.** G4 (T1).
-**Known risks.** The upload under OkHttp 5.5.1 was not verified; fallback: pin OkHttp 4.12.1 and record a new decision record. The support of PostHog for trace deobfuscation is not verified.
+**Gates.** G4 (T3).
+**Known risks.** The upload through the PostHog client under OkHttp 5.5.1 was not verified; fallback: pin OkHttp 4.12.1 and record a new decision record. The support of PostHog for trace deobfuscation is not verified.
