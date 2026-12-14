@@ -25,7 +25,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - ViewModel: one private `MutableStateFlow` per datum, `update { value }`, one `uiState` through `combine` and `stateIn` (`ARCH-STATE-5`, `ARCH-STATE-6`).
 - `UiState` is immutable, with `ImmutableList` and not `List`, and every composable parameter is stable (`ARCH-STATE-7`, `ARCH-STATE-12`).
 - A one-shot message is a field of `uiState` with `onMessageShown()` (`ARCH-STATE-8`).
-- Text field: its own synchronous `StateFlow<String>` read by the Route, never in `uiState`. No `TextFieldState` (`ARCH-STATE-3`, `ARCH-STATE-4`). Text fields are used only after the typing regression test of lot L1 passes.
+- Text field: its own synchronous `StateFlow<String>` read by the Route, never in `uiState`. No `TextFieldState` (`ARCH-STATE-3`, `ARCH-STATE-4`). Text fields are used only after the typing regression test described in `docs/architecture/state-and-viewmodels.md` passes.
 
 ## Preview
 - Every Screen has a `@Preview` built from plain `UiState` values (`ARCH-STATE-13`). Preview the states the screen has, including its loading state (`UI-9`), and both cases of the adaptive rule.
@@ -41,7 +41,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - Long lists have the fast scroller of `:domain:designsystem` (`UI-5`).
 
 ## Checks to run
-Available after lot L0: the ViewModel tests with `UnconfinedTestDispatcher` (`docs/process/testing.md`), the Konsist rules, the Compose stability task, Spotless and Detekt, then all tests.
+Once the commands are documented in `docs/process/testing.md`: the ViewModel tests with `UnconfinedTestDispatcher` (`docs/process/testing.md`), the Konsist rules, the Compose stability task, Spotless and Detekt, then all tests.
 Verify layout and insets by screenshot on the emulator, not only by the layout dump.
 
 ## Stop and ask the owner if

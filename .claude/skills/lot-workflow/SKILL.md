@@ -1,6 +1,6 @@
 ---
 name: lot-workflow
-description: Use at the start of any work on a VNDBA lot (L0 to L16, LP, T1 to T6), when asked to implement a lot, open a pull request for one, or check whether a lot is done. Do not use for pure documentation questions that name no lot.
+description: Use at the start of any work on a VNDBA lot (the list is in `docs/roadmap.md`), when asked to implement a lot, open a pull request for one, or check whether a lot is done. Do not use for pure documentation questions that name no lot.
 ---
 
 # Lot workflow
@@ -17,7 +17,7 @@ Read first: `AGENTS.md`, `docs/roadmap.md`, `docs/process/workflow.md`, and the 
 ## While working
 - Work on the scope of the lot only. Do not start the next lot in the same discussion.
 - Small commits in Conventional Commits, in English, for example `feat(vnlist): add advanced filters panel`.
-- Run the tests that concern the change after each step. Available after lot L0.
+- Run the tests that concern the change after each step. Use the commands documented in `docs/process/testing.md`; if none is documented yet, say so.
 - Every new architecture decision gets a decision record (`docs/decisions/README.md`).
 - Not decided or not specified means an open point written as a question, never a plausible choice.
 - Measurements carry their unit and "emulator, indicative" when taken on the emulator.
@@ -33,7 +33,7 @@ Read first: `AGENTS.md`, `docs/roadmap.md`, `docs/process/workflow.md`, and the 
 ## Never
 - Merge a pull request, unless the owner explicitly tells you to. The owner merges, always by rebase.
 - Force-push (unless the owner asks), or commit a keystore, a token or `local.properties`.
-- Write to VNDB outside the editing integration tests of lot L10.
+- Write to VNDB outside the integration tests that `docs/api/list-editing.md` allows.
 - Edit anything under `.claude`: it is rejected, and the owner copies skill drafts by hand.
 
 ## Stop and ask the owner if

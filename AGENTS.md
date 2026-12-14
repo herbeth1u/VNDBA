@@ -74,7 +74,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 - Anything not decided or not specified is an open point. Write it as a question; do not fill the gap with a plausible choice.
 - Measurements are reported with the unit and "emulator, indicative" when taken on an emulator. No physical phone is available.
 - Every new decision about architecture is recorded as a decision record.
-- Build and test commands: none exist yet. They are added in lot L0.
+- Build and test commands: see [testing](docs/process/testing.md); if none is documented yet, there are none.
 
 ## What NOT to do
 - Do not put `org.gradle.java.home` in a committed file. Do not add the Foojay resolver or the Gradle Plugin Portal.

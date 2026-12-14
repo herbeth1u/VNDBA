@@ -14,7 +14,7 @@ A user-level skill for the specification method ("specs par lots", which writes 
 - Each skill has a `name` and a `description` that says precisely when to use it.
 - The body is short (at most 80 lines). It links to the documents and cites rule IDs. It does not repeat the text of a rule: the documents own the rules.
 - Links are written as repository paths from the repository root, for example `docs/architecture/dependency-rules.md`, because a skill cannot use relative links to `docs/` from this folder.
-- Build, Konsist, Detekt and test commands are named only when they exist. Until lot L0 is merged, the body says "available after lot L0".
+- Build, Konsist, Detekt and test commands are named only when they exist. Until they are documented in `docs/process/testing.md`, the body says so instead of naming a command. A skill never names a lot number: lot numbers live only in `docs/roadmap.md` and `docs/process/lots.md`, and a skill points to a document or a rule ID.
 - Each skill has stop conditions: situations in which the agent stops and asks the owner.
 
 ## Keeping the skills in sync

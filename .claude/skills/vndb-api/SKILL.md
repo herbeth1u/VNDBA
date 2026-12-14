@@ -22,17 +22,17 @@ The API is documented in `docs/api/`. Read the document that matches the task be
 
 ## The token and writes
 - The VNDB token comes from `VNDB_TOKEN` in tests and from the encrypted store in the app. It is never printed, logged, written to a file, or put in a chat message or a pull request (`SEC-2`, `SEC-8`).
-- Do not write to VNDB. No `PATCH`, no `DELETE`, no request that mutates data, except in the editing integration tests of lot L10, under the policy of `docs/api/list-editing.md` (`SEC-7`, `API-TEST-5`, `API-EDIT-4`). Those tests restore the original state, delete only what they created, and never empty the account.
+- Do not write to VNDB. No `PATCH`, no `DELETE`, no request that mutates data, except in the editing integration tests that `docs/api/list-editing.md` allows, under the policy of `docs/api/list-editing.md` (`SEC-7`, `API-TEST-5`, `API-EDIT-4`). Those tests restore the original state, delete only what they created, and never empty the account.
 - Edits in the app are online only and need `listwrite` (`PROD-3`, `API-EDIT-1`, `API-EDIT-2`).
 
 ## Tests
 - Unit tests use a fake HTTP layer, with public fixtures only (`API-TEST-1`, `API-TEST-2`). Every field set has a decoding test and every pitfall a test (`API-TEST-6`).
 - Contract tests run against the real API, outside CI, read-only, and respect the rate policy (`API-TEST-3`, `API-TEST-4`, `API-TEST-8`).
 - Do not refetch the same live request: keep a fixture. Be gentle with the limits of 200 requests per 5 minutes and 1 second of execution time per minute.
-- Build and test commands are available after lot L0.
+- Use the build and test commands documented in `docs/process/testing.md`; if none is documented yet, say so.
 
 ## Stop and ask the owner if
 - The needed field, filter or sort is not in the documents: it is an open point, not a guess. Verify it read-only and write the finding in the documents.
-- A request would mutate data outside lot L10.
+- A request would mutate data outside the integration tests that `docs/api/list-editing.md` allows.
 - A behaviour of the API contradicts a document. Report the contradiction.
 - The task needs a second HTTP stack or a library (`DEPS-7`, `DEPS-5`).
