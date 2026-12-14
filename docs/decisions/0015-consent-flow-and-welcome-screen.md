@@ -13,7 +13,7 @@ Date: 2026-12-14
 ## Decision
 - The consent is a `Consent { UNKNOWN, GRANTED, DENIED }` stored in DataStore by `ConsentRepository` (module `:data:consent`), which exposes `consent: Flow<Consent>` and `suspend setConsent(enabled)`. No other class writes it.
 - `AppViewModel` collects the flow, sequentially. On `UNKNOWN` it navigates to `WelcomeRoute`. On `GRANTED` or `DENIED` it calls `UpdateTrackingWithConsentUseCase(enabled)`.
-- `UpdateTrackingWithConsentUseCase` (module `:domain:telemetry`) dispatches the choice to every telemetry SDK. For now it calls `ErrorReporter.setConsent(enabled)`, which is `suspend` and has no `consent` getter. `PostHogErrorReporter` keeps its own local consent, updated by that call.
+- `UpdateTrackingWithConsentUseCase` (module `:domain:telemetry`) is the single place that starts the behaviours allowed only with a consent and stops those that must not run without it, at every change and at every app start (the flow emits at start). For now it calls `ErrorReporter.setConsent(enabled)`, which is `suspend` and has no `consent` getter, and, after an enable, `RemoteConfigRepository.refresh()`. `PostHogErrorReporter` keeps its own local consent, updated by that call.
 - The welcome screen is `:feature:welcome` (`WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel`). It presents the app in a few lines, explains why the consent is asked and offers two buttons of equal weight. `WelcomeViewModel` calls `ConsentRepository.setConsent`. There is no consent dialog, and no `ConsentRoute`, `ConsentScreen` or `ConsentUiState`.
 - The Preferences screen shows a switch bound to the same repository.
 - Until the first emission of the flow the app stays on the splash screen, so the welcome screen never flashes. The SDK starts after that emission, not in `Application.onCreate`.
@@ -30,7 +30,8 @@ Date: 2026-12-14
 
 ## Consequences
 - A new SDK that needs the consent is added in the use case only.
-- `AppViewModel` has three states: loading, welcome, main.
+- `AppViewModel` has three states: loading, welcome, main. It is defined by lot LA, not by the telemetry lots; the consent reaction is one of the reactions it hosts.
+- The chain `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase` is a central piece of logic: it can start and stop many behaviours automatically.
 - A crash before the first emission of the flow is not captured. This is accepted.
 - The welcome screen is a new screen outside the four back stacks and is added to the [screen inventory](../product/navigation-and-screens.md).
 - The consent is one boolean per install: a user who clears the data of the app sees the welcome screen again.

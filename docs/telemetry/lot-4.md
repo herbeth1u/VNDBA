@@ -11,10 +11,10 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Scope
 In: the stop of the SDK, the cleanup of the queue, the behaviour of a consent granted again in the same process.
-Out: capture, masking and remote configuration (unchanged).
+Out: capture, masking and remote configuration (unchanged). The use case that triggers the stop is the one of lot T2.
 
 ## Modules touched
-`:core:logging` only. No UI change: the welcome screen and the Preferences row have no busy state, the stop runs behind `AppViewModel` and the use case.
+`:core:logging-posthog` only. No UI change: the welcome screen and the Preferences row have no busy state, the stop runs behind `AppViewModel` and the use case.
 
 ## Rules applied
 `TEL-8`, `TEL-15`; `TEL-I2`, `TEL-I10`, `PROD-7`.
@@ -40,9 +40,9 @@ const val DRAIN_TIMEOUT_MS = 3000
 4. Wait for the empty queue: every 25 ms, count the `*.event` files of `noBackupFilesDir/ph-queue`; leave when the count is 0, or after `DRAIN_TIMEOUT_MS`.
 5. `PostHog.optOut()` then `PostHog.close()`.
 6. DROP fallback: recursively delete `ph-queue` and check that no `.event` remains (otherwise an `IllegalStateException`, reported locally only).
-7. Mark the SDK as not set up.
+7. Call `clearAnonymousId()`: the stable identifier is erased, so that a later grant starts a new identity (Recommended). Mark the SDK as not set up.
 
-There is no preference file to erase: the identity lives in memory (see [Local storage](00-foundation.md#local-storage)).
+No other preference file exists: the rest of the PostHog state lives in memory (see [Local storage](00-foundation.md#local-storage)).
 
 ### Why wait
 | Case | Result (JVM prototype) |

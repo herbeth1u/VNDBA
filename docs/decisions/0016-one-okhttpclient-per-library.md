@@ -20,7 +20,7 @@ Status: Decided; Measured (that each library works on OkHttp); Open (the upload 
 - Each library defines in its Koin module an `OkHttpClient` built with that factory, registered as a named singleton to avoid Koin conflicts:
   - Ktor in `:core:network`;
   - Coil in `:core:media`;
-  - PostHog in `:core:logging`.
+  - PostHog in `:core:logging-posthog`.
 - The VNDB token is added by the VNDB client only (`SEC-2`). No client gets an `Authorization` header globally.
 - PostHog is the core artifact `com.posthog:posthog` behind a wrapper. `com.posthog:posthog-android` is never used (`DEPS-8`).
 - Network tests use `mockwebserver3` 5.5.1 and the Ktor mock engine (see [fixtures and tests](../api/fixtures-and-tests.md)).

@@ -48,13 +48,13 @@ Files and procedures, not Kotlin signatures:
 - This lot checks the merged manifest: no PostHog path is added to any extraction rule, and nothing of PostHog is in the shared preferences.
 
 ### 4. Privacy
-`PRIVACY.md` lists: both hosts (`eu.i.posthog.com`, `eu-assets.i.posthog.com`), the content of a report, the identifiers (random, in memory, new at every launch), that the consent is asked on the welcome screen and changeable in Preferences, how the choice is withdrawn, and the treatment of the IP address according to the confirmed server setting. The text of the welcome screen (lot 2) stays consistent with this file. Test `PrivacyHosts`: the two hosts deduced from `POSTHOG_HOST` appear in `PRIVACY.md`.
+`PRIVACY.md` lists: both hosts (`eu.i.posthog.com`, `eu-assets.i.posthog.com`), the content of a report, the identifiers (a random anonymous identifier kept on the device until the consent is refused, and a random per-launch device identifier), that the consent is asked on the welcome screen and changeable in Preferences, how the choice is withdrawn, and the treatment of the IP address according to the confirmed server setting. The text of the welcome screen (lot 2) stays consistent with this file. Test `PrivacyHosts`: the two hosts deduced from `POSTHOG_HOST` appear in `PRIVACY.md`.
 
 ### 5. Production project and operation (`docs/telemetry/operations.md`)
-- The production project is distinct from the test project, EU region, created by the owner.
+- VNDBA reports to the production project only (EU region, created by the owner), from debug and release builds alike. The test project is a second project, used only by the independent shell app.
 - "Discard client IP data" is enabled. "Exception autocapture" is enabled permanently: disabling it cuts the crash capture for every user as soon as `/config` reloads (5 minute cache, not measured).
 - The four flags of [lot 5](lot-5.md#the-flags) are created in each project by the owner, with the type "remote configuration", at 100 %.
-- Editing a flag is deploying: check the value in the test project, then change the production project. The effect is at the next cold start, about one minute after on the server side. Never a secret in a flag.
+- Editing a flag is deploying: try a new value format in the test project with the shell app, then change the production project. The effect is at the next cold start, about one minute after on the server side. Never a secret in a flag.
 - Release check: install the release APK of the tag on the emulator, grant the consent, cause a crash with `adb shell am crash org.vndba.app` (to verify that this goes through the uncaught-exception handler), relaunch, and verify that the event arrives in the production project with the right `releaseIdentifier`. There is no dedicated variant and no crash item in the app (`TEL-14`).
 - Quota: the behaviour at the limit of the free plan is read on the billing page and recorded in this file.
 
@@ -84,13 +84,13 @@ Status: Decided (`TEL-14`).
 | CI scanner | no problem on the release APK | `TEL-I6` |
 | Build with an empty token | `NoOpErrorReporter`, no request | `TEL-I1` |
 
-Emulator recipe (local release build or debug build, as stated), to tick in the pull request. Figures are "emulator, indicative" (`ROAD-6`):
+Emulator recipe, to tick in the pull request. Points 1 to 3 and 6 run in the shell app against the test project, so that they send nothing to production; the others run on a local release build of VNDBA (a debug build installs no crash handler, `TEL-I9`). Figures are "emulator, indicative" (`ROAD-6`):
 1. Real crash with network, caused by `adb shell am crash`: the fatal `$exception` is received less than 5 s after the relaunch.
 2. Crash with the network off, then on and relaunch: received once.
 3. `adb shell am force-stop` and `kill`: no event (expected behaviour).
 4. Cycle accept, decline, accept: duration of the decline; no request after return; `ReEnable` consistent with lot 4.
 5. Cold start time with and without a stored `GRANTED` (5 runs each, median and p95).
-6. Test project: disable "Exception autocapture", wait 5 minutes, relaunch, cause a crash: no event; re-enable; measure the propagation delay of `/config`.
+6. With the shell app and the test project: disable "Exception autocapture", wait 5 minutes, relaunch, cause a crash: no event; re-enable; measure the propagation delay of `/config`.
 7. A release build is installed and the trace of a crash is read with `retrace` and the matching `mapping.txt`.
 
 | Edge case | Expected behaviour |
@@ -113,4 +113,5 @@ Emulator recipe (local release build or debug build, as stated), to tick in the 
 - The behaviour at the free-quota limit.
 - The propagation delay of `/config` and of the "Exception autocapture" switch.
 - Whether `adb shell am crash` reaches the SDK crash handler on the emulator.
+- Local release builds send to the production project: how to tell their events apart from the tagged release.
 - The location of `PRIVACY.md` (the repository root is proposed), and the wording of the IP sentence, which depends on the confirmed "Discard client IP data" setting.

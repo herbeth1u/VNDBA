@@ -13,15 +13,16 @@ Date: 2026-12-14
 - The design is in [docs/telemetry](../telemetry/README.md).
 
 ## Decision
-- The back end is PostHog Cloud, EU region, free plan without a credit card. The production project is distinct from the test project: a debug build reports to the test project, a release build to the production project. Decided.
+- The back end is PostHog Cloud, EU region, free plan without a credit card. VNDBA reports to one project, the production project, from debug and release builds alike: a debug build disables the crash autocapture, a release build enables everything. A second project, the test project, is used only by an independent shell app that is never shipped. Decided.
 - The dependency is the core artifact `com.posthog:posthog` 7.4.4, behind a project wrapper. `com.posthog:posthog-android` is never used (`DEPS-8`). Decided.
 - Telemetry is opt-in only, off by default: nothing is initialised or sent without an explicit agreement, and the user can withdraw it in Settings, Preferences (`SEC-10`, `PROD-6`). The consent flow is in [ADR 0015](0015-consent-flow-and-welcome-screen.md). Decided.
-- The PostHog project token (`phc_...`) is public by design: it is a constant in the source, one per build type, so that F-Droid builds include it and stay reproducible. It is not copied into documentation (`SEC-2`). Decided.
+- The PostHog project token (`phc_...`) is public by design: it is one constant in the source, the same for every build type, so that F-Droid builds include it and stay reproducible. It is not copied into documentation (`SEC-2`). Decided.
 - The remote configuration is carried by PostHog feature flags, one flag per property, all read in one request. A flag has one property and its format never changes: there is no schema version and no flag that groups several properties. Every property has a local default (`PREF-1`, `PROD-7`). Decided.
 - Raw exception messages are kept for diagnosis, with defensive masking only and no custom exception. There is no custom crash handler. Decided.
 - Obfuscation stays mandatory (R8 defaults, `mapping.txt` kept for every release). Decided.
 - PostHog has its own `OkHttpClient` ([ADR 0016](0016-one-okhttpclient-per-library.md)). Decided.
-- The code is organised as: contracts, bricks and the PostHog adapter in `:core:logging`, the consent in `:data:consent`, the remote configuration in `:data:config`, the dispatch in `:domain:telemetry`, the welcome screen in `:feature:welcome`. Decided; the placement of the adapter in its own `:core` module stays open.
+- A stable random anonymous identifier, generated once and stored in DataStore, is given to PostHog; it is erased when the consent is refused. Decided (stored); Recommended (erased on refusal).
+- The code is organised as: contracts and bricks in `:core:logging`, the PostHog adapter in `:core:logging-posthog`, the consent and the identifier in `:data:consent`, the remote configuration in `:data:config`, the dispatch in `:domain:telemetry`, the welcome screen in `:feature:welcome`. Decided.
 - Sentry, GlitchTip and ACRA are dropped, with no further re-evaluation. Decided.
 
 ## Alternatives considered
@@ -36,14 +37,15 @@ Date: 2026-12-14
 | One JSON payload `vndba-config` with a schema version | A schema version has no meaning for a remote value that never changes format; one flag per property is simpler and each one can fail alone |
 | A canary build variant with a "trigger a crash" item | Rejected by the owner: no extra variant. Tests use the debug build, local release builds or an independent shell app |
 | `-dontobfuscate` to read traces without a mapping | Rejected: obfuscation is mandatory; traces are read with the `mapping.txt` of the release |
-| PostHog preferences persisted in SharedPreferences or DataStore | The identity and the flag cache do not need to survive the process; the SDK default (in memory) keeps no identifier on disk |
+| Persisting the PostHog preferences (SDK keys, flag cache) | Only the anonymous identifier needs to survive the process; it is supplied by the project, and the SDK default (in memory) keeps the rest |
+| A separate test project reached by a build variant | Rejected by the owner: one project for VNDBA; the test project serves the independent shell app only |
 
 ## Consequences
 - Anything specific to VNDBA (flag keys, defaults, event names) lives in `:data:config` and never in `:core` (`ARCH-DEP-3`).
 - A PostHog version change replays the tests of lots T3 to T5, because the wrapper uses two `@PostHogInternal` members.
 - T6 adds the guards: the scanner in APK mode (`FDR-5`, `QUAL-9`), `posthog-android` absent from the release tree, the version pin, no `-dontobfuscate`.
 - A user who does not consent always uses the local defaults: the remote configuration is read only after the consent.
-- Each cold start is a new anonymous user for PostHog, because the identity is in memory. The count of affected users is inflated.
+- The anonymous identifier is stable across launches, so counts of affected users are meaningful. It is erased when the consent is refused.
 - Risk accepted: the F-Droid reviewers' decision on the core alone is not known; no anti-feature is declared in advance ([ADR 0010](0010-fdroid-distribution.md)).
 
 ## Evidence summary
@@ -56,5 +58,4 @@ Date: 2026-12-14
 ## Open points
 - Acceptance of the core alone by the F-Droid reviewers, and any anti-feature: lot T6.
 - Whether PostHog can deobfuscate Android traces with an uploaded mapping, and at what dependency cost: lot T6.
-- Whether a stable random identifier is wanted instead of an in-memory identity: lot T3.
-- The key of the genres flag and who triggers the refresh: lot T5.
+- Whether a debug build still sends non-fatal errors given to `capture`: lot T3.

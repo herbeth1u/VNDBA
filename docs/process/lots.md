@@ -72,6 +72,32 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 **Known risks.** Fast scroller on variable heights is a hypothesis. Predictive back and foldables were not verified. The `NavigationState` of the spike may conflict with `ARCH-STATE-2`.
 **End of L1.** The owner creates the keystore and the GitHub secrets, then the release workflow is rehearsed with `workflow_dispatch`: the APK is an artifact, with no public release ([release](release.md)).
 
+## LA - App state and startup reactions
+**Scope.** The `AppViewModel` of `:app`, which owns the state of the whole app and the reactions that must run at every app start. It delivers:
+- the root state (`AppUiState`, a single `uiState` built with `combine` and `stateIn`, `ARCH-STATE-5`, `ARCH-STATE-6`): a loading state while the startup snapshot is read, then the ready state that the shell shows;
+- the loading gate: the splash screen (`core-splashscreen`) stays until the first emission of every flow the root state needs, so no screen flashes (`PREF-2`, `PROD-7`); with nothing to wait for yet, the gate is empty;
+- the mechanism of reactions: a flow of a `:data` module collected sequentially in `viewModelScope`, each emission calling a use case or changing the root state. A reaction runs at every app start, because the flow emits at start, and again at every change;
+- the rules for adding a reaction (one private function per reaction, never a UI side effect, failures logged locally and never crashing the app, no blocking work on the main thread).
+
+The first reactions come from other lots: the telemetry consent (T2, `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences snapshot (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
+**Modules touched.** `:app`.
+**Needs.** L1.
+
+**To specify before starting.**
+- Whether reactions are constructor parameters of `AppViewModel` or a set of `AppReaction` objects collected by Koin (`ARCH-MOD-9`).
+- How the root state tells the shell to show a full-screen state outside the four back stacks (the welcome screen of T2), compatibly with `ARCH-NAV-1`.
+- Whether `AppViewModel` is shared with `MainActivity` through the activity scope or created in the root composable, and how the splash condition reads it.
+- What a failing reaction does besides logging (retry at the next start, a visible message, nothing).
+
+**Acceptance criteria.**
+- The splash screen stays until the gate is open, and the app never shows a screen that the first emission would replace.
+- Startup is never blocked by a reaction (`PROD-7`): a reaction that never emits leaves the gate closed only for the flows declared in the gate.
+- Two quick emissions run their reactions in order, none cancelled.
+- A reaction that throws does not crash the app.
+**Tests required.** ViewModel tests with fake flows (`kotlinx-coroutines-test`, Turbine only where the order matters): the gate, the order, the failure.
+**Gates.** None.
+**Known risks.** The class can become a catch-all. Each reaction stays one small function that calls a use case, and the logic stays in the use case.
+
 ## L2 - VNDB API client
 **Scope.** `:core:network` (generic) and the VNDB module or modules chosen under `ARCH-MOD-6`: typed requests, one DTO per field set, filters, the error types `Offline`, `Unauthorized`, `RateLimited`, `Server`, `Malformed` and `Unknown`, the multi-state `released` field, and the title rule (romanized is `title`, original is `alttitle ?: title`, 0 violation on 47 VN). See [API overview](../api/overview.md), [client rules](../api/client-rules.md), [field sets](../api/field-sets.md), [filters and sorting](../api/filters-and-sorting.md), [pitfalls](../api/pitfalls.md).
 **Modules touched.** `:core:network`, one or more `:data` modules, possibly a `:support` module.
@@ -332,7 +358,7 @@ The telemetry lots are designed in the [telemetry documents](../telemetry/README
 | Lot | Needs | Criterion added |
 |---|---|---|
 | T1 | L0 | Masking bricks tested on a corpus; nothing specific to VNDBA in `:core:*` (`ARCH-DEP-3`) |
-| T2 (consent) | L1, L6 | Welcome screen in `:feature:welcome`; local defaults apply while nothing is consented (`PROD-7`) |
+| T2 (consent) | LA, L1, L6 | Welcome screen in `:feature:welcome`; local defaults apply while nothing is consented (`PROD-7`) |
 | T3 | T1, T2, L2 | The PostHog upload works through its own client under OkHttp 5.5.1 (gate G4) |
 | T4 | T3 | No request after `setConsent(false)` returns (`TEL-I2`) |
 | T5 | T3 | One flag per property, defaults for every property (`TEL-7`) |

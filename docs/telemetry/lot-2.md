@@ -4,7 +4,7 @@ Purpose: specify the persisted consent, the use case that dispatches it, the `Er
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Identification
-- Needs: L1 (shell, design system, `AppViewModel`) and L6 (the Preferences screen that holds the switch). Base: `v5`. It does not depend on T1.
+- Needs: LA (the `AppViewModel` and the startup reactions), L1 and L6 (the Preferences screen that holds the switch). Base: `v5`. It does not depend on T1.
 - Consumes: the rules `TEL-3`, `TEL-4`, `TEL-15` and the [consent workflow](00-foundation.md#consent-workflow) of the foundation.
 - Exposes: `Consent`, `ConsentRepository`, `ErrorReporter`, `NoOpErrorReporter` and `UpdateTrackingWithConsentUseCase`, which lots 3 to 6 implement or read.
 - Risk: low. Points of attention: the welcome screen must not flash for a user who already chose, and its text must be true.
@@ -14,7 +14,8 @@ In:
 - the consent persisted in DataStore and exposed as a `Flow`;
 - the `ErrorReporter` contract and its no-op implementation, the only one bound in this lot;
 - the use case that dispatches the consent to the reporters;
-- the reaction of `AppViewModel` to the consent, including the navigation to the welcome screen;
+- the reaction of `AppViewModel` (created by lot LA) to the consent, including the navigation to the welcome screen;
+- the stable random anonymous identifier (`TelemetryIdRepository`);
 - the welcome screen in its own feature module;
 - the consent switch in Settings, Preferences.
 
@@ -23,12 +24,12 @@ Out: any PostHog code (lot 3), the stop of the SDK (lot 4), the remote configura
 ## Modules touched
 | Module | New or changed | Content |
 |---|---|---|
-| `:data:consent` | new | `Consent`, `ConsentRepository`, `ConsentDataSource` (DataStore) |
+| `:data:consent` | new | `Consent`, `ConsentRepository`, `TelemetryIdRepository`, `ConsentDataSource` (DataStore) |
 | `:core:logging` | new | `ErrorReporter`, `NoOpErrorReporter` |
 | `:domain:telemetry` | new | `UpdateTrackingWithConsentUseCase` |
 | `:feature:welcome` | new | `WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel` |
 | `:feature:preferences` | changed | the consent row |
-| `:app` | changed | `AppViewModel`, the switch between the welcome screen and the destinations, Koin wiring |
+| `:app` | changed | the consent reaction registered in `AppViewModel` (lot LA), the switch between the welcome screen and the destinations, Koin wiring |
 
 Edges: `:app` to every module above; `:feature:welcome` and `:feature:preferences` to `:data:consent`; `:domain:telemetry` to `:core:logging`; `:data:consent` to `:core`. Checked against `ARCH-DEP-1` and `ARCH-DEP-5`.
 
@@ -45,6 +46,13 @@ class ConsentRepository(dataSource: ConsentDataSource) {
     val consent: Flow<Consent>
     /** Persists GRANTED (true) or DENIED (false). May throw an I/O exception. */
     suspend fun setConsent(enabled: Boolean)
+}
+
+class TelemetryIdRepository(dataSource: ConsentDataSource) {
+    /** Random UUID, generated and stored on the first call. */
+    suspend fun getOrCreate(): UUID
+    /** Erases it. Called when the consent is refused. */
+    suspend fun clear()
 }
 
 // :core:logging
@@ -73,6 +81,7 @@ Binding: a release build with a token binds `PostHogErrorReporter` (lot 3); a bu
 - The flow is the only way to read the consent. There is no synchronous read: startup is never blocked (`PROD-7`).
 
 ### `AppViewModel`
+The class and its mechanism (loading gate, root state, registration of reactions to flows) belong to lot LA. This lot registers one reaction:
 - Collects `ConsentRepository.consent` in its own scope, sequentially (`collect`).
 - Until the first emission the app state is "loading": the splash screen stays (`PREF-2`), nothing is navigated, and the use case is not called.
 - `UNKNOWN`: the app shows the welcome screen instead of the four destinations. The use case is not called.
@@ -138,6 +147,6 @@ Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeView
 
 ## Open points
 - The final texts and the visuals of the welcome screen, and the "Learn more" form: to write in the specification of T2.
-- Whether a build with an empty token still shows the welcome screen (it has nothing to ask there): to decide with the owner.
+- Whether a build with an empty PostHog project token (a fork that has no PostHog project) still shows the welcome screen, since it has nothing to ask there: to decide with the owner.
 - The sentence about the IP address depends on the server setting "Discard client IP data", confirmed in lot 6.
 - Whether T2 waits for L6 or the row is delivered by L6: see the needs above.
