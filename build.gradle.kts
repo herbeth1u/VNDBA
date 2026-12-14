@@ -9,4 +9,14 @@ plugins {
     alias(libs.plugins.room3) apply false
     alias(libs.plugins.spotless) apply false
     alias(libs.plugins.detekt) apply false
+    // The guards that look at the whole project: `checkModuleGraph` (architecture test 1).
+    id("vndba.module.graph")
+}
+
+// `./gradlew test` also runs the tests of build-logic: the unit tests of the rules and the TestKit samples that make
+// each guard fail (QUAL-7). A task of an included build is not run by the name `test` alone.
+tasks.register("test") {
+    group = "verification"
+    description = "Runs the tests of build-logic. The modules have their own test tasks."
+    dependsOn(gradle.includedBuild("build-logic").task(":convention:test"))
 }
