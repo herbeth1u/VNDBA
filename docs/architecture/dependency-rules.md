@@ -14,8 +14,8 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-DEP-6 | No SQL across modules. A DAO references only tables of its own module. Tables joined by one query belong to the same module (for example `vn`, `ulist`, `label`, `ulist_label` in `:data:vnlist`). When a feature needs data of another module (for example Search asking "is it in my list?"), the Repository composes in memory with the neighbouring Repository. | Recommended |
 | ARCH-DEP-7 | `@Entity` and `@Dao` appear only in `:data` modules. `@Database` appears only in `:app`. Every `@Entity` is listed in the `entities` of the `@Database`. No `@Entity` or `@Dao` is `internal`. | Decided (placement), Recommended (the two checks) |
 | ARCH-DEP-8 | Architecture rules are enforced by tests: Konsist rules for source rules, and a Gradle task that reads the real module graph for module edges. | Decided (tools), Recommended (the graph task, to prototype in L0) |
-| ARCH-DEP-10 | `:support` modules are used only by `:data` modules and by other `:support` modules. `:app`, `:feature` and `:domain` never depend on a `:support` module. | Decided |
 | ARCH-DEP-9 | Reusable generic building blocks of these checks (for example the graph task) go to `build-logic`. The rules specific to VNDBA stay in the tests of `:app`. | Recommended |
+| ARCH-DEP-10 | `:support` modules are used only by `:data` modules and by other `:support` modules. `:app`, `:feature` and `:domain` never depend on a `:support` module. | Decided |
 
 ## Edge matrix
 Rows are the module that depends, columns the module depended on. "yes" means allowed.
