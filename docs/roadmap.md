@@ -1,0 +1,94 @@
+# Roadmap
+
+Purpose: list the lots of VNDBA 5.0.0 in order, with their dependencies, the critical path, the lots that can run in parallel, the gates and the acceptance recipe.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+The numbering of the lots is fixed. Lots are never merged, renumbered or reordered. The scope, questions, acceptance criteria and tests of each lot are in [lots](process/lots.md). How a lot is run is in [workflow](process/workflow.md).
+
+## Rules of the roadmap
+| ID | Rule | Status |
+|---|---|---|
+| ROAD-1 | One lot is one or more discussions and one or more pull requests against `v5`. A lot that is not specified is not started. | Decided |
+| ROAD-2 | A lot starts only when the lots it needs (column "Needs") are merged, unless this document marks it as parallelizable. | Recommended |
+| ROAD-3 | While working, run the tests that concern the change. Before a pull request, run all tests and all guards. | Decided |
+| ROAD-4 | Every new decision of a lot is recorded as a decision record ([decisions](decisions/README.md)). | Decided |
+| ROAD-5 | A gate is checked in the lot that lists it. If a gate fails, the fallback of the gate table applies and the owner is told before the lot continues. | Recommended |
+| ROAD-6 | Measurements are reported with the unit and "emulator, indicative" when taken on an emulator. No physical phone is available. | Decided |
+
+## Ordered list of lots
+Group "Critical" means the lot is on the critical path. Group "Parallel" means the lot can run beside the critical path once its needs are merged.
+
+| Lot | Title | Needs | Gates checked | Group |
+|---|---|---|---|---|
+| L0 | Skeleton and guards | Documentation steps D1 to D4 | G2, G3 (skeleton), G5 | Critical |
+| L1 | Design system and shell | L0 | G6 | Critical |
+| L2 | VNDB API client | L0 | - | Critical |
+| L3 | Local database | L0 | - | Critical |
+| L4 | Login and session | L1, L2, L3 (and L6, see open points) | - | Critical |
+| L5 | Synchronisation | L4 | - | Critical |
+| L6 | Settings and Preferences | L1 | - | Parallel |
+| L7 | My VN list | L5 | - | Critical |
+| L8 | VN details: core | L7 | - | Critical |
+| LP | Description parser | L0 | - | Parallel |
+| L9 | VN details: tabs | L8, LP | - | Critical |
+| L10 | List editing | L9 | - | Critical |
+| L11 | Search | L1, L2 | - | Parallel |
+| L12 | Rankings | L1, L2 | - | Parallel |
+| L13 | Statistics | L1, L2 | - | Parallel |
+| L14 | Explore (hub) | L11, L12, L13 as drawn in the graph below | - | Parallel |
+| L15 | Recommendations (candidate for a cut) | L14 | - | Parallel |
+| L16 | Delivery of 5.0.0 | L10, T6, the acceptance recipe | G3 (real app) | Critical |
+| T1 | Telemetry, lot 1 | L0, L1 | G4 | Parallel |
+| T2 | Telemetry, lot 2 (consent) | T1, L1 | - | Parallel |
+| T3 | Telemetry, lot 3 | L1, L2 | - | Parallel |
+| T4 | Telemetry, lot 4 | L1, L2 | - | Parallel |
+| T5 | Telemetry, lot 5 | L1, L2 | - | Parallel |
+| T6 | Telemetry, lot 6 (trace deobfuscation) | Just before L16 | - | Critical (before L16) |
+| Recette | Acceptance recipe of the telemetry (invariants I1 to I12) | Just before L16 | - | Critical (before L16) |
+
+T1 to T6 are the six telemetry lots. They are written in the telemetry documents (see docs/telemetry, written in D4). The telemetry foundation document is written after L0 and is a prerequisite of T1.
+
+## Dependency graph
+```
+Docs D1-D4 -> L0 -> L1 -+-> T1 -> T2
+                        +-> L6 --+
+            L0 -> L2 ---+        |
+            L0 -> L3 ---+--------+-> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16
+                 LP (from L0) -----------------------------> L9
+            L2 + L1 -> L11, L12, L13 -> L14 (Explore) -> L15 (recommendations, optional)
+            T3 to T5 after L2 and L1          T6 and the acceptance recipe just before L16
+```
+
+## Critical path
+D1-D4 -> L0 -> L1 -> L2 -> L3 -> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16, with T6 and the acceptance recipe before L16.
+
+## Lots that can run in parallel
+LP, L6, L11, L12, L13, L14, L15 and T1 to T5. Parallel does not mean unspecified: each lot still needs its specification and its own discussion.
+
+## Gates
+Defined in [quality gates](architecture/quality-gates.md); repeated here with the lot that checks each one and the fallback.
+
+| Gate | What | Checked in | If it fails | Status |
+|---|---|---|---|---|
+| G1 | The F-Droid scanner finds nothing on the full stack | Before the rewrite | - | Passed |
+| G2 | A local `fdroid build` works; platform 37.2 is downloadable | L0 | Older Compose BOM; `sudo:` lines in the recipe for the JDK | Open |
+| G3 | Reproducible build on the skeleton, then on the real app | L0, then L16 | Track down the source of the difference | Open |
+| G4 | PostHog `POST /batch` works under OkHttp 5.5.1 | T1 | Pin OkHttp 4.12.1 | Open |
+| G5 | Every guard fails on a faulty sample | L0 | Fix the rule | Open |
+| G6 | `@Preview` renders in Android Studio | L1 | A dedicated test module | Open |
+| G7 | Results of the design-verification spikes | Done | - | Passed |
+
+Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin 2.5 syntax, and platform 37.2 (part of G2).
+
+## Risks of the plan
+- No physical phone is available: every runtime measurement comes from an emulator and is indicative.
+- Reproducibility was proven only on a small app (gate G3 repeats it on the real app).
+- The JDK and platform of the F-Droid build server are unknown (gate G2).
+- Detekt 1.23.8 on Kotlin 2.5 is only partly tested (lot L0).
+- The GitHub Actions durations are estimates, not measurements: `checks` 8 to 15 minutes, `release-build` 8 to 12, reproducibility 20 to 30.
+- The F-Droid scanner does not inspect `.so` files.
+
+## Open points
+- L4 and L6: the graph draws L6 as feeding the chain of L4, while L6 is also listed as parallel. Whether L4 waits for the Settings hub of L6 or ships its Login screen in the empty Settings destination of L1 is to settle when L4 is specified.
+- L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
+- The exact content and numbering of the telemetry lots T3 to T5: in the telemetry documents (D4).
