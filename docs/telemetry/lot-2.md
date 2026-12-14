@@ -15,7 +15,6 @@ In:
 - the `ErrorReporter` contract and its no-op implementation, the only one bound in this lot;
 - the use case that dispatches the consent to the reporters;
 - the reaction of `AppViewModel` (created by lot LA) to the consent, including the navigation to the welcome screen;
-- the stable random anonymous identifier (`TelemetryIdRepository`);
 - the welcome screen in its own feature module;
 - the consent switch in Settings, Preferences.
 
@@ -24,7 +23,7 @@ Out: any PostHog code (lot 3), the stop of the SDK (lot 4), the remote configura
 ## Modules touched
 | Module | New or changed | Content |
 |---|---|---|
-| `:data:consent` | new | `Consent`, `ConsentRepository`, `TelemetryIdRepository`, `ConsentDataSource` (DataStore) |
+| `:data:consent` | new | `Consent`, `ConsentRepository`, `ConsentDataSource` (DataStore) |
 | `:core:logging` | new | `ErrorReporter`, `NoOpErrorReporter` |
 | `:domain:telemetry` | new | `UpdateTrackingWithConsentUseCase` |
 | `:feature:welcome` | new | `WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel` |
@@ -71,7 +70,7 @@ class UpdateTrackingWithConsentUseCase(errorReporter: ErrorReporter) {
 }
 ```
 
-Binding: a release build with a token binds `PostHogErrorReporter` (lot 3); a build with an empty token binds `NoOpErrorReporter`. This lot binds only the `NoOpErrorReporter`.
+Binding: `PostHogErrorReporter` replaces the `NoOpErrorReporter` in lot 3. This lot binds only the `NoOpErrorReporter`.
 
 ## Specification
 
@@ -147,6 +146,5 @@ Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeView
 
 ## Open points
 - The final texts and the visuals of the welcome screen, and the "Learn more" form: to write in the specification of T2.
-- Whether a build with an empty PostHog project token (a fork that has no PostHog project) still shows the welcome screen, since it has nothing to ask there: to decide with the owner.
 - The sentence about the IP address depends on the server setting "Discard client IP data", confirmed in lot 6.
 - Whether T2 waits for L6 or the row is delivered by L6: see the needs above.

@@ -36,7 +36,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 - Opt-in only, off by default. With no consent nothing is sent and the local defaults apply. Consent is asked once on the welcome screen, stored in DataStore, and can be changed in Settings, Preferences ([ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)).
 - Remote configuration is read through PostHog feature flags, one flag per property. Every property has a local default and nothing blocks startup.
 - Crash reports come from the telemetry lots. Obfuscation is mandatory; the `mapping.txt` of each release is kept so that traces can be read.
-- The anonymous identifier is a random UUID stored in DataStore and erased when the consent is refused; the rest of the PostHog state is in memory. Its event queue is under `noBackupFilesDir`, which a backup never includes.
+- The anonymous identifier is a random UUID stored in DataStore (`:data:telemetry`) and kept when the consent is refused; the rest of the PostHog state is in memory. Its event queue is under `noBackupFilesDir`, which a backup never includes.
 - Sentry, GlitchTip and ACRA are dropped.
 - The full specifications and acceptance invariants are in the [telemetry docs](../telemetry/README.md); the decision is [ADR 0014](../decisions/0014-telemetry.md).
 

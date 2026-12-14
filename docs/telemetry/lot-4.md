@@ -40,7 +40,7 @@ const val DRAIN_TIMEOUT_MS = 3000
 4. Wait for the empty queue: every 25 ms, count the `*.event` files of `noBackupFilesDir/ph-queue`; leave when the count is 0, or after `DRAIN_TIMEOUT_MS`.
 5. `PostHog.optOut()` then `PostHog.close()`.
 6. DROP fallback: recursively delete `ph-queue` and check that no `.event` remains (otherwise an `IllegalStateException`, reported locally only).
-7. Call `clearAnonymousId()`: the stable identifier is erased, so that a later grant starts a new identity (Recommended). Mark the SDK as not set up.
+7. Mark the SDK as not set up. The stable anonymous identifier is kept.
 
 No other preference file exists: the rest of the PostHog state lives in memory (see [Local storage](00-foundation.md#local-storage)).
 

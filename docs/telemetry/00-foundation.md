@@ -25,7 +25,7 @@ The code is not written yet. The work is split into the lots T1 to T6 of the [ro
 | TEL-12 | Volume guard on non-fatal errors: 10 per process, 2 per fingerprint. The values are a proposal, to adjust after observing real volumes. | Recommended |
 | TEL-13 | The remote configuration is read once at each cold start, after the SDK is enabled, without throttling. | Decided |
 | TEL-14 | Tests run on an emulator and on the JVM. To test PostHog outside VNDBA: local release builds of VNDBA, or an independent minimal PostHog shell app in its own Android application module, never shipped, which reports to the PostHog test project. No separate build variant, no canary. | Decided |
-| TEL-15 | The persisted telemetry data of the project are the consent and a stable random anonymous identifier, both in DataStore (`:data:consent`). PostHog keeps its flag cache and the rest of its state in memory (default preferences), and only its event queue on disk. | Decided |
+| TEL-15 | The persisted telemetry data of the project are the consent and a stable random anonymous identifier, each in its own DataStore (`:data:consent`, `:data:telemetry`). PostHog keeps its flag cache and the rest of its state in memory (default preferences), and only its event queue on disk. | Decided |
 
 ## Vocabulary
 | Term | Meaning |
@@ -33,7 +33,7 @@ The code is not written yet. The work is split into the lots T1 to T6 of the [ro
 | Telemetry | Error reports and the reading of the remote configuration. No usage analytics. |
 | Consent | `Consent { UNKNOWN, GRANTED, DENIED }`: the choice of the user. `UNKNOWN` means that no choice was made. |
 | `ConsentRepository` | In `:data:consent`. Persists the consent in DataStore and exposes `consent: Flow<Consent>`. |
-| `TelemetryIdRepository` | In `:data:consent`. Generates once, stores in DataStore and erases on refusal the random anonymous identifier given to PostHog. |
+| `TelemetryIdRepository` | In `:data:telemetry`. Generates once and stores in DataStore the random anonymous identifier given to PostHog. It is not tied to the consent and is never erased by it. |
 | `UpdateTrackingWithConsentUseCase` | In `:domain:telemetry`. Dispatches the consent to every telemetry SDK. |
 | `ErrorReporter` | Generic interface of `:core:logging`: `suspend setConsent(enabled)` and `capture(throwable)`. |
 | `NoOpErrorReporter` | `ErrorReporter` that does nothing (tests, builds without a token). |
@@ -57,7 +57,8 @@ Module roots and their order are in [modules](../architecture/modules.md). Every
 | `:core:network` | Factory of `OkHttpClient` shared by the three HTTP libraries (see [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)) | none |
 | `:core:logging` | `ErrorReporter`, `NoOpErrorReporter`, `TelemetrySettings`, the generic `FeatureFlagReader` interface, the bricks of lot 1. Generic: nothing named after VNDB (`ARCH-DEP-3`). | none |
 | `:core:logging-posthog` | The PostHog adapter (`PostHogErrorReporter`, `PhContext`, `PhBeforeSend`, the `FeatureFlagReader` implementation) and its named `OkHttpClient`. Generic as well. | `com.posthog:posthog:7.4.4`, the only module |
-| `:data:consent` | `ConsentRepository`, `TelemetryIdRepository`, `ConsentDataSource` (DataStore), `Consent` | none |
+| `:data:consent` | `ConsentRepository`, `ConsentDataSource` (DataStore), `Consent` | none |
+| `:data:telemetry` | `TelemetryIdRepository`, `TelemetryIdDataSource` (DataStore) | none |
 | `:data:config` | `RemoteConfigRepository`, `RemoteConfigDataSource`: the flag keys, the defaults, the tolerant decoding | none (reads flags through the generic reader of `:core:logging`) |
 | `:domain:telemetry` | `UpdateTrackingWithConsentUseCase` | none |
 | `:feature:welcome` | `WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel`, `WelcomeUiState` | none |
@@ -138,7 +139,7 @@ After consent only.
 The SDK replaces `eu.i.posthog.com` by `eu-assets.i.posthog.com` for `/config` only when the configured host is exactly the default one. The VNDB token never reaches these requests: the PostHog client is not the VNDB client, and none of the shared logic of the factory adds an `Authorization` header (`SEC-2`).
 
 ## Local storage
-- **Consent** and **anonymous identifier**: DataStore, owned by `:data:consent`. These are the only telemetry values that the project persists. The identifier is a random UUID generated once, never derived from the user, the device or VNDB. It is erased when the consent is refused (Recommended), so that a later grant starts a new identity.
+- **Consent**: DataStore, owned by `:data:consent`. **Anonymous identifier**: DataStore, owned by `:data:telemetry`. These are the only telemetry values that the project persists. The identifier is a random UUID generated once, never derived from the user, the device or VNDB. It is not erased when the consent is refused.
 - **Event queue**: `noBackupFilesDir/ph-queue/*.event`, written by the SDK so that a crash event survives the death of the process (about 0.5 KB for a simple event, 5.8 KB for an exception, 1000 events at most, deleted after sending). `noBackupFilesDir` is never part of a backup.
 - **Everything else is in memory**, inside the SDK, and dies with the process:
   - the `deviceId`: a random identifier generated by the SDK. A new process gets a new one. It is not derived from anything of the user or of VNDB;
@@ -170,7 +171,7 @@ Convention for writing the HTTP errors of the app: `HTTP <status> for <METHOD> <
 ## Global parameters
 | Name | Default | Meaning | Where |
 |---|---|---|---|
-| `POSTHOG_TOKEN` | the public token of the production project | One constant for every build type. Empty means `NoOpErrorReporter` (a fork or a test without a PostHog project). | Constant in the source, no Gradle property |
+| `POSTHOG_TOKEN` | the public token of the production project | One constant for every build type. | Constant in the source, no Gradle property |
 | `POSTHOG_HOST` | `https://eu.i.posthog.com` | Ingestion host (EU). Do not change it: see [Network](#network). | `BuildConfig`, fixed |
 | PostHog core | 7.4.4 | `com.posthog:posthog`, pinned. | Version catalog |
 | `DRAIN_TIMEOUT_MS` | 3000 | Maximum wait for the empty queue before the DROP. | Constant, lot 4 |
@@ -197,4 +198,4 @@ Measured on prototypes (JVM with a local relay and a PostHog test project, proce
 - Whether F-Droid accepts the core alone, and with which anti-features: to ask F-Droid (lot 6).
 - Whether a debug build still captures non-fatal errors by hand (`capture`) while the crash autocapture is off: lot 3.
 - Local release builds report to the production project, like the tagged release: how to tell their events apart: lot 6.
-- Whether the welcome screen is still shown by a build with an empty PostHog token (a fork): lot 2.
+

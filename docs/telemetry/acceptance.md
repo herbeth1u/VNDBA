@@ -27,12 +27,12 @@ The recipe is run just before L16. It redefines nothing: each case names the lot
 | R9 | Grant the consent again | behaviour retained for `ReEnable` in lot 4 | 4 | `TEL-I1` |
 | R10 | Change a flag value in the test project (shell app) | the new value is read at the next cold start | 5 | `TEL-I8` |
 | R11 | Offline, flag absent or payload unreadable | the default values, no crash | 5 | `TEL-I8` |
-| R12 | Build with an empty token | `NoOpErrorReporter`, no request | 6 | `TEL-I1` |
+| R12 | `NoOpErrorReporter` bound (tests) | no request | 2 | `TEL-I1` |
 | R13 | F-Droid scanner on the release APK | no problem | 6 | `TEL-I6` |
 | R14 | Everything PostHog writes to disk | under `noBackupFilesDir` only | 3, 6 | `TEL-I11` |
 | R15 | "Exception autocapture" disabled in the test project (shell app) | no more crashes received after the reload of `/config`; re-enabling restores them | 6 | `TEL-11` |
 | R16 | Toggle the switch in Preferences, relaunch | the switch follows the stored consent; the SDK follows the switch | 2, 3, 4 | `TEL-I1`, `TEL-I2` |
-| R17 | Grant, relaunch twice | the same anonymous identifier is sent; after a decline and a new grant it differs | 3, 4 | `TEL-15` |
+| R17 | Grant, relaunch twice | the same anonymous identifier is sent, also after a decline and a new grant | 3, 4 | `TEL-15` |
 | R18 | Debug build | no SDK crash handler is installed; same token as release | 3 | `TEL-I9` |
 
 ## Properties on random inputs

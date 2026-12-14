@@ -21,8 +21,8 @@ Date: 2026-12-14
 - Raw exception messages are kept for diagnosis, with defensive masking only and no custom exception. There is no custom crash handler. Decided.
 - Obfuscation stays mandatory (R8 defaults, `mapping.txt` kept for every release). Decided.
 - PostHog has its own `OkHttpClient` ([ADR 0016](0016-one-okhttpclient-per-library.md)). Decided.
-- A stable random anonymous identifier, generated once and stored in DataStore, is given to PostHog; it is erased when the consent is refused. Decided (stored); Recommended (erased on refusal).
-- The code is organised as: contracts and bricks in `:core:logging`, the PostHog adapter in `:core:logging-posthog`, the consent and the identifier in `:data:consent`, the remote configuration in `:data:config`, the dispatch in `:domain:telemetry`, the welcome screen in `:feature:welcome`. Decided.
+- A stable random anonymous identifier, generated once and stored in DataStore, is given to PostHog. It is not erased when the consent is refused. Decided.
+- The code is organised as: contracts and bricks in `:core:logging`, the PostHog adapter in `:core:logging-posthog`, the consent in `:data:consent`, the identifier in `:data:telemetry`, the remote configuration in `:data:config`, the dispatch in `:domain:telemetry`, the welcome screen in `:feature:welcome`. Decided.
 - Sentry, GlitchTip and ACRA are dropped, with no further re-evaluation. Decided.
 
 ## Alternatives considered
@@ -45,7 +45,7 @@ Date: 2026-12-14
 - A PostHog version change replays the tests of lots T3 to T5, because the wrapper uses two `@PostHogInternal` members.
 - T6 adds the guards: the scanner in APK mode (`FDR-5`, `QUAL-9`), `posthog-android` absent from the release tree, the version pin, no `-dontobfuscate`.
 - A user who does not consent always uses the local defaults: the remote configuration is read only after the consent.
-- The anonymous identifier is stable across launches, so counts of affected users are meaningful. It is erased when the consent is refused.
+- The anonymous identifier is stable across launches, so counts of affected users are meaningful.
 - Risk accepted: the F-Droid reviewers' decision on the core alone is not known; no anti-feature is declared in advance ([ADR 0010](0010-fdroid-distribution.md)).
 
 ## Evidence summary
