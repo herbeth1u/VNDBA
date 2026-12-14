@@ -15,10 +15,10 @@ android {
 }
 
 dependencies {
-    implementation(project(":feature:vnlist"))
-    implementation(project(":domain:designsystem"))
-    implementation(project(":data:vnlist"))
-    implementation(project(":core:common"))
+    implementation(projects.feature.vnlist)
+    implementation(projects.domain.designsystem)
+    implementation(projects.data.vnlist)
+    implementation(projects.core.common)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)

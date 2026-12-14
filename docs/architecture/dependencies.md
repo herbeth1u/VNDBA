@@ -15,6 +15,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | DEPS-7 | There is one HTTP stack: Ktor with the OkHttp engine, Coil and PostHog run on OkHttp too, each library with its own `OkHttpClient` built by a factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). Gradle resolves OkHttp to 5.5.1. | Decided; Measured |
 | DEPS-8 | PostHog is `com.posthog:posthog` (core) behind a wrapper. `com.posthog:posthog-android` is never used: the F-Droid scanner flags it. | Decided; Measured |
 | DEPS-9 | The Coil network artifact is `coil-network-okhttp`. The `coil-network-cache-control` artifact is not used (default cache behaviour kept). | Decided |
+| DEPS-10 | Every version declared in the `[versions]` table of the catalog has, on the line above it, a comment with the URL of the release notes of that version. A version is never added, or changed, without its URL, and the URL is checked to resolve. | Decided |
 
 ## Validated stack
 Versions were resolved from Maven metadata on 2026-12-13. Licences are those of the POM of the exact version, unless noted.
@@ -70,7 +71,7 @@ AGP 9.6.0-alpha09, Navigation 3 1.3.0-alpha06, adaptive 1.4.0-alpha03, lifecycle
 ## Adding a library
 1. Write a proposal: the need, the candidates, version (stable, resolved from Maven metadata, with the date), licence from the POM, whether it is on Maven Central or Google Maven, what it adds to the APK, and whether a hand-written implementation would be small enough.
 2. The project owner validates the proposal.
-3. Add the entry to the version catalog and use the alias.
+3. Add the entry to the version catalog and use the alias. Put the URL of the release notes of the version on the line above it (`DEPS-10`).
 4. Run the F-Droid scanner in APK mode on a release build (the source scan does not read the catalog).
 5. Update the table above.
 The Konsist and Detekt configurations are not changed to accommodate a library.

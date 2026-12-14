@@ -14,6 +14,9 @@ dependencyResolutionManagement {
     }
 }
 
+// Dependencies between modules are declared with typesafe project accessors (BUILD-13).
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
 rootProject.name = "VNDBA"
 
 include(":app")
