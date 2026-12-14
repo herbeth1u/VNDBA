@@ -47,5 +47,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0011](0011-offline-first-one-way-sync.md) | Offline-first one-way sync, no local-only data, hard delete, online-only edits, no priority notion | Accepted | 2026-12-14 |
 | [0012](0012-navigation-3-and-list-detail.md) | Navigation 3, four destinations, Material list-detail, 600 dp rule | Accepted | 2026-12-14 |
 | [0013](0013-quality-gates.md) | Quality gates: Konsist, Detekt, Spotless and ktlint, strict Compose stability, Koin verification | Accepted | 2026-12-14 |
-
-The telemetry decision record (0014) is written with the telemetry documents.
+| [0014](0014-telemetry.md) | Telemetry: PostHog Cloud EU through the core artifact behind a wrapper, opt-in only | Accepted | 2026-12-14 |

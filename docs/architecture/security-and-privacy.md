@@ -37,7 +37,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 - Remote configuration is read through the feature flag `vndba-config`. Every key has a local default and nothing blocks startup.
 - Crash reports come from the telemetry lots. Mapping files (`mapping.txt`) of each release are kept so that traces can be read.
 - Sentry, GlitchTip and ACRA are dropped.
-- The full specifications and acceptance invariants are in the telemetry docs (written in D4).
+- The full specifications and acceptance invariants are in the [telemetry docs](../telemetry/README.md); the decision is [ADR 0014](../decisions/0014-telemetry.md).
 
 ## What is a secret and what is not
 | Item | Secret? |
@@ -51,5 +51,5 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Open points
 - Data extraction rules for backup and device transfer: write at lot L0 with the hardened manifest.
 - Behaviour on a 401 during a session (token revoked): lot L4.
-- Exact consent screen and wording: telemetry docs (D4) and lot L6.
+- Exact consent screen and wording: [telemetry lot 2](../telemetry/lot-2.md) (its "References" tab, with the texts, was not provided) and lot L6.
 - Whether a GitHub protected `environment` is available for the release secrets: not verified.

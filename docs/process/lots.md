@@ -326,7 +326,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 **Known risks.** The JDK and platform of the F-Droid build server are unknown. Reviewers may require `NonFreeNet` or `TetheredNet`.
 
 ## T1 to T6 and the acceptance recipe - Telemetry lots
-The telemetry lots are specified in the telemetry documents (see docs/telemetry, written in D4). The placement, gates and criteria below come from the roadmap.
+The telemetry lots are specified in the [telemetry documents](../telemetry/README.md) (lot N of the specifications is T N). The placement, gates and criteria below come from the roadmap.
 
 | Lot | Placement | Criterion added |
 |---|---|---|

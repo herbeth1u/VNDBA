@@ -18,7 +18,7 @@ Status of every item: Decided (by the project owner).
 | PROD-3 | Edits are online only. List edits are sent directly to VNDB and then reflected locally. They are disabled offline and in read-only mode. |
 | PROD-4 | Free and open source (GPL-3.0-only) and distributed through F-Droid only. No Google proprietary dependency, no Firebase, no Play Services. |
 | PROD-5 | The UI is in English only. The VNDB API provides no translations. |
-| PROD-6 | Telemetry (crash reports and remote configuration) is opt-in and off by default. Details are in the telemetry docs (written in D4). |
+| PROD-6 | Telemetry (crash reports and remote configuration) is opt-in and off by default. Details are in the [telemetry docs](../telemetry/README.md). |
 | PROD-7 | The app never blocks at startup on preferences, remote configuration or the network. Every preference and every remote-config key has a local default. See [preferences](preferences.md). |
 | PROD-8 | Adaptive from the first screen: two cases only, below 600 dp and from 600 dp. See [UI principles](ui-principles.md). |
 

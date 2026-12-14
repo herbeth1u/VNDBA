@@ -25,18 +25,22 @@ Every preference needs a default. Defaults that the project owner has not decide
 
 Notes:
 - The title rule of the API: romanized title is `title`, original title is `alttitle ?: title`.
-- The telemetry consent screen sits in Settings, Preferences. Its behaviour is in the telemetry docs (written in D4). The prompt shows at most once per process, a stored choice never flickers a dialog, and a failing write restores the previous state.
+- The telemetry consent screen sits in Settings, Preferences. Its behaviour is in [telemetry lot 2](../telemetry/lot-2.md). The prompt shows at most once per process, a stored choice never flickers a dialog, and a failing write restores the previous state.
 - Every default still written "To specify in L6" must be fixed there: acceptance of L6 requires that this table contains no such text.
 
 ## Remote configuration
 Status: Decided (mechanism and the `genres` key), Open (other keys).
-- Mechanism: a PostHog feature flag named `vndba-config` carries the configuration. Telemetry is opt-in: with no consent, the local defaults apply. See the telemetry docs (written in D4).
+- Mechanism: a PostHog feature flag named `vndba-config` carries the configuration. Telemetry is opt-in: with no consent, the local defaults apply. See the [telemetry docs](../telemetry/README.md).
 - Every key has a local default. A key missing from the remote value uses its default.
 
 | Key | Type | Default | Used by |
 |---|---|---|---|
 | `genres` | list of tag names | the list below | Tags tab (Genres), lot L9 |
-| Other keys | Defined by the telemetry specs (D4) | Each needs a local default | To list when D4 is written |
+| `telemetry.error_sample_rate` | number from 0.0 to 1.0 | 1.0 | Sampling of non-fatal error reports, [telemetry lot 5](../telemetry/lot-5.md) |
+| `telemetry.max_message_chars` | integer from 50 to 1000 | 300 | Length of a masked error message, [telemetry lot 5](../telemetry/lot-5.md) |
+| `min_supported_app_version` | text `major.minor.patch`, or none | none | No consumer yet, [telemetry lot 5](../telemetry/lot-5.md) |
+
+The three telemetry keys come from the telemetry payload v1 (`schema_version` 1). The payload has no `genres` key in the specification, and its keys are VNDBA-specific: see the [conformance notes](../telemetry/conformance-notes.md), entries CN-C01 and CN-C03.
 
 Default genres list (also the fallback when the remote value is absent):
 `Action, Adventure, Cars, Comedy, Dementia, Demons, Drama, Ecchi, Fantasy, Game, Harem, Hentai, Historical, Horror, Josei, Kids, Magic, Martial Arts, Mecha, Military, Music, Mystery, Parody, Police, Psychological, Romance, Samurai, School, Sci-Fi, Seinen, Shoujo, Shoujo Ai, Shounen, Shounen Ai, Slice of Life, Space, Sports, Super Power, Supernatural, Thriller, Vampire, Yaoi, Yuri`
@@ -46,4 +50,4 @@ The comparison between a VN tag name and a genre name is case-insensitive.
 ## Open points
 - Values and defaults still marked "To specify in L6": theme, "Spoil me if finished", "Always show NSFW content", "Reset filters at startup", titles language.
 - The `sexual` and `violence` thresholds that make content NSFW: lot L6.
-- Remote-config keys other than `genres`, and event names: the telemetry docs (D4). Anything specific to VNDBA must live in a `:data` module, not in `:core` (see [dependency rules](../architecture/dependency-rules.md)).
+- Remote-config keys: those of the [telemetry lot 5](../telemetry/lot-5.md) are listed above; `genres` is not in the payload of the specification, and adding it is only proposed (CN-C03). The only event type is `$exception`. Anything specific to VNDBA must live in a `:data` module, not in `:core` (see [dependency rules](../architecture/dependency-rules.md)).

@@ -34,7 +34,7 @@ Status: Recommended.
 ## Consequences
 - `:core:network` is a generic client (Ktor and OkHttp, token bucket, generic HTTP errors, JSON). The VNDB client configuration (base URL, token header, the `results` and `more` envelope, error mapping) is VNDB-specific: it is either inside the `:data` module that uses it or, when several need it, in a `:support` module.
 - Candidates to examine at lot L2: the client configuration, and the VN identifier and shared image and title DTOs.
-- The telemetry specs must be brought in line (D4 of the documentation work and lot T1): anything specific to VNDBA leaves `:core:*`.
+- The telemetry specs must be brought in line (see the [telemetry conformance notes](../telemetry/conformance-notes.md), entry CN-C01, and lot T1): anything specific to VNDBA leaves `:core:*`.
 - The name heuristic cannot detect VNDB-specific logic with neutral names.
 
 ## Evidence summary

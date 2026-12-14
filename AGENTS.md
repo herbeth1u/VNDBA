@@ -38,7 +38,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | Project skills and how they are kept in sync | [.claude/skills/README.md](.claude/skills/README.md) |
 | The full index of documents | [docs/README.md](docs/README.md) |
 
-The telemetry documents are written after these ones; the index lists them.
+The telemetry documents (crash reports, consent, remote configuration) are in [docs/telemetry/README.md](docs/telemetry/README.md). Read its conformance notes before starting a telemetry lot.
 
 ## Hard rules
 Each rule has an ID. The linked document explains it and gives the evidence. Do not break a rule silently: if it blocks you, stop and ask.
@@ -91,5 +91,5 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 
 ## Where specifications live
 - Product rules: `docs/product`. Technical rules: `docs/architecture`. Rule IDs such as `ARCH-DEP-1` are stable: cite them in reviews, tests and commits, and never renumber them.
-- The documents for the API, decision records, process, roadmap and skills are listed in [docs/README.md](docs/README.md). The telemetry documents are listed there when they are written.
+- The documents for the API, decision records, process, roadmap and skills are listed in [docs/README.md](docs/README.md). The telemetry documents are listed there too.
 - A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required.
