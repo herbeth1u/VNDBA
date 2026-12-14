@@ -1,0 +1,100 @@
+# Navigation and screens
+
+Purpose: define the four top-level destinations, inventory every screen with its specification status, and record the product rules already specified.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+## Destinations
+Status: Decided. Four destinations, shown by a bottom bar below 600 dp and a navigation rail from 600 dp. Each destination keeps its own back stack. "My VN list" is the start destination and is what the app shows at startup.
+
+| Destination | Content |
+|---|---|
+| My VN list | The user's list, with the local filter field and the "Advanced filters" panel. VN details open from here. |
+| Search | Search over all VNs of VNDB. VN details open from here. |
+| Explore | A hub of previews (carousels with a "see all" action) leading to Rankings, Statistics and Recommendations. The exact form is to specify at lot L14. |
+| Settings | Two entries: Preferences and Login. |
+
+Technical rules for navigation (back stacks, list-detail panes, back handling) are in [navigation and adaptive](../architecture/navigation-and-adaptive.md).
+Behaviour on taps: tapping a VN card while a detail is already on top of the stack (possible only in two panes) replaces that detail. Tapping a relation inside a detail pushes a new detail.
+
+## Screen inventory
+`Specified` means that the product rules are written in this repository. Everything else is an open point and is listed in the last section.
+
+| Screen | Purpose | Specified? | Lot |
+|---|---|---|---|
+| My VN list | The user's list as cards, local filter field | Partly: panel and filters yes; card content, vote chips, search scope, default sort no | L7 |
+| Advanced filters panel | Sort and filter the list | Yes (see below) | L7 |
+| VN details: header and carousel | Cover then screenshots, gallery entry point | Partly (carousel and gallery decided) | L8 |
+| Full-screen gallery | Zoom, pan, back, download, share | Partly (behaviour decided, layout open) | L8 |
+| VN details: Summary tab | Titles, platforms, languages, info bubbles, External links | Partly | L8 |
+| VN details: Tags tab | Tags by category | Yes (see below) | L9 |
+| VN details: Relations tab | Related VNs (VN relations only) | Partly | L9 |
+| VN details: Characters tab | Characters of the VN | No | L9 |
+| VN details: Releases tab | Releases of the VN | No | L9 |
+| VN details: Staff tab | Staff of the VN | No | L9 |
+| "Edit your lists" panel | Read the entry state (lot L8), edit it (lot L10) | Yes (see below) | L8, L10 |
+| Search | Search over all VNs, filters | Partly (result cards decided, filters open) | L11 |
+| Rankings | The four rankings | Queries yes; screen no | L12 |
+| Statistics | Seven global counters | No | L13 |
+| Explore hub | Previews leading to Rankings, Statistics, Recommendations | No | L14 |
+| Recommendations | Suggestions from votes and tags | No (cut candidate) | L15 |
+| Settings hub | Entry to Preferences and Login | No | L6 |
+| Preferences | See [preferences](preferences.md) | No | L6 |
+| Login | Token entry, permissions, logout | No | L4 |
+| Empty, error, offline and loading states | Shared states of every screen | No | L1 |
+| First run without login | What My VN list shows when nobody is logged in | No | L4 and L7 |
+
+## My VN list: Advanced filters panel
+Status: Decided (product rules from the project owner).
+- The panel floats over the list. When closed, its header stays visible above the whole screen and shows the label "Advanced filters" and the number of VNs found by the current filters.
+- The count text must be grammatically correct for one VN ("1 visual novel found"). The previous UI showed "1 visual novels found": that is a bug to avoid.
+- Sort: ascending or descending, with at least these keys: ID, title, release date, length, popularity, rating, status, vote. There is no priority sort.
+- In the previous UI the panel opened as a bottom sheet over the list with a "Reverse order" switch, single-choice chips for the sort key, a "Clear all filters" button, and chip groups. This is an inspiration, not a layout to copy.
+- Filters: by status (Playing, Finished, Stalled, Dropped), by wishlist or blacklist presence, by vote (round chips). Custom labels appear as simple chips.
+- Sorting and filtering are 100 % local. See [data layer](../architecture/data-layer.md) for the eight sorts.
+- The text field "Filter your VN list..." must not take focus at launch and must not open the keyboard. In an earlier build the field took focus at launch on API 26 and the keyboard covered the bottom bar (cause not investigated).
+- Card content in the previous UI: cover on the left, centred title, a line "year . length label (range)", a divider, then chips (status in a colour per status, Wishlist, user labels), and a round vote badge at the bottom-right (colour from low to high vote, none when the VN is not voted). The cover, title and chips content for 5.0.0 is to specify at lot L7.
+- Title text must never scroll under the status bar or the search bar.
+
+## VN details: Tags tab
+Status: Decided (product rules from the project owner), including the computation rules of the last paragraph.
+- All tags of the VN, listed by category: "Genres", "Popular", "Content", "Technical". Categories are collapsible.
+- Each tag has a progressive colour according to its accuracy (the value comes from VNDB): green for an accurate tag, through yellow and orange, to red for the least accurate tag. In the previous UI, tags were outlined chips centred in wrapping rows with the accuracy colour on the border.
+- The header collapses on scroll and the tab row stays pinned.
+- Genres: the VN's tags sorted by `rating` descending, kept when their name is in the genres list of the remote configuration (case-insensitive comparison). The default list is in [preferences](preferences.md).
+- Popular: the first 10 tags of the VN sorted by `rating` descending, computed locally.
+- To specify at lot L9: whether the spoiler filter applies before or after these computations; whether a tag shown in Genres or Popular is also shown in Content or Technical; where tags of category `ero` go.
+
+## VN details: "Edit your lists" panel
+Status: Decided (product rules from the project owner), including the online-only rule.
+- A floating panel. When closed, its header stays visible above all tabs, shows the label "Edit your lists", and shows the current status and the user's vote when present (a round vote bubble).
+- When open it contains: a free-text notes field, the status selection, the wishlist selection, the vote selection, and the labels selection.
+- Vote selection: quick chips for integer votes 1 to 10, plus an inline field for a custom decimal vote (for example 8,7).
+- Labels selection: all the user's labels as multi-select chips. The virtual labels 0 and 7 are not editable (see the [glossary](glossary.md)).
+- Editing is online only. When offline or in read-only mode (no `listwrite` permission), the panel is read-only. Bounds of the vote and the notes: to verify at lot L10.
+- Lot L8 delivers the panel in read mode. Lot L10 delivers editing.
+
+## VN details: caching and refresh
+Status: Decided (product rule and cache lifetimes).
+- Everything fetched for the VN page is cached so that it can be read offline. Expiry is reasonable: at least one day. The detail cache lifetime is 24 hours, revalidated when the page opens. See [data layer](../architecture/data-layer.md).
+- The page offers pull-to-refresh to force a manual refresh of the VN's information.
+
+## Search results
+Status: Decided (result cards only).
+Result cards look like My VN list cards. The state line reads "No labels" when the VN is in the user's list without any label, and "Not in your list" otherwise, with a vote badge when the user voted. Filters are to specify at lot L11.
+
+## Open points
+| Open point | Lot |
+|---|---|
+| Card content, vote chips, search scope and default sort of My VN list | L7 |
+| What My VN list shows on a first run without login, and the "not logged in" state | L4 and L7 |
+| Summary tab content details; popularity bubble (the `popularity` field is deprecated); cache budget | L8 |
+| Characters, Releases and Staff tabs | L9 |
+| Spoiler filter order, tag overlap, tags of category `ero` | L9 |
+| Search filters | L11 |
+| Rankings screen | L12 |
+| Statistics screen | L13 |
+| Explore hub form | L14 |
+| Preferences and Settings screens | L6 |
+| Login screen | L4 |
+| Empty, error, offline and loading states | L1 |
+| Accessibility | L16 |
