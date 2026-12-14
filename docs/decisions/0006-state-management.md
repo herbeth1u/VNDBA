@@ -1,0 +1,52 @@
+# ADR 0006: State management: single source of truth, unidirectional flow, text field variant V2
+
+Purpose: record how screen state is held and updated, and why a text field has its own synchronous `StateFlow`.
+Status: Accepted
+Date: 2026-12-14
+
+## Context
+- Screens must have one source of truth and a predictable flow of data, with state that survives configuration changes and that previews and tests can build without a ViewModel.
+- `TextFieldState` was considered and rejected by the project owner.
+- In an earlier spike, a text field bound to a `uiState` produced by `combine` and `stateIn` once corrupted the typed text ("nnovel 2ovel 2") on the first typing, while the CPU of the emulator was saturated. About ten runs on a quiet emulator were clean. That is one corruption in about eleven runs, not a rate.
+- The project owner decided how text fields work (variant V2) after reading the report. The decision has not been measured.
+
+## Decision
+Status: Decided.
+- One single source of truth and unidirectional data flow. Parameters are held in one place (`ARCH-STATE-1`). `mutableStateOf` is allowed only for state that is 100 % UI (`ARCH-STATE-2`).
+- `TextFieldState` is rejected. No `rememberTextFieldState` and no `TextFieldState` anywhere. Text fields use `value` and `onValueChange` (`ARCH-STATE-3`).
+- Text field, variant V2 (`ARCH-STATE-4`): the text lives in the ViewModel as its own public `StateFlow<String>`, updated synchronously (outside any coroutine), read directly by the Route, and never combined into `uiState`. A text field value is never private to the ViewModel and never part of `uiState`.
+- In a ViewModel: one private `MutableStateFlow` per individually updated datum, updated with `flow.update { value }`, never `update { it.copy(...) }` (`ARCH-STATE-5`). One `uiState: StateFlow<XxxUiState>` built with `combine` (up to 5 flows) or the typed `combineMore` (6 to 8 flows), then `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)` (`ARCH-STATE-6`).
+- A `UiState` is an immutable data class or enum named `*UiState`, with `ImmutableList`, `ImmutableMap` or `ImmutableSet` for collections (`ARCH-STATE-7`). A one-shot message is a nullable field of the `uiState` plus `onMessageShown()` (`ARCH-STATE-8`).
+- Route and Screen split, with a `@Preview` built from plain values (`ARCH-STATE-9`, `ARCH-STATE-13`). Formatting logic is outside composables (`ARCH-STATE-11`).
+- Compose stability is strict: every composable parameter must be reported `stable` (`ARCH-STATE-12`).
+
+Status: Open (not measured).
+- V2 has not been measured for or against. Lot L1 must deliver an automated typing regression test as an acceptance criterion, and text fields are not used in other lots before it passes.
+
+## Alternatives considered
+| Alternative | Why it was not retained |
+|---|---|
+| `TextFieldState` / `rememberTextFieldState` | Rejected by the owner |
+| Text as a property of `uiState`, produced by `combine` and `stateIn` | One corruption in about eleven runs under CPU saturation (spike). The asynchronous hop is what V2 removes |
+| Text private to the ViewModel, exposed only through `uiState` | Same asynchronous hop |
+| `update { it.copy(...) }` on one `MutableStateFlow<UiState>` | Rejected by the owner: one flow per datum (`ARCH-STATE-5`) |
+| `SharedFlow`, `Channel` or `LiveData` for one-shot messages | Rejected by the owner: a nullable `message` field in `uiState` (`ARCH-STATE-8`) |
+
+## Consequences
+- ViewModels are longer (one flow per datum) and a text field adds a public flow. In exchange, the state of a screen is a pure function of those flows.
+- `ARCH-STATE-12` forces `ImmutableList` in `UiState` and composable parameters. A `kotlin.collections.List` is a violation.
+- The strict stability check relies on a measured fact: the Compose compiler report writes no `unstable` prefix for `List<String>`, so the check requires the prefix `stable` on every parameter. ViewModel classes are reported `unstable`, which does not matter because a ViewModel is never a composable parameter.
+- How a text value drives filtered or searched data (for example a debounced search) is specified in the lot that needs it, without putting the text into `uiState`.
+- ViewModel tests need `Dispatchers.setMain(UnconfinedTestDispatcher())` and `runTest(UnconfinedTestDispatcher())`. With the default dispatcher, a collector started in `backgroundScope` does not start until the test body suspends: four tests failed on this.
+- The navigation state of the navigation spike (`mutableStateOf` with `rememberSaveable`) must be re-evaluated against `ARCH-STATE-2` (`ARCH-STATE-15`).
+
+## Evidence summary
+- Text field: one corruption in about eleven runs for the `uiState` binding (spike, emulator saturated by CPU load, indicative). No measurement for or against V2.
+- A list screen with six sources needed `combineMore`, and it works with `stateIn`.
+- A Konsist rule on `koinViewModel` placement failed on a violating sample (see [ADR 0013](0013-quality-gates.md)). The Route and Screen rules have not been exercised yet.
+- Strong skipping does not make the stability rule redundant: an unstable class is compared with `===`, and a new equal instance triggers recomposition. A value class over `String` and an enum from a non-Compose module were inferred stable.
+
+## Open points
+- The typing regression test (fast typing through `adb`, at least 200 trials, at rest and under CPU load): lot L1. If it fails, a new ADR supersedes this one.
+- Debounced search driven by a text flow, without `uiState`: lots L1 and L7.
+- `ARCH-STATE-15`: navigation state and `mutableStateOf`.

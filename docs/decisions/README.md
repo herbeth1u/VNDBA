@@ -1,0 +1,51 @@
+# Architecture decision records
+
+Purpose: explain what an architecture decision record (ADR) is, how to write one, and list the records of the repository.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+## What an ADR is
+An ADR records one decision that shapes the architecture, the build, the distribution or the way the code is tested: the context, the choice, the alternatives that were considered, the consequences and the evidence. It answers "why is it like this?" months later. `ARCH-OVR-4` requires an ADR for every architecture decision and for every change of one.
+
+An ADR is not a specification of a feature. The rules that code, tests and reviews check live in the documents of `docs/architecture` and `docs/api`, with stable IDs. An ADR explains why those rules exist and cites them.
+
+## Status values
+The status of an ADR is its own vocabulary, not the status words of the other documents.
+
+| Status | Meaning |
+|---|---|
+| Proposed | Written, not yet accepted by the project owner |
+| Accepted | Decided by the project owner. Parts that are not decided or not measured are listed under "Open points" inside the ADR, never written as decisions |
+| Superseded by NNNN | Replaced by a later ADR. The old text stays, with the status changed and a link |
+| Deprecated | No longer applies and has no replacement |
+
+Inside an ADR, the evidence uses the project vocabulary: `Decided`, `Measured` (with the unit, and "emulator, indicative" when taken on an emulator, because no physical phone was available), `Recommended`, `Open`.
+
+## How to add an ADR
+1. Copy [0000-template.md](0000-template.md) to `NNNN-short-title.md`, with the next free number. Numbers are never reused and never renumbered.
+2. Fill in every section. State the alternatives that were really considered, and the evidence in plain words: what was measured, with which figure and which unit. Write what was not verified.
+3. Put anything that is not decided under "Open points", as a question. Do not fill a gap with a plausible choice.
+4. Cite the rule IDs that the decision created or changed (for example `ARCH-DEP-1`).
+5. Add the record to the index below, and add or update the rules in the documents that state them.
+6. To change a decision, write a new ADR that supersedes the old one. Do not rewrite an accepted ADR, except for its status and for corrections of fact.
+7. Write in English, with no secret and no personal data. Do not link to anything outside this repository.
+
+The date of an ADR is the day it was recorded in the repository.
+
+## Index
+| Number | Title | Status | Date |
+|---|---|---|---|
+| [0001](0001-module-roots-and-dependency-order.md) | Module roots and dependency order | Accepted | 2026-12-14 |
+| [0002](0002-core-generic-support-root-session-and-stats.md) | `:core` is generic only; the `:support` root; `:data:session` and `:data:stats` | Accepted | 2026-12-14 |
+| [0003](0003-room-split-across-data-modules.md) | Room split: entities and DAOs in `:data`, `@Database` in `:app`, no `:core:database` | Accepted | 2026-12-14 |
+| [0004](0004-room-3-with-the-bundled-sqlite-driver.md) | Room 3 with the bundled SQLite driver instead of the framework SQLite | Accepted | 2026-12-14 |
+| [0005](0005-one-jdk-21-one-source-of-truth.md) | One JDK (21), one source of truth, no Foojay | Accepted | 2026-12-14 |
+| [0006](0006-state-management.md) | State management: single source of truth, unidirectional flow, text field variant V2 | Accepted | 2026-12-14 |
+| [0007](0007-viewmodel-creation-with-koin-and-parametersof.md) | ViewModel creation with `koinViewModel` and `parametersOf` | Accepted | 2026-12-14 |
+| [0008](0008-one-http-stack.md) | One HTTP stack: Ktor with the OkHttp engine, one shared OkHttp | Accepted | 2026-12-14 |
+| [0009](0009-build-signature-and-release-by-github-actions.md) | Build, signature and release by GitHub Actions | Accepted | 2026-12-14 |
+| [0010](0010-fdroid-distribution.md) | F-Droid distribution | Accepted | 2026-12-14 |
+| [0011](0011-offline-first-one-way-sync.md) | Offline-first one-way sync, no local-only data, hard delete, online-only edits, no priority notion | Accepted | 2026-12-14 |
+| [0012](0012-navigation-3-and-list-detail.md) | Navigation 3, four destinations, Material list-detail, 600 dp rule | Accepted | 2026-12-14 |
+| [0013](0013-quality-gates.md) | Quality gates: Konsist, Detekt, Spotless and ktlint, strict Compose stability, Koin verification | Accepted | 2026-12-14 |
+
+The telemetry decision record (0014) is written with the telemetry documents.
