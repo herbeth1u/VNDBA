@@ -1,0 +1,57 @@
+# Scope of 5.0.0
+
+Purpose: list every feature of 5.0.0 with its specification status, and the explicit non-goals.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+Status vocabulary for this table: `Specified` (product rules written in this repository), `To specify at lot Lx` (the screen or rule is decided in principle but not specified), `Optional / cut candidate` (may be dropped).
+
+## Features
+| Feature | Content | Status |
+|---|---|---|
+| My VN list | The user's list as cards, local filter field, "Advanced filters" panel, 8 local sorts, status / wishlist / blacklist / vote filters, custom labels as chips, fast scroller, pull-to-refresh. | Panel and filters Specified; card details, vote chips, search scope, default sort: To specify at lot L7 |
+| VN details | Collapsing header with a carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download, share), tabs Summary, Tags, Relations, Characters, Releases, Staff, "Edit your lists" panel, cache with pull-to-refresh. | Tags tab, edit panel and caching Specified; core and Summary at lot L8; Characters, Releases, Staff at lot L9 |
+| Search | Search of all VNs (`search` filter, sorted by `searchrank`), filters, result cards with the list state ("No labels", "Not in your list"). | To specify at lot L11 (filters) |
+| Login | Token entry in Settings, validation through `/authinfo`, permissions, read-only mode, logout. | To specify at lot L4 |
+| Explore hub | A hub of previews (carousels with "see all") leading to Rankings, Statistics and Recommendations. | To specify at lot L14 |
+| Rankings | Four rankings, see below. | Queries Decided; screen to specify at lot L12 |
+| Statistics | Seven global counters from `GET /stats`. | To specify at lot L13 |
+| Recommendations | Idea only: votes combined with tags. | Optional / cut candidate (lot L15) |
+| Preferences | Theme, spoiler default, "Spoil me if finished", NSFW handling, "reset filters at startup", titles language. | To specify at lot L6 |
+| Settings | Hub holding Preferences and Login. | To specify at lot L6 |
+
+## Rankings
+Four rankings, each a `POST /vn` query with 25 results per page and paging through `more`. Status: Decided (queries), Measured (the "newly released" problem).
+
+| Ranking | Sort | Filter |
+|---|---|---|
+| Top | `rating`, descending | none, no vote threshold |
+| Most voted | `votecount`, descending | none. This replaces both the former "Popular" and "Most voted" rankings, because `popularity` is deprecated and equals `votecount`. |
+| Newly added | `id`, descending | none |
+| Newly released | `released`, descending | `released <= today` |
+
+Why the `released <= today` rule: without it, the 25 first results of a `released` descending query were all "TBA" (25 out of 25 in the measurement). The user validated the rule. An "Upcoming" ranking is not retained.
+Request bodies and field sets are documented in the API docs (written in D2). Cache lifetime of rankings: 72 hours, with pull-to-refresh. See [data layer](../architecture/data-layer.md).
+
+## Statistics
+The seven counters of `GET /stats`: `vn`, `chars`, `producers`, `releases`, `staff`, `tags`, `traits`. They are global VNDB counters, not computed from the user's list. Cache lifetime: 72 hours, with pull-to-refresh. Screen design: to specify at lot L13.
+
+## External links in Summary
+The Summary tab shows an "External links" block built from `extlinks`. AniDB appears there only if VNDB provides it.
+
+## Non-goals of 5.0.0
+| Non-goal | Reason |
+|---|---|
+| Anime | The kana API has no anime field. The former anime relations of the previous UI do not exist in the API. |
+| Tag and trait tables, tag closure | Out of scope. A VN's tags arrive online with the details (`category`: `cont`, `ero`, `tech`). |
+| FTS5 and full-text search tables | Out of scope. Search is done by the VNDB API. |
+| Database dumps | Out of scope. |
+| Collaborative recommender | Out of scope. |
+| Background synchronisation (WorkManager) | Out of scope. Sync triggers are foreground only. |
+| Local-only data | No column or table holds data the VNDB account does not hold. |
+| Offline edit queue | Edits are online only. |
+| Wishlist priority | There is no priority notion. A custom label is a label like any other. |
+| Splitting the APK by ABI | One universal APK. |
+
+## Open points
+- Which screens exist for the unauthenticated first run: see [navigation and screens](navigation-and-screens.md).
+- Whether Recommendations is cut: decided after its prototype at lot L15.
