@@ -386,7 +386,7 @@ The telemetry lots are designed in the [telemetry documents](../telemetry/README
 | T1 | L0 | Masking bricks tested on a corpus; nothing specific to VNDBA in `:core:*` (`ARCH-DEP-3`) |
 | T2 (consent) | LA, L1, L6, LL | Welcome screen in `:feature:welcome`; cached remote values or local defaults apply while nothing is consented (`PROD-7`) |
 | T3 | T1, T2, L2 | The PostHog upload works through its own client under OkHttp 5.5.1 (gate G4) |
-| T4 | T3 | No request after `setConsent(false)` returns (`TEL-I2`) |
+| T4 | T3 | No request after `reload()` returns with a refused consent (`TEL-I2`) |
 | T5 | T3 | One flag per property, defaults for every property (`TEL-7`); every value cached in DataStore and kept after a refusal (`TEL-16`) |
 | T6 (delivery and trace deobfuscation) | T1 to T5, before L16 | Scanner on the APK, obfuscation on, traces readable with the release `mapping.txt` |
 | Recipe | T1 to T6, before L16 | Invariants `TEL-I1` to `TEL-I13` |
