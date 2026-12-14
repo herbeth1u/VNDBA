@@ -31,7 +31,7 @@ Notes:
 ## Remote configuration
 Status: Decided (mechanism, cache and keys), Open (the key of the genres flag).
 - Mechanism: one PostHog feature flag per property, all read in one request, owned by `:data:config`. A flag has one property and its format never changes: no schema version, no flag that groups several properties. Telemetry is opt-in: with no consent, nothing is fetched. Every fetched value is cached in DataStore in `:data:config`, one independent key per property, and the cache is read with or without network and with or without consent; a refusal never clears it (`TEL-16`). See the [telemetry docs](../telemetry/README.md).
-- Every property has a local default. A flag that is missing or disabled falls back to its default, and an unreadable one keeps its last cached value, as [telemetry lot 5](../telemetry/lot-5.md#local-cache) specifies.
+- Every property has a local default. A flag that is absent from the response falls back to its default, a malformed one keeps its last cached value, and a disabled one that carries a value is stored like any other, as [telemetry lot 5](../telemetry/lot-5.md#local-cache) specifies.
 
 | Flag key | Payload | Default | Used by |
 |---|---|---|---|

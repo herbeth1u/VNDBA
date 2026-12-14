@@ -1,12 +1,12 @@
 # Telemetry lot 4 (T4): withdrawal of consent, DRAIN then DROP
 
-Purpose: specify how the SDK stops when the consent is refused or withdrawn, with no PostHog request after `setConsent(false)` returns, and how a consent granted again is handled in the same process.
+Purpose: specify how the SDK stops when the consent is refused or withdrawn, with no PostHog request after `reload()` returns with a refused consent, and how a consent granted again is handled in the same process.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Identification
 - Needs: T3. Base: `v5`.
-- Consumes: `PostHogErrorReporter` and the queue folder of [lot 3](lot-3.md#exposes), `ErrorReporter.setConsent` and the use case of [lot 2](lot-2.md#exposes), `DRAIN_TIMEOUT_MS` and `TEL-I2`, `TEL-I10` of the [foundation](00-foundation.md).
-- Exposes: the behaviour of `PostHogErrorReporter.setConsent(false)`.
+- Consumes: `PostHogErrorReporter` and the queue folder of [lot 3](lot-3.md#exposes), `ErrorReporter.reload` and the use case of [lot 2](lot-2.md#exposes), `DRAIN_TIMEOUT_MS` and `TEL-I2`, `TEL-I10` of the [foundation](00-foundation.md).
+- Exposes: the behaviour of `PostHogErrorReporter.reload()` when the consent is not granted.
 - Risk: medium. A plain flush, opt-out and close still sends a request 24 to 78 ms after the opt-out (measured on the JVM prototype): this is why the empty queue is awaited.
 
 ## Scope
@@ -22,19 +22,19 @@ Out: capture, masking and remote configuration (unchanged). The use case that tr
 ## Exposes
 ```kotlin
 // PostHogErrorReporter (lot 3), behaviour added by this lot
-override suspend fun setConsent(enabled: Boolean)
-// enabled = false: withContext(Dispatchers.IO) { stop() }  (settings.consent is already false)
+override suspend fun reload()
+// consent not granted (read from TelemetrySettings): withContext(Dispatchers.IO) { stop() }
 // Guarantee TEL-I2: on return, no PostHog request is in flight or to come, and no .event file remains.
 
 const val DRAIN_TIMEOUT_MS = 3000
 ```
 
-`setConsent` is `suspend` and does the blocking work on `Dispatchers.IO`: it never blocks the main thread (`TEL-I10`) and needs no check of the calling thread. The consent is already persisted by `ConsentRepository` before the use case runs: if the process dies during the DRAIN, the next start does not start the SDK.
+`reload` is `suspend` and does the blocking work on `Dispatchers.IO`: it never blocks the main thread (`TEL-I10`) and needs no check of the calling thread. The consent is already persisted by `ConsentRepository` before the use case runs: if the process dies during the DRAIN, the next start does not start the SDK.
 
 ## Specification
 
 ### The stop
-1. Nothing to set: the consent is already persisted as `DENIED` and `settings.consent` is `false` (lot 3), so `capture` and `PhBeforeSend` already drop every event. The reporter has no consent of its own.
+1. Nothing to set: the consent is already persisted as `DENIED` and `settings.isConsentGranted()` is `false` (lot 3), so `capture` and `PhBeforeSend` already drop every event. The reporter has no consent of its own.
 2. Under a lock. If the SDK is not set up in this process, go to step 6 (idempotent cleanup: a previous process may have left a queue).
 3. `PostHog.flush()`.
 4. Wait for the empty queue: every 25 ms, count the `*.event` files of `noBackupFilesDir/ph-queue`; leave when the count is 0, or after `DRAIN_TIMEOUT_MS`.
@@ -53,9 +53,9 @@ The stop touches only what PostHog owns. The remote-configuration cache of `:dat
 
 ### Consent granted again in the same process
 Not tested in the prototypes. Decision rule for this lot:
-1. Write the test `ReEnable`: stop, then `setConsent(true)` in the same process, then a `capture`.
-2. If it succeeds (one `$exception` request, no duplicate, a single active crash handler, a single `GET /config`), `setConsent(true)` starts the SDK again directly.
-3. Otherwise `setConsent(true)` does not start the SDK in this process, and the SDK starts at the next launch, when `AppViewModel` calls the use case. The screen shows no special message. The test becomes a test of the retained behaviour.
+1. Write the test `ReEnable`: stop, then `reload()` with the consent granted again in the same process, then a `capture`.
+2. If it succeeds (one `$exception` request, no duplicate, a single active crash handler, a single `GET /config`), `reload()` starts the SDK again directly.
+3. Otherwise `reload()` does not start the SDK in this process, and the SDK starts at the next launch, when `AppViewModel` calls the use case. The screen shows no special message. The test becomes a test of the retained behaviour.
 
 ### Other behaviours
 - After the stop, `capture` does nothing and a crash writes no `.event`; the previous crash handler is still called (test `CrashAfterDisable`).
@@ -64,20 +64,20 @@ Not tested in the prototypes. Decision rule for this lot:
 
 ## Steps
 1. Add `DRAIN_TIMEOUT_MS` and the stop to `PostHogErrorReporter` according to the seven steps; the empty-queue detection lists `*.event` in `ph-queue`.
-2. Write `ReEnable` and decide the behaviour of `setConsent(true)` with the rule above; record the result in the pull request and, if needed, here.
+2. Write `ReEnable` and decide the behaviour of `reload()` after a new grant with the rule above; record the result in the pull request and, if needed, here.
 3. Tests below, then the acceptance measurement.
 
 ## Tests
-JVM tests with `mockwebserver3` and a fake `TelemetrySettings` whose `consent` the test sets to `false` before calling `setConsent(false)`, as the persisted consent would. After `setConsent(false)` returns, the test waits 500 ms, then counts the requests received: the count must not have changed.
+JVM tests with `mockwebserver3` and a fake `TelemetrySettings` whose `isConsentGranted()` the test sets to `false` before calling `reload()`, as the persisted consent would. After `reload()` returns, the test waits 500 ms, then counts the requests received: the count must not have changed.
 
 | Test | Scenario | Expected | Invariant |
 |---|---|---|---|
 | `DrainNormal` | 3 events in the queue, the relay answers 200 | queue empty in under 1 s, no request after return, zero `.event` | `TEL-I2` |
 | `DrainServerCut` | the relay cuts the connection | return in 3.0 to 3.3 s, DROP, zero `.event`, no request after return | `TEL-I2` |
 | `DrainNoNetwork` | the relay is stopped | same as `DrainServerCut` | `TEL-I2` |
-| `MainThread` | `setConsent(false)` called from the main dispatcher | the blocking work runs on `Dispatchers.IO`; the main thread is never blocked | `TEL-I10` |
-| `Idempotent` | `setConsent(false)` twice | no exception, same state | - |
-| `NeverStarted` | `setConsent(false)` without a start | deletes a leftover queue, no exception | - |
+| `MainThread` | `reload()` with a refused consent called from the main dispatcher | the blocking work runs on `Dispatchers.IO`; the main thread is never blocked | `TEL-I10` |
+| `Idempotent` | `reload()` with a refused consent, twice | no exception, same state | - |
+| `NeverStarted` | `reload()` with a refused consent, without a start | deletes a leftover queue, no exception | - |
 | `CrashAfterDisable` | simulated crash after the stop | zero `.event`, previous handler called | `TEL-I2` |
 | `ConsentFirst` | refusal, then process death before the end of the DRAIN | next start: consent `DENIED`, the SDK is not started, the leftover queue is deleted | `TEL-I1` |
 | `ReEnable` | stop, start, `capture` | see the decision rule | - |

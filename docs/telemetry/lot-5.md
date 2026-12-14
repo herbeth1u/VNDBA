@@ -30,7 +30,7 @@ Edges: `:data:config` to `:core:logging` (the interface only); `:domain:telemetr
 ```kotlin
 // :core:logging (generic interface; implemented in :core:logging-posthog)
 interface FeatureFlagReader {
-    /** Payload of a flag, or null if the SDK is not set up, the flag is absent or disabled. Never throws. */
+    /** Payload of a flag, or null if the SDK is not set up or the flag is absent from the response. A disabled flag that carries a payload returns it. Never throws. */
     fun payload(key: String): Any?
     /** One request for all the flags. True if a response was received, false otherwise (also if the SDK is not set up). Never throws. */
     suspend fun reload(): Boolean
@@ -45,16 +45,14 @@ data class RemoteConfig(
     val privacyPolicyUrl: String = DEFAULT_PRIVACY_POLICY_URL,   // https URL, fixed by lot LL
 )
 
-class RemoteConfigRepository(
-    dataSource: RemoteConfigDataSource, flags: FeatureFlagReader, appScope: CoroutineScope,
-) {
+class RemoteConfigRepository(dataSource: RemoteConfigDataSource, flags: FeatureFlagReader) {
     /** Reactive, from the DataStore cache. The defaults for every value that was never fetched. */
     val config: Flow<RemoteConfig>
-    /** Synchronous reads. Never block: they answer from a snapshot of `config`, which starts on the defaults. */
-    fun errorSampleRate(): Double
-    fun maxMessageChars(): Int
-    fun privacyPolicyUrl(): String
-    fun isUpdateRequired(currentVersionName: String): Boolean
+    /** One read of the cache each, with the default when nothing was ever fetched. No scope, no copy. */
+    suspend fun errorSampleRate(): Double
+    suspend fun maxMessageChars(): Int
+    suspend fun privacyPolicyUrl(): String
+    suspend fun isUpdateRequired(currentVersionName: String): Boolean
     /** One reload, then the values are decoded and written to the cache. */
     suspend fun refresh()
 }
@@ -84,11 +82,11 @@ A flag is one property. Its payload is a single JSON value whose format never ch
 - The `privacy_policy_url` is opened in the browser with `ACTION_VIEW`, never in a `WebView`; the `https` rule is what makes a remote value safe to open.
 
 ### Local cache
-Status: Decided (the cache, its independence and its survival of a refusal); Recommended (the three-way rule of the table).
+Status: Decided (the cache, its independence, its survival of a refusal and the three-way rule of the table).
 
 PostHog keeps no flag cache between processes ([Local storage](00-foundation.md#local-storage)). The project therefore stores every value itself (`TEL-16`):
 - `RemoteConfigDataSource` owns a DataStore. One key per property, so each value is written and read independently: `error_sample_rate` (double), `max_message_chars` (int), `min_supported_app_version` (text), `genres` (a JSON array in a text key), `privacy_policy_url` (text). The stored value is the decoded one.
-- `RemoteConfigRepository.config` is built from the flows of these keys, with the default for a key that is absent. The synchronous reads answer from a snapshot of it that the repository keeps in an application scope, started at its creation. Until the first emission the snapshot holds the defaults.
+- `RemoteConfigRepository.config` is built from the flows of these keys, with the default for a key that is absent. The `suspend` reads (`errorSampleRate()` and the others) take the first element of that flow: the repository keeps no coroutine scope and no copy of the values.
 - The cache is read at every start, with or without network and **with or without consent**: a value already fetched is local data of the app, and reading it needs no consent. A refusal or a withdrawal never clears it (`TEL-I13`). Only the fetch needs the consent.
 - The cache has no expiry: a value stays until a later fetch replaces or removes it.
 
@@ -96,9 +94,9 @@ What a successful reload writes, flag by flag:
 
 | State of the flag in the response | Effect on its key |
 |---|---|
-| Present and valid | the decoded value is written |
-| Present but invalid | the key is left as it is: the last good value stays |
-| Absent or disabled | the key is removed: the default applies (the owner turned the property off) |
+| Present and valid, **disabled or not** | the decoded value is written: a disabled flag that carries a value is stored like any other |
+| Present but malformed (invalid) | the key is left as it is: the last good value stays |
+| Absent from the response | the key is removed: the default applies |
 
 A failed reload (no network, error status, unreadable response) writes nothing. One flag never affects the others.
 
@@ -123,7 +121,7 @@ Editing a flag is deploying: VNDBA reads the production project only. A new valu
 ## Steps
 1. Read in the 7.4.4 API: `getFeatureFlagResult` (shape of the result, real type of the payload), `reloadFeatureFlags` (callback), the parameter that avoids the event.
 2. `FeatureFlagReader` and its PostHog implementation in `:core:logging-posthog`, with a `suspend` wrapper around the reload callback that returns whether a response arrived.
-3. `:data:config`: the decoders (pure functions), `RemoteConfigDataSource` (DataStore), `RemoteConfigRepository` with the snapshot, Koin module. Move the two default constants of lot 3 here.
+3. `:data:config`: the decoders (pure functions), `RemoteConfigDataSource` (DataStore), `RemoteConfigRepository`, Koin module. Move the two default constants of lot 3 here.
 4. `AppTelemetrySettings`: read the two values from the repository. Add the refresh to the use case.
 5. Tests below.
 
@@ -146,14 +144,15 @@ Decoder tests are pure JUnit. Integration tests use `mockwebserver3` with a `/fl
 | Cold start with consent | exactly one `POST /flags/?v=2`; its body holds only the SDK identifiers, `geoip_disable`, `api_key`, `groups` and `timezone` | `TEL-I4` |
 | Response with the five flags | the cache holds the five values; `AppTelemetrySettings` and the sampling and length of `PhBeforeSend` follow | - |
 | Restart without network after a fetch | the cached values are read, with no request | `TEL-I8`, `TEL-16` |
-| Refusal after a fetch (`setConsent(false)`, stop of lot 4) | the cache is intact and still read; zero `/flags` request | `TEL-I13`, `TEL-I1` |
+| Refusal after a fetch (`reload()` with a refused consent, stop of lot 4) | the cache is intact and still read; zero `/flags` request | `TEL-I13`, `TEL-I1` |
 | Consent never granted, empty cache | the defaults; zero `/flags` request | `TEL-I1`, `TEL-I8` |
 | No `$feature_flag_called` | zero events of this type | `TEL-I4` |
 | Error response (500, invalid JSON, cut) | the cache is unchanged, no exception | `TEL-I8` |
 | One flag invalid, four valid | the invalid one keeps its previous value, the others are written | `TEL-I8`, `TEL-16` |
-| Flag disabled or absent in a successful response | its key is removed, so its default applies | `TEL-I8` |
-| Value read before the first DataStore emission | the default, without blocking | `PROD-7` |
-| Reads from the main thread | no disk access on the calling thread | `PROD-7` |
+| Flag absent from a successful response | its key is removed, so its default applies | `TEL-I8` |
+| Flag disabled but carrying a valid value | the value is stored and read | `TEL-I8` |
+| Nothing ever fetched, or an unreadable DataStore file | the defaults | `TEL-I8` |
+| Reads of the repository | every read is a `suspend` function; no `runBlocking` and no coroutine scope in the repository (text search) | `PROD-7` |
 
 Property `P3` of the [acceptance recipe](acceptance.md): random payloads never make a decoder throw, and the values stay in their ranges.
 
@@ -165,7 +164,7 @@ Property `P3` of the [acceptance recipe](acceptance.md): random payloads never m
 - Measurement with the independent shell app against the test project, once the owner has created the flags there: the values are read; the owner changes one value in the interface, the app is relaunched, and the new value is read (reference: about one minute, JVM prototype). This step needs an action of the owner; without it the lot is accepted on the first part and the second is moved to lot 6.
 
 ## Open points
-- The three-way rule of the cache (invalid keeps the last good value, absent removes it) is a recommendation: to confirm.
+- Whether the 7.4.4 core returns the payload of a flag whose `enabled` is `false`, and in which shape: to read at compilation and to check with the shell app. If it does not, a disabled flag reads as absent and the default applies.
 - The shape of the result of `getFeatureFlagResult` and the real type of the payload: read at compilation (step 1).
 - The behaviour of a required update (`isUpdateRequired`): when a consumer exists.
 - The propagation of `/config` (5 minute cache) is not measured: lot 6.

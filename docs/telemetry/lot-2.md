@@ -40,27 +40,27 @@ Edges: `:app` to every module above; `:feature:welcome` and `:feature:preference
 // :data:consent
 enum class Consent { UNKNOWN, GRANTED, DENIED }
 
-class ConsentRepository(dataSource: ConsentDataSource, appScope: CoroutineScope) {
+class ConsentRepository(dataSource: ConsentDataSource) {
     /** Reactive, from DataStore. UNKNOWN while nothing was chosen or when the file is unreadable. */
     val consent: Flow<Consent>
     /** Persists GRANTED (true) or DENIED (false). May throw an I/O exception. */
     suspend fun setConsent(enabled: Boolean)
-    /** Synchronous, never blocks: true only when the last known consent is GRANTED. False until the first read. */
-    fun isGranted(): Boolean
+    /** One read of the stored value: true only when it is GRANTED (UNKNOWN, DENIED or an unreadable file give false). */
+    suspend fun isGranted(): Boolean
 }
 
 // :core:logging
 interface ErrorReporter {
-    /** Starts (true) or stops (false) the reporting. No getter: the reporter reads the consent from its TelemetrySettings (lot 3). */
-    suspend fun setConsent(enabled: Boolean)
+    /** Re-reads the consent from the TelemetrySettings of the reporter (lot 3), then starts the reporting if it is granted, or stops it if it is not. Idempotent. */
+    suspend fun reload()
     /** No effect while the consent is not granted. Never throws. */
-    fun capture(throwable: Throwable)
+    suspend fun capture(throwable: Throwable)
 }
 class NoOpErrorReporter : ErrorReporter   // does nothing
 
 // :domain:telemetry
 class UpdateTrackingWithConsentUseCase(errorReporter: ErrorReporter) {
-    /** Dispatches the consent to every telemetry SDK. For now: ErrorReporter.setConsent. */
+    /** Dispatches the consent to every telemetry SDK. For now: ErrorReporter.reload(), then, after an enable, RemoteConfigRepository.refresh() (lot 5). */
     suspend operator fun invoke(enabled: Boolean)
 }
 ```
@@ -72,7 +72,7 @@ Binding: `PostHogErrorReporter` replaces the `NoOpErrorReporter` in lot 3. This 
 ### Persistence
 - `ConsentDataSource` owns a DataStore of its own. One optional boolean key `telemetry_consent`: absent is `UNKNOWN`, `true` is `GRANTED`, `false` is `DENIED`. A read error (for example a corrupted file) gives `UNKNOWN`, which shows the welcome screen again.
 - `ConsentRepository.setConsent` writes first. If the write throws, the flow does not change and the exception propagates to the ViewModel that called it.
-- `consent` is the flow that drives the app (`AppViewModel`, the switch). `isGranted()` is the synchronous read used by `TelemetrySettings` (lot 3), which needs the latest value at every event. It never reads the disk: it returns the last value collected from the same DataStore flow by a snapshot that the repository keeps in an application scope, started at the creation of the repository. Until the first emission it returns `false`, so an event raised before the consent is known is dropped (closed by default). Startup is never blocked (`PROD-7`).
+- `consent` is the flow that drives the app (`AppViewModel`, the switch). `isGranted()` is a `suspend` read of the stored value, used by `TelemetrySettings` (lot 3) at every event. It is the first element of the same DataStore flow compared with `GRANTED`. The repository holds no coroutine scope and no copy of the value: every caller is a `suspend` function that runs behind the startup (`PROD-7`).
 
 ### `AppViewModel`
 The class and its mechanism (loading gate, root state, registration of reactions to flows) belong to lot LA. This lot registers one reaction:
@@ -130,9 +130,9 @@ Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeView
 | Two quick taps on the buttons | only the first choice counts |
 | Two consent changes in a row | the use case calls are sequential, none cancelled |
 | Use case throws | logged locally, no crash |
-| `NoOpErrorReporter.setConsent`, `capture` | do nothing and do not throw |
-| `isGranted()` before the first emission | `false` |
-| `isGranted()` after `setConsent(true)` then `setConsent(false)` | follows the stored value, with no disk read on the calling thread |
+| `NoOpErrorReporter.reload`, `capture` | do nothing and do not throw |
+| `isGranted()` with `GRANTED`, `DENIED`, no value, an unreadable file stored | `true`, `false`, `false`, `false` |
+| `isGranted()` after `setConsent(true)` then `setConsent(false)` | follows the stored value |
 | Privacy policy link | opens `ACTION_VIEW` on the cached or default URL; no `WebView`; the screen is shown with or without a cached remote value |
 | Accessibility | both buttons at least 48 dp; the switch announces its label and state |
 | Font scale 2.0, landscape, 600 dp and more | the content scrolls or centres, nothing is cut |
