@@ -16,7 +16,7 @@ Status: Decided.
 - Only stable library versions are used. Experimental APIs of a stable version are allowed (`DEPS-1`).
 - `versionCode` and `versionName` are literals (`BUILD-7`). Release builds are reproducible (`BUILD-9`). No Foojay and no Gradle Plugin Portal (`BUILD-4`).
 - Signing path B: the developer signs with a new keystore, and the certificate SHA-256 is declared in the F-Droid metadata (see [ADR 0009](0009-build-signature-and-release-by-github-actions.md)).
-- The F-Droid scanner runs in APK mode in CI and its JSON output is parsed (`QUAL-9`).
+- The F-Droid scanner runs in APK mode in CI with `--exit-code`, and the verdict reads its exit code, its JSON and its log (`QUAL-9`). Correction of fact, 2026-12-14: this line said that the JSON is parsed; the source of fdroidserver 2.4.6 shows that in APK mode the JSON is always `{}` and the problems are only logged.
 - `com.posthog:posthog-android` is never used (`DEPS-8`).
 
 Status: Recommended.
@@ -33,7 +33,7 @@ Status: Recommended.
 
 ## Consequences
 - The library choices are limited. A new library needs a proposal and a validation by the owner (`DEPS-5`), and the scanner runs on every release build.
-- The scanner reads the project and the APK. In source mode it does not read the version catalog and its exit code is unreliable, so the JSON is parsed. The APK mode is the real guard and needs `dexdump`. It does not inspect `.so` files.
+- The scanner reads the project and the APK. In source mode it does not read the version catalog and its exit code is unreliable, so the JSON is parsed. The APK mode is the real guard and needs `dexdump`; there the JSON is `{}` and the verdict comes from `--exit-code` and the log. It does not inspect `.so` files.
 - F-Droid replaces `gradlew` files and does not need `gradle-wrapper.jar`. The build server has no JDK resolver, so the recipe installs JDK 21 itself.
 - `compileSdk` 37.2 must be downloadable on the build server (gate G2). Fallback: an older Compose BOM.
 - Measured: telemetry through PostHog core passes the scanner. Its project token is public by design and committed as a constant so that F-Droid builds include it and stay reproducible; it is not copied into documentation (`SEC-2`).
