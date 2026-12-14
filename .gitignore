@@ -1,0 +1,34 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# Android Studio and IntelliJ
+.idea/*
+!.idea/runConfigurations/
+*.iml
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local configuration
+local.properties
+
+# Signing material and secrets (never committed)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# Native and OS files
+.DS_Store
+Thumbs.db
+*.log
+hs_err_pid*
+
+# Generated test and tool output
+*.apk
+*.aab
+*.hprof
