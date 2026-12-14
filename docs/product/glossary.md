@@ -16,7 +16,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | Predefined labels | `1` Playing, `2` Finished, `3` Stalled, `4` Dropped, `5` Wishlist, `6` Blacklist, `7` Voted. The same for every user. Ids 8 and 9 are unused. |
 | Virtual labels | Label `0` "No label" and label `7` "Voted". They cannot be set through the API: "Voted" follows the vote. |
 | Custom labels | Labels with id of 10 or more. Ids are per user, so they are matched by name when needed. A custom label is a label like any other. |
-| Wishlist | The official label `5`. A custom label named like a wishlist level (for example "Wishlist-High") is not the wishlist. There is no priority notion in 5.0.0. |
+| Wishlist | The official label `5`. A custom label named like a wishlist level (for example "Wishlist-High") is a custom label, not the wishlist. |
 | Vote | The user's rating of a VN: an integer from 10 to 100 is likely, shown as 1 to 10 with an optional decimal (for example 8.7). Exact bounds: to verify in lot L10. |
 | `listread`, `listwrite` | The token permissions to read and to write the user's list. `GET /authinfo` returns the permissions of the token. |
 | Read-only mode | The app state when the token has no `listwrite`: all edits are disabled. |

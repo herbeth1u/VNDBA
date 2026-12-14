@@ -41,13 +41,20 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Preferences | See [preferences](preferences.md) | No | L6 |
 | Login | Token entry, permissions, logout | No | L4 |
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |
-| First run without login | What My VN list shows when nobody is logged in | No | L4 and L7 |
+| First run without login | What a user who is not logged in sees | Business rules yes (see below); screens no | L4 and L7 |
+
+## Not logged in (first run)
+Status: Decided (business rules from the project owner).
+- The app never forces authentication at first start. The user can discover the app, with non-blocking visual messages that tell them what they can do more by creating an account.
+- Those prompts are watermark-style messages with a login button. For example, My VN list shows such a watermark inviting the user to log in, with a button, when nobody is logged in.
+- All other public, read-only content that does not need a VNDB token (for example Search, VN details, Rankings, Statistics) is accessible without being logged in.
+- Screens and wording: to specify at lots L4 and L7.
 
 ## My VN list: Advanced filters panel
 Status: Decided (product rules from the project owner).
 - The panel floats over the list. When closed, its header stays visible above the whole screen and shows the label "Advanced filters" and the number of VNs found by the current filters.
 - The count text must be grammatically correct for one VN ("1 visual novel found"). The previous UI showed "1 visual novels found": that is a bug to avoid.
-- Sort: ascending or descending, with at least these keys: ID, title, release date, length, popularity, rating, status, vote. There is no priority sort.
+- Sort: ascending or descending, with at least these keys: ID, title, release date, length, popularity, rating, status, vote.
 - In the previous UI the panel opened as a bottom sheet over the list with a "Reverse order" switch, single-choice chips for the sort key, a "Clear all filters" button, and chip groups. This is an inspiration, not a layout to copy.
 - Filters: by status (Playing, Finished, Stalled, Dropped), by wishlist or blacklist presence, by vote (round chips). Custom labels appear as simple chips.
 - Sorting and filtering are 100 % local. See [data layer](../architecture/data-layer.md) for the eight sorts.
@@ -86,7 +93,7 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 | Open point | Lot |
 |---|---|
 | Card content, vote chips, search scope and default sort of My VN list | L7 |
-| What My VN list shows on a first run without login, and the "not logged in" state | L4 and L7 |
+| Screens and wording of the not-logged-in state (the business rules are decided above) | L4 and L7 |
 | Summary tab content details; popularity bubble (the `popularity` field is deprecated); cache budget | L8 |
 | Characters, Releases and Staff tabs | L9 |
 | Spoiler filter order, tag overlap, tags of category `ero` | L9 |

@@ -14,6 +14,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-DEP-6 | No SQL across modules. A DAO references only tables of its own module. Tables joined by one query belong to the same module (for example `vn`, `ulist`, `label`, `ulist_label` in `:data:vnlist`). When a feature needs data of another module (for example Search asking "is it in my list?"), the Repository composes in memory with the neighbouring Repository. | Recommended |
 | ARCH-DEP-7 | `@Entity` and `@Dao` appear only in `:data` modules. `@Database` appears only in `:app`. Every `@Entity` is listed in the `entities` of the `@Database`. No `@Entity` or `@Dao` is `internal`. | Decided (placement), Recommended (the two checks) |
 | ARCH-DEP-8 | Architecture rules are enforced by tests: Konsist rules for source rules, and a Gradle task that reads the real module graph for module edges. | Decided (tools), Recommended (the graph task, to prototype in L0) |
+| ARCH-DEP-10 | `:support` modules are used only by `:data` modules and by other `:support` modules. `:app`, `:feature` and `:domain` never depend on a `:support` module. | Decided |
 | ARCH-DEP-9 | Reusable generic building blocks of these checks (for example the graph task) go to `build-logic`. The rules specific to VNDBA stay in the tests of `:app`. | Recommended |
 
 ## Edge matrix
@@ -21,14 +22,14 @@ Rows are the module that depends, columns the module depended on. "yes" means al
 
 | From \ To | `:app` | `:feature` | `:domain` | `:data` | `:support` | `:core` |
 |---|---|---|---|---|---|---|
-| `:app` | - | yes | yes | yes | yes | yes |
-| `:feature` | no | no (never another feature) | yes | yes | open | yes |
-| `:domain` | no | no | yes (other `:domain` modules) | yes | yes, if needed | yes |
+| `:app` | - | yes | yes | yes | no | yes |
+| `:feature` | no | no (never another feature) | yes | yes | no | yes |
+| `:domain` | no | no | yes (other `:domain` modules) | yes | no | yes |
 | `:data` | no | no | no | yes (other `:data`, acyclic) | yes | yes |
 | `:support` | no | no | no | no | yes (other `:support`) | yes |
 | `:core` | no | no | no | no | no | yes (other `:core`) |
 
-The previous rule "`:feature` must not depend on `:data`" is abandoned: it contradicts the matrix above. The `:feature -> :support` cell is an open point (see [modules](modules.md)).
+The previous rule "`:feature` must not depend on `:data`" is abandoned: it contradicts the matrix above. `:support` is reachable only from `:data` and from other `:support` modules. `:app`, `:feature` and `:domain` never depend on it (`ARCH-DEP-10`).
 
 ## Room placement
 Why: measured on a spike of two pure-JVM `:data` modules and one `:app`. See [data layer](data-layer.md) for the Gradle shape.
@@ -67,5 +68,4 @@ Tests 9 to 12 were prototyped in a spike and passed on the sample and failed on 
 
 ## Open points
 - The graph task: implementation and the exact way it reads the project graph (lot L0).
-- Whether `:feature` may depend on `:support` (see [modules](modules.md)).
 - Whether a check can confirm that a `*Route` receiving a navigation key actually passes it to its ViewModel (not written; not needed with `parametersOf`).

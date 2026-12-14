@@ -11,7 +11,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-MOD-3 | `:core` holds generic code only. See [dependency rules](dependency-rules.md), `ARCH-DEP-3`. | Decided |
 | ARCH-MOD-4 | Every `:data` module contains a Repository and a DataSource. | Decided |
 | ARCH-MOD-5 | `/authinfo` (profile, login, permissions) lives in `:data:session`. `/stats` lives in `:data:stats`. There is no catch-all `:data:vndb` module. | Decided |
-| ARCH-MOD-6 | A `:support` module is created only when two or more `:data` modules need the same VNDB-specific logic. Until then, a simple `:data -> :data` dependency is used. One concern per `:support` module (no catch-all), never a Repository, never Room. A `:support` module depends only on `:core` and other `:support` modules. | Decided |
+| ARCH-MOD-6 | A `:support` module is created only when two or more `:data` modules need the same VNDB-specific logic. Until then, a simple `:data -> :data` dependency is used. One concern per `:support` module (no catch-all), never a Repository, never Room. A `:support` module depends only on `:core` and other `:support` modules, and only `:data` modules and other `:support` modules may depend on it (`:app`, `:feature` and `:domain` never do; see `ARCH-DEP-10`). | Decided |
 | ARCH-MOD-7 | The design system (theme, components, fast scroller, empty / error / loading states, Explore previews) is `:domain:designsystem`. The BBCode description parser is `:domain:descriptionparser`, pure JVM. | Decided |
 | ARCH-MOD-8 | Features never depend on each other. A feature exposes its navigation entries and receives navigation callbacks. `:app` wires them. | Decided |
 | ARCH-MOD-9 | Koin: one Koin module per Gradle module, built with `module { includes(...) }` for what it needs, ViewModels with `viewModelOf(::X)`. `:app` includes only the top-level modules. No Koin annotations, no `koin-compose-navigation3`. | Decided |
@@ -65,6 +65,5 @@ Candidates to examine at lot L2: the VNDB client configuration (base URL, token 
 `:core:logging` and `:core:logging-posthog` exist, and must stay generic. Remote-config keys, event names and the flag name `vndba-config` are VNDBA-specific and therefore belong in a `:data` module. How the specs are brought in line is handled in the telemetry docs (written in D4).
 
 ## Open points
-- Whether `:feature` may depend on `:support`: not stated. Default until decided: not allowed; a feature reaches VNDB types through a `:data` module. Question for lot L2.
 - Final names and the exact `:data` split (for example `:data:preferences` and `:data:config`): to refine as lots are specified.
 - Where an Explore preview component lives if several features use it: `:domain:designsystem` is the default; to confirm at lot L14.

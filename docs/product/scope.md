@@ -16,7 +16,7 @@ Status vocabulary for this table: `Specified` (product rules written in this rep
 | Rankings | Four rankings, see below. | Queries Decided; screen to specify at lot L12 |
 | Statistics | Seven global counters from `GET /stats`. | To specify at lot L13 |
 | Recommendations | Idea only: votes combined with tags. | Optional / cut candidate (lot L15) |
-| Preferences | Theme, spoiler default, "Spoil me if finished", NSFW handling, "reset filters at startup", titles language. | To specify at lot L6 |
+| Preferences | Theme, default spoiler level, "Spoil me if finished", "Always show NSFW content", "Reset filters at startup", titles language. Values and defaults are in [preferences](preferences.md). | Partly specified; remaining values at lot L6 |
 | Settings | Hub holding Preferences and Login. | To specify at lot L6 |
 
 ## Rankings
@@ -43,15 +43,13 @@ The Summary tab shows an "External links" block built from `extlinks`. AniDB app
 |---|---|
 | Anime | The kana API has no anime field. The former anime relations of the previous UI do not exist in the API. |
 | Tag and trait tables, tag closure | Out of scope. A VN's tags arrive online with the details (`category`: `cont`, `ero`, `tech`). |
-| FTS5 and full-text search tables | Out of scope. Search is done by the VNDB API. |
 | Database dumps | Out of scope. |
 | Collaborative recommender | Out of scope. |
 | Background synchronisation (WorkManager) | Out of scope. Sync triggers are foreground only. |
 | Local-only data | No column or table holds data the VNDB account does not hold. |
 | Offline edit queue | Edits are online only. |
-| Wishlist priority | There is no priority notion. A custom label is a label like any other. |
 | Splitting the APK by ABI | One universal APK. |
 
 ## Open points
-- Which screens exist for the unauthenticated first run: see [navigation and screens](navigation-and-screens.md).
+- Where FTS5 is used and what its tables hold: FTS5 is strongly recommended for 5.0.0 (see [data layer](../architecture/data-layer.md)); to specify at lots L3 and L7.
 - Whether Recommendations is cut: decided after its prototype at lot L15.

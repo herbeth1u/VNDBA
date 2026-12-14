@@ -18,7 +18,7 @@ The code lives in Gradle modules grouped under six roots. The arrow means "may d
 | `:feature` | One module per screen group (`:feature:vnlist`, `:feature:vndetails`, ...). Route, Screen, ViewModel, UiState. Features never know each other. |
 | `:domain` | The design system (`:domain:designsystem`), use cases when a feature has real logic, the description parser (`:domain:descriptionparser`). Optional layer. |
 | `:data` | One module per data concern. Each has a Repository and a DataSource and owns its Room entities and DAOs. |
-| `:support` | VNDB-specific logic shared by two or more `:data` modules. Created on demand. |
+| `:support` | VNDB-specific logic shared by two or more `:data` modules. Created on demand. Used only by `:data` and other `:support` modules. |
 | `:core` | Generic code only: network client, common utilities, logging. Nothing specific to VNDB or VNDBA. |
 
 ## Rules
