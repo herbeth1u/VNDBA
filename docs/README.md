@@ -59,11 +59,12 @@ Conventions used in all documents:
 | [roadmap.md](roadmap.md) | The ordered lots L0 to L16, LP and T1 to T6, dependencies, critical path, gates and their status |
 | [process/workflow.md](process/workflow.md) | Hybrid workflow, discussions per lot, branches, commits, pull requests, review checklist, definition of done |
 | [process/lots.md](process/lots.md) | Per lot: scope, modules, questions to specify, acceptance criteria, tests, gates, risks |
-| [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written, hypotheses then prototype then measure then opinion, the template |
+| [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written and stored, corrections during a lot, the template, the start-of-lot prompt |
+| `specs/` (no link until the first file exists) | Lot specifications (added one per lot) |
 | [process/testing.md](process/testing.md) | Test pyramid, which tests run when, Koin and Robolectric policies, emulator, journeys, measurement rules |
 | [process/release.md](process/release.md) | Tag flow, version literals, workflows, reproducibility job, secrets and keystore, changelog texts, roll back |
 | [process/fdroid.md](process/fdroid.md) | Signing path B, metadata fields, how F-Droid verifies the APK, the `fdroiddata` procedure, known unknowns |
-| [process/machine-setup.md](process/machine-setup.md) | Developer machine checklist: JDK 21, Android Studio, Windows protections, emulator, WSL, `VNDB_TOKEN`, PowerShell |
+| [process/machine-setup.md](process/machine-setup.md) | Developer machine checklist: JDK 21, Android Studio, emulator, Linux environment for fdroidserver, `VNDB_TOKEN`, shell pitfalls |
 | [../.claude/skills/README.md](../.claude/skills/README.md) | The project skills (`new-module`, `new-screen`, `vndb-api`, `add-dependency`, `lot-workflow`, `review-against-rules`) and how they are kept in sync |
 
 ## Written in later steps

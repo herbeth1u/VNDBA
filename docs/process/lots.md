@@ -5,6 +5,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 
 How to read this document:
 - The order and numbering are those of the [roadmap](../roadmap.md). The sections below are not full lot specifications: a lot is specified, in its own discussion, from its section here and the documents it names ([writing specs](writing-specs.md)).
+- Each lot gets a link to its specification, `docs/specs/<lot-id>.md`, in its section when it is specified and the specification is merged.
 - "Modules touched" is indicative. It comes from the module map of [modules](../architecture/modules.md) (`ARCH-OVR-5`: the map is indicative, the constraints are the rules).
 - "To specify before starting" lists the questions that must be answered in the specification. A question is never answered by a plausible guess (`PROC-6`).
 - Status words are those of the [documentation index](../README.md): Decided, Measured, Recommended, Open.

@@ -9,7 +9,7 @@ Read first: `AGENTS.md`, `docs/roadmap.md`, `docs/process/workflow.md`, and the 
 
 ## Before writing code
 1. Identify the lot and its needs in `docs/roadmap.md`. A lot whose needs are not merged is not started, unless the roadmap marks it parallel.
-2. Check that the lot is specified: scope, modules touched, questions answered, acceptance criteria, tests required (`docs/process/writing-specs.md`). If not, stop: do not start a lot that is not specified.
+2. Check that the specification `docs/specs/<lot-id>.md` is merged. If not, stop: do not start a lot that is not specified.
 3. Read the documents that the lot section names, and the rule IDs of `AGENTS.md` that apply.
 4. List every question under "To specify before starting". An unanswered question is asked to the owner, not guessed.
 5. Create a branch from the current `v5`. Never push to `v5` directly.
