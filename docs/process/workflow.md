@@ -6,8 +6,8 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| PROC-1 | Hybrid workflow. Specifications, documentation and review are written in the architect chat. Implementation, builds, emulator runs and agent journeys happen in Claude Agent inside Android Studio. The repository is the shared memory: nothing that is not in the repository can be relied on. | Decided |
-| PROC-2 | One lot is one or more discussions and one or more pull requests. Do not start a lot that is not specified. | Decided |
+| PROC-1 | Hybrid workflow. Specifications, documentation and review are written in the architect chat. Implementation, builds, emulator runs and agent journeys happen in Claude Agent inside Android Studio. The repository is the shared memory: nothing that is not in the repository can be relied on. The conduct of the architect chat (how questions are asked, prototypes, task lists) is not part of the repository: the repository only fixes the method, the format and the storage of specifications ([writing specs](writing-specs.md)). | Decided |
+| PROC-2 | One lot is one or more discussions and one or more pull requests. Do not start a lot whose specification is not merged in `docs/specs/`. | Decided |
 | PROC-3 | Pull requests are opened against `v5`. Nobody pushes to `v5` directly. Nobody merges except the project owner, or an agent the owner explicitly tells to merge. Merges are always by rebase. No force-push, unless the owner asks for it (for example to remove information from the history). | Decided |
 | PROC-4 | Commit messages follow Conventional Commits, in English, for example `feat(vnlist): add advanced filters panel`. | Decided |
 | PROC-5 | While working, run the tests that concern the change. Before opening a pull request, run all tests and all guards. | Decided |
@@ -34,13 +34,14 @@ Facts about the harness that shape the workflow:
 
 ## Discussions of a lot
 1. Read [AGENTS.md](../../AGENTS.md), then the roadmap entry and the lot section in [lots](lots.md), then the documents that the lot section names.
-2. Check that the lot is specified. A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required ([writing specs](writing-specs.md)). If it is missing or has an unanswered question, stop and ask.
+2. Check that the lot is specified: its specification file `docs/specs/<lot-id>.md` is merged. A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required ([writing specs](writing-specs.md)). If it is missing or has an unanswered question, stop and ask.
 3. Implement in small commits. Run the affected tests while working.
 4. Before the pull request, run all tests and all guards, and read the diff once against the rules (the checklist below).
 5. Open the pull request, then stop. A lot usually needs several pull requests: each one is a separate unit of work. Do not start another lot in the same discussion.
 
 ## Branches
 - The base branch is `v5`. It is an orphan branch; `main` is created at 5.0.0.
+- Specification branches are named `specs/<lot-id>` and add only the specification file ([writing specs](writing-specs.md)).
 - Documentation branches are named `docs/<step>-<topic>` (for example `docs/d3-process-roadmap-skills`).
 - Naming of the branches of lots is not decided. Recommended: `<type>/<lot>-<topic>` with the Conventional Commits type, for example `feat/l7-vnlist`.
 - Branches are created from the current `v5` and are not reused for another lot.
@@ -85,5 +86,4 @@ A lot or a pull request is done when all of these hold:
 
 ## Open points
 - Naming of the branches of lots.
-- Where the detailed specification of a lot is stored once it is written (see [writing specs](writing-specs.md)).
 - Whether the pull request body of lots has a fixed template.
