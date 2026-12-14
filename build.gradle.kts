@@ -12,6 +12,7 @@ plugins {
     // The guards that look at the whole project: `checkModuleGraph` (architecture test 1) and `checkVersionTag`.
     id("vndba.module.graph")
     id("vndba.version.tag")
+    id("vndba.scanner.output")
 }
 
 // `./gradlew test` also runs the tests of build-logic: the unit tests of the rules and the TestKit samples that make

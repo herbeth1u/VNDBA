@@ -81,6 +81,10 @@ gradlePlugin {
             id = "vndba.version.tag"
             implementationClass = "VersionTagPlugin"
         }
+        register("scannerOutput") {
+            id = "vndba.scanner.output"
+            implementationClass = "ScannerOutputPlugin"
+        }
         register("composeStabilityCheck") {
             id = "vndba.compose.stability.check"
             implementationClass = "ComposeStabilityCheckPlugin"
