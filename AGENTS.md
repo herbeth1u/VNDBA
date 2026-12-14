@@ -29,9 +29,12 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | Checks, test stack, gates | [docs/architecture/quality-gates.md](docs/architecture/quality-gates.md) |
 | Which libraries are allowed, how to add one | [docs/architecture/dependencies.md](docs/architecture/dependencies.md) |
 | Token, backups, telemetry, secrets | [docs/architecture/security-and-privacy.md](docs/architecture/security-and-privacy.md) |
+| The VNDB API: endpoints, limits, field sets, filters, pitfalls | [docs/api/overview.md](docs/api/overview.md), [client rules](docs/api/client-rules.md), [pitfalls](docs/api/pitfalls.md) |
+| Sync, list editing, rankings and statistics, API tests | [sync](docs/api/sync.md), [list editing](docs/api/list-editing.md), [rankings and stats](docs/api/rankings-and-stats.md), [fixtures and tests](docs/api/fixtures-and-tests.md) |
+| Why a decision was made | [docs/decisions/README.md](docs/decisions/README.md) |
 | The full index of documents | [docs/README.md](docs/README.md) |
 
-Documents for the VNDB API, architecture decision records, process, roadmap, skills and telemetry are written after these ones; the index lists them.
+Documents for process, roadmap, skills and telemetry are written after these ones; the index lists them.
 
 ## Hard rules
 Each rule has an ID. The linked document explains it and gives the evidence. Do not break a rule silently: if it blocks you, stop and ask.

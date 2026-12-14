@@ -97,7 +97,7 @@ Status: Measured (sizes and timings, indicative: PC to API, 527-entry list), Rec
 
 - Label counters are computed from the local rows because the API over-counts by 1 or 2 (entries whose VN was deleted are not returned).
 - Prototype in lot L5: strict stop on `lastmod`, deletion sweep, resume after an interruption.
-- The detailed request bodies and edge cases are in the API docs (written in D2).
+- The detailed request bodies and edge cases are in [API sync](../api/sync.md), [API client rules](../api/client-rules.md) and [API pitfalls](../api/pitfalls.md). The decisions are in [ADR 0011](../decisions/0011-offline-first-one-way-sync.md), [ADR 0003](../decisions/0003-room-split-across-data-modules.md) and [ADR 0004](../decisions/0004-room-3-with-the-bundled-sqlite-driver.md).
 
 ## Cache lifetimes
 Status: Decided.

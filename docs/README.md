@@ -34,12 +34,30 @@ Conventions used in all documents:
 | [architecture/dependencies.md](architecture/dependencies.md) | Validated stack, pre-releases not used, adding a library |
 | [architecture/security-and-privacy.md](architecture/security-and-privacy.md) | Token, backups, telemetry summary, secrets |
 
+## VNDB API
+| Document | Answers |
+|---|---|
+| [api/overview.md](api/overview.md) | Base URL, authentication, endpoints, query model, response envelope, errors, headers |
+| [api/client-rules.md](api/client-rules.md) | Rate limits, request budget, retries, timeouts, cache lifetimes |
+| [api/field-sets.md](api/field-sets.md) | Exact field strings per screen, title rule, response sizes |
+| [api/filters-and-sorting.md](api/filters-and-sorting.md) | Filter syntax, verified filters and sort keys, local sorts |
+| [api/pitfalls.md](api/pitfalls.md) | Every verified trap of the API, with evidence and the required client behaviour |
+| [api/rankings-and-stats.md](api/rankings-and-stats.md) | The four rankings, `/stats` counters, caches |
+| [api/sync.md](api/sync.md) | First sync, incremental sync, deletion sweep, edge cases, costs |
+| [api/list-editing.md](api/list-editing.md) | `PATCH` and `DELETE` semantics, panel-to-API mapping, read-only mode, test policy |
+| [api/fixtures-and-tests.md](api/fixtures-and-tests.md) | Fixtures, mock engines, contract tests, token handling in tests |
+
+## Decision records
+| Document | Answers |
+|---|---|
+| [decisions/README.md](decisions/README.md) | What a decision record is, how to add one, the index of records 0001 to 0013 |
+| [decisions/0000-template.md](decisions/0000-template.md) | The template of a record |
+
 ## Written in later steps
 These documents do not exist yet. They are listed here so that the reading order is known. Links are added when they are written.
 
 | Step | Documents |
 |---|---|
-| API and decision records (D2) | `docs/api/overview.md`, `client-rules.md`, `field-sets.md`, `filters-and-sorting.md`, `pitfalls.md`, `rankings-and-stats.md`, `sync.md`, `list-editing.md`, `fixtures-and-tests.md`; `docs/decisions/README.md`, `0000-template.md` and decision records 0001 to 0013 |
 | Process, roadmap and skills (D3) | `docs/roadmap.md`; `docs/process/workflow.md`, `lots.md`, `writing-specs.md`, `testing.md`, `release.md`, `fdroid.md`, `machine-setup.md`; drafts of skills under `docs/process/skills/` |
 | Telemetry (D4) | `docs/telemetry/README.md`, `00-foundation.md`, `lot-1.md` to `lot-6.md`, `acceptance.md`, `conformance-notes.md`; `docs/decisions/0014-telemetry.md` |
 

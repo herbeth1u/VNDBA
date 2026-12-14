@@ -25,7 +25,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 - Read-only mode (token without `listwrite`): all edit controls are disabled. Reading continues.
 
 ## Network
-- Traffic is HTTPS only (`SEC-3`). The VNDB client sends an explicit `User-Agent`. The HTTP client rules (rate limit, timeouts, retries) are in the API docs (written in D2).
+- Traffic is HTTPS only (`SEC-3`). The VNDB client sends an explicit `User-Agent`. The HTTP client rules (rate limit, timeouts, retries) are in [API client rules](../api/client-rules.md). The decision is in [ADR 0008](../decisions/0008-one-http-stack.md).
 - The same `OkHttpClient` serves VNDB calls, images and telemetry.
 
 ## Backups
