@@ -245,6 +245,32 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Gates.** None.
 **Known risks.** None recorded beyond the corpus criteria.
 
+## LL - Privacy policy
+**Scope.** The privacy policy of VNDBA, written in English and published as a web page on GitHub Pages, and the decision of its URL. It delivers:
+- the text of the policy: what the app stores on the device (the VNDB token encrypted and never backed up, the local copy of the VNDB data, the preferences), what it sends and to whom (only VNDB for the app features; only PostHog Cloud EU for the error reports of the telemetry, and only after the consent, with the content, the hosts and the anonymous identifier listed in the [telemetry documents](../telemetry/00-foundation.md)), what it never sends, the consent and how to withdraw it, and how to ask a question;
+- the publication: the source of the page in the repository, built and served by GitHub Pages, over `https`;
+- the URL: stable, because it is compiled into the app as `DEFAULT_PRIVACY_POLICY_URL` and used until the remote configuration provides another one. The remote flag `privacy_policy_url` ([preferences](../product/preferences.md#remote-configuration)) lets the owner move the page without a new release, never as the only copy of the URL.
+
+The app side is not in this lot: the link on the welcome screen and in Preferences belongs to T2, and the flag and its cache to T5. The facts of the policy that depend on the telemetry (the IP address wording, the retention at PostHog) are confirmed in T6, which updates the page.
+**Modules touched.** None of the app. A folder of the repository published by GitHub Pages, and the CI check of the page source.
+**Needs.** L0.
+
+**To specify before starting.**
+- The exact URL and the source folder or branch of GitHub Pages.
+- The contact the policy gives for a question, which the owner chooses: the repository issue tracker, or an address. No address is written without the owner.
+- The retention of the reports at PostHog and the "Discard client IP data" setting: read in T6, the first version states what is known and nothing more.
+- How the page states its own date and version, and how a change of the policy is announced in the app.
+- Whether the F-Droid listing links to the same page ([fdroid](fdroid.md)).
+
+**Acceptance criteria.**
+- The page is served over `https` at the final URL, in English, and every statement about data in it is true for the app (checked against the [security and privacy](../architecture/security-and-privacy.md) document and the telemetry documents).
+- It lists both PostHog hosts, what a report contains, the anonymous identifier and that it stays on the device when the consent is refused, and says that nothing is sent without the consent.
+- It contains no secret and no personal data of the owner that the owner did not approve.
+- The URL constant is an `https` URL and is the same as the published page.
+**Tests required.** A unit test that the constant is an absolute `https` URL; a CI check that the page source lists both PostHog hosts (shared with the telemetry test `PrivacyHosts` of T6); a manual check of the published page.
+**Gates.** None.
+**Known risks.** A page that says more than the app does is a false statement. The URL must not change once released: older versions keep it.
+
 ## L9 - VN details: tabs
 **Scope.** Tags (Genres, Popular, Content, Technical, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Staff.
 **Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:descriptionparser`.
@@ -340,7 +366,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 ## L16 - Delivery of 5.0.0
 **Scope.** Accessibility, performance, the F-Droid listing (texts, screenshots, a 512 by 512 icon), the final version, the release by CI, reproducibility on the real app, the `fdroiddata` submission, the category, the creation of `main`, and the tag. See [release](release.md) and [fdroid](fdroid.md).
 **Modules touched.** `:app`, fastlane metadata, and any module that accessibility touches.
-**Needs.** L10, T6, the acceptance recipe.
+**Needs.** L10, LL, T6, the acceptance recipe.
 
 **To specify before starting.**
 - Accessibility (TalkBack, content descriptions, font scale, contrast), `UI-10`.
@@ -358,12 +384,12 @@ The telemetry lots are designed in the [telemetry documents](../telemetry/README
 | Lot | Needs | Criterion added |
 |---|---|---|
 | T1 | L0 | Masking bricks tested on a corpus; nothing specific to VNDBA in `:core:*` (`ARCH-DEP-3`) |
-| T2 (consent) | LA, L1, L6 | Welcome screen in `:feature:welcome`; local defaults apply while nothing is consented (`PROD-7`) |
+| T2 (consent) | LA, L1, L6, LL | Welcome screen in `:feature:welcome`; cached remote values or local defaults apply while nothing is consented (`PROD-7`) |
 | T3 | T1, T2, L2 | The PostHog upload works through its own client under OkHttp 5.5.1 (gate G4) |
 | T4 | T3 | No request after `setConsent(false)` returns (`TEL-I2`) |
-| T5 | T3 | One flag per property, defaults for every property (`TEL-7`) |
+| T5 | T3 | One flag per property, defaults for every property (`TEL-7`); every value cached in DataStore and kept after a refusal (`TEL-16`) |
 | T6 (delivery and trace deobfuscation) | T1 to T5, before L16 | Scanner on the APK, obfuscation on, traces readable with the release `mapping.txt` |
-| Recipe | T1 to T6, before L16 | Invariants `TEL-I1` to `TEL-I12` |
+| Recipe | T1 to T6, before L16 | Invariants `TEL-I1` to `TEL-I13` |
 
 **Gates.** G4 (T3).
 **Known risks.** The upload through the PostHog client under OkHttp 5.5.1 was not verified; fallback: pin OkHttp 4.12.1 and record a new decision record. The support of PostHog for trace deobfuscation is not verified.

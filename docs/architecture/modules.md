@@ -34,7 +34,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs)
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
-:data:vnlist  :data:vndetails  :data:rankings  :data:preferences  :data:config  :data:consent ...
+:data:vnlist  :data:vndetails  :data:rankings  :data:preferences  :data:config  :data:consent  :data:telemetry ...
                              each = Repository + DataSource (+ the Room entities and DAOs it owns)
 :support:...                 on demand, see ARCH-MOD-6
 :core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, generic HTTP errors, JSON
@@ -65,7 +65,7 @@ Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARC
 Candidates to examine at lot L2: the VNDB client configuration (base URL, token header, the `results` / `more` envelope, error mapping) and the VN identifier and shared image or title DTOs, if several `:data` modules use them. Field sets and filters specific to one query stay in the `:data` module that makes the query. Alternative root names that were considered: `:datacommon`, `:foundation`.
 
 ## Telemetry modules
-`:core:logging` holds the generic contracts and the masking bricks, `:core:logging-posthog` the PostHog adapter; both stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:consent`, the remote configuration in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).
+`:core:logging` holds the generic contracts and the masking bricks, `:core:logging-posthog` the PostHog adapter; both stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:consent`, the anonymous identifier in `:data:telemetry`, the remote configuration and its DataStore cache in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).
 
 ## Open points
 - Final names and the exact `:data` split (for example `:data:preferences` and `:data:config`): to refine as lots are specified.
