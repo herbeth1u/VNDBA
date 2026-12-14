@@ -38,7 +38,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | Project skills and how they are kept in sync | [.claude/skills/README.md](.claude/skills/README.md) |
 | The full index of documents | [docs/README.md](docs/README.md) |
 
-The telemetry documents (crash reports, consent, remote configuration) are in [docs/telemetry/README.md](docs/telemetry/README.md). Read its conformance notes before starting a telemetry lot.
+The telemetry documents (crash reports, consent, remote configuration) are in [docs/telemetry/README.md](docs/telemetry/README.md).
 
 ## Hard rules
 Each rule has an ID. The linked document explains it and gives the evidence. Do not break a rule silently: if it blocks you, stop and ask.

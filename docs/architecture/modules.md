@@ -28,17 +28,19 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
                              wiring of navigation entries, architecture tests (src/test)
 :feature:vnlist  :feature:vndetails  :feature:search  :feature:explore
 :feature:rankings  :feature:statistics  :feature:recommendations
-:feature:settings  :feature:preferences  :feature:login
+:feature:settings  :feature:preferences  :feature:login  :feature:welcome
 :domain:designsystem         theme, components, fast scroller, empty/error/loading states, Explore previews
 :domain:descriptionparser    use case parsing the VNDB BBCode (pure JVM)
+:domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs)
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
-:data:vnlist  :data:vndetails  :data:rankings  :data:preferences  :data:config ...
+:data:vnlist  :data:vndetails  :data:rankings  :data:preferences  :data:config  :data:consent ...
                              each = Repository + DataSource (+ the Room entities and DAOs it owns)
 :support:...                 on demand, see ARCH-MOD-6
-:core:network                generic HTTP client (Ktor/OkHttp), token bucket, generic HTTP errors, JSON
+:core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, generic HTTP errors, JSON
+:core:media                  image loading (Coil), with its own OkHttpClient
 :core:common                 combineMore, dispatchers, generic utilities
-:core:logging  :core:logging-posthog   generic logging and its PostHog adapter (see below)
+:core:logging                ErrorReporter, message masking, PostHog adapter with its own OkHttpClient (see below)
 ```
 
 Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARCH-MOD-5`); the feature module is `:feature:statistics`.
@@ -62,7 +64,7 @@ Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARC
 Candidates to examine at lot L2: the VNDB client configuration (base URL, token header, the `results` / `more` envelope, error mapping) and the VN identifier and shared image or title DTOs, if several `:data` modules use them. Field sets and filters specific to one query stay in the `:data` module that makes the query. Alternative root names that were considered: `:datacommon`, `:foundation`.
 
 ## Telemetry modules
-`:core:logging` and `:core:logging-posthog` exist, and must stay generic. Remote-config keys, event names and the flag name `vndba-config` are VNDBA-specific and therefore belong in a `:data` module. How the specs are brought in line is handled in the [telemetry conformance notes](../telemetry/conformance-notes.md) (entry CN-C01).
+`:core:logging` holds the generic contracts, the masking bricks and the PostHog adapter, and must stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:consent`, the remote configuration in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).
 
 ## Open points
 - Final names and the exact `:data` split (for example `:data:preferences` and `:data:config`): to refine as lots are specified.

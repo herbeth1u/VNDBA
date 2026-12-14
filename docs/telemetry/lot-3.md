@@ -1,37 +1,25 @@
-# Telemetry lot 3: PostHog adapter: init, context, preferences, crash
+# Telemetry lot 3 (T3): PostHog adapter, crash capture
 
-Purpose: specify the PostHog adapter behind `ErrorReporter`: initialisation after consent, device context, preference storage, masking filter and crash recovery.
+Purpose: specify the PostHog implementation of `ErrorReporter`: start after consent, device context, masking filter, crash recovery and the named `OkHttpClient`.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-Translation of the French "Lot 3" specification. See the [foundation](00-foundation.md) for the shared decisions, vocabulary and invariants. On the roadmap this lot is T3.
+## Identification
+- Needs: T1, T2 and L2 (the `:core:network` factory of `OkHttpClient`). Base: `v5`.
+- Consumes: [lot 1](lot-1.md#exposes) (`PhScrub.exceptionList`, `PhThrottle.allow`, `PhThrottle.fingerprint`), [lot 2](lot-2.md#exposes) (`ErrorReporter`, the use case), and the [reference configuration](00-foundation.md#reference-posthog-configuration) of the foundation.
+- Exposes: `PostHogErrorReporter`, `TelemetrySettings` and the generic feature-flag reader that lot 5 plugs into.
+- Risk: high, the biggest lot. `PostHogContext` and `PostHogConfig.httpClient` are `@PostHogInternal`, without a stability guarantee: the version stays 7.4.4. The exact names of the types and parameters of the core are read at compilation.
 
-## In brief
+## Scope
+In: the PostHog dependency, `PostHogErrorReporter` (start, capture), `PhContext`, `PhBeforeSend`, the named `OkHttpClient` of PostHog, the build-type tokens, the Koin binding, the check of gate G4.
+Out: the stop of the SDK (lot 4: until it is merged, `setConsent(false)` only records that the local consent is `false`), the remote configuration (lot 5), the F-Droid delivery (lot 6).
 
-Goal: plug the PostHog core 7.4.4 behind `ErrorReporter` with the project code `PhContext`, `PhPrefs`, `Tracking` and `PhBeforeSend`, so that a crash or a captured error arrives masked, limited in volume and only after consent. This lot **does not deliver** the stopping of the SDK (lot 4) nor the remote config (lot 5): until lot 4 is merged, `setConsent(false)` only persists the refusal.
+## Modules touched
+`:core:logging` (the only module that depends on `com.posthog:posthog:7.4.4`), `:core:network` (uses the factory, no change), `:app` (token per build type, Koin binding). Edges checked against `ARCH-DEP-1`.
 
-## Position
-
-- **Branch**: `telemetry/lot-3-posthog-adapter`.
-- **Depends on**: lots 1 and 2 merged.
-- **Unblocks**: lots 4, 5 and 6.
-- **Risk**: high (the biggest lot). The interfaces `PostHogContext` and `PostHogPreferences` are `@PostHogInternal`, without a stability guarantee: version 7.4.4 is pinned. The exact names of types and parameters of the core are read at compilation.
-
-> Conformance: the roadmap says T3 needs L1 and L2 and does not mention lots 1 and 2 (CN-C05). Gate G4 (upload under OkHttp 5.5.1) can only be checked here, where PostHog first runs (CN-C04, CN-C05).
-
-## Consumes
-
-Links to the "Exposes" sections of the source lots (the lot docs are listed in the [README](README.md)).
-
-| Source lot | Contract | Section |
-| --- | --- | --- |
-| Lot 1 | `PhScrub.exceptionList`, `PhThrottle.allow`, `PhThrottle.fingerprint` | [Lot 1, "Exposes"](lot-1.md#exposes) |
-| Lot 2 | `Consent`, `ConsentState`, `ErrorReporter`, `ConsentStore` | [Lot 2, "Exposes"](lot-2.md#exposes) |
-| Foundation | reference PostHog configuration, global parameters, I1, I3 to I5, I7, I9 | [Foundation, "Cross-cutting model"](00-foundation.md#cross-cutting-model) |
+## Rules applied
+`TEL-2`, `TEL-3`, `TEL-5`, `TEL-6`, `TEL-9`, `TEL-10`, `TEL-12`, `TEL-15`; `DEPS-8`, `BUILD-6`; `SEC-2`.
 
 ## Exposes
-
-Module `:core:logging-posthog` (the only module that depends on `com.posthog:posthog:7.4.4`).
-
 ```kotlin
 interface TelemetrySettings {            // read at every event; lot 5 provides the remote implementation
     val errorSampleRate: Double           // 0.0..1.0
@@ -41,136 +29,102 @@ object DefaultTelemetrySettings : TelemetrySettings   // 1.0 and 300
 
 class PostHogErrorReporter(
     app: Application, token: String, host: String,
-    state: ConsentState, debug: Boolean,
+    httpClient: OkHttpClient,            // the named singleton of PostHog
     settings: TelemetrySettings = DefaultTelemetrySettings,
-    onEnabled: () -> Unit = {},          // called after every successful enable() (lot 5 plugs the remote config here)
-) : ErrorReporter {                       // available = token.isNotBlank()
-    // startIfAllowed(), setConsent(true), capture(): see Specification
+) : ErrorReporter {
+    // local consent, set by setConsent(); see Specification
 }
 
-internal class Tracking(app: Application, token: String, host: String, settings: TelemetrySettings) {
-    val isEnabled: Boolean
-    fun enable()                          // idempotent, blocking, off the main thread
-    fun crashHandlerInstalled(): Boolean  // diagnostic only
-    // disable(): lot 4
-}
 internal class PhContext(app: Application) : PostHogContext
-internal class PhPrefs(app: Application, token: String, config: PostHogConfig) : PostHogPreferences
 internal class PhBeforeSend(throttle: PhThrottle, settings: TelemetrySettings) : PostHogBeforeSend
 ```
 
-Guarantees offered to lots 4, 5 and 6: after `enable()`, `PostHog.setup` has been called exactly once and `isEnabled == true`; `PhPrefs` persists Map and List (needed by lot 5); only filtered `$exception` events leave the device (I3, I4).
+Guarantees given to lots 4 to 6: after `setConsent(true)` the SDK has been set up exactly once; only filtered `$exception` events leave the device (`TEL-I3`, `TEL-I4`); the data written to disk is only the queue under `noBackupFilesDir` (`TEL-I11`).
 
-> Conformance: `TelemetrySettings` and `PostHogErrorReporter` are generic; the VNDBA-specific implementation of lot 5 cannot live in the same module (CN-C01).
+`PostHogErrorReporter` takes no consent object as a constructor parameter. It declares its own local consent, a field updated by the public `setConsent`.
 
 ## Specification
 
-### Start and consent (I1, I9)
+### Start and consent (`TEL-I1`)
+1. `setConsent(true)`: sets the local consent to `true`. If the SDK is not set up yet, runs the start on `Dispatchers.Default` (the function is `suspend`). The start is idempotent and under a lock: a second call does nothing.
+2. `setConsent(false)`: sets the local consent to `false`. The stop of the SDK is lot 4.
+3. `capture(t)`: if the local consent is `false` or the SDK is not set up, nothing. Otherwise `PostHog.captureException(t)` (the signature is confirmed by compilation; failing that `PostHog.capture("$exception", properties)` with the `$exception_list` format). Any exception is swallowed: `capture` never throws.
+4. The start happens when `AppViewModel` calls the use case after the first emission of the consent, not in `Application.onCreate`. A crash before that point escapes the capture: accepted (`PROD-7`).
 
-1. `startIfAllowed()`: if `debug` → nothing (I9); if `consent != GRANTED` → nothing (I1); otherwise `Tracking.enable()` on a background thread named `ph-start`. The call from `Application.onCreate` is as early as possible, before the other initialisations. A crash in the first hundreds of ms may therefore escape capture: accepted (**proposal**; if `enable` takes less than 50 ms on a real device, lot 6 switches to synchronous).
-2. `setConsent(true)`: `state.set(true)`, then `Tracking.enable()` on `Dispatchers.Default`. `capture` is effective only after `enable`.
-3. `setConsent(false)`: `state.set(false)` only (the stopping is in lot 4).
-4. `capture(t)`: if `!isEnabled` → nothing. Otherwise `PostHog.captureException(t)` (signature to confirm by compilation; failing that `PostHog.capture("\$exception", properties)` in the validated `$exception_list` format). Any exception is swallowed: `capture` never throws.
+### The start
+Under a lock, if not already set up: build the configuration of the foundation, `PostHog.setup(config)`, then `PostHog.flush()` to send a crash left on disk by the previous process. The SDK installs its own crash handler (`autoCapture = true`), chains the old one, writes the fatal event to disk synchronously, then starts a send. There is no custom handler (`TEL-6`).
 
-### `Tracking.enable()`
+### HTTP client (`TEL-9`)
+`config.httpClient` receives the named `OkHttpClient` of PostHog, defined in the Koin module of `:core:logging` and built with the factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). It carries no `Authorization` header and no VNDB logic. The SDK adds its own `Authorization: Bearer <token>` to its own requests.
 
-Under a lock. If already active → nothing. Otherwise: build the configuration of the foundation ("Reference PostHog configuration"), `PostHog.setup(config)`, `PostHog.optIn()`, then `PostHog.flush()` to send a crash left on disk by the previous launch. Without this `flush`, recovery takes 30.5 to 30.9 s; with it, ≈ 0.55 to 1.2 s after `setup`. The "core" installs its own crash handler (`autoCapture = true`) by chaining the old one; it writes the fatal event to disk synchronously then starts a send. **No custom handler** (Q5).
+### Token per build type (`TEL-1`, `TEL-10`, `TEL-I9`)
+`BuildConfig.POSTHOG_TOKEN` is a constant per build type: the test project in debug, the production project in release. The token is public. An empty token binds `NoOpErrorReporter` and `setup` is never called.
 
 ### `PhContext`
+Four properties and nothing more: `$app_version` (versionName), `$os_version`, `$device_model` (static) and `$locale` (dynamic, re-read at every event). `getSdkInfo` returns the default `$lib` and `$lib_version` of the core. No advertising identifier, no network, no screen.
 
-Four properties, nothing more: `$app_version` (versionName), `$os_version`, `$device_model` (static) and `$locale` (dynamic, re-read at every event). `getSdkInfo` returns the core's default `$lib` and `$lib_version` (Q9). No advertising identifier, no network, no screen.
+### Preferences
+The project does not implement `PostHogPreferences`: the SDK uses its in-memory default (see [Local storage](00-foundation.md#local-storage)). The identity, the opt-out flag and the flag cache are lost at the death of the process, on purpose.
 
-### `PhPrefs`
-
-- SharedPreferences named `ph-<token>`. Scalars stored natively.
-- `Map` and `List` (flags, payloads) stored as JSON through the config serializer (`config.serializer`, `@PostHogInternal`); the keys concerned are listed in a `stringifiedKeys` set that is itself persisted. Without this, flags and payload are lost after an offline relaunch.
-- `getAll()` does not return the keys of `PostHogPreferences.ALL_INTERNAL_KEYS`.
-- All methods are thread-safe; `clear(except)` keeps `stringifiedKeys` consistent.
-
-### `PhBeforeSend` (I3, I4, I7)
-
+### `PhBeforeSend` (`TEL-I3`, `TEL-I4`, `TEL-I7`)
 For each event, in order:
-
-1. If the name is not `$exception` → drop (return `null`).
+1. If the name is not `$exception`, drop it (return `null`).
 2. Replace `properties["$exception_list"]` with `PhScrub.exceptionList(list, settings.maxMessageChars)`.
-3. `fatal` = `$exception_level == "fatal"`, or failing that `mechanism.handled == false` of the first entry.
-4. `fingerprint` = `PhThrottle.fingerprint(type of the 1st entry, first 5 in_app frames "module.function:lineno")`.
-5. `PhThrottle.allow(fingerprint, fatal, settings.errorSampleRate)` false → drop.
-6. Any exception in these steps → drop the event (**closed by default**, never send an unfiltered message).
+3. `fatal` is `$exception_level == "fatal"`, or failing that `mechanism.handled == false` of the first entry.
+4. `fingerprint` is `PhThrottle.fingerprint(type of the first entry, first 5 in_app frames "module.function:lineno")`.
+5. If `PhThrottle.allow(fingerprint, fatal, settings.errorSampleRate)` is false, drop it.
+6. Any exception in these steps drops the event: closed by default, an unfiltered message never leaves.
 
-### Core parameters not to change
-
+### Parameters not to change
 `flushAt` 20, `maxBatchSize` 50, `maxQueueSize` 1000, `flushIntervalSeconds` 30; default `$lib`; no `identify`, no groups.
 
 ## Steps
-
-1. Create `:core:logging-posthog` (depends on `:core:logging`). Add `com.posthog:posthog:7.4.4` to the version catalog, **without** `posthog-android`. In tests: Robolectric and `okhttp3:mockwebserver` 4.12.1.
-2. Check the dependency tree (`dependencies`): exactly the 8 artifacts of the foundation, no `androidx.*` added by PostHog, no `.so`.
-3. Read the exact names in the PostHog API: constructor of `PostHogConfig`, `PersonProfiles`, `PostHogBeforeSend`, `PostHogEvent`, methods of `PostHogContext` and `PostHogPreferences`, `captureException`. Note any difference with this doc in "Corrections made".
-4. `PhContext`, then `PhPrefs` (full JSON version from the start), skeletons in the "References" tab.
-5. `PhBeforeSend` with the order of the six steps.
-6. `Tracking.enable()` (reference config, `setup`, `optIn`, `flush`) and `crashHandlerInstalled()`.
-7. `PostHogErrorReporter`: `startIfAllowed`, `setConsent`, `capture`, `available`; call `onEnabled()` after every successful `enable()` (no effect by default).
-8. DI: in release with a token, bind `PostHogErrorReporter` in place of `NoOpErrorReporter`; versioned constant `BuildConfig.POSTHOG_TOKEN` (public token, decided; empty = `NoOp`, Q22); fixed `POSTHOG_HOST`.
-9. Tests (below). The bench tests of the prototypes (relaunch after crash, offline relaunch, handler detection) become tests of the repository.
-10. Lot status in the [README](README.md).
-
-> Conformance: steps 1 and 2 expect OkHttp 4.12.1 and `mockwebserver` 4.12.1; the project resolves OkHttp to 5.5.1 and uses `mockwebserver3` 5.5.1 (CN-C04, CN-C13).
+1. Add `com.posthog:posthog:7.4.4` to the version catalog (`BUILD-6`), without `posthog-android`. Add the dependency to `:core:logging` only.
+2. Check the dependency tree: the artifacts of the foundation, no `androidx.*` added by PostHog, no `.so`.
+3. Read the exact names in the 7.4.4 API: the constructor of `PostHogConfig`, `PersonProfiles`, `httpClient`, `PostHogBeforeSend`, `PostHogContext`, `captureException`. Record any difference with this document as an erratum of the lot specification.
+4. `PhContext`, then `PhBeforeSend` with the order of the six steps.
+5. `PostHogErrorReporter`: local consent, locked idempotent start, `capture`.
+6. The named `OkHttpClient` in the Koin module of `:core:logging`; the token per build type; the Koin binding.
+7. Tests below. Check gate G4 with the upload test.
 
 ## Tests
-
-Robolectric + `MockWebServer` (test host = the local relay). Process death is simulated by recreating `Tracking` on the same folder, as in the prototypes.
+JVM tests with `mockwebserver3` 5.5.1 as the relay (`QUAL-8`). Robolectric only where the SDK needs an `Application` (`QUAL-8`: "only when justified"). Process death is simulated by recreating the reporter on the same queue folder.
 
 | Test | Verifies | Invariant |
-| --- | --- | --- |
-| `NoConsent` | consent `UNKNOWN` or `DENIED`: 0 requests, 0 `ph-queue` folder, 0 `ph-*.xml` after `startIfAllowed()` | I1 |
-| `EnableOnce` | `enable()` twice: a single `GET /array/<token>/config` | I1 |
-| `DebugNever` | `debug = true`: no `setup` | I9 |
-| `CaptureScrubbed` | `capture` of an exception whose message contains an e-mail and a token: 1 `POST /i/v1/analytics/events`, gzip, `Authorization: Bearer <token>`, value masked in the whole cause chain | I3, I7 |
-| `OnlyExceptions` | a forced `capture("other")` and a `$feature_flag_called` do not leave | I4 |
-| `CrashRecovery` | simulated crash: `fatal` event on disk, 0 received before the "death"; relaunch + `flush()`: 1 `$exception`, same `distinct_id`; 18 repetitions out of 18 | I5 |
-| `CrashOffline` | relaunch without network then with: sent once, never twice | I5 |
-| `Throttle` | 30 non-fatal errors with the same fingerprint: 2 sent; 1 fatal always passes | Q15 |
-| `FailClosed` | `PhScrub` forced to throw: the event is dropped, nothing leaves | I3 |
-| `PrefsRoundTrip` | scalars, `Map` and `List` survive a relaunch; `getAll()` hides `ALL_INTERNAL_KEYS` | - |
-| `ContextProps` | exactly `$app_version`, `$os_version`, `$device_model`, `$locale` (+ `$lib`, `$lib_version`) | I4 |
-| `HandlerDetection` | `crashHandlerInstalled()` true after `enable()`; false if another handler is installed on top (known case) | - |
+|---|---|---|
+| `NoConsent` | no `setConsent(true)`: 0 requests, no queue folder | `TEL-I1` |
+| `StartOnce` | `setConsent(true)` twice: one `GET /array/<token>/config` | `TEL-I1` |
+| `CaptureScrubbed` | `capture` of an exception whose message holds an e-mail and a token: one gzip `POST` with `Authorization: Bearer <token>`, value masked in the whole cause chain | `TEL-I3`, `TEL-I7` |
+| `OnlyExceptions` | a forced `capture("other")` and a `$feature_flag_called` do not leave | `TEL-I4` |
+| `CrashRecovery` | simulated crash: fatal event on disk, nothing received before the "death"; new start and `flush()`: one `$exception`; repeated 18 times | `TEL-I5` |
+| `CrashOffline` | start without network then with: sent once, never twice | `TEL-I5` |
+| `Throttle` | 30 non-fatal errors with the same fingerprint: 2 sent; a fatal always passes | `TEL-12` |
+| `FailClosed` | `PhScrub` forced to throw: the event is dropped, nothing leaves | `TEL-I3` |
+| `ContextProps` | exactly `$app_version`, `$os_version`, `$device_model`, `$locale` (plus `$lib`, `$lib_version`) | `TEL-I4` |
+| `NamedClient` | the requests go through the named client of PostHog, not through the Ktor or Coil clients | `TEL-9` |
+| `QueueLocation` | every file written by the SDK is under `noBackupFilesDir` | `TEL-I11` |
+| `BuildTokens` | debug uses the test token, release the production token; no other build variant exists | `TEL-I9` |
+| `HandlerDetection` | the SDK crash handler is installed after the start; the previous handler is still called | `TEL-6` |
 
 | Edge case | Expected behaviour |
-| --- | --- |
-| Crash before the end of `enable()` | not captured (accepted) |
-| Empty token | `available = false`, `setup` never called |
-| Consent granted during a session | `enable()` starts the SDK, `capture` becomes effective |
+|---|---|
+| Crash before the end of the start | not captured (accepted) |
+| Empty token | `NoOpErrorReporter`, `setup` never called |
+| Consent granted during a session | the start runs, `capture` becomes effective |
 | Network cut at `setup` | `config` fails without an exception; the event stays in the queue |
-| Queue at 1000 events | the core ignores the next one (core behaviour, no custom handling) |
-| `capture(null-message)` | `null` message kept `null` |
+| Queue at 1000 events | the core ignores the next one (core behaviour) |
+| `capture` of a throwable with a `null` message | message kept `null` |
 | Two crash handlers from other libraries | the core chains them; the installation order is not guaranteed |
 
-## Acceptance measurement and criteria
+## Acceptance criteria
+- The tests above pass, with the build and the guards of the repository.
+- Dependency tree as expected; text search: no `com.posthog.android` import, and `com.posthog` imported only in `:core:logging`.
+- `CrashRecovery`: 18 of 18, with a delay after `setup` of the same order as the reference (below 5 s; reference 0.55 to 1.2 s, JVM).
+- Gate G4: an event upload through the PostHog `OkHttpClient` (OkHttp 5.5.1) reaches the relay. Fallback: pin OkHttp 4.12.1 and record a decision record.
+- Measurements are reported with the unit and "emulator, indicative" when taken on an emulator (`ROAD-6`).
 
-**Measurement to replay** (outside the repository, results copied into the PR; reference values in the "References" tab): 18 cycles of crash then relaunch with `flush()`; one relaunch without `flush()` to confirm the 30 s delay; a timed `enable()`. A time difference is reported, not "corrected". The tests run on Robolectric/JVM: the measurement on a real device is in lot 6.
-
-Criteria:
-
-- All the tests above green; build, lint and tests of the repository green.
-- Dependency tree: 8 expected artifacts (verified by script).
-- Text search: no `com.posthog.android` import; `com.posthog` imported only in `:core:logging-posthog`.
-- `CrashRecovery`: 18/18; delay after `setup` of the same order as the reference (< 5 s; reference 0.55-1.2 s).
-- `enable()` under Robolectric: reference 0.6 s; report anything > 2 s.
-- To confirm by measurement in lot 6: duration of `enable()` on a real device (decides sync or background), real crash.
-
-> Conformance: a real device is not available (CN-C09).
-
-## Corrections made
-
-No correction made so far. One line per correction: what, why, evidence, lots impacted.
-
-### Open points
-
-Ambiguities and gaps of the original, copied without resolution:
-
-- The exact names of types and parameters of the core API, and the signature of `captureException`, are read at compilation; the fallback is `PostHog.capture("$exception", properties)`.
-- Whether a crash in the first hundreds of ms is acceptable is a **proposal**; the decision between synchronous and background `enable()` depends on a real-device measurement in lot 6.
-- The skeletons of `PhContext` and `PhPrefs` and the reference values are in the "References" tab, which was not provided with the translated export.
-- The original does not say how a shared `OkHttpClient` is given to PostHog, if at all.
-- The original does not say who calls `ErrorReporter.capture` for non-fatal errors.
+## Open points
+- The exact names of the 7.4.4 API and the signature of `captureException`: read at compilation (step 3).
+- The identity is in memory, so each cold start is a new anonymous user: whether a stable random identifier is wanted is to decide with the owner (see the foundation).
+- Whether the adapter stays in `:core:logging` or gets its own `:core` module.
+- Who calls `ErrorReporter.capture` for non-fatal errors (the VNDB client error mapping, `API-CLI-13`): to specify when the first caller exists.

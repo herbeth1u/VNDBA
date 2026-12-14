@@ -41,10 +41,12 @@ The date of an ADR is the day it was recorded in the repository.
 | [0005](0005-one-jdk-21-one-source-of-truth.md) | One JDK (21), one source of truth, no Foojay | Accepted | 2026-12-14 |
 | [0006](0006-state-management.md) | State management: single source of truth, unidirectional flow, text field variant V2 | Accepted | 2026-12-14 |
 | [0007](0007-viewmodel-creation-with-koin-and-parametersof.md) | ViewModel creation with `koinViewModel` and `parametersOf` | Accepted | 2026-12-14 |
-| [0008](0008-one-http-stack.md) | One HTTP stack: Ktor with the OkHttp engine, one shared OkHttp | Accepted | 2026-12-14 |
+| [0008](0008-one-http-stack.md) | One HTTP stack: Ktor with the OkHttp engine, one shared OkHttp | Superseded by 0016 | 2026-12-14 |
 | [0009](0009-build-signature-and-release-by-github-actions.md) | Build, signature and release by GitHub Actions | Accepted | 2026-12-14 |
 | [0010](0010-fdroid-distribution.md) | F-Droid distribution | Accepted | 2026-12-14 |
 | [0011](0011-offline-first-one-way-sync.md) | Offline-first one-way sync, no local-only data, hard delete, online-only edits, no priority notion | Accepted | 2026-12-14 |
 | [0012](0012-navigation-3-and-list-detail.md) | Navigation 3, four destinations, Material list-detail, 600 dp rule | Accepted | 2026-12-14 |
 | [0013](0013-quality-gates.md) | Quality gates: Konsist, Detekt, Spotless and ktlint, strict Compose stability, Koin verification | Accepted | 2026-12-14 |
 | [0014](0014-telemetry.md) | Telemetry: PostHog Cloud EU through the core artifact behind a wrapper, opt-in only | Accepted | 2026-12-14 |
+| [0015](0015-consent-flow-and-welcome-screen.md) | Consent flow: a repository, a use case and a welcome screen | Accepted | 2026-12-14 |
+| [0016](0016-one-okhttpclient-per-library.md) | One HTTP stack on OkHttp, one OkHttpClient per library built by a factory of `:core:network` | Accepted | 2026-12-14 |

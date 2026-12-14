@@ -25,17 +25,18 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 - Read-only mode (token without `listwrite`): all edit controls are disabled. Reading continues.
 
 ## Network
-- Traffic is HTTPS only (`SEC-3`). The VNDB client sends an explicit `User-Agent`. The HTTP client rules (rate limit, timeouts, retries) are in [API client rules](../api/client-rules.md). The decision is in [ADR 0008](../decisions/0008-one-http-stack.md).
-- The same `OkHttpClient` serves VNDB calls, images and telemetry.
+- Traffic is HTTPS only (`SEC-3`). The VNDB client sends an explicit `User-Agent`. The HTTP client rules (rate limit, timeouts, retries) are in [API client rules](../api/client-rules.md). The decision is in [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md).
+- Ktor, Coil and PostHog each have their own `OkHttpClient`. The VNDB token is added by the VNDB client only: the image and telemetry clients never carry it.
 
 ## Backups
 `android:allowBackup="false"` with data extraction rules: the database and the encrypted token must not be copied to a cloud backup. Status: Recommended (the Keystore key would not follow a backup anyway).
 
 ## Telemetry summary
 - Provider: PostHog Cloud (EU region, free plan), core artifact `com.posthog:posthog` 7.4.4 behind a project wrapper. `posthog-android` is never used.
-- Opt-in only, off by default. With no consent nothing is sent and the local defaults apply. Consent is asked once, can be changed in Settings, Preferences.
-- Remote configuration is read through the feature flag `vndba-config`. Every key has a local default and nothing blocks startup.
-- Crash reports come from the telemetry lots. Mapping files (`mapping.txt`) of each release are kept so that traces can be read.
+- Opt-in only, off by default. With no consent nothing is sent and the local defaults apply. Consent is asked once on the welcome screen, stored in DataStore, and can be changed in Settings, Preferences ([ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)).
+- Remote configuration is read through PostHog feature flags, one flag per property. Every property has a local default and nothing blocks startup.
+- Crash reports come from the telemetry lots. Obfuscation is mandatory; the `mapping.txt` of each release is kept so that traces can be read.
+- PostHog keeps its identifiers and flag cache in memory only. Its event queue is under `noBackupFilesDir`, which a backup never includes.
 - Sentry, GlitchTip and ACRA are dropped.
 - The full specifications and acceptance invariants are in the [telemetry docs](../telemetry/README.md); the decision is [ADR 0014](../decisions/0014-telemetry.md).
 
@@ -51,5 +52,5 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Open points
 - Data extraction rules for backup and device transfer: write at lot L0 with the hardened manifest.
 - Behaviour on a 401 during a session (token revoked): lot L4.
-- Exact consent screen and wording: [telemetry lot 2](../telemetry/lot-2.md) (its "References" tab, with the texts, was not provided) and lot L6.
+- Exact welcome screen and consent wording: [telemetry lot 2](../telemetry/lot-2.md) and lot L6 (the Preferences row).
 - Whether a GitHub protected `environment` is available for the release secrets: not verified.

@@ -19,7 +19,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-DATA-11 | FTS5 is strongly recommended for 5.0.0 (available thanks to the bundled driver). Where it is used and what its tables hold is to specify at lots L3 and L7. Out of scope for 5.0.0: tag and trait tables, tag closure, dumps, a collaborative recommender. | Recommended |
 | ARCH-DATA-12 | Remote entries that disappear are physically deleted locally. There is no tombstone and no local-only column. Label counters are computed from local rows. | Decided |
 | ARCH-DATA-13 | `released` is stored as the raw string plus a derived sort key (partial dates completed; `TBA` and null last). | Recommended |
-| ARCH-DATA-14 | Images use Coil with a single shared OkHttp and its default cache behaviour. | Decided; Measured |
+| ARCH-DATA-14 | Images use Coil with its own OkHttp client (built by the factory of `:core:network`) and its default cache behaviour. | Decided; Measured |
 
 ## Why the bundled SQLite driver
 Measured: on an API 26 emulator (indicative) the framework SQLite is 3.18.2. It has no UPSERT, no `NULLS LAST` and no FTS5 (FTS4 and recursive CTE work). An API 36.1 emulator has 3.50.4 with no FTS5 either. The bundled driver is 3.50.1 everywhere.
@@ -81,7 +81,7 @@ Facts:
 | `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` are in the same module |
 | `:data:vndetails` | serialised blobs per section with `fetchedAt` and a format version | Only VNs not in the list; evicted by LRU; the ceiling is to fix at lot L3 |
 | `:data:rankings` | ranking pages | |
-| `:data:preferences`, `:data:session`, `:data:config`, telemetry module | preferences, token, consent, remote configuration in DataStore | Token encryption in [security](security-and-privacy.md) |
+| `:data:preferences`, `:data:session`, `:data:config`, `:data:consent` | preferences, token, remote configuration, consent in DataStore | Token encryption in [security](security-and-privacy.md) |
 Status: Recommended. Open at lot L3: blobs against normalised tables for the details (size and read time on VN v4 and v97), and the cache ceiling.
 
 ## Synchronisation
@@ -118,7 +118,7 @@ Status: Recommended. "My VN list" sorts and filters are 100 % local, in SQL. The
 Eight sorts, ascending or descending: id, title, release date, length, popularity (`votecount`), rating, status, vote. Filters: status, wishlist, blacklist, vote, labels. Length uses `length_minutes ?: length` because `length_minutes` was missing for 61 % of the test list.
 
 ## Images
-- Coil 3.7.0 with `coil-network-okhttp`, a disk cache, and the application's single `OkHttpClient` shared with Ktor and PostHog. The same instance given to Coil and Ktor worked on API 26 and API 36.
+- Coil 3.7.0 with `coil-network-okhttp`, a disk cache, and its own `OkHttpClient`, built by the factory of `:core:network` like those of Ktor and PostHog ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). An `OkHttpClient` given to Coil worked on API 26 and API 36.
 - Measured: a second load comes from the disk (0 network calls). Coil does not honour `Cache-Control` by default (an entry 310 days old, past `max-age` of 300 days, was still served from disk). The image host answers `304 Not Modified` to conditional requests.
 - Decided: keep the default behaviour. Image URLs contain the image id, so a changed cover has a new URL. Reuse of an image id was never checked; if it exists, the `coil-network-cache-control` artifact is the remedy.
 - Memory (emulator, indicative): a three-column grid of 60 thumbnails raised the app's total PSS from 22.3 MB to 29.7 MB on API 26 and from 22.9 MB to 75.6 MB on API 36.1 after scrolling the whole grid. The two figures are not comparable (different Android versions, screens and bitmap handling) and each is a single run.

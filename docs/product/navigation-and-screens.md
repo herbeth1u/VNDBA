@@ -40,6 +40,7 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Settings hub | Entry to Preferences and Login | No | L6 |
 | Preferences | See [preferences](preferences.md) | No | L6 |
 | Login | Token entry, permissions, logout | No | L4 |
+| Welcome | Shown while the telemetry consent is unknown: presents the app, explains the consent, Accept and Decline | Partly (content blocks and buttons decided; texts and visuals open) | T2 |
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |
 | First run without login | What a user who is not logged in sees | Business rules yes (see below); screens no | L4 and L7 |
 
@@ -49,6 +50,12 @@ Status: Decided (business rules from the project owner).
 - Those prompts are watermark-style messages with a login button. For example, My VN list shows such a watermark inviting the user to log in, with a button, when nobody is logged in.
 - All other public, read-only content that does not need a VNDB token (for example Search, VN details, Rankings, Statistics) is accessible without being logged in.
 - Screens and wording: to specify at lots L4 and L7.
+
+## Welcome screen
+Status: Decided (existence, own feature module `:feature:welcome`, equal Accept and Decline buttons); Open (texts and visuals).
+- Shown instead of the four destinations while the telemetry consent is `UNKNOWN`, which is at first launch. It is outside the four back stacks: no bottom bar, no rail. Back leaves the app and the screen returns at the next start.
+- It presents the app in a few lines, explains why a consent is asked and what is sent, then offers two buttons of equal weight. It never asks for a login.
+- The choice can be changed at any time in Settings, Preferences. Details: [telemetry lot 2](../telemetry/lot-2.md) and [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md).
 
 ## My VN list: Advanced filters panel
 Status: Decided (product rules from the project owner).
@@ -103,5 +110,6 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 | Explore hub form | L14 |
 | Preferences and Settings screens | L6 |
 | Login screen | L4 |
+| Welcome screen texts and visuals | T2 |
 | Empty, error, offline and loading states | L1 |
 | Accessibility | L16 |
