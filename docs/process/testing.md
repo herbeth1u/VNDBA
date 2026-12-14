@@ -43,7 +43,7 @@ From the base up. The base is large and fast; the top is small and slow.
 | On request | Contract tests, instrumented tests, journeys, the typing regression test |
 The Gradle task names are fixed in lot L0.
 ## Commands
-Status: lot L0 in progress. Only the commands that exist are listed; the architecture tests, the stability task and the tag check are added by the next pull requests of the lot.
+Status: lot L0 in progress. Only the commands that exist are listed; the scanner and the release checks are added by the next pull requests of the lot.
 
 Run from the repository root, with the wrapper (`./gradlew` on Linux and macOS, `gradlew.bat` on Windows). Gradle needs a JDK 21 that it can find, and refuses to run without one (`BUILD-3`).
 
@@ -52,13 +52,19 @@ Run from the repository root, with the wrapper (`./gradlew` on Linux and macOS, 
 | Formatting check (two Spotless targets: `src/main` at 120 columns, tests without a line limit) | `./gradlew spotlessCheck` |
 | Formatting fix | `./gradlew spotlessApply` |
 | Static analysis | `./gradlew detekt` |
-| All unit tests (pure JVM modules and Android unit tests) | `./gradlew test` |
+| All unit tests (pure JVM modules, Android unit tests, and the `build-logic` tests of the guards) | `./gradlew test` |
 | Unit tests of one module | `./gradlew :core:common:test` |
+| Architecture tests (Konsist, `:app`) | `./gradlew :app:testDebugUnitTest --tests "*architecture*"` |
+| Module graph (`ARCH-DEP-8`) | `./gradlew checkModuleGraph` |
+| Compose stability (`ARCH-STATE-12`) | `./gradlew checkComposeStability` (add `--strict` for the failing mode of CI, `QUAL-6`) |
+| Release tag against the literal version (`BUILD-8`) | `./gradlew checkVersionTag --tag=v5.0.0` |
 | Debug build | `./gradlew assembleDebug` |
 | Unsigned release build, with R8 | `./gradlew assembleRelease --no-build-cache` |
 
 The unsigned release APK is `app/build/outputs/apk/release/app-release-unsigned.apk` and the R8 mapping is `app/build/outputs/mapping/release/mapping.txt`. Without the signing variables the release build stays unsigned (`BUILD-10`).
 A long build runs in the background and is polled: a tool call over about 2 minutes times out.
+`checkComposeStability` reads the Compose compiler reports, which an incremental compilation rewrites only in part. Before a verdict that counts (a pull request, CI), run `./gradlew clean checkComposeStability --strict`; a partial report is a warning locally and a failure with `--strict`.
+The proof that Gradle refuses to run without a JDK 21: with a `GRADLE_USER_HOME` that holds only the wrapper distribution (so `~/.gradle/jdks` is empty) and `JAVA_HOME` set to a JDK 17, `./gradlew help` fails with `Unable to download toolchain matching the requirements ({languageVersion=21, ...}) ... No defined toolchain download url` (Gradle 9.9.4, Windows). With a JDK 21 as `JAVA_HOME` the same run passes the toolchain check.
 After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`: its configuration cache entry does not track that file.
 
 ## Koin tests

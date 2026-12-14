@@ -13,7 +13,7 @@ Date: 2026-12-14
 Status: Decided; Measured on a spike.
 - Architecture rules are Konsist 0.18.1 tests in `src/test` of `:app`, run alone by a test filter in CI (`QUAL-1`).
 - Koin is checked by a manual "resolve everything" test (mandatory) and by `Module.verify()`, which is `@KoinExperimentalAPI` and used in tests only (`QUAL-2`).
-- Formatting is Spotless 8.12.0 with ktlint 1.8.0 (`ktlint_official`, 120 columns), `.editorconfig` with LF and `.gitattributes` with `* text=auto eol=lf` (`QUAL-3`).
+- Formatting is Spotless 8.12.0 with ktlint 1.8.0 (`ktlint_official`, 120 columns), `.editorconfig` with LF and `.gitattributes` with `* text=auto eol=lf`, except `*.bat` which is CRLF (`QUAL-3`).
 - Static analysis is Detekt 1.23.8, the last stable version (`QUAL-4`).
 - Compose stability is checked by a custom Gradle task over the compiler reports: every composable parameter reported `stable` and every `*UiState` class stable, run with `--no-build-cache` (`QUAL-5`).
 - Every guard must fail on a violating sample, not only pass on the project (gate G5, `QUAL-7`).
