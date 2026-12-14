@@ -1,0 +1,269 @@
+package org.vndba.app.architecture
+
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.container.KoScope
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/**
+ * Gate G5 for the Konsist rules (QUAL-7): each rule returns violations on a violating sample and nothing on an
+ * allowed variant. The samples are written into a folder outside the project and read with the external-directory
+ * scope, so that they are never part of the project scope that [ArchitectureTest] checks.
+ */
+class ArchitectureRulesViolationsTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    /** [files] maps a path such as `core/common/src/main/kotlin/A.kt` to its source text. */
+    private fun sample(vararg files: Pair<String, String>): KoScope {
+        val root = folder.newFolder()
+        files.forEach { (path, text) -> File(root, path).apply { parentFile.mkdirs() }.writeText(text) }
+        return Konsist.scopeFromExternalDirectory(root.absolutePath)
+    }
+
+    private fun assertViolations(
+        violations: List<String>,
+        count: Int,
+        mentioning: String,
+    ) {
+        assertEquals(violations.joinToString("\n"), count, violations.size)
+        assertTrue(violations.toString(), violations.all { mentioning in it })
+    }
+
+    private val core = "core/common/src/main/kotlin"
+    private val data = "data/lists/src/main/kotlin"
+    private val feature = "feature/lists/src/main/kotlin"
+    private val app = "app/src/main/kotlin"
+
+    @Test
+    fun theSamplesAreSeenAsProductionSources() {
+        val scope = sample("$core/A.kt" to "class A", "core/common/src/test/kotlin/B.kt" to "class B")
+        assertEquals(listOf("core/common"), ArchitectureRules.productionFiles(scope).mapNotNull { ArchitectureRules.moduleOf(it.path) })
+    }
+
+    // Test 2
+    @Test
+    fun coreNamedAfterVndbFails() {
+        val bad = sample("$core/VnId.kt" to "package org.vndba.core.vnlist\nclass VnId\nobject Vndba")
+        assertViolations(ArchitectureRules.coreIsGeneric(bad), 3, "ARCH-DEP-3")
+    }
+
+    @Test
+    fun genericCoreNamesPass() {
+        val good = sample("$core/Strings.kt" to "package org.vndba.core.common\nclass Environment\nobject Convention")
+        assertEquals(emptyList<String>(), ArchitectureRules.coreIsGeneric(good))
+    }
+
+    @Test
+    fun aVnNameOutsideCoreIsAllowed() {
+        val good = sample("$data/VnId.kt" to "package org.vndba.data.vnlist\nclass VnId")
+        assertEquals(emptyList<String>(), ArchitectureRules.coreIsGeneric(good))
+    }
+
+    // Test 3
+    @Test
+    fun roomAnnotationsInTheWrongModuleFail() {
+        val bad =
+            sample(
+                "$feature/E.kt" to "@Entity data class E(val id: Int)",
+                "$feature/D.kt" to "@Dao interface D",
+                "$data/Db.kt" to "@Database(entities = [], version = 1) abstract class Db",
+            )
+        assertViolations(ArchitectureRules.roomAnnotationsAreInTheirModules(bad), 3, "ARCH-DEP-7")
+    }
+
+    @Test
+    fun roomAnnotationsInTheRightModulesPass() {
+        val good =
+            sample(
+                "$data/E.kt" to "@Entity data class E(val id: Int)",
+                "$data/D.kt" to "@Dao interface D",
+                "$app/Db.kt" to "@Database(entities = [E::class], version = 1) abstract class Db",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.roomAnnotationsAreInTheirModules(good))
+    }
+
+    // Test 4
+    @Test
+    fun anEntityMissingFromTheDatabaseFails() {
+        val bad =
+            sample(
+                "$data/E.kt" to "@Entity data class A(val id: Int)\n@Entity data class B(val id: Int)",
+                "$app/Db.kt" to "@Database(entities = [A::class], version = 1) abstract class Db",
+            )
+        val violations = ArchitectureRules.everyEntityIsInTheDatabase(bad)
+        assertViolations(violations, 1, "ARCH-DEP-7")
+        assertTrue(violations.single(), "B is missing" in violations.single())
+    }
+
+    @Test
+    fun aMissingOrDuplicatedDatabaseFails() {
+        val none = sample("$data/E.kt" to "@Entity data class A(val id: Int)")
+        assertViolations(ArchitectureRules.everyEntityIsInTheDatabase(none), 1, "exactly one @Database")
+    }
+
+    @Test
+    fun everyEntityListedPasses() {
+        val good =
+            sample(
+                "$data/E.kt" to "@Entity data class A(val id: Int)\n@Entity data class B(val id: Int)",
+                "$app/Db.kt" to "@Database(\n    entities = [A::class, B::class],\n    version = 1,\n)\nabstract class Db",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.everyEntityIsInTheDatabase(good))
+    }
+
+    // Test 5
+    @Test
+    fun anInternalEntityOrDaoFails() {
+        val bad = sample("$data/E.kt" to "@Entity internal data class E(val id: Int)\n@Dao internal interface D")
+        assertViolations(ArchitectureRules.entitiesAndDaosAreNotInternal(bad), 2, "ARCH-DEP-7")
+    }
+
+    @Test
+    fun publicEntitiesAndInternalHelpersPass() {
+        val good = sample("$data/E.kt" to "@Entity data class E(val id: Int)\ninternal class Helper")
+        assertEquals(emptyList<String>(), ArchitectureRules.entitiesAndDaosAreNotInternal(good))
+    }
+
+    // Test 6
+    @Test
+    fun textFieldStateFails() {
+        val bad =
+            sample(
+                "$feature/S.kt" to "@Composable fun Search() { val state = rememberTextFieldState() }",
+                "$feature/T.kt" to "import androidx.compose.foundation.text.input.TextFieldState\nclass T",
+            )
+        assertViolations(ArchitectureRules.noTextFieldState(bad), 2, "ARCH-STATE-3")
+    }
+
+    @Test
+    fun aCommentThatNamesTextFieldStatePasses() {
+        val good = sample("$feature/S.kt" to "// TextFieldState is rejected\n/** rememberTextFieldState too */\nclass S")
+        assertEquals(emptyList<String>(), ArchitectureRules.noTextFieldState(good))
+    }
+
+    // Test 7
+    @Test
+    fun aViewModelParameterFails() {
+        val bad = sample("$feature/S.kt" to "@Composable fun Screen(viewModel: ListViewModel) {}")
+        assertViolations(ArchitectureRules.noViewModelParameter(bad), 1, "ARCH-STATE-10")
+    }
+
+    @Test
+    fun aNonComposableMayTakeAViewModel() {
+        val good =
+            sample(
+                "$feature/S.kt" to
+                    "@Composable fun Screen(state: ListUiState) {}\nfun helper(viewModel: ListViewModel) {}",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.noViewModelParameter(good))
+    }
+
+    // Test 8
+    @Test
+    fun koinViewModelOutsideARouteFails() {
+        val bad =
+            sample(
+                "$feature/S.kt" to "@Composable fun ListScreen() { val vm = koinViewModel<ListViewModel>() }",
+                "$feature/P.kt" to "val shared = koinViewModel<ListViewModel>()",
+            )
+        assertViolations(ArchitectureRules.koinViewModelOnlyInRoutes(bad), 2, "ARCH-STATE-10")
+    }
+
+    @Test
+    fun koinViewModelInARouteWithAKeyPasses() {
+        val good =
+            sample(
+                "$feature/R.kt" to
+                    """
+                    import org.koin.compose.viewmodel.koinViewModel
+                    @Composable
+                    fun ListRoute(key: Key, viewModel: ListViewModel = koinViewModel { parametersOf(key) }) {}
+                    @Composable
+                    fun DetailsRoute() { val vm = koinViewModel<DetailsViewModel>() }
+                    """.trimIndent(),
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.koinViewModelOnlyInRoutes(good))
+    }
+
+    // Test 9
+    @Test
+    fun aMutableOrNonDataUiStateFails() {
+        val bad =
+            sample(
+                "$feature/U.kt" to "class AUiState(val a: Int)\ndata class BUiState(var b: Int)\ndata class CUiState(val c: Int) { var d = 1 }",
+            )
+        // A: not a data class. B: a var constructor parameter, which is also a var property. C: a var in the body.
+        assertViolations(ArchitectureRules.uiStatesAreImmutable(bad), 4, "ARCH-STATE-7")
+    }
+
+    @Test
+    fun immutableUiStatesPass() {
+        val good = sample("$feature/U.kt" to "data class AUiState(val a: Int = 0)\nenum class BUiState { X, Y }")
+        assertEquals(emptyList<String>(), ArchitectureRules.uiStatesAreImmutable(good))
+    }
+
+    // Test 10
+    @Test
+    fun aUiStateThatIsNotAStateFlowFails() {
+        val bad =
+            sample(
+                "$feature/A.kt" to "class AViewModel { val uiState = MutableStateFlow(AUiState()) }",
+                "$feature/B.kt" to "class BViewModel { val uiState: MutableStateFlow<BUiState> = MutableStateFlow(BUiState()) }",
+                "$feature/C.kt" to "class CViewModel",
+            )
+        assertViolations(ArchitectureRules.viewModelsExposeAUiStateFlow(bad), 3, "ARCH-STATE-6")
+    }
+
+    @Test
+    fun aTypedUiStateFlowPasses() {
+        val good = sample("$feature/A.kt" to "class AViewModel { val uiState: StateFlow<AUiState> = flow.stateIn() }")
+        assertEquals(emptyList<String>(), ArchitectureRules.viewModelsExposeAUiStateFlow(good))
+    }
+
+    // Test 11
+    @Test
+    fun updateWithCopyFails() {
+        val bad =
+            sample(
+                "$feature/A.kt" to "class AViewModel { fun f() { s.update { it.copy(a = 1) } } }",
+                "$feature/B.kt" to "class BViewModel { fun f() { s.update { state -> state.copy(a = 1) } } }",
+                "$feature/C.kt" to "class CViewModel { fun f() { s.update {\n it.copy(a = 1)\n } } }",
+            )
+        assertViolations(ArchitectureRules.noUpdateCopyInViewModels(bad), 3, "ARCH-STATE-5")
+    }
+
+    @Test
+    fun updateWithAValuePasses() {
+        val good =
+            sample(
+                "$feature/A.kt" to
+                    "class AViewModel { fun f() { sort.update { !it }; query.update { value }; x.update { it + 1 } } }",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.noUpdateCopyInViewModels(good))
+    }
+
+    // Test 12
+    @Test
+    fun aDataModuleWithoutARepositoryOrADataSourceFails() {
+        val bad =
+            sample(
+                "data/a/src/main/kotlin/ARepository.kt" to "class ARepository",
+                "data/b/src/main/kotlin/BDataSource.kt" to "class BDataSource",
+                "data/c/src/main/kotlin/Other.kt" to "class Other",
+            )
+        val violations = ArchitectureRules.dataModulesHaveARepositoryAndADataSource(bad)
+        assertEquals(violations.toString(), 4, violations.size)
+        assertTrue(violations.toString(), violations.all { "ARCH-MOD-4" in it })
+    }
+
+    @Test
+    fun aCompleteDataModulePasses() {
+        val good = sample("$data/A.kt" to "class ARepository\nclass ADataSource")
+        assertEquals(emptyList<String>(), ArchitectureRules.dataModulesHaveARepositoryAndADataSource(good))
+    }
+}

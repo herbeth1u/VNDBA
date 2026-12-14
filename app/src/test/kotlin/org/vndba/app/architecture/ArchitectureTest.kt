@@ -1,0 +1,116 @@
+package org.vndba.app.architecture
+
+import com.lemonappdev.konsist.api.Konsist
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Architecture tests 2 to 12 on the project itself (QUAL-1). Each test also asserts that what its rule looks at
+ * exists, so that a rule cannot pass because its scope is empty. The rules fail on violating samples in
+ * [ArchitectureRulesViolationsTest] (QUAL-7). Test 1, the module edges, is the Gradle task `checkModuleGraph`.
+ */
+class ArchitectureTest {
+    private val scope = Konsist.scopeFromProject()
+
+    private fun assertNone(violations: List<String>) = assertTrue("Violations:\n" + violations.joinToString("\n"), violations.isEmpty())
+
+    private fun assertFound(
+        what: String,
+        count: Int,
+    ) = assertTrue("The scope of this rule is empty: no $what", count > 0)
+
+    @Test
+    fun theProjectSourcesAreFoundAndTheTestsAreNot() {
+        val files = ArchitectureRules.productionFiles(scope)
+        assertFound("production file", files.size)
+        assertEquals(emptyList<String>(), files.map { it.path }.filter { "/src/test/" in it.replace('\\', '/') })
+        assertEquals(
+            setOf("app", "core", "data", "domain", "feature"),
+            files.mapNotNull { ArchitectureRules.rootOf(it.path) }.toSet(),
+        )
+    }
+
+    // Test 2
+    @Test
+    fun coreContainsNothingNamedAfterVndb() {
+        assertFound(":core file", ArchitectureRules.filesOfRoot(scope, "core").size)
+        assertNone(ArchitectureRules.coreIsGeneric(scope))
+    }
+
+    // Test 3
+    @Test
+    fun roomAnnotationsAreOnlyInTheirModules() {
+        assertFound("@Entity", ArchitectureRules.classesOf(scope).count { it.hasAnnotationWithName("Entity") })
+        assertFound("@Database", ArchitectureRules.classesOf(scope).count { it.hasAnnotationWithName("Database") })
+        assertFound("@Dao", ArchitectureRules.interfacesOf(scope).count { it.hasAnnotationWithName("Dao") })
+        assertNone(ArchitectureRules.roomAnnotationsAreInTheirModules(scope))
+    }
+
+    // Test 4
+    @Test
+    fun everyEntityIsListedInTheDatabase() {
+        assertFound("@Entity", ArchitectureRules.classesOf(scope).count { it.hasAnnotationWithName("Entity") })
+        assertNone(ArchitectureRules.everyEntityIsInTheDatabase(scope))
+    }
+
+    // Test 5
+    @Test
+    fun noEntityOrDaoIsInternal() {
+        assertFound("@Entity", ArchitectureRules.classesOf(scope).count { it.hasAnnotationWithName("Entity") })
+        assertNone(ArchitectureRules.entitiesAndDaosAreNotInternal(scope))
+    }
+
+    // Test 6
+    @Test
+    fun noTextFieldState() {
+        assertFound("composable", ArchitectureRules.composablesOf(scope).size)
+        assertNone(ArchitectureRules.noTextFieldState(scope))
+    }
+
+    // Test 7
+    @Test
+    fun noComposableTakesAViewModel() {
+        assertFound("composable", ArchitectureRules.composablesOf(scope).size)
+        assertNone(ArchitectureRules.noViewModelParameter(scope))
+    }
+
+    // Test 8
+    @Test
+    fun koinViewModelIsCalledOnlyInRoutes() {
+        assertFound("*Route function", ArchitectureRules.routesOf(scope).size)
+        assertTrue(
+            "No Route calls koinViewModel, so the rule has nothing to allow",
+            ArchitectureRules.routesOf(scope).any { "koinViewModel" in it.text },
+        )
+        assertNone(ArchitectureRules.koinViewModelOnlyInRoutes(scope))
+    }
+
+    // Test 9
+    @Test
+    fun uiStatesAreImmutable() {
+        assertFound("*UiState class", ArchitectureRules.classesOf(scope).count { it.name.endsWith("UiState") })
+        assertNone(ArchitectureRules.uiStatesAreImmutable(scope))
+    }
+
+    // Test 10
+    @Test
+    fun viewModelsExposeAUiStateFlow() {
+        assertFound("*ViewModel class", ArchitectureRules.classesOf(scope).count { it.name.endsWith("ViewModel") })
+        assertNone(ArchitectureRules.viewModelsExposeAUiStateFlow(scope))
+    }
+
+    // Test 11
+    @Test
+    fun viewModelsNeverUpdateWithCopy() {
+        assertFound("*ViewModel class", ArchitectureRules.classesOf(scope).count { it.name.endsWith("ViewModel") })
+        assertNone(ArchitectureRules.noUpdateCopyInViewModels(scope))
+    }
+
+    // Test 12
+    @Test
+    fun everyDataModuleHasARepositoryAndADataSource() {
+        assertFound(":data module", ArchitectureRules.dataModulesOf(scope).size)
+        assertNone(ArchitectureRules.dataModulesHaveARepositoryAndADataSource(scope))
+    }
+}
