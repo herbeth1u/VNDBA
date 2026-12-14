@@ -1,0 +1,87 @@
+# Testing
+
+Purpose: define the test pyramid of the project, which tests run when, the Koin and Robolectric policies, emulator tests, journeys, and the rules for measurements.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+The test stack and the checks are defined in [quality gates](../architecture/quality-gates.md). This document says how they are used. Build and test commands do not exist until lot L0 delivers them; commands written below as "Gradle task" are names to confirm in L0.
+
+## Rules
+| ID | Rule | Status |
+|---|---|---|
+| TEST-1 | While working, run the tests that concern the change. Before a pull request, run all tests and all guards (`QUAL-11`). | Decided |
+| TEST-2 | The stack is JUnit 4.13.2, `kotlinx-coroutines-test`, Turbine 1.2.1, `koin-test`, `mockwebserver3` 5.5.1, mockk 1.14.13 and Robolectric 4.18.1 (`QUAL-8`). Prefer fakes to mocks. | Decided |
+| TEST-3 | A ViewModel test uses `runTest(UnconfinedTestDispatcher())` and `Dispatchers.setMain(UnconfinedTestDispatcher())`, and collects in `backgroundScope`. Turbine is used only when the order of emissions matters. | Measured |
+| TEST-4 | Every guard fails on a faulty sample as well as passing on the project (`QUAL-7`). | Decided |
+| TEST-5 | Tests never write to VNDB, except the editing integration tests of lot L10 (`SEC-7`, `API-TEST-5`). Fixtures contain public data only. The token is read from `VNDB_TOKEN` only and is never printed (`SEC-8`). | Decided |
+| TEST-6 | Robolectric is used only when it is justified in the pull request. | Decided (policy); Recommended (what justifies it) |
+| TEST-7 | Agent journeys are local checks, not blocking CI tests (`QUAL-10`). | Measured |
+| TEST-8 | A measurement reports its unit, the warm-up, the number of runs, the median and the p95, cold or warm, the device, and "emulator, indicative" on an emulator. | Decided |
+| TEST-9 | Contract tests against the real API run outside continuous integration and respect the rate policy (`API-TEST-3`, `API-TEST-8`). | Decided |
+
+## Test pyramid
+From the base up. The base is large and fast; the top is small and slow.
+
+| Level | What it proves | Tools | Where it runs |
+|---|---|---|---|
+| Architecture tests | Module edges, `:core` is generic, state and Compose source rules | Konsist 0.18.1 in `src/test` of `:app`, the module graph task | Local, and CI alone by a test filter |
+| Guards | Formatting, static analysis, Compose stability, version literals, scanner | Spotless with ktlint, Detekt, the stability task, the tag check, the scanner in APK mode | Local on request, CI `checks` and `release-build` |
+| JVM unit tests | ViewModels, Repositories with fakes, filter builders, parsers, mappers, sync algorithms, caches | JUnit, coroutines-test, Turbine, fakes | Local (affected tests), CI (all) |
+| DAO tests on the JVM | Entities, DAOs, `WITHOUT ROWID`, reactivity, migrations | A mini database per `:data` module with the bundled driver | Local, CI |
+| Koin tests | Every module resolves | `koin-test`, `Module.verify()` | With the unit tests |
+| Contract tests | The real API still behaves as documented | The real client with `VNDB_TOKEN` | Local only, never CI |
+| Robolectric tests | Behaviour that needs the Android framework and is not worth an emulator | Robolectric | Only when justified |
+| Instrumented Compose tests | UI on a real Android runtime | `androidTest` on an emulator | Local; CI in a non-blocking job first |
+| Journeys | A critical user journey seen by an agent | The `android` CLI and an agent | Local only |
+
+## Which tests run when
+| Moment | What runs |
+|---|---|
+| While working | The tests of the modules touched, and the architecture tests when a module edge or a rule-sensitive file changes |
+| Before the pull request | All tests and all guards, including the Compose stability task with `--no-build-cache` and the scanner in APK mode |
+| Pull request CI (`checks`, `release-build`) | Spotless, Detekt, the architecture tests alone, all unit tests, the stability task, the unsigned release build and the scanner |
+| Tag CI (`release`) | The signed release build, the release asset, the reproducibility job |
+| On request | Contract tests, instrumented tests, journeys, the typing regression test |
+The Gradle task names are fixed in lot L0.
+
+## Koin tests
+- Pattern: `koinApplication { allowOverride(true); modules(appModule); modules(testOverrides) }` then `koin.get<...>()` for each Repository and ViewModel.
+- The manual "resolve everything" test is mandatory. `Module.verify()` is `@KoinExperimentalAPI` and used in tests only.
+- `verify()` needs `extraTypes` for runtime parameters such as `SavedStateHandle` and `Context`. Each module must `includes` what it needs.
+- A ViewModel created with `koinViewModel { parametersOf(key) }` is tested with the key given to Koin. Koin injects `SavedStateHandle` and combines it with the parameters; a JVM test proved it.
+- `KoinTestRule` is `org.koin.test.KoinTestRule`.
+
+## Robolectric policy
+- The default is no Robolectric. A test that can use a fake or the JVM driver does.
+- Recommended justification: the test needs Android framework classes that cannot be faked, and an emulator test would be out of proportion. The pull request states it.
+- Robolectric is not the way to verify layouts or insets: those are checked by screenshot on the emulator.
+
+## Emulator tests
+- Any AVD works. Measurements in these documents were taken on an x86_64 google_apis image with API 36.1. It is not running by default.
+- Boot command, run in the background: `emulator -avd <avd-name> -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect`. Wait for `sys.boot_completed=1`. A cold boot took 94 seconds (one run, software GPU, emulator, indicative). Stop it with `adb emu kill`.
+- Use the `adb` found on `PATH`. `android screen capture -o` fails for paths inside the repository: write under a temporary folder outside it and copy.
+- A plain Activity targeting SDK 37 is edge-to-edge. Verify UI by screenshot, not only by the layout dump.
+- Do not run Gradle and the emulator at full load together when taking screenshots or timings: take them on a quiet emulator.
+- Whether instrumented tests block merges, and the CI duration of an emulator job, are Open (not measured on GitHub).
+- No physical phone is available. Predictive back, foldables and API 26 behaviours are not verified.
+
+## Journeys
+- The `android` CLI has no `journey` command. A journey is run by an agent (or the Android Studio UI), never by one deterministic command.
+- A journey is a local check, written in natural language and run by an agent against a device that has the app installed. It is not a blocking CI test.
+- A journey must check the screenshot as well as the layout dump: the layout dump lists elements drawn under other views.
+- Whether "Run Journey with Agent" is offered in Studio for Claude Agent is not verified.
+
+## The typing regression test
+Acceptance criterion of lot L1 ([state and ViewModels](../architecture/state-and-viewmodels.md), `ARCH-STATE-4`): fast typing through `adb`, at least 200 trials, at rest and under CPU load. The test must pass before text fields are used in other lots.
+
+## Measurement rules
+- Warm up first, then at least 5 runs; report the median and the p95; say cold or warm.
+- Name the device. On the emulator write "emulator, indicative" next to the figure. Never present an emulator figure as a phone benchmark.
+- Measure the app, not a build with a debugger or tracing attached, unless that is the thing measured.
+- Never measure while another heavy process runs, and say so when it did.
+- Keep the figures that matter in the documents with their unit; keep raw data out of the repository.
+
+## Open points
+- The Gradle task names and test filters (lot L0).
+- Whether instrumented tests run in CI, and in a blocking job (not decided).
+- What justifies a Robolectric test, beyond the recommendation above.
+- How contract tests are selected so that CI never runs them (lot L2).
