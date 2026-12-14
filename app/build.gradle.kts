@@ -37,5 +37,8 @@ dependencies {
     testImplementation(libs.konsist)
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)
+    // The Koin tests build a ViewModel module of their own, so the test classpath needs these two.
+    testImplementation(libs.koin.core.viewmodel)
+    testImplementation(libs.androidx.lifecycle.viewmodel.compose)
     testImplementation(libs.kotlinx.coroutines.test)
 }
