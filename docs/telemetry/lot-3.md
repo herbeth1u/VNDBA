@@ -14,7 +14,7 @@ In: the PostHog dependency, `PostHogErrorReporter` (start, capture), `PhContext`
 Out: the stop of the SDK (lot 4: until it is merged, `setConsent(false)` only records that the local consent is `false`), the remote configuration (lot 5), the F-Droid delivery (lot 6).
 
 ## Modules touched
-`:core:logging-posthog` (new; the only module that depends on `com.posthog:posthog:7.4.4`; depends on `:core:logging` and `:core:network`), `:app` (the token constant, Koin binding). Edges checked against `ARCH-DEP-1`.
+`:core:logging-posthog` (new; the only module that depends on `com.posthog:posthog:7.4.4`; depends on `:core:logging` and `:core:network`), `:data:telemetry` (new: `TelemetryIdRepository`, `TelemetryIdDataSource`), `:app` (the token constant, Koin binding). Edges checked against `ARCH-DEP-1`.
 
 ## Rules applied
 `TEL-1`, `TEL-2`, `TEL-3`, `TEL-5`, `TEL-6`, `TEL-9`, `TEL-10`, `TEL-12`, `TEL-15`; `DEPS-8`, `BUILD-6`; `SEC-2`.
@@ -31,7 +31,6 @@ class PostHogErrorReporter(
     app: Application, token: String, host: String,
     httpClient: OkHttpClient,            // the named singleton of PostHog
     anonymousId: suspend () -> UUID,     // TelemetryIdRepository.getOrCreate, wired in Koin
-    clearAnonymousId: suspend () -> Unit,// TelemetryIdRepository.clear (lot 4)
     settings: TelemetrySettings = DefaultTelemetrySettings,
 ) : ErrorReporter {
     // local consent, set by setConsent(); see Specification
@@ -60,13 +59,13 @@ Under a lock, if not already set up: build the configuration of the foundation, 
 `config.httpClient` receives the named `OkHttpClient` of PostHog, defined in the Koin module of `:core:logging` and built with the factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). It carries no `Authorization` header and no VNDB logic. The SDK adds its own `Authorization: Bearer <token>` to its own requests.
 
 ### Token and debug builds (`TEL-1`, `TEL-10`, `TEL-I9`)
-`POSTHOG_TOKEN` is one constant, the same in debug and release. A debug build sets `autoCapture = false`: the SDK installs no crash handler. A release build enables everything. The token is public. An empty token binds `NoOpErrorReporter` and `setup` is never called.
+`POSTHOG_TOKEN` is one constant, the same in debug and release. A debug build sets `autoCapture = false`: the SDK installs no crash handler. A release build enables everything. The token is public.
 
 ### `PhContext`
 Four properties and nothing more: `$app_version` (versionName), `$os_version`, `$device_model` (static) and `$locale` (dynamic, re-read at every event). `getSdkInfo` returns the default `$lib` and `$lib_version` of the core. No advertising identifier, no network, no screen.
 
 ### Preferences
-The project does not implement `PostHogPreferences`: the SDK uses its in-memory default (see [Local storage](00-foundation.md#local-storage)). The `deviceId`, the opt-out flag and the flag cache are lost at the death of the process, on purpose. The stable anonymous identifier is the only identity that survives, and it is supplied by `TelemetryIdRepository`.
+The project does not implement `PostHogPreferences`: the SDK uses its in-memory default (see [Local storage](00-foundation.md#local-storage)). The `deviceId`, the opt-out flag and the flag cache are lost at the death of the process, on purpose. The stable anonymous identifier is the only identity that survives, and it is supplied by `TelemetryIdRepository` (`:data:telemetry`, new in this lot).
 
 ### `PhBeforeSend` (`TEL-I3`, `TEL-I4`, `TEL-I7`)
 For each event, in order:
@@ -112,7 +111,6 @@ JVM tests with `mockwebserver3` 5.5.1 as the relay (`QUAL-8`). Robolectric only 
 | Edge case | Expected behaviour |
 |---|---|
 | Crash before the end of the start | not captured (accepted) |
-| Empty token | `NoOpErrorReporter`, `setup` never called |
 | Consent granted during a session | the start runs, `capture` becomes effective |
 | Network cut at `setup` | `config` fails without an exception; the event stays in the queue |
 | Queue at 1000 events | the core ignores the next one (core behaviour) |

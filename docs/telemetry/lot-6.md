@@ -82,7 +82,6 @@ Status: Decided (`TEL-14`).
 | `NoDontObfuscate` | no `-dontobfuscate` in any R8 or ProGuard file | `TEL-11` |
 | `PrivacyHosts` | both hosts appear in `PRIVACY.md` | - |
 | CI scanner | no problem on the release APK | `TEL-I6` |
-| Build with an empty token | `NoOpErrorReporter`, no request | `TEL-I1` |
 
 Emulator recipe, to tick in the pull request. Points 1 to 3 and 6 run in the shell app against the test project, so that they send nothing to production; the others run on a local release build of VNDBA (a debug build installs no crash handler, `TEL-I9`). Figures are "emulator, indicative" (`ROAD-6`):
 1. Real crash with network, caused by `adb shell am crash`: the fatal `$exception` is received less than 5 s after the relaunch.

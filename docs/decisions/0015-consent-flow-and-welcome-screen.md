@@ -42,4 +42,4 @@ Date: 2026-12-14
 
 ## Open points
 - The final texts and visuals of the welcome screen: specification of T2.
-- Whether a build with an empty token still shows the welcome screen: lot T2.
+
