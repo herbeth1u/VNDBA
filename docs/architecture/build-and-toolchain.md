@@ -40,10 +40,9 @@ Rules of `BUILD-3` to `BUILD-5` in practice:
 - Measured on JDK 21 only: class files version 65, D8 and R8 at minSdk 26, Compose compiler and stability check, Koin and Konsist tests, Spotless, Detekt 1.23.8 (no unsupported-version error) all work. Not tested: Java 21 APIs that would need desugaring on API 26.
 
 ### Developer machine checks
-Details and the checklist are in the process docs (written in D3). Facts that the architecture depends on:
+Details and the checklist are in [machine setup](../process/machine-setup.md). Facts that the architecture depends on:
 - `JAVA_HOME` must point to a JDK 21 (or be unset with a JDK 21 in a detected location). A stale `JAVA_HOME` makes Gradle refuse the build.
 - In Android Studio, Settings, Build Tools, Gradle must show the Daemon JVM criteria "Java 21", and `.idea/gradle.xml` must not keep a `gradleJvm` entry that points to another JDK. Which of the two wins when they disagree was not tested.
-- On Windows, Controlled Folder Access blocked a freshly extracted JDK from writing in `Documents\...`, whatever its folder or signature. Options: build in a folder not protected by it, or allow `java.exe` in Windows Security. The JetBrains runtime was not blocked. Status: Measured on one machine.
 - Shell scripts written for earlier experiments still mention other JDKs. Do not copy them as they are.
 
 ## Version catalog
@@ -97,7 +96,7 @@ Other jobs (workflows `checks` and `release-build`, scanner step) are in [qualit
 - The F-Droid scanner reads the project and the APK. In source mode it does not read the version catalog and its exit code is unreliable: parse the JSON. APK mode is the real guard and needs `dexdump`. It does not inspect `.so` files.
 - `com.posthog:posthog-android` is flagged by the scanner and must never be used.
 - A local `fdroid build` (WSL) is rehearsed on the skeleton at lot L0 (gate G2): observe which JDK is used and what is downloaded. The F-Droid build server has no JDK resolver (`BUILD-4`), so the recipe installs JDK 21 itself.
-- The fastlane layout and the F-Droid metadata draft are written at lot L16 (and described in the process docs, D3).
+- The fastlane layout and the F-Droid metadata draft are written at lot L16 (and described in [release](../process/release.md) and [fdroid](../process/fdroid.md)).
 
 ## Open points
 - Whether platform 37.2 downloads on the F-Droid build server (gate G2); the build server's JDK is unknown.

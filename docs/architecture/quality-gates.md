@@ -76,7 +76,7 @@ Status: Recommended for this distribution; the workflows are written at lot L0.
 | G5 | Every guard fails on a faulty sample | Lot L0 | Fix the rule | Open |
 | G6 | `@Preview` renders in Android Studio | Lot L1 | A dedicated test module | Open |
 | G7 | Results of the design-verification spikes | Done | - | Passed |
-A gate applies to the lot that lists it; the roadmap (written in D3) repeats them.
+A gate applies to the lot that lists it; the [roadmap](../roadmap.md) repeats them.
 
 ## Open points
 - Per-source-set `max-line-length`.

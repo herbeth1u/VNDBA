@@ -32,9 +32,13 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | The VNDB API: endpoints, limits, field sets, filters, pitfalls | [docs/api/overview.md](docs/api/overview.md), [client rules](docs/api/client-rules.md), [pitfalls](docs/api/pitfalls.md) |
 | Sync, list editing, rankings and statistics, API tests | [sync](docs/api/sync.md), [list editing](docs/api/list-editing.md), [rankings and stats](docs/api/rankings-and-stats.md), [fixtures and tests](docs/api/fixtures-and-tests.md) |
 | Why a decision was made | [docs/decisions/README.md](docs/decisions/README.md) |
+| The ordered lots, dependencies, gates | [docs/roadmap.md](docs/roadmap.md) |
+| Scope, questions and acceptance criteria of one lot | [docs/process/lots.md](docs/process/lots.md) |
+| How work is done: workflow, specs, tests, release, F-Droid, machine setup | [workflow](docs/process/workflow.md), [writing specs](docs/process/writing-specs.md), [testing](docs/process/testing.md), [release](docs/process/release.md), [F-Droid](docs/process/fdroid.md), [machine setup](docs/process/machine-setup.md) |
+| Project skills and how they are kept in sync | [.claude/skills/README.md](.claude/skills/README.md) |
 | The full index of documents | [docs/README.md](docs/README.md) |
 
-Documents for process, roadmap, skills and telemetry are written after these ones; the index lists them.
+The telemetry documents are written after these ones; the index lists them.
 
 ## Hard rules
 Each rule has an ID. The linked document explains it and gives the evidence. Do not break a rule silently: if it blocks you, stop and ask.
@@ -63,10 +67,10 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 | English only: code, comments, documents, commits, pull requests and UI strings. | `PROD-5` | [overview](docs/product/overview.md) |
 
 ## Working method
-- One lot at a time. Do not start a lot that is not specified. A lot is one discussion and one or more pull requests.
+- One lot at a time. Do not start a lot that is not specified. A lot is one or more discussions and one or more pull requests.
 - While working, run the tests that concern your change. Before opening a pull request, run all tests and all guards.
 - Commit messages follow Conventional Commits in English, for example `feat(vnlist): add advanced filters panel`.
-- Open pull requests against `v5`. Never push to `v5` directly. Never merge: the project owner merges.
+- Open pull requests against `v5`. Never push to `v5` directly. Never merge unless the owner tells you to: the project owner merges, always by rebase.
 - Anything not decided or not specified is an open point. Write it as a question; do not fill the gap with a plausible choice.
 - Measurements are reported with the unit and "emulator, indicative" when taken on an emulator. No physical phone is available.
 - Every new decision about architecture is recorded as a decision record.
@@ -87,5 +91,5 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 
 ## Where specifications live
 - Product rules: `docs/product`. Technical rules: `docs/architecture`. Rule IDs such as `ARCH-DEP-1` are stable: cite them in reviews, tests and commits, and never renumber them.
-- The documents for the API, decision records, process, roadmap, skills and telemetry are listed in [docs/README.md](docs/README.md) as they are written.
+- The documents for the API, decision records, process, roadmap and skills are listed in [docs/README.md](docs/README.md). The telemetry documents are listed there when they are written.
 - A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required.
