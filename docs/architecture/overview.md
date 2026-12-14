@@ -27,13 +27,13 @@ The code lives in Gradle modules grouped under six roots. The arrow means "may d
 | ARCH-OVR-1 | The root order is `:app -> :feature -> :domain -> :data -> :support -> :core`. Edges are defined in [dependency rules](dependency-rules.md). | Decided |
 | ARCH-OVR-2 | `:data` never depends on `:domain`. | Decided |
 | ARCH-OVR-3 | Data flows one way, from VNDB to the local database. The UI reads the local database through Repository flows. Edits go to VNDB first, then to the local database. | Decided |
-| ARCH-OVR-4 | Every architecture decision, and every change of one, is recorded as an architecture decision record in `docs/decisions` (written in D2). | Decided |
+| ARCH-OVR-4 | Every architecture decision, and every change of one, is recorded as an architecture decision record in [docs/decisions](../decisions/README.md). | Decided |
 | ARCH-OVR-5 | The module map in [modules](modules.md) is indicative. What constrains is: a `:data` module is Repository plus DataSource, the edges of the dependency matrix, and nothing specific to VNDBA in `:core`. | Decided |
 
 ## A deliberate derivative of Clean Architecture
 This is not classic Clean Architecture. In the classic version, `:data` implements interfaces owned by the domain layer and depends on it. Here the dependency is inverted on purpose: `:domain` may depend on `:data` (a `:domain` module that needs no data simply does not), and `:data` never depends on `:domain` and implements no domain interface. `:feature` may depend on `:data` directly, and a `:domain` layer is created only when a feature has logic that deserves it.
 
-Why: fewer layers and fewer mapping classes for an app whose business logic is mostly "show and edit a mirrored list". The cost is accepted: use cases, when they exist, depend on concrete Repositories. Status: Decided. The decision is recorded in an architecture decision record (written in D2) and enforced by tests (see [dependency rules](dependency-rules.md)).
+Why: fewer layers and fewer mapping classes for an app whose business logic is mostly "show and edit a mirrored list". The cost is accepted: use cases, when they exist, depend on concrete Repositories. Status: Decided. The decision is recorded in [ADR 0001](../decisions/0001-module-roots-and-dependency-order.md) and enforced by tests (see [dependency rules](dependency-rules.md)).
 
 ## Data flow
 1. A sync or a screen refresh asks a `:data` module's DataSource to call the VNDB API through the generic network client in `:core`.

@@ -7,7 +7,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | Term | Meaning |
 |---|---|
 | VNDB | The visual novel database at vndb.org. |
-| kana API | The VNDB HTTP API, version 2, called "kana". Base URL, authentication and queries are in the API docs (written in D2). |
+| kana API | The VNDB HTTP API, version 2, called "kana". Base URL, authentication and queries are in the [API overview](../api/overview.md). |
 | VN | A visual novel entry. |
 | Release | A specific edition of a VN (platform, language, date). |
 | vndbid | VNDB's identifier format: a type prefix followed by a number, for example `v17` for a VN. The top-level `id` of a `/ulist` entry is the VN id. |
@@ -35,4 +35,4 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | `uiState` | The single `StateFlow` of a ViewModel that carries everything a Screen displays. Its type ends with `UiState`. |
 | Repository / DataSource | The two mandatory classes of every `:data` module: the DataSource talks to one source (network, database, DataStore), the Repository exposes it to the rest of the app. |
 | Gate | A checkpoint named G1 to G7 in the roadmap, which a lot must pass. See [quality gates](../architecture/quality-gates.md). |
-| ADR | An architecture decision record. They live in `docs/decisions` (written in D2). |
+| ADR | An architecture decision record. They live in [docs/decisions](../decisions/README.md). |

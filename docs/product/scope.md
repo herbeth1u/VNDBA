@@ -30,7 +30,7 @@ Four rankings, each a `POST /vn` query with 25 results per page and paging throu
 | Newly released | `released`, descending | `released <= today` |
 
 Why the `released <= today` rule: without it, the 25 first results of a `released` descending query were all "TBA" (25 out of 25 in the measurement). The user validated the rule. An "Upcoming" ranking is not retained.
-Request bodies and field sets are documented in the API docs (written in D2). Cache lifetime of rankings: 72 hours, with pull-to-refresh. See [data layer](../architecture/data-layer.md).
+Request bodies and field sets are documented in [API rankings and stats](../api/rankings-and-stats.md) and [API field sets](../api/field-sets.md). Cache lifetime of rankings: 72 hours, with pull-to-refresh. See [data layer](../architecture/data-layer.md).
 
 ## Statistics
 The seven counters of `GET /stats`: `vn`, `chars`, `producers`, `releases`, `staff`, `tags`, `traits`. They are global VNDB counters, not computed from the user's list. Cache lifetime: 72 hours, with pull-to-refresh. Screen design: to specify at lot L13.
