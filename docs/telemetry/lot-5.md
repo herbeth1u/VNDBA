@@ -10,25 +10,26 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 - Risk: medium. PostHog 7.4.4 has no `getFeatureFlagPayload`: the flags are read through `getFeatureFlagResult`. Every value is public for anyone who extracts the token from the APK: no secret inside (`TEL-I12`).
 
 ## Scope
-In: the four flags below, their decoding, the repository and its Koin module, the generic flag reader in `:core:logging`, the refresh after the SDK is enabled, the use of the values by `PhBeforeSend`.
+In: the four flags below, their decoding, the repository and its Koin module, the generic flag reader (interface in `:core:logging`, PostHog implementation in `:core:logging-posthog`), the refresh after the SDK is enabled, the use of the values by `PhBeforeSend`.
 Out: any screen that uses `telemetry.min_supported_app_version` (no consumer yet), the creation of the flags in PostHog (done by the owner, see lot 6).
 
 ## Modules touched
 | Module | Change |
 |---|---|
-| `:core:logging` | generic `FeatureFlagReader` (no VNDBA name), its PostHog implementation |
+| `:core:logging` | generic `FeatureFlagReader` interface (no VNDBA name) |
+| `:core:logging-posthog` | the PostHog implementation of `FeatureFlagReader` |
 | `:data:config` | `RemoteConfigRepository`, `RemoteConfigDataSource`, flag keys, defaults, decoding |
 | `:domain:telemetry` | the use case asks the repository to refresh after a successful enable |
 | `:app` | Koin wiring: `TelemetrySettings` is bound to the repository |
 
-Edges: `:data:config` to `:core:logging`; `:domain:telemetry` to `:data:config` and `:core:logging`. Checked against `ARCH-DEP-1`. The flag keys and the defaults are VNDBA-specific and therefore live in `:data:config`, never in `:core` (`ARCH-DEP-3`).
+Edges: `:data:config` to `:core:logging` (the interface only); `:domain:telemetry` to `:data:config` and `:core:logging`. Checked against `ARCH-DEP-1`. The flag keys and the defaults are VNDBA-specific and therefore live in `:data:config`, never in `:core` (`ARCH-DEP-3`).
 
 ## Rules applied
 `TEL-7`, `TEL-13`, `TEL-I8`, `TEL-I12`; `PREF-1`, `PROD-7`; `ARCH-MOD-4` (Repository and DataSource).
 
 ## Exposes
 ```kotlin
-// :core:logging (generic)
+// :core:logging (generic interface; implemented in :core:logging-posthog)
 interface FeatureFlagReader {
     /** Payload of a flag, or null if the SDK is not set up, the flag is absent or disabled. Never throws. */
     fun payload(key: String): Any?
@@ -73,7 +74,7 @@ A flag is one property. Its payload is a single JSON value whose format never ch
 - `getFeatureFlagResult` is called without sending `$feature_flag_called` (`sendFeatureFlagEvent = false` in the configuration, and `false` for the call too when the parameter exists).
 
 ### Lifecycle (`TEL-13`)
-1. After a successful enable, the use case calls `RemoteConfigRepository.refresh()`. Since the use case runs at every cold start with a stored `GRANTED`, the configuration is read once per cold start.
+1. After a successful enable, `UpdateTrackingWithConsentUseCase` calls `RemoteConfigRepository.refresh()` (Decided: the use case is where consent-gated behaviours start). Since the use case runs at every cold start with a stored `GRANTED`, the configuration is read once per cold start.
 2. `refresh()` calls `FeatureFlagReader.reload()`: one request `POST /flags/?v=2` for all the flags. Then it reads the four payloads, decodes them and updates `config`.
 3. Network failure, missing flag, unreadable payload: `config` does not change. No retry, no error raised to the reporter.
 4. No periodic refresh. A change takes effect at the next cold start (the server serves it in about one minute, measured on the prototype).
@@ -87,7 +88,7 @@ Offline at startup the defaults apply, because the SDK keeps no flag cache betwe
 - The Tags tab (lot L9) reads `genres`. Its comparison with the VN tag names is case-insensitive.
 
 ### Operation
-Editing a flag is deploying: check the value in the test project, then change the production project (procedure in lot 6). Never put a secret in a flag.
+Editing a flag is deploying: VNDBA reads the production project only. A new value format is first tried in the test project with the independent shell app (`TEL-14`), then applied to the production project (procedure in lot 6). Never put a secret in a flag.
 
 ## Steps
 1. Read in the 7.4.4 API: `getFeatureFlagResult` (shape of the result, real type of the payload), `reloadFeatureFlags` (callback), the parameter that avoids the event.
@@ -127,11 +128,10 @@ Property `P3` of the [acceptance recipe](acceptance.md): random payloads never m
 - Text search: no flag is read outside `RemoteConfigDataSource`; no call to `isFeatureEnabled`; no `$feature_flag_called`.
 - Defaults present and tested for each property (`TEL-I8`).
 - No secret in any flag value (`TEL-I12`), checked by reading.
-- Measurement against the test project, once the owner has created the flags: the values are read; the owner changes one value in the interface, the app is relaunched, and the new value is read (reference: about one minute, JVM prototype). This step needs an action of the owner; without it the lot is accepted on the first part and the second is moved to lot 6.
+- Measurement with the independent shell app against the test project, once the owner has created the flags there: the values are read; the owner changes one value in the interface, the app is relaunched, and the new value is read (reference: about one minute, JVM prototype). This step needs an action of the owner; without it the lot is accepted on the first part and the second is moved to lot 6.
 
 ## Open points
 - The key of the genres flag: `genres` is the current key in [preferences](../product/preferences.md). Whether it takes a namespace is to decide.
-- Which class asks for the refresh: the use case is proposed; `AppViewModel` is the alternative.
 - The behaviour of a required update (`isUpdateRequired`): when a consumer exists.
 - The shape of the result of `getFeatureFlagResult` and the real type of the payload: read at compilation (step 1).
 - The propagation of `/config` (5 minute cache) is not measured: lot 6.

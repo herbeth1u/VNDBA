@@ -1,6 +1,6 @@
 # Telemetry acceptance recipe
 
-Purpose: give the cross-cutting test plan of the telemetry: recipe cases R1 to R16, properties P1 to P5 on random inputs, and the points still to confirm by measurement.
+Purpose: give the cross-cutting test plan of the telemetry: recipe cases R1 to R18, properties P1 to P5 on random inputs, and the points still to confirm by measurement.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
 The recipe is run just before L16. It redefines nothing: each case names the lot that specifies it and the invariant of the [foundation](00-foundation.md#invariants) that it proves. It is played lot by lot as lots merge, then in full after lot 6. It runs on the JVM and on an emulator (`TEL-14`, `ROAD-6`).
@@ -25,13 +25,15 @@ The recipe is run just before L16. It redefines nothing: each case names the lot
 | R7 | 30 identical non-fatal errors | 2 sent; a crash always passes | 1, 3 | `TEL-12` |
 | R8 | Withdraw the consent in Preferences | DRAIN in under 1 s if the network answers, otherwise DROP at 3 s; no request after return; zero `.event` | 4 | `TEL-I2`, `TEL-I10` |
 | R9 | Grant the consent again | behaviour retained for `ReEnable` in lot 4 | 4 | `TEL-I1` |
-| R10 | Change a flag value in the test project | the new value is read at the next cold start | 5 | `TEL-I8` |
+| R10 | Change a flag value in the test project (shell app) | the new value is read at the next cold start | 5 | `TEL-I8` |
 | R11 | Offline, flag absent or payload unreadable | the default values, no crash | 5 | `TEL-I8` |
 | R12 | Build with an empty token | `NoOpErrorReporter`, no request | 6 | `TEL-I1` |
 | R13 | F-Droid scanner on the release APK | no problem | 6 | `TEL-I6` |
 | R14 | Everything PostHog writes to disk | under `noBackupFilesDir` only | 3, 6 | `TEL-I11` |
-| R15 | "Exception autocapture" disabled in the test project | no more crashes received after the reload of `/config`; re-enabling restores them | 6 | `TEL-11` |
+| R15 | "Exception autocapture" disabled in the test project (shell app) | no more crashes received after the reload of `/config`; re-enabling restores them | 6 | `TEL-11` |
 | R16 | Toggle the switch in Preferences, relaunch | the switch follows the stored consent; the SDK follows the switch | 2, 3, 4 | `TEL-I1`, `TEL-I2` |
+| R17 | Grant, relaunch twice | the same anonymous identifier is sent; after a decline and a new grant it differs | 3, 4 | `TEL-15` |
+| R18 | Debug build | no SDK crash handler is installed; same token as release | 3 | `TEL-I9` |
 
 ## Properties on random inputs
 500 draws each, with a fixed seed recorded in the test.

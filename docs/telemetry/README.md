@@ -8,7 +8,7 @@ The code is not written yet; lots T1 to T6 are scheduled in the [roadmap](../roa
 ## Reading order
 1. [00-foundation.md](00-foundation.md): rules `TEL-1` to `TEL-15`, vocabulary, modules, the consent workflow, local storage, invariants `TEL-I1` to `TEL-I12`, global parameters.
 2. [lot-1.md](lot-1.md) to [lot-6.md](lot-6.md): one document per lot, in order.
-3. [acceptance.md](acceptance.md): cases R1 to R16, properties P1 to P5, points to confirm by measurement.
+3. [acceptance.md](acceptance.md): cases R1 to R18, properties P1 to P5, points to confirm by measurement.
 4. The decision records: [ADR 0014](../decisions/0014-telemetry.md) (PostHog and opt-in), [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md) (consent flow and welcome screen), [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md) (one `OkHttpClient` per library).
 
 The summary for the whole project is in [security and privacy](../architecture/security-and-privacy.md). The remote-configuration keys and the consent preference are in [preferences](../product/preferences.md).
@@ -20,7 +20,7 @@ On the roadmap the lots are T1 to T6 ([roadmap](../roadmap.md), [lots](../proces
 |---|---|---|---|---|
 | Foundation | Rules, modules, consent workflow, invariants | [00-foundation.md](00-foundation.md) | L0 | Drafted |
 | T1 | Masking of messages and network errors | [lot-1.md](lot-1.md) | L0 | Drafted |
-| T2 | Consent, welcome screen, `ErrorReporter` contract | [lot-2.md](lot-2.md) | L1, L6 | Drafted |
+| T2 | Consent, welcome screen, `ErrorReporter` contract | [lot-2.md](lot-2.md) | LA, L1, L6 | Drafted |
 | T3 | PostHog adapter, crash capture | [lot-3.md](lot-3.md) | T1, T2, L2 | Drafted |
 | T4 | Withdrawal of consent | [lot-4.md](lot-4.md) | T3 | Drafted |
 | T5 | Remote configuration by feature flags | [lot-5.md](lot-5.md) | T3 | Drafted |

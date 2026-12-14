@@ -22,6 +22,7 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 |---|---|---|---|---|
 | L0 | Skeleton and guards | Documentation steps D1 to D4 | G2, G3 (skeleton), G5 | Critical |
 | L1 | Design system and shell | L0 | G6 | Critical |
+| LA | App state and startup reactions | L1 | - | Critical |
 | L2 | VNDB API client | L0 | - | Critical |
 | L3 | Local database | L0 | - | Critical |
 | L4 | Login and session | L1, L2, L3 (and L6, see open points) | - | Critical |
@@ -39,7 +40,7 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L15 | Recommendations (candidate for a cut) | L14 | - | Parallel |
 | L16 | Delivery of 5.0.0 | L10, T6, the acceptance recipe | G3 (real app) | Critical |
 | T1 | Telemetry: masking of messages | L0 | - | Parallel |
-| T2 | Telemetry: consent, welcome screen | L1, L6 | - | Parallel |
+| T2 | Telemetry: consent, welcome screen | LA, L1, L6 | - | Parallel |
 | T3 | Telemetry: PostHog adapter, crash capture | T1, T2, L2 | G4 | Parallel |
 | T4 | Telemetry: withdrawal of consent | T3 | - | Parallel |
 | T5 | Telemetry: remote configuration | T3 | - | Parallel |
@@ -50,7 +51,8 @@ T1 to T6 are the six telemetry lots. They are designed in the [telemetry documen
 
 ## Dependency graph
 ```
-Docs D1-D4 -> L0 -> L1 -+-> L6 --+ (L6 also feeds T2)
+Docs D1-D4 -> L0 -> L1 -+-> L6 --+ (L6 and LA also feed T2)
+                        +-> LA
                   L0 -> T1
             L0 -> L2 ---+        |
             L0 -> L3 ---+--------+-> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16
@@ -91,4 +93,5 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 ## Open points
 - L4 and L6: the graph draws L6 as feeding the chain of L4, while L6 is also listed as parallel. Whether L4 waits for the Settings hub of L6 or ships its Login screen in the empty Settings destination of L1 is to settle when L4 is specified.
 - L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
+- LA is placed after L1 and is needed by T2; L4, L5 and L6 will register their reactions in it. Whether L4 also needs LA is to settle when L4 is specified.
 - T2 needs L6 for the Preferences row of the consent. Whether T2 delivers the row or L6 does: to settle when T2 is specified.

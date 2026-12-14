@@ -80,7 +80,7 @@ The code is not written yet; lots T1 to T6 are scheduled in the roadmap.
 | [telemetry/lot-4.md](telemetry/lot-4.md) | Withdrawal of consent: DRAIN then DROP (T4) |
 | [telemetry/lot-5.md](telemetry/lot-5.md) | Remote configuration by feature flags (T5) |
 | [telemetry/lot-6.md](telemetry/lot-6.md) | F-Droid delivery and trace deobfuscation (T6) |
-| [telemetry/acceptance.md](telemetry/acceptance.md) | Acceptance recipe: cases R1 to R16, properties P1 to P5 |
+| [telemetry/acceptance.md](telemetry/acceptance.md) | Acceptance recipe: cases R1 to R18, properties P1 to P5 |
 | [decisions/0014-telemetry.md](decisions/0014-telemetry.md) | Decision record: PostHog Cloud EU, core artifact behind a wrapper, opt-in only |
 | [decisions/0015-consent-flow-and-welcome-screen.md](decisions/0015-consent-flow-and-welcome-screen.md) | Decision record: consent repository, use case and welcome screen |
 | [decisions/0016-one-okhttpclient-per-library.md](decisions/0016-one-okhttpclient-per-library.md) | Decision record: one `OkHttpClient` per library, built by a factory |

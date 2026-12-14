@@ -40,7 +40,8 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, generic HTTP errors, JSON
 :core:media                  image loading (Coil), with its own OkHttpClient
 :core:common                 combineMore, dispatchers, generic utilities
-:core:logging                ErrorReporter, message masking, PostHog adapter with its own OkHttpClient (see below)
+:core:logging                ErrorReporter contract, message masking (generic, no PostHog)
+:core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
 ```
 
 Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARCH-MOD-5`); the feature module is `:feature:statistics`.
@@ -64,7 +65,7 @@ Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARC
 Candidates to examine at lot L2: the VNDB client configuration (base URL, token header, the `results` / `more` envelope, error mapping) and the VN identifier and shared image or title DTOs, if several `:data` modules use them. Field sets and filters specific to one query stay in the `:data` module that makes the query. Alternative root names that were considered: `:datacommon`, `:foundation`.
 
 ## Telemetry modules
-`:core:logging` holds the generic contracts, the masking bricks and the PostHog adapter, and must stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:consent`, the remote configuration in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).
+`:core:logging` holds the generic contracts and the masking bricks, `:core:logging-posthog` the PostHog adapter; both stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:consent`, the remote configuration in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).
 
 ## Open points
 - Final names and the exact `:data` split (for example `:data:preferences` and `:data:config`): to refine as lots are specified.
