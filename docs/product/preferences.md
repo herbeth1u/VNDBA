@@ -16,17 +16,17 @@ Every preference needs a default. Defaults that the project owner has not decide
 | Preference | Values | Default | Stored in |
 |---|---|---|---|
 | Theme (dark mode) | To specify in L6 (dark, light, follow system) | To specify in L6 | DataStore, `:data:preferences` |
-| Default spoiler level | To specify in L6 | To specify in L6 | DataStore, `:data:preferences` |
+| Default spoiler level | "Hide spoilers", "Show minor spoilers", "Spoil me!" (these match the kana spoiler levels) | "Hide spoilers" | DataStore, `:data:preferences` |
 | "Spoil me if finished" | on / off | To specify in L6 | DataStore, `:data:preferences` |
-| NSFW handling ("always show NSFW" with blur) | To specify in L6, including the `sexual` and `violence` thresholds | To specify in L6 | DataStore, `:data:preferences` |
-| "Reset filters at startup" | on / off | To specify in L6 | DataStore, `:data:preferences` |
+| "Always show NSFW content" | checked / unchecked. NSFW content is blurred when the preference is NOT checked. The `sexual` and `violence` thresholds that define NSFW are to specify in L6. | To specify in L6 | DataStore, `:data:preferences` |
+| "Reset filters at startup" | on / off. Description: "Resets all your filters (but not the sort order) in your VN list every time the app starts." When on, the filters are not persisted. | To specify in L6 | DataStore, `:data:preferences` |
 | Titles language | romanized / original | To specify in L6 | DataStore, `:data:preferences` |
 | Telemetry consent | unknown / granted / denied | unknown (no choice made yet) | DataStore, owned by the telemetry `:data` module |
 
 Notes:
 - The title rule of the API: romanized title is `title`, original title is `alttitle ?: title`.
 - The telemetry consent screen sits in Settings, Preferences. Its behaviour is in the telemetry docs (written in D4). The prompt shows at most once per process, a stored choice never flickers a dialog, and a failing write restores the previous state.
-- The default of every preference above is "To specify in L6": acceptance of L6 requires that this table contains no such text.
+- Every default still written "To specify in L6" must be fixed there: acceptance of L6 requires that this table contains no such text.
 
 ## Remote configuration
 Status: Decided (mechanism and the `genres` key), Open (other keys).
@@ -44,6 +44,6 @@ Default genres list (also the fallback when the remote value is absent):
 The comparison between a VN tag name and a genre name is case-insensitive.
 
 ## Open points
-- Values and defaults of every preference: lot L6.
-- Meaning of "always show NSFW with blur" and the `sexual` / `violence` thresholds: lot L6.
+- Values and defaults still marked "To specify in L6": theme, "Spoil me if finished", "Always show NSFW content", "Reset filters at startup", titles language.
+- The `sexual` and `violence` thresholds that make content NSFW: lot L6.
 - Remote-config keys other than `genres`, and event names: the telemetry docs (D4). Anything specific to VNDBA must live in a `:data` module, not in `:core` (see [dependency rules](../architecture/dependency-rules.md)).

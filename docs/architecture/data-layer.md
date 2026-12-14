@@ -16,7 +16,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-DATA-8 | The list query uses one SQL builder, `@RawQuery(observedEntities = ...)`, a portable NULL ordering `(expr IS NULL), expr DIR, id`, and a mandatory reactivity test. | Measured |
 | ARCH-DATA-9 | The R8 keep rule `-keep class * extends androidx.room3.RoomDatabase { <init>(); }` is the only Room rule. | Measured |
 | ARCH-DATA-10 | Schema JSON is exported to `app/schemas`. Before 5.0.0, destructive recreation is acceptable in debug builds only. From 5.0.0, every schema change ships a tested `Migration`. | Recommended |
-| ARCH-DATA-11 | Out of scope for 5.0.0: tag and trait tables, tag closure, FTS5, dumps, a collaborative recommender. | Recommended |
+| ARCH-DATA-11 | FTS5 is strongly recommended for 5.0.0 (available thanks to the bundled driver). Where it is used and what its tables hold is to specify at lots L3 and L7. Out of scope for 5.0.0: tag and trait tables, tag closure, dumps, a collaborative recommender. | Recommended |
 | ARCH-DATA-12 | Remote entries that disappear are physically deleted locally. There is no tombstone and no local-only column. Label counters are computed from local rows. | Decided |
 | ARCH-DATA-13 | `released` is stored as the raw string plus a derived sort key (partial dates completed; `TBA` and null last). | Recommended |
 | ARCH-DATA-14 | Images use Coil with a single shared OkHttp and its default cache behaviour. | Decided; Measured |
@@ -129,3 +129,4 @@ Eight sorts, ascending or descending: id, title, release date, length, popularit
 - Sync prototypes: lot L5.
 - Image id reuse: not verified.
 - Which values are kept per entry in the card format: lot L3 with L7.
+- FTS5: which text is indexed (for example the list filter field), the table design and its synchronisation with the list: lots L3 and L7.

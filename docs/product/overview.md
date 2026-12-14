@@ -24,7 +24,7 @@ Status of every item: Decided (by the project owner).
 
 ## Target users
 - A VNDB account holder who keeps a visual novel list (statuses, votes, labels, wishlist) and wants to read and edit it on an Android phone or tablet.
-- A reader who is not logged in and only wants to search VNs and read details. What this user sees on first run is an open point: see [navigation and screens](navigation-and-screens.md).
+- A reader who is not logged in and only wants to search VNs and read details. Authentication is never forced: this user discovers the app freely and sees non-blocking prompts to log in. See [navigation and screens](navigation-and-screens.md).
 
 ## Version target
 - Target release: 5.0.0.

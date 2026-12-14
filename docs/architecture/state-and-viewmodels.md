@@ -9,7 +9,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-STATE-1 | One single source of truth and unidirectional data flow. Parameters are held in one place. | Decided |
 | ARCH-STATE-2 | `mutableStateOf` is allowed only for state that is 100 % UI (for example an expanded flag or a scroll position). Everything else lives in the ViewModel. | Decided |
 | ARCH-STATE-3 | `TextFieldState` is rejected. No `rememberTextFieldState` and no `TextFieldState` anywhere. Text fields use `value` and `onValueChange`. | Decided |
-| ARCH-STATE-4 | A text field's text lives in the ViewModel as its own `StateFlow<String>`, updated synchronously (outside any coroutine), read directly by the Route, and separate from `uiState`. This is "variant V2". It has not been measured: lot L1 must deliver an automated typing regression test as an acceptance criterion. | Decided; Open (not measured) |
+| ARCH-STATE-4 | Mandatory, for every text field: its text lives in the ViewModel as its own public `StateFlow<String>`, updated synchronously (outside any coroutine), read directly by the Route, and never combined into `uiState`. A text field value is never private to the ViewModel and never part of `uiState`. The rule has not been measured: lot L1 must deliver an automated typing regression test as an acceptance criterion. | Decided; Open (not measured) |
 | ARCH-STATE-5 | In a ViewModel, one private `MutableStateFlow` per individually updated datum, updated with `flow.update { value }` (a toggle is `update { !it }`). Never `update { it.copy(...) }`. The only exception is `SavedStateHandle.getStateFlow`, which is read-only and written with `set()`. | Decided |
 | ARCH-STATE-6 | A ViewModel exposes a single `uiState: StateFlow<XxxUiState>`, built with `combine` (up to 5 flows) or the typed `combineMore` (6, 7 or 8 flows), then `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)`. Coroutines use `viewModelScope` only. | Decided |
 | ARCH-STATE-7 | A `UiState` is an immutable data class or enum whose name ends with `UiState`. Properties are `val`. Collections are `ImmutableList`, `ImmutableMap` or `ImmutableSet`. | Decided |
@@ -25,12 +25,14 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## ViewModel pattern
 ```kotlin
 class VnListViewModel(private val repository: VnListRepository) : ViewModel() {
-    private val query = MutableStateFlow("")
+    // Text field value: public, synchronous, read directly by the Route, never combined into uiState
+    val query = MutableStateFlow("")
+
     private val sortDescending = MutableStateFlow(false)
     private val message = MutableStateFlow<VnListMessageUiState?>(null)
 
     val uiState: StateFlow<VnListUiState> =
-        combine(repository.observeAll(), query, sortDescending, message) { all, q, desc, msg ->
+        combine(repository.observeAll(), sortDescending, message) { all, desc, msg ->
             VnListUiState(/* filter and sort, then toImmutableList() */)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VnListUiState())
 
@@ -46,7 +48,8 @@ The names above are illustrative. `combineMore` is a typed extension for 6 to 8 
 @Composable
 fun VnListRoute(onOpenDetail: (VnId) -> Unit, modifier: Modifier = Modifier, viewModel: VnListViewModel = koinViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    VnListScreen(uiState, viewModel::onQueryChange, onOpenDetail, viewModel::onMessageShown, modifier)
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    VnListScreen(uiState, query, viewModel::onQueryChange, onOpenDetail, viewModel::onMessageShown, modifier)
 }
 
 // A route that receives a navigation key passes it with parametersOf
@@ -55,10 +58,10 @@ fun VnDetailsRoute(key: VnDetailsKey, onBack: () -> Unit, viewModel: VnDetailsVi
 ```
 The one-shot message is shown with `LaunchedEffect(uiState.message) { uiState.message?.let { snackbarHostState.showSnackbar(...); onMessageShown() } }`.
 
-## Text field (variant V2)
-The text lives in its own `StateFlow<String>` in the ViewModel, updated by `onQueryChange(value) = query.update { value }` directly from the UI callback. The Route reads it with `collectAsStateWithLifecycle()` and passes `value` and `onValueChange` to the Screen. The filtered or searched data is derived from it inside the `uiState` pipeline, but the text itself is not part of `uiState`.
-Why: in an earlier spike, a text field bound to a `uiState` produced through `combine` and `stateIn` corrupted the typed text once ("nnovel 2ovel 2") on the first typing while the CPU of the emulator was saturated, and about ten runs on a quiet emulator were clean. That is one corruption in about eleven runs, not a rate. V2 avoids the asynchronous hop for the text.
-Status: V2 is decided and has not been measured. Acceptance criterion of lot L1: an automated typing regression test (fast typing through `adb`, at least 200 trials, at rest and under CPU load) must pass before text fields are used in other lots.
+## Text fields (mandatory pattern)
+The text lives in its own public `StateFlow<String>` in the ViewModel, updated by `onQueryChange(value) = query.update { value }` directly from the UI callback. The Route reads it with `collectAsStateWithLifecycle()` and passes `value` and `onValueChange` to the Screen. The text is not an input of the `uiState` `combine` and is not a property of any `UiState`. How a text value drives filtered or searched data (for example a debounced search) is to specify in the lot that needs it, without putting the text into `uiState`.
+Why: in an earlier spike, a text field bound to a `uiState` produced through `combine` and `stateIn` corrupted the typed text once ("nnovel 2ovel 2") on the first typing while the CPU of the emulator was saturated, and about ten runs on a quiet emulator were clean. That is one corruption in about eleven runs, not a rate. The pattern avoids the asynchronous hop for the text.
+Status: decided and not measured. Acceptance criterion of lot L1: an automated typing regression test (fast typing through `adb`, at least 200 trials, at rest and under CPU load) must pass before text fields are used in other lots.
 
 ## Creating a ViewModel with a navigation key
 `koinViewModel { parametersOf(key) }` is allowed. Evidence kept from the measurements:
@@ -81,6 +84,7 @@ Status: V2 is decided and has not been measured. Acceptance criterion of lot L1:
 - Prefer fakes to mocks.
 
 ## Open points
-- The typing regression test and the V2 measurement: lot L1.
+- The typing regression test: lot L1.
+- How a text value drives filtered or searched data without entering `uiState`: lots L1 and L7.
 - `ARCH-STATE-15`: navigation state and `mutableStateOf`.
 - Whether a Konsist rule must check that a `*Route` with a key parameter really passes it: not needed while `parametersOf` is used.
