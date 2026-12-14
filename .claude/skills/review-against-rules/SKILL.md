@@ -28,7 +28,7 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 4. A cached screen without pull-to-refresh (`UI-6`, `API-CLI-10`).
 5. Room: `@Entity` and `@Dao` outside `:data`, `@Database` outside `:app`, SQL across modules, a junction table without `withoutRowId` (`ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DATA-6`).
 6. A dependency or version outside the catalog, a pre-release, a library without a validated proposal, `posthog-android` (`BUILD-6`, `DEPS-1`, `DEPS-5`, `DEPS-8`).
-7. A secret or token in code, a log, a document or a pull request; cleartext traffic; a write to VNDB in a test outside lot L10 (`SEC-2`, `SEC-3`, `SEC-7`, `SEC-9`).
+7. A secret or token in code, a log, a document or a pull request; cleartext traffic; a write to VNDB in a test outside the integration tests that `docs/api/list-editing.md` allows (`SEC-2`, `SEC-3`, `SEC-7`, `SEC-9`).
 8. Local-only data, offline edits, a startup blocked by preferences or the network (`PROD-2`, `PROD-3`, `PROD-7`, `PREF-1`).
 9. A gap filled with a guess instead of a question, a missing decision record, non-English text (`PROC-6`, `PROC-7`, `PROC-9`).
 10. A new guard without a faulty sample that makes it fail (`QUAL-7`).

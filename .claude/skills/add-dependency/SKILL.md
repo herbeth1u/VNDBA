@@ -27,7 +27,7 @@ Read first: `AGENTS.md` ("What NOT to do"), `docs/architecture/dependencies.md`,
 9. Write a decision record if the choice shapes the architecture (`docs/decisions/README.md`).
 
 ## Checks to run
-Available after lot L0: all tests and guards, the release build with `--no-build-cache`, the scanner in APK mode, and the reproducibility check when the library changes the build.
+Once the commands are documented in `docs/process/testing.md` and `docs/architecture/quality-gates.md`: all tests and guards, the release build with `--no-build-cache`, the scanner in APK mode, and the reproducibility check when the library changes the build.
 The Konsist and Detekt configurations are not changed to fit a library (`DEPS-5`).
 
 ## Stop and ask the owner if

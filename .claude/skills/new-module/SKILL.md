@@ -32,7 +32,7 @@ Read first: `AGENTS.md`, `docs/architecture/modules.md`, `docs/architecture/depe
 - The API side is in `docs/api/field-sets.md` and `docs/api/filters-and-sorting.md`.
 
 ## Checks to run
-Available after lot L0:
+Once the commands are documented in `docs/process/testing.md` and `docs/architecture/quality-gates.md`:
 - The architecture tests (module graph task and Konsist) and the Koin tests.
 - Spotless, Detekt, the Compose stability task for modules with composables.
 - All unit tests before the pull request.
