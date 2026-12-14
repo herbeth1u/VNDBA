@@ -46,7 +46,9 @@ The names above are illustrative. `combineMore` is a typed extension for 6 to 8 
 ## Route and Screen
 ```kotlin
 @Composable
-fun VnListRoute(onOpenDetail: (VnId) -> Unit, modifier: Modifier = Modifier, viewModel: VnListViewModel = koinViewModel()) {
+fun VnListRoute(onOpenDetail: (VnId) -> Unit, modifier: Modifier = Modifier) {
+    // The ViewModel is created in the body, never received as a parameter (ARCH-STATE-10)
+    val viewModel = koinViewModel<VnListViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     VnListScreen(uiState, query, viewModel::onQueryChange, onOpenDetail, viewModel::onMessageShown, modifier)
@@ -54,7 +56,10 @@ fun VnListRoute(onOpenDetail: (VnId) -> Unit, modifier: Modifier = Modifier, vie
 
 // A route that receives a navigation key passes it with parametersOf
 @Composable
-fun VnDetailsRoute(key: VnDetailsKey, onBack: () -> Unit, viewModel: VnDetailsViewModel = koinViewModel { parametersOf(key) }) { /* ... */ }
+fun VnDetailsRoute(key: VnDetailsKey, onBack: () -> Unit) {
+    val viewModel = koinViewModel<VnDetailsViewModel> { parametersOf(key) }
+    /* ... */
+}
 ```
 The one-shot message is shown with `LaunchedEffect(uiState.message) { uiState.message?.let { snackbarHostState.showSnackbar(...); onMessageShown() } }`.
 
