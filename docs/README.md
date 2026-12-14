@@ -53,12 +53,24 @@ Conventions used in all documents:
 | [decisions/README.md](decisions/README.md) | What a decision record is, how to add one, the index of records 0001 to 0013 |
 | [decisions/0000-template.md](decisions/0000-template.md) | The template of a record |
 
+## Roadmap and process
+| Document | Answers |
+|---|---|
+| [roadmap.md](roadmap.md) | The ordered lots L0 to L16, LP and T1 to T6, dependencies, critical path, gates and their status |
+| [process/workflow.md](process/workflow.md) | Hybrid workflow, discussions per lot, branches, commits, pull requests, review checklist, definition of done |
+| [process/lots.md](process/lots.md) | Per lot: scope, modules, questions to specify, acceptance criteria, tests, gates, risks |
+| [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written, hypotheses then prototype then measure then opinion, the template |
+| [process/testing.md](process/testing.md) | Test pyramid, which tests run when, Koin and Robolectric policies, emulator, journeys, measurement rules |
+| [process/release.md](process/release.md) | Tag flow, version literals, workflows, reproducibility job, secrets and keystore, changelog texts, roll back |
+| [process/fdroid.md](process/fdroid.md) | Signing path B, metadata fields, how F-Droid verifies the APK, the `fdroiddata` procedure, known unknowns |
+| [process/machine-setup.md](process/machine-setup.md) | Developer machine checklist: JDK 21, Android Studio, Windows protections, emulator, WSL, `VNDB_TOKEN`, PowerShell |
+| [../.claude/skills/README.md](../.claude/skills/README.md) | The project skills (`new-module`, `new-screen`, `vndb-api`, `add-dependency`, `lot-workflow`, `review-against-rules`) and how they are kept in sync |
+
 ## Written in later steps
 These documents do not exist yet. They are listed here so that the reading order is known. Links are added when they are written.
 
 | Step | Documents |
 |---|---|
-| Process, roadmap and skills (D3) | `docs/roadmap.md`; `docs/process/workflow.md`, `lots.md`, `writing-specs.md`, `testing.md`, `release.md`, `fdroid.md`, `machine-setup.md`; drafts of skills under `docs/process/skills/` |
 | Telemetry (D4) | `docs/telemetry/README.md`, `00-foundation.md`, `lot-1.md` to `lot-6.md`, `acceptance.md`, `conformance-notes.md`; `docs/decisions/0014-telemetry.md` |
 
 ## Reading order for a new contributor

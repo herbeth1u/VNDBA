@@ -27,12 +27,12 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Project terms
 | Term | Meaning |
 |---|---|
-| Lot | A unit of work of the roadmap (L0 to L16, LP, T1 to T6). One discussion and one or more pull requests per lot. The roadmap is written in D3. |
+| Lot | A unit of work of the roadmap (L0 to L16, LP, T1 to T6). One or more discussions and one or more pull requests per lot. See the [roadmap](../roadmap.md) and [lots](../process/lots.md). |
 | Spike | A throwaway prototype made to measure a decision. A spike is never copied into the repository as is. |
 | Root | One of the top-level module groups: `:app`, `:feature`, `:domain`, `:data`, `:support`, `:core`. |
 | Route | A composable that owns the ViewModel, collects `uiState` and calls a Screen. Named `XxxRoute`. |
 | Screen | A stateless composable with a `Scaffold`, that takes a `uiState` and callbacks and has a `@Preview`. Named `XxxScreen`. |
 | `uiState` | The single `StateFlow` of a ViewModel that carries everything a Screen displays. Its type ends with `UiState`. |
 | Repository / DataSource | The two mandatory classes of every `:data` module: the DataSource talks to one source (network, database, DataStore), the Repository exposes it to the rest of the app. |
-| Gate | A checkpoint named G1 to G7 in the roadmap, which a lot must pass. See [quality gates](../architecture/quality-gates.md). |
+| Gate | A checkpoint named G1 to G7 in the [roadmap](../roadmap.md), which a lot must pass. See [quality gates](../architecture/quality-gates.md). |
 | ADR | An architecture decision record. They live in [docs/decisions](../decisions/README.md). |

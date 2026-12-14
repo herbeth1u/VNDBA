@@ -39,16 +39,14 @@ Detekt 1.x (1.23.8, the last stable version) is not compatible with a JDK above 
 - Each developer machine, CI runner and F-Droid recipe must provide a JDK 21 that Gradle detects. No JDK is downloaded.
 - Changing the JDK means editing one number in the file, then installing the JDK on developer machines and updating the `fdroiddata` recipe.
 - A stale `JAVA_HOME` or a `gradleJvm` entry in `.idea/gradle.xml` that points to another JDK makes the build fail instead of silently succeeding. Which of Android Studio's Daemon JVM criteria and a leftover `gradleJvm` entry wins when they disagree was not tested.
-- Windows Controlled Folder Access can block a freshly extracted JDK from writing in a protected folder. Workaround: build outside the protected folder or allow `java.exe`.
 - Older shell scripts from experiments mention other JDKs and must not be copied.
 
 ## Evidence summary
-Measured on a spike (JDK 21 only; Windows development machine).
+Measured on a spike (JDK 21 only).
 - Without a matching JDK 21 Gradle refuses to run ("Unable to download toolchain matching the requirements ... No defined toolchain download url"). This is the guard.
 - With a launcher JDK other than 21 and a JDK 21 found by auto-detection, `gradlew --version` reported "Daemon JVM: Compatible with Java 21, any vendor" and `assembleDebug` succeeded.
 - Class files version 65, D8 and R8 at minSdk 26, the Compose compiler and the stability check, the Koin and Konsist tests, Spotless and Detekt 1.23.8 (no unsupported-version error) all worked on JDK 21.
 - A reproducible release build was byte-identical across two Windows folders and Windows against Linux (JDK 21 only; 1,137,200 bytes in the last run).
-- Controlled Folder Access blocked a JDK extracted into a folder under `Documents` on one machine. The JetBrains runtime was not blocked.
 - Not tested: Java 21 APIs that need desugaring on API 26; the build server's own JDK; Detekt 1.23.8 on Kotlin 2.4 and 2.5 syntax.
 
 ## Open points
