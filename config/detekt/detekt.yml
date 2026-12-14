@@ -1,0 +1,25 @@
+build:
+  maxIssues: 0
+
+style:
+  MagicNumber:
+    ignoreAnnotated:
+      - 'Composable'
+  UnusedPrivateMember:
+    ignoreAnnotated:
+      - 'Preview'
+  MaxLineLength:
+    active: true
+    maxLineLength: 120
+    excludes:
+      - '**/test/**'
+      - '**/androidTest/**'
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - 'Composable'
+  InvalidPackageDeclaration:
+    active: true
+    rootPackage: ''
+    requireRootInDeclaration: false
