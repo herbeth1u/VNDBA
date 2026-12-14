@@ -1,0 +1,86 @@
+# State and ViewModels
+
+Purpose: define the state model, the ViewModel pattern, the Route and Screen split, the text field rule and the Compose stability rules.
+Status: draft for 5.0.0, last reviewed 2026-12-14
+
+## Rules
+| ID | Rule | Status |
+|---|---|---|
+| ARCH-STATE-1 | One single source of truth and unidirectional data flow. Parameters are held in one place. | Decided |
+| ARCH-STATE-2 | `mutableStateOf` is allowed only for state that is 100 % UI (for example an expanded flag or a scroll position). Everything else lives in the ViewModel. | Decided |
+| ARCH-STATE-3 | `TextFieldState` is rejected. No `rememberTextFieldState` and no `TextFieldState` anywhere. Text fields use `value` and `onValueChange`. | Decided |
+| ARCH-STATE-4 | A text field's text lives in the ViewModel as its own `StateFlow<String>`, updated synchronously (outside any coroutine), read directly by the Route, and separate from `uiState`. This is "variant V2". It has not been measured: lot L1 must deliver an automated typing regression test as an acceptance criterion. | Decided; Open (not measured) |
+| ARCH-STATE-5 | In a ViewModel, one private `MutableStateFlow` per individually updated datum, updated with `flow.update { value }` (a toggle is `update { !it }`). Never `update { it.copy(...) }`. The only exception is `SavedStateHandle.getStateFlow`, which is read-only and written with `set()`. | Decided |
+| ARCH-STATE-6 | A ViewModel exposes a single `uiState: StateFlow<XxxUiState>`, built with `combine` (up to 5 flows) or the typed `combineMore` (6, 7 or 8 flows), then `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)`. Coroutines use `viewModelScope` only. | Decided |
+| ARCH-STATE-7 | A `UiState` is an immutable data class or enum whose name ends with `UiState`. Properties are `val`. Collections are `ImmutableList`, `ImmutableMap` or `ImmutableSet`. | Decided |
+| ARCH-STATE-8 | A one-shot message is a nullable field `message: XxxMessageUiState?` of the `uiState` and a function `onMessageShown()` that sets it to null. No `SharedFlow`, no `Channel`, no `LiveData`. | Decided |
+| ARCH-STATE-9 | Every screen is split in a `Route` (gets the ViewModel from Koin, collects the state, passes state and callbacks down) and a `Screen` (no ViewModel, a `Scaffold`, a `@Preview`). | Decided |
+| ARCH-STATE-10 | A ViewModel is never a parameter of a composable. `koinViewModel(...)` appears only in a function named `*Route`. `koinViewModel { parametersOf(key) }` is allowed and is the way to pass a navigation key. | Decided |
+| ARCH-STATE-11 | No formatting logic (numbers, dates, plurals, strings assembly) in composables. The ViewModel or a use case prepares display values. | Decided |
+| ARCH-STATE-12 | Compose stability is strict: every composable parameter must be reported `stable` by the Compose compiler report. `List` is replaced by `ImmutableList`. | Decided |
+| ARCH-STATE-13 | Each Screen has a `@Preview` built from plain `UiState` values, with no `koinViewModel()` and no Koin import in the Screen part. | Decided |
+| ARCH-STATE-14 | A navigation key is never read from `SavedStateHandle` by assumption: Navigation 3 does not put the key's fields in it. `SavedStateHandle` is used only for UI state that must survive process death. | Measured |
+| ARCH-STATE-15 | The `NavigationState` of the navigation spike (`mutableStateOf` plus `rememberSaveable`) must be re-evaluated against `ARCH-STATE-2` when the navigator is written. | Open |
+
+## ViewModel pattern
+```kotlin
+class VnListViewModel(private val repository: VnListRepository) : ViewModel() {
+    private val query = MutableStateFlow("")
+    private val sortDescending = MutableStateFlow(false)
+    private val message = MutableStateFlow<VnListMessageUiState?>(null)
+
+    val uiState: StateFlow<VnListUiState> =
+        combine(repository.observeAll(), query, sortDescending, message) { all, q, desc, msg ->
+            VnListUiState(/* filter and sort, then toImmutableList() */)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VnListUiState())
+
+    fun onQueryChange(value: String) = query.update { value }
+    fun onToggleSort() = sortDescending.update { !it }
+    fun onMessageShown() = message.update { null }
+}
+```
+The names above are illustrative. `combineMore` is a typed extension for 6 to 8 flows built on `combine(listOf(...))`; it is placed in `:core:common`. A list screen with six sources needed it in practice, and it works with `stateIn`.
+
+## Route and Screen
+```kotlin
+@Composable
+fun VnListRoute(onOpenDetail: (VnId) -> Unit, modifier: Modifier = Modifier, viewModel: VnListViewModel = koinViewModel()) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    VnListScreen(uiState, viewModel::onQueryChange, onOpenDetail, viewModel::onMessageShown, modifier)
+}
+
+// A route that receives a navigation key passes it with parametersOf
+@Composable
+fun VnDetailsRoute(key: VnDetailsKey, onBack: () -> Unit, viewModel: VnDetailsViewModel = koinViewModel { parametersOf(key) }) { /* ... */ }
+```
+The one-shot message is shown with `LaunchedEffect(uiState.message) { uiState.message?.let { snackbarHostState.showSnackbar(...); onMessageShown() } }`.
+
+## Text field (variant V2)
+The text lives in its own `StateFlow<String>` in the ViewModel, updated by `onQueryChange(value) = query.update { value }` directly from the UI callback. The Route reads it with `collectAsStateWithLifecycle()` and passes `value` and `onValueChange` to the Screen. The filtered or searched data is derived from it inside the `uiState` pipeline, but the text itself is not part of `uiState`.
+Why: in an earlier spike, a text field bound to a `uiState` produced through `combine` and `stateIn` corrupted the typed text once ("nnovel 2ovel 2") on the first typing while the CPU of the emulator was saturated, and about ten runs on a quiet emulator were clean. That is one corruption in about eleven runs, not a rate. V2 avoids the asynchronous hop for the text.
+Status: V2 is decided and has not been measured. Acceptance criterion of lot L1: an automated typing regression test (fast typing through `adb`, at least 200 trials, at rest and under CPU load) must pass before text fields are used in other lots.
+
+## Creating a ViewModel with a navigation key
+`koinViewModel { parametersOf(key) }` is allowed. Evidence kept from the measurements:
+- With `parametersOf`, the first composed frame already knows the key. An alternative that was measured and not retained uses `koinViewModel()` without argument and delivers the key through a `LaunchedEffect` and an `onKeyChange` function: the first frame has no key, forgetting the `LaunchedEffect` compiles and leaves the screen on "Loading" forever, and a rule "`koinViewModel()` takes no argument" had to be dropped.
+- Time to first content (emulator, indicative, 10 cold starts each): medians 154 ms, 161 ms and 182 ms for the three variants measured, with overlapping ranges. There is no measurable difference.
+- Changing the key inside the same ViewModel instance is not a requirement: the app navigates again.
+- A ViewModel created by plain `koinViewModel()` has a `SavedStateHandle` that already contains the intent extras of the Activity. A key name equal to an extra would collide.
+- Koin injects `SavedStateHandle` automatically and combines it with `parametersOf`; a JVM test proves it.
+
+## Compose stability
+- The rule is a performance-hygiene rule, enforced by a Gradle task that parses the Compose compiler reports (see [quality gates](quality-gates.md)).
+- Strong skipping (default since Kotlin 2.0.20) makes lambdas remembered and compares unstable parameters by instance, so a composable stays skippable with unstable parameters. It does not make the rule redundant for data: an unstable class (a `List`, a `var` property, a class from a module compiled without the Compose plugin) is compared with `===`, and a new equal instance triggers recomposition.
+- Measured: the Compose compiler report does not write `unstable` for `List<String>`: the parameter line has no prefix. Therefore the check requires the prefix `stable` on every parameter. A `kotlin.collections.List` is a violation.
+- ViewModel classes are reported `unstable`. That is irrelevant because a ViewModel is never a composable parameter (`ARCH-STATE-10`).
+- A value class over `String` and an enum from a non-Compose module were inferred stable.
+
+## Tests of ViewModels
+- Use `runTest(UnconfinedTestDispatcher())` together with `Dispatchers.setMain(UnconfinedTestDispatcher())` and `resetMain()`. With the default dispatcher, `backgroundScope.launch { vm.uiState.collect {} }` does not start until the test body suspends, so assertions on `.value` see the initial value (four tests failed on this).
+- Collect in `backgroundScope` and assert `vm.uiState.value` for states. Use Turbine only when the order of emissions matters.
+- Prefer fakes to mocks.
+
+## Open points
+- The typing regression test and the V2 measurement: lot L1.
+- `ARCH-STATE-15`: navigation state and `mutableStateOf`.
+- Whether a Konsist rule must check that a `*Route` with a key parameter really passes it: not needed while `parametersOf` is used.
