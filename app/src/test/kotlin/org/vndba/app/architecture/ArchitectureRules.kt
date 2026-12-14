@@ -1,0 +1,245 @@
+package org.vndba.app.architecture
+
+import com.lemonappdev.konsist.api.container.KoScope
+import com.lemonappdev.konsist.api.declaration.KoClassDeclaration
+import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
+
+/**
+ * The source rules of docs/architecture/dependency-rules.md ("Architecture tests to write at lot L0", tests 2 to 12).
+ * Each rule is a function from a Konsist scope to its violations, so that one function runs on the project (it must
+ * return nothing) and on a violating sample (it must return something): QUAL-7.
+ *
+ * Only production sources of the six module roots are looked at: [productionFiles] ignores tests, `build-logic`, build
+ * output and the analysis folder.
+ */
+object ArchitectureRules {
+    private val modulePattern = Regex(""".*?/(app|(?:feature|domain|data|support|core)/[^/]+)/src/main/.*\.kt""")
+
+    /** `data/vnlist` for `.../data/vnlist/src/main/...`, `app` for the application, null for anything else. */
+    fun moduleOf(path: String): String? {
+        val normalized = path.replace('\\', '/')
+        if ("/build/" in normalized || "/_analysis/" in normalized) return null
+        return modulePattern.matchEntire(normalized)?.groupValues?.get(1)
+    }
+
+    fun rootOf(path: String): String? = moduleOf(path)?.substringBefore('/')
+
+    fun productionFiles(scope: KoScope): List<KoFileDeclaration> = scope.files.filter { moduleOf(it.path) != null }
+
+    private fun KoFileDeclaration.root(): String? = rootOf(path)
+
+    private fun KoFileDeclaration.module(): String? = moduleOf(path)
+
+    private fun KoFileDeclaration.allClasses(): List<KoClassDeclaration> = classes(includeNested = true)
+
+    /** The code of a file without its comments, so that a rule is not tripped by a sentence that names a forbidden API. */
+    private fun KoFileDeclaration.code(): String = text.replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("""//[^\n]*"""), "")
+
+    private val KoClassDeclaration.isEntity get() = hasAnnotationWithName("Entity")
+
+    private val KoClassDeclaration.isDao get() = hasAnnotationWithName("Dao")
+
+    private val KoClassDeclaration.isDatabase get() = hasAnnotationWithName("Database")
+
+    // Test 2 (ARCH-DEP-3): `:core` is generic. A heuristic by names: the reviews check the rest.
+    private val vnName = Regex("""Vn(?![a-z])|Vndb""")
+
+    fun coreIsGeneric(scope: KoScope): List<String> =
+        productionFiles(scope).filter { it.root() == "core" }.flatMap { file ->
+            val packageName =
+                file.packagee
+                    ?.name
+                    .orEmpty()
+                    .removePrefix("org.vndba")
+                    .removePrefix(".")
+            val packageViolations =
+                packageName
+                    .split('.')
+                    .filter { it.startsWith("vn") }
+                    .map { "${file.path}: package segment '$it' is named after VNDB (ARCH-DEP-3)" }
+            val typeViolations =
+                file.allClasses().filter { vnName.containsMatchIn(it.name) }.map {
+                    "${file.path}: type '${it.name}' is named after VNDB (ARCH-DEP-3)"
+                } +
+                    file.objects(includeNested = true).filter { vnName.containsMatchIn(it.name) }.map {
+                        "${file.path}: type '${it.name}' is named after VNDB (ARCH-DEP-3)"
+                    } +
+                    file.interfaces(includeNested = true).filter { vnName.containsMatchIn(it.name) }.map {
+                        "${file.path}: type '${it.name}' is named after VNDB (ARCH-DEP-3)"
+                    }
+            packageViolations + typeViolations
+        }
+
+    // Test 3 (ARCH-DEP-7): where the Room annotations may appear.
+    fun roomAnnotationsAreInTheirModules(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            file.allClasses().flatMap { type ->
+                buildList {
+                    if ((type.isEntity || type.isDao) && file.root() != "data") {
+                        add("${file.path}: @Entity and @Dao belong to a :data module (ARCH-DEP-7)")
+                    }
+                    if (type.isDatabase && file.root() != "app") {
+                        add("${file.path}: @Database belongs to :app (ARCH-DEP-7)")
+                    }
+                }
+            } +
+                file.interfaces(includeNested = true).filter { it.hasAnnotationWithName("Dao") && file.root() != "data" }.map {
+                    "${file.path}: @Dao belongs to a :data module (ARCH-DEP-7)"
+                }
+        }
+
+    // Test 4 (ARCH-DEP-7): every @Entity is in the `entities` list of the one @Database.
+    fun everyEntityIsInTheDatabase(scope: KoScope): List<String> {
+        val files = productionFiles(scope)
+        val entities = files.flatMap { f -> f.allClasses().filter { it.isEntity }.map { it.name to f.path } }
+        val databases = files.flatMap { f -> f.allClasses().filter { it.isDatabase } }
+        if (databases.size != 1) return listOf("Expected exactly one @Database, found ${databases.size} (ARCH-DEP-7)")
+        val listText =
+            databases
+                .single()
+                .annotations
+                .first { it.name == "Database" }
+                .text
+        val listed =
+            Regex("""entities\s*=\s*\[([^\]]*)]""")
+                .find(listText)
+                ?.groupValues
+                ?.get(1)
+                ?.split(',')
+                ?.map { it.trim().removeSuffix("::class") }
+                ?.filter { it.isNotEmpty() }
+                ?.toSet()
+                .orEmpty()
+        return entities.filter { (name, _) -> name !in listed }.map { (name, path) ->
+            "$path: @Entity $name is missing from the entities of the @Database (ARCH-DEP-7)"
+        }
+    }
+
+    // Test 5 (ARCH-DEP-7): no `internal` entity or DAO, until the visibility from generated code is tested.
+    fun entitiesAndDaosAreNotInternal(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            val typesWithModifier = file.allClasses().filter { it.isEntity || it.isDao }.filter { it.hasInternalModifier }
+            val internalDaos = file.interfaces(includeNested = true).filter { it.hasAnnotationWithName("Dao") && it.hasInternalModifier }
+            (typesWithModifier.map { it.name } + internalDaos.map { it.name }).map {
+                "${file.path}: $it is internal, which is not allowed for an @Entity or a @Dao (ARCH-DEP-7)"
+            }
+        }
+
+    // Test 6 (ARCH-STATE-3): no TextFieldState anywhere. `rememberTextFieldState` contains the name.
+    fun noTextFieldState(scope: KoScope): List<String> =
+        productionFiles(scope).filter { "TextFieldState" in it.code() }.map {
+            "${it.path}: TextFieldState and rememberTextFieldState are rejected (ARCH-STATE-3)"
+        }
+
+    private fun KoFileDeclaration.composables(): List<KoFunctionDeclaration> = functions(includeNested = true, includeLocal = false).filter { it.hasAnnotationWithName("Composable") }
+
+    // Test 7 (ARCH-STATE-10): a ViewModel is never a parameter of a composable.
+    fun noViewModelParameter(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            file.composables().flatMap { function ->
+                function.parameters.filter { it.type.name.endsWith("ViewModel") }.map {
+                    "${file.path}: ${function.name} takes the ViewModel parameter '${it.name}' (ARCH-STATE-10)"
+                }
+            }
+        }
+
+    // Test 8 (ARCH-STATE-10): `koinViewModel` is called only inside a function whose name ends with `Route`.
+    private val koinViewModelCall = Regex("""\bkoinViewModel\b\s*(<[^>(]*>)?\s*[({]""")
+
+    fun koinViewModelOnlyInRoutes(scope: KoScope): List<String> =
+        productionFiles(scope).mapNotNull { file ->
+            val total = koinViewModelCall.findAll(file.code()).count()
+            val inRoutes =
+                file
+                    .functions(includeNested = true, includeLocal = false)
+                    .filter { it.name.endsWith("Route") }
+                    .sumOf { route ->
+                        koinViewModelCall.findAll(route.text.replace(Regex("""//[^\n]*"""), "")).count()
+                    }
+            "${file.path}: koinViewModel is called outside a function named *Route (ARCH-STATE-10)".takeIf { total > inRoutes }
+        }
+
+    private fun KoFileDeclaration.uiStates() = allClasses().filter { it.name.endsWith("UiState") }
+
+    // Test 9 (ARCH-STATE-7): a UiState is an immutable data class or enum.
+    fun uiStatesAreImmutable(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            file.uiStates().flatMap { type ->
+                buildList {
+                    if (!type.hasDataModifier && !type.hasEnumModifier) {
+                        add("${file.path}: ${type.name} must be a data class or an enum (ARCH-STATE-7)")
+                    }
+                    if (type.primaryConstructor
+                            ?.parameters
+                            .orEmpty()
+                            .any { !it.hasValModifier }
+                    ) {
+                        add("${file.path}: ${type.name} has a constructor parameter that is not a val (ARCH-STATE-7)")
+                    }
+                    if (type.properties(includeNested = true).any { it.isVar }) {
+                        add("${file.path}: ${type.name} declares a var (ARCH-STATE-7)")
+                    }
+                }
+            }
+        }
+
+    private fun KoFileDeclaration.viewModels() = allClasses().filter { it.name.endsWith("ViewModel") }
+
+    // Test 10 (ARCH-STATE-6): the `uiState` of a ViewModel is a StateFlow of a UiState.
+    fun viewModelsExposeAUiStateFlow(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            file.viewModels().mapNotNull { viewModel ->
+                val property = viewModel.properties().firstOrNull { it.name == "uiState" }
+                val type =
+                    property
+                        ?.type
+                        ?.text
+                        .orEmpty()
+                        .replace(" ", "")
+                val ok = Regex("""StateFlow<\w*UiState>""").matches(type)
+                "${file.path}: ${viewModel.name} must expose `val uiState: StateFlow<...UiState>`, found '$type' (ARCH-STATE-6)".takeUnless { ok }
+            }
+        }
+
+    // Test 11 (ARCH-STATE-5): no `update { it.copy(...) }`, with `it` or a named lambda parameter.
+    private val updateCopy = Regex("""\.update\s*\{\s*(?:(?<name>\w+)\s*->\s*)?(?:it|\k<name>)\.copy\s*\(""")
+
+    fun noUpdateCopyInViewModels(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            file.viewModels().filter { updateCopy.containsMatchIn(it.text) }.map {
+                "${file.path}: ${it.name} writes its state with update { it.copy(...) } (ARCH-STATE-5)"
+            }
+        }
+
+    // Test 12 (ARCH-MOD-4): every `:data` module has a Repository and a DataSource.
+    fun dataModulesHaveARepositoryAndADataSource(scope: KoScope): List<String> =
+        productionFiles(scope)
+            .filter { it.root() == "data" }
+            .groupBy { it.module()!! }
+            .flatMap { (module, files) ->
+                val names = files.flatMap { f -> f.allClasses().map { it.name } }
+                listOf("Repository", "DataSource").filter { suffix -> names.none { it.endsWith(suffix) } }.map {
+                    "$module has no class named *$it (ARCH-MOD-4)"
+                }
+            }
+
+    // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
+    fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
+
+    fun interfacesOf(scope: KoScope) = productionFiles(scope).flatMap { it.interfaces(includeNested = true) }
+
+    fun composablesOf(scope: KoScope): List<KoFunctionDeclaration> = productionFiles(scope).flatMap { it.composables() }
+
+    fun routesOf(scope: KoScope): List<KoFunctionDeclaration> =
+        productionFiles(scope).flatMap { file ->
+            file.functions(includeNested = true, includeLocal = false).filter { it.name.endsWith("Route") }
+        }
+
+    fun dataModulesOf(scope: KoScope): Set<String> = productionFiles(scope).filter { it.root() == "data" }.mapNotNull { it.module() }.toSet()
+
+    fun filesOfRoot(
+        scope: KoScope,
+        root: String,
+    ): List<KoFileDeclaration> = productionFiles(scope).filter { it.root() == root }
+}
