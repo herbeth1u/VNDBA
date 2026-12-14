@@ -47,13 +47,6 @@ class ConsentRepository(dataSource: ConsentDataSource) {
     suspend fun setConsent(enabled: Boolean)
 }
 
-class TelemetryIdRepository(dataSource: ConsentDataSource) {
-    /** Random UUID, generated and stored on the first call. */
-    suspend fun getOrCreate(): UUID
-    /** Erases it. Called when the consent is refused. */
-    suspend fun clear()
-}
-
 // :core:logging
 interface ErrorReporter {
     /** Starts (true) or stops (false) the reporting. No getter: the reporter keeps its own local consent. */

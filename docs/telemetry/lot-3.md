@@ -30,7 +30,7 @@ object DefaultTelemetrySettings : TelemetrySettings   // 1.0 and 300
 class PostHogErrorReporter(
     app: Application, token: String, host: String,
     httpClient: OkHttpClient,            // the named singleton of PostHog
-    anonymousId: suspend () -> UUID,     // TelemetryIdRepository.getOrCreate, wired in Koin
+    anonymousId: suspend () -> UUID,     // TelemetryIdRepository.getOrCreate (:data:telemetry), wired in Koin
     settings: TelemetrySettings = DefaultTelemetrySettings,
 ) : ErrorReporter {
     // local consent, set by setConsent(); see Specification
