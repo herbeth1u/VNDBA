@@ -41,6 +41,14 @@ dependencies {
     compileOnly(libs.room3.gradlePlugin)
     compileOnly(libs.spotless.gradlePlugin)
     compileOnly(libs.detekt.gradlePlugin)
+
+    testImplementation(libs.junit)
+    testImplementation(gradleTestKit())
+}
+
+tasks.test {
+    // The TestKit builds are heavy: let them use the memory of the Gradle daemon that runs the tests.
+    maxHeapSize = "1g"
 }
 
 gradlePlugin {
@@ -64,6 +72,10 @@ gradlePlugin {
         register("quality") {
             id = "vndba.quality"
             implementationClass = "QualityConventionPlugin"
+        }
+        register("moduleGraph") {
+            id = "vndba.module.graph"
+            implementationClass = "ModuleGraphPlugin"
         }
         register("composeStability") {
             id = "vndba.compose.stability"
