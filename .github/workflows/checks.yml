@@ -1,0 +1,57 @@
+# Formatting, static analysis, guards and unit tests of every pull request (QUAL-11, docs/process/release.md).
+# No secret is used. This workflow never uses `pull_request_target` (SEC-9).
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - v5
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # BUILD-3: gradle/gradle-daemon-jvm.properties is the one source of the JDK version. The `tr` removes the
+      # carriage return that a Windows checkout would leave in the value.
+      - name: Read the JDK version
+        id: jdk
+        run: echo "version=$(sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.jdk.outputs.version }}
+
+      # BUILD-2, gate G2: compileSdk is 37.2, which the runner image may not have.
+      - name: Install the Android platform 37.2
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
+
+      # The cheap guards first: they need no compilation.
+      - name: Formatting, static analysis and module graph
+        run: ./gradlew --no-build-cache --console=plain spotlessCheck detekt checkModuleGraph
+
+      # `clean` first: the Compose reports are incremental, so only a complete compilation gives a verdict that counts.
+      # `CI=true` makes checkComposeStability strict (QUAL-6). `--no-build-cache`: a cache hit leaves the reports empty.
+      - name: Architecture tests and Compose stability
+        run: >
+          ./gradlew --no-build-cache --console=plain clean
+          :app:testDebugUnitTest --tests "*architecture*"
+          checkComposeStability
+
+      - name: Unit tests
+        run: ./gradlew --no-build-cache --console=plain test
