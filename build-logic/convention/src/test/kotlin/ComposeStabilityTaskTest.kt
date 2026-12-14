@@ -52,6 +52,8 @@ class ComposeStabilityTaskTest {
         .create()
         .withProjectDir(root)
         .withPluginClasspath()
+        // GitHub Actions sets CI=true, which makes the task strict by default. The samples must not depend on it.
+        .withEnvironment(System.getenv() - "CI")
         .withArguments("checkComposeStability", "--stacktrace", *arguments)
 
     private fun assertFails(
