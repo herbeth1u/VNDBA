@@ -9,7 +9,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | QUAL-1 | Architecture rules are Konsist 0.18.1 tests in `src/test` of `:app`, run alone by a test filter in continuous integration. See [dependency rules](dependency-rules.md). | Decided; Measured |
 | QUAL-2 | Koin is checked by a manual "resolve everything" test (mandatory) and by `Module.verify()`, which is `@KoinExperimentalAPI` and used in tests only. | Decided; Measured |
 | QUAL-3 | Formatting is Spotless 8.12.0 with ktlint 1.8.0 (`ktlint_official`, 120 columns), `.editorconfig` with LF, `.gitattributes` with `* text=auto eol=lf`. | Decided |
-| QUAL-4 | Static analysis is Detekt 1.23.8, the last stable version. | Measured; Open (Kotlin 2.4 and 2.5 syntax) |
+| QUAL-4 | Static analysis is Detekt 1.23.8, the last stable version. Detekt 1.x is not compatible with a JDK above 21, which is why the project uses JDK 21 ([ADR 0005](../decisions/0005-one-jdk-21-one-source-of-truth.md)). | Measured; Open (Kotlin 2.4 and 2.5 syntax) |
 | QUAL-5 | Compose stability is checked by a custom Gradle task over the compiler reports: every composable parameter reported `stable`, every `*UiState` class stable, run with `--no-build-cache`. | Decided; Measured |
 | QUAL-6 | In continuous integration, a module that contains `@Composable` sources and has an empty or missing stability report fails the check. | Recommended |
 | QUAL-7 | Every guard must fail on a violating sample, not only pass on the project (gate G5). | Decided |

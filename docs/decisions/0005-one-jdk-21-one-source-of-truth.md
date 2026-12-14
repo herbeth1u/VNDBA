@@ -27,7 +27,13 @@ Status: Recommended.
 | The Foojay resolver plugin | Rejected by F-Droid; downloads a JDK silently |
 | `org.gradle.java.home` in `gradle.properties` | A machine-specific path in a committed file |
 | JDK 17 as the target | Not retained by the owner. JDK 17 is not used |
-| JDK 25 | Not retained by the owner. JDK 25 is not used |
+| JDK 25 | Not used, because Detekt 1.x is not compatible with a JDK above 21 (see below) |
+
+### Why 21: the Detekt constraint
+Detekt 1.x (1.23.8, the last stable version) is not compatible with a JDK above 21. This is the reason JDK 21 was chosen and JDK 25 is not used. Decided (project owner, pull request review).
+- The JDK may be raised to 25 once Detekt 2.0 is released as a stable version and no other blocker remains. Detekt 2.0 is only a pre-release today, and pre-releases are not used (`DEPS-1`).
+- Changing the JDK then takes a new ADR that supersedes this one, and one edit of `gradle/gradle-daemon-jvm.properties` (see above).
+- Status: the incompatibility is a statement of the project owner. It was not reproduced in the spike: Detekt 1.23.8 was run on JDK 21 only.
 
 ## Consequences
 - Each developer machine, CI runner and F-Droid recipe must provide a JDK 21 that Gradle detects. No JDK is downloaded.
