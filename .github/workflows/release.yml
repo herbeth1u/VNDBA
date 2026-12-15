@@ -107,7 +107,8 @@ jobs:
           test -s "$APK_PATH" || { echo "::error::$APK_PATH was not built: the release is not signed"; exit 1; }
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
           "$apksigner" verify --verbose --print-certs "$APK_PATH" | tee "$RUNNER_TEMP/apksigner.txt"
-          fingerprint="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt")"
+          # build-tools 36 prints "Signer #1 certificate ..."; build-tools 37 prints "V2 Signer: certificate ..." for a v2-only signature.
+          fingerprint="$(sed -nE 's/^(Signer #1 certificate|V[0-9.]+ Signer: certificate) SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt" | head -1)"
           echo "$fingerprint" | grep -Eq '^[0-9a-f]{64}$' || { echo "::error::No SHA-256 fingerprint in the apksigner output"; exit 1; }
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
           {
