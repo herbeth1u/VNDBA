@@ -12,8 +12,9 @@ interface MessageUiState {
     val text: UiText
 
     /**
-     * The label of the snackbar action, or null for no action (the default). The callback is not part of the state:
-     * the screen gives it to `MessageEffect`, which calls it with this message when the user taps the action.
+     * The label of the snackbar action, or null for no action. Plain data like [text]: every message states it (an
+     * `override val actionLabel = null` for a message without action). The callback is not part of the state: the
+     * screen gives it to `MessageEffect`, which calls it with this message when the user taps the action.
      */
-    val actionLabel: UiText? get() = null
+    val actionLabel: UiText?
 }

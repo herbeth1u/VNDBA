@@ -18,7 +18,7 @@ Status: Decided (written by the agent of pull request 2; accepted by the owner a
 - One helper, `MessageEffect(message, snackbarHostState, onMessageShown, onAction)`, shows `message.text` in a snackbar. A screen does not write its own `LaunchedEffect` for messages.
 - The message is consumed first: the helper calls `onMessageShown()` before it shows the snackbar, so the field of the `uiState` is already null while the snackbar is on screen (a rotation or a recomposition cannot show it twice). The snackbar runs in a scope of its own, so clearing the field does not cancel it.
 - A snackbar can be dismissed by the user (a dismiss action is shown by default).
-- An action is optional. `MessageUiState.actionLabel` is null by default; a message that overrides it shows a button, and `onAction(message)` is called when the user presses it. The default `onAction` does nothing.
+- An action is optional. `MessageUiState.actionLabel` is plain data like `text` (a `UiText?`, no default body, so no code in the state); a message with a non-null label shows a button, and `onAction(message)` is called when the user presses it. The default `onAction` does nothing.
 - A message that arrives while another is on screen dismisses the first one and shows the new one.
 - The helper takes `MessageUiState?` and not a generic type, so that its parameters are reported `stable` by the Compose compiler (`ARCH-STATE-12`).
 - The rule is `ARCH-STATE-16` in [state and ViewModels](../architecture/state-and-viewmodels.md).
