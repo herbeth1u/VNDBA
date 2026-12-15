@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="vnlist_title">My VN list</string>
+  <string name="vnlist_empty_title">Your list is empty</string>
+  <string name="vnlist_empty_message">Visual novels from your VNDB lists will appear here.</string>
+  <string name="vnlist_detail_placeholder_title">Select a visual novel</string>
+</resources>

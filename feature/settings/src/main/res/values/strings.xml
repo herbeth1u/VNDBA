@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_title">Settings</string>
+  <string name="settings_empty_title">Nothing to set yet</string>
+  <string name="settings_empty_message">Preferences and your VNDB account will appear here.</string>
+</resources>

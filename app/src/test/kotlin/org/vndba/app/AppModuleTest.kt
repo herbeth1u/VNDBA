@@ -13,8 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
-import org.koin.core.module.dsl.viewModelOf
-import org.koin.core.parameter.parametersOf
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
@@ -22,9 +21,10 @@ import org.vndba.data.vnlist.SampleLabelEntity
 import org.vndba.data.vnlist.SampleVnEntity
 import org.vndba.data.vnlist.SampleVnLabelEntity
 import org.vndba.data.vnlist.VnListDao
-import org.vndba.data.vnlist.VnListDataSource
 import org.vndba.data.vnlist.VnListRepository
-import org.vndba.feature.vnlist.VnListKey
+import org.vndba.feature.explore.ExploreViewModel
+import org.vndba.feature.search.SearchViewModel
+import org.vndba.feature.settings.SettingsViewModel
 import org.vndba.feature.vnlist.VnListViewModel
 
 /**
@@ -65,34 +65,34 @@ class AppModuleTest {
             }.koin
 
         assertSame(fakeDao, koin.get<VnListDao>())
-        koin.get<VnListDataSource>()
-        koin.get<VnListRepository>()
-        // A ViewModel with a navigation key: Koin gets the key from the parameters (ARCH-STATE-10).
-        koin.get<VnListViewModel> { parametersOf(VnListKey("Heading")) }
+        // One ViewModel for each destination of the shell.
+        koin.get<VnListViewModel>()
+        koin.get<SearchViewModel>()
+        koin.get<ExploreViewModel>()
+        koin.get<SettingsViewModel>()
         koin.close()
     }
 
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun theAppModuleVerifies() {
-        // The key of a ViewModel is a runtime parameter, not a definition.
-        appModule.verify(extraTypes = listOf(VnListKey::class))
+        appModule.verify()
     }
 
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun negativeControlAModuleWithoutItsIncludesFailsToVerify() {
-        // Same ViewModel as the feature module, without `includes(vnListDataModule)`: the repository is not defined.
-        val withoutIncludes = module { viewModelOf(::VnListViewModel) }
-        val failure = runCatching { withoutIncludes.verify(extraTypes = listOf(VnListKey::class)) }.exceptionOrNull()
+        // The repository needs its DataSource, which only the data module defines: here nothing includes it.
+        val withoutIncludes = module { singleOf(::VnListRepository) }
+        val failure = runCatching { withoutIncludes.verify() }.exceptionOrNull()
         assertTrue("verify() must fail without the includes, got $failure", failure != null)
     }
 
     @Test
     fun negativeControlAModuleWithoutItsIncludesFailsToResolve() {
-        val withoutIncludes = module { viewModelOf(::VnListViewModel) }
+        val withoutIncludes = module { singleOf(::VnListRepository) }
         val koin = koinApplication { modules(withoutIncludes) }.koin
-        val failure = runCatching { koin.get<VnListViewModel> { parametersOf(VnListKey("Heading")) } }.exceptionOrNull()
+        val failure = runCatching { koin.get<VnListRepository>() }.exceptionOrNull()
         assertTrue("get() must fail without the includes, got $failure", failure != null)
         koin.close()
     }

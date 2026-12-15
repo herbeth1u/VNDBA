@@ -21,6 +21,9 @@ rootProject.name = "VNDBA"
 
 include(":app")
 include(":feature:vnlist")
+include(":feature:search")
+include(":feature:explore")
+include(":feature:settings")
 include(":domain:designsystem")
 include(":data:vnlist")
 include(":core:common")

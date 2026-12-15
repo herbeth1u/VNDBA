@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="explore_title">Explore</string>
+  <string name="explore_empty_title">Explore VNDB</string>
+  <string name="explore_empty_message">Rankings, statistics and recommendations will appear here.</string>
+</resources>

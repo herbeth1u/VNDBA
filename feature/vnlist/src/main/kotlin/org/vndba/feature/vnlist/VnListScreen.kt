@@ -1,38 +1,62 @@
 package org.vndba.feature.vnlist
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import kotlinx.collections.immutable.persistentListOf
-import org.vndba.domain.designsystem.SkeletonText
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.vndba.domain.designsystem.components.AppTopBar
+import org.vndba.domain.designsystem.icons.AppIcon
+import org.vndba.domain.designsystem.state.EmptyState
+import org.vndba.domain.designsystem.theme.VndbaTheme
 
-/** Not a real screen: it gives the architecture tests and the stability task something to target. */
+/** The My VN list screen. It has a Scaffold and no ViewModel (ARCH-STATE-9); the Scaffold applies the insets (UI-1). */
 @Composable
 fun VnListScreen(
     uiState: VnListUiState,
-    onToggleSort: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The Scaffold applies the system bar insets to its content padding.
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-        Column(modifier = Modifier.padding(innerPadding)) {
-            SkeletonText(text = uiState.heading)
-            TextButton(onClick = onToggleSort) { SkeletonText(text = "Sort") }
-            uiState.titles.forEach { title -> SkeletonText(text = title) }
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { AppTopBar(title = stringResource(R.string.vnlist_title)) },
+    ) { innerPadding ->
+        when (uiState) {
+            VnListUiState.Empty -> {
+                EmptyState(
+                    title = stringResource(R.string.vnlist_empty_title),
+                    message = stringResource(R.string.vnlist_empty_message),
+                    icon = AppIcon.MyVnList,
+                    modifier = Modifier.padding(innerPadding),
+                )
+            }
         }
     }
 }
 
-@Preview
+/**
+ * The detail pane of the list-detail scene while no detail is open. It has no top bar and handles the insets itself
+ * (UI-1).
+ */
+@Composable
+fun VnListDetailPlaceholder(modifier: Modifier = Modifier) {
+    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+        EmptyState(
+            title = stringResource(R.string.vnlist_detail_placeholder_title),
+            modifier = Modifier.padding(innerPadding),
+        )
+    }
+}
+
+@PreviewLightDark
 @Composable
 private fun VnListScreenPreview() {
-    VnListScreen(
-        uiState = VnListUiState(heading = "My VN list", titles = persistentListOf("Alpha", "Beta")),
-        onToggleSort = {},
-    )
+    VndbaTheme(dynamicColor = false) { VnListScreen(uiState = VnListUiState.Empty) }
+}
+
+@PreviewLightDark
+@Composable
+private fun VnListDetailPlaceholderPreview() {
+    VndbaTheme(dynamicColor = false) { VnListDetailPlaceholder() }
 }
