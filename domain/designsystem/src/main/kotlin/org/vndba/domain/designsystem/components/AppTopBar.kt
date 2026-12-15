@@ -1,7 +1,6 @@
 package org.vndba.domain.designsystem.components
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -19,7 +18,6 @@ import org.vndba.domain.designsystem.preview.PreviewSurface
  * The top bar of a screen. [title] is prepared by the caller. A back button is shown when [onBack] is set. The bar
  * draws under the status bar and pads itself by the status bar inset, so a screen only has to place it first (`UI-1`).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBar(
     title: String,

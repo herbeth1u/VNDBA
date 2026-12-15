@@ -2,49 +2,95 @@ package org.vndba.domain.designsystem.message
 
 import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageEffectTest {
     @Test
-    fun showsTheTextThenCallsOnMessageShownWhenTheSnackbarIsDismissed() =
+    fun showsTheTextWithADismissActionAndNoActionByDefault() =
         runTest(UnconfinedTestDispatcher()) {
             val host = SnackbarHostState()
-            var shown = 0
 
-            val job = launch { host.showMessage("Refresh failed") { shown++ } }
+            postMessage(host, "Refresh failed", actionLabel = null, onMessageShown = {}, onAction = {})
 
-            assertEquals("Refresh failed", host.currentSnackbarData?.visuals?.message)
-            assertEquals(0, shown)
+            val visuals = host.currentSnackbarData?.visuals
+            assertEquals("Refresh failed", visuals?.message)
+            assertTrue(visuals?.withDismissAction == true)
+            assertNull(visuals?.actionLabel)
+
             host.currentSnackbarData?.dismiss()
-            job.join()
-            assertEquals(1, shown)
-            assertNull(host.currentSnackbarData)
         }
 
     @Test
-    fun doesNotCallOnMessageShownWhenANewerMessageCancelsTheOldOne() =
+    fun consumesTheMessageBeforeTheSnackbarIsShownAndKeepsTheSnackbarOnScreen() =
         runTest(UnconfinedTestDispatcher()) {
             val host = SnackbarHostState()
-            var firstShown = 0
-            var secondShown = 0
+            var snackbarVisibleWhenConsumed: Boolean? = null
 
-            val first = launch { host.showMessage("First") { firstShown++ } }
+            postMessage(
+                host,
+                "Saved",
+                actionLabel = null,
+                onMessageShown = { snackbarVisibleWhenConsumed = host.currentSnackbarData != null },
+                onAction = {},
+            )
+
+            assertEquals(false, snackbarVisibleWhenConsumed)
+            // The snackbar stays until the user or the host removes it: consuming the message did not cancel it.
             assertNotNull(host.currentSnackbarData)
-            first.cancel()
-            first.join()
-            val second = launch { host.showMessage("Second") { secondShown++ } }
-            assertEquals("Second", host.currentSnackbarData?.visuals?.message)
-            host.currentSnackbarData?.dismiss()
-            second.join()
 
-            assertEquals(0, firstShown)
-            assertEquals(1, secondShown)
+            host.currentSnackbarData?.dismiss()
+        }
+
+    @Test
+    fun callsOnActionWhenTheUserTapsTheAction() =
+        runTest(UnconfinedTestDispatcher()) {
+            val host = SnackbarHostState()
+            var actions = 0
+
+            val job = postMessage(host, "Deleted", actionLabel = "Undo", onMessageShown = {}, onAction = { actions++ })
+
+            assertEquals("Undo", host.currentSnackbarData?.visuals?.actionLabel)
+            host.currentSnackbarData?.performAction()
+            job.join()
+            assertEquals(1, actions)
+        }
+
+    @Test
+    fun doesNotCallOnActionWhenTheSnackbarIsDismissed() =
+        runTest(UnconfinedTestDispatcher()) {
+            val host = SnackbarHostState()
+            var actions = 0
+
+            val job = postMessage(host, "Deleted", actionLabel = "Undo", onMessageShown = {}, onAction = { actions++ })
+            host.currentSnackbarData?.dismiss()
+            job.join()
+
+            assertEquals(0, actions)
+            assertFalse(job.isActive)
+        }
+
+    @Test
+    fun aNewMessageReplacesTheOneOnScreen() =
+        runTest(UnconfinedTestDispatcher()) {
+            val host = SnackbarHostState()
+            var firstActions = 0
+
+            val first =
+                postMessage(host, "First", actionLabel = "Undo", onMessageShown = {}, onAction = { firstActions++ })
+            postMessage(host, "Second", actionLabel = null, onMessageShown = {}, onAction = {})
+            first.join()
+
+            assertEquals("Second", host.currentSnackbarData?.visuals?.message)
+            assertEquals(0, firstActions)
+
+            host.currentSnackbarData?.dismiss()
         }
 }

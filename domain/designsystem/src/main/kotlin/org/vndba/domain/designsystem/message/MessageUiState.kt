@@ -10,4 +10,10 @@ import androidx.compose.runtime.Immutable
 @Immutable
 interface MessageUiState {
     val text: UiText
+
+    /**
+     * The label of the snackbar action, or null for no action (the default). The callback is not part of the state:
+     * the screen gives it to `MessageEffect`, which calls it with this message when the user taps the action.
+     */
+    val actionLabel: UiText? get() = null
 }

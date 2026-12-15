@@ -1,39 +1,61 @@
 package org.vndba.domain.designsystem.message
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
- * Shows [message] in a snackbar and calls [onMessageShown] when the snackbar is gone, which makes the ViewModel set the
- * message back to null (`ARCH-STATE-8`). One helper for every screen, so that no screen writes its own effect.
+ * Shows [message] in a snackbar. One helper for every screen, so that no screen writes its own effect
+ * (`ARCH-STATE-8`, `ARCH-STATE-16`).
  *
- * A new message replaces the one on screen. The same message is not shown twice in a row without [onMessageShown] in
- * between, because the effect is keyed on the message.
+ * - [onMessageShown] is called as soon as the snackbar is about to be shown, not when it is gone: the message counts
+ *   as seen once it is displayed, and the ViewModel sets it back to null. The snackbar is launched in a scope of the
+ *   composition, so clearing the message does not cancel it.
+ * - The snackbar can be dismissed by the user. It has an action only when [MessageUiState.actionLabel] is set; a tap on
+ *   it calls [onAction] with the message.
+ * - A new message replaces the one on screen. Leaving the composition removes the snackbar.
  */
 @Composable
 fun MessageEffect(
     message: MessageUiState?,
     snackbarHostState: SnackbarHostState,
     onMessageShown: () -> Unit,
+    onAction: (MessageUiState) -> Unit = {},
 ) {
     val text = message?.text?.asString()
+    val actionLabel = message?.actionLabel?.asString()
+    val scope = rememberCoroutineScope()
     val currentOnMessageShown by rememberUpdatedState(onMessageShown)
+    val currentOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(message) {
-        if (text != null) snackbarHostState.showMessage(text) { currentOnMessageShown() }
+        if (message != null && text != null) {
+            scope.postMessage(snackbarHostState, text, actionLabel, currentOnMessageShown) { currentOnAction(message) }
+        }
     }
 }
 
 /**
- * Suspends while [text] is on screen, then calls [onMessageShown]. If the caller is cancelled first (a newer message
- * replaced this one), [onMessageShown] is not called: the ViewModel has already moved on.
+ * Replaces the snackbar on screen by [text], consumes the message with [onMessageShown] before the new snackbar is
+ * shown, and calls [onAction] if the user taps the action. Returns the job of the snackbar.
  */
-internal suspend fun SnackbarHostState.showMessage(
+internal fun CoroutineScope.postMessage(
+    host: SnackbarHostState,
     text: String,
+    actionLabel: String?,
     onMessageShown: () -> Unit,
-) {
-    showSnackbar(text)
+    onAction: () -> Unit,
+): Job {
+    host.currentSnackbarData?.dismiss()
     onMessageShown()
+    return launch {
+        val result = host.showSnackbar(message = text, actionLabel = actionLabel, withDismissAction = true)
+        if (result == SnackbarResult.ActionPerformed) onAction()
+    }
 }
