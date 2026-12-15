@@ -72,7 +72,8 @@ object ComposeStabilityRules {
                     }
                     function = name.takeUnless { line.endsWith("()") }
                 }
-                line == ")" -> function = null
+                // A composable that returns a value closes its parameters with `): ReturnType`.
+                line == ")" || line.startsWith("):") -> function = null
                 function != null -> checkParameter(function, line, classes, declaredInSources)?.let { findings += it }
             }
         }

@@ -61,6 +61,27 @@ class ComposeStabilityRulesTest {
         assertTrue(violation, "items: List<String>" in violation && "ARCH-STATE-12" in violation)
     }
 
+    private val valueReturningComposable =
+        """
+        restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun org.vndba.domain.designsystem.asString(
+          stable <this>: UiText
+        ): String
+        """.trimIndent()
+
+    @Test
+    fun theReturnTypeLineOfAComposableThatReturnsAValueIsNotAParameter() {
+        // Measured on the design system: the report closes such a function with `): String`, not `)`.
+        val result = check(composables = composables + "\n" + valueReturningComposable)
+        assertEquals(emptyList<String>(), result.violations)
+    }
+
+    @Test
+    fun aListParameterOfAComposableThatReturnsAValueStillFails() {
+        val faulty = valueReturningComposable.replace("stable <this>: UiText", "items: List<String>")
+        val violation = check(composables = faulty).violations.single()
+        assertTrue(violation, "items: List<String>" in violation && "ARCH-STATE-12" in violation)
+    }
+
     @Test
     fun anUnstableParameterFails() {
         val faulty = composables.replace("stable onToggleSort", "unstable entity: SampleVnEntity\n  stable onToggleSort")
