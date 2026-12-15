@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -72,8 +74,10 @@ fun AppShell(modifier: Modifier = Modifier) {
                 item(
                     selected = state.topLevelKey == destination.key,
                     onClick = { navigator.navigate(destination.key) },
-                    // UI-10: the item has a content description, and the label stays visible.
-                    icon = { Icon(painter = destination.icon.painter(), contentDescription = label) },
+                    icon = { Icon(painter = destination.icon.painter(), contentDescription = null) },
+                    // UI-10: Material clears the semantics of the icon while the label is shown, so the content
+                    // description is set on the item itself.
+                    modifier = Modifier.semantics { contentDescription = label },
                     label = { Text(label) },
                 )
             }
