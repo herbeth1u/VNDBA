@@ -13,6 +13,16 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             pluginManager.apply("com.android.application")
             pluginManager.apply("vndba.quality")
 
+            // REL-3: read through providers, so that the configuration cache knows that the build depends on them.
+            val signingResult = ReleaseSigningRules.resolve { name -> providers.environmentVariable(name).orNull }
+            if (signingResult is ReleaseSigningResult.Incomplete) {
+                // Only the names are printed, never a value (SEC-2). The release workflow also checks the APK signature.
+                logger.warn(
+                    "The release signing variables are incomplete (${signingResult.missing.joinToString()} missing): " +
+                        "the release APK stays unsigned.",
+                )
+            }
+
             extensions.configure<ApplicationExtension> {
                 configureAndroidCommon(this)
                 defaultConfig {
@@ -22,6 +32,18 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 dependenciesInfo {
                     includeInApk = false
                     includeInBundle = false
+                }
+                // The signing configuration exists only when every variable is present (REL-3, BUILD-10).
+                val releaseSigning = (signingResult as? ReleaseSigningResult.Complete)?.signing
+                if (releaseSigning != null) {
+                    signingConfigs {
+                        create("release") {
+                            storeFile = file(releaseSigning.keystorePath)
+                            storePassword = releaseSigning.storePassword
+                            keyAlias = releaseSigning.keyAlias
+                            keyPassword = releaseSigning.keyPassword
+                        }
+                    }
                 }
                 // BUILD-11: one universal APK, no ABI splits.
                 buildTypes {
@@ -33,6 +55,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                             getDefaultProguardFile("proguard-android-optimize.txt"),
                             "proguard-rules.pro",
                         )
+                        if (releaseSigning != null) {
+                            signingConfig = signingConfigs.getByName("release")
+                        }
                     }
                 }
             }
