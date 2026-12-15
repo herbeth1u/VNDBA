@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The dark base of the system widgets. The background comes from values-night/colors.xml. -->
+  <style name="Theme.Vndba" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/window_background</item>
+  </style>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The `background` of the dark scheme (ColorSchemes.kt). -->
+  <color name="window_background">#FF121316</color>
+</resources>

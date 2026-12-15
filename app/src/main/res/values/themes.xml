@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!--
+    The theme of the Activity once the splash screen is gone. Compose draws everything, so the theme only fixes the
+    window: its background (no flash of another colour), and the light or dark base of the system widgets.
+  -->
+  <style name="Theme.Vndba" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/window_background</item>
+  </style>
+
+  <!--
+    The theme of the Activity at launch (`core-splashscreen`). The icon of the splash is the launcher icon. There is no
+    keep condition: the splash leaves with the first frame (lot LA adds the gate).
+  -->
+  <style name="Theme.Vndba.Starting" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/window_background</item>
+    <item name="postSplashScreenTheme">@style/Theme.Vndba</item>
+  </style>
+</resources>
