@@ -6,7 +6,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-15
 The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light and a dynamic scheme, see the [overview](overview.md)) is inspiration and a behaviour reference, not a pixel specification. Do not copy it strictly when something better exists; keep the general ideas.
 
 ## Ideas to keep
-- A content-first look with the blue accent `#2979FF`, dark by default on a system in dark mode (the 3.x look), with a light scheme and dynamic colours on API 31 and above.
+- A content-first look with the blue accent `#2979FF`. The dark scheme is the 3.x look; the light scheme and the dynamic colours (API 31 and above) are new, and the default follows the system setting ([overview](overview.md)).
 - List cards: cover on the left, readable title, a compact info line, chips for status and labels, a round vote badge.
 - A floating panel at the bottom of My VN list ("Advanced filters") and of VN details ("Edit your lists"), whose header stays visible when the panel is closed.
 - VN details with a collapsing header, a swipeable tab row, a carousel (cover then screenshots) and a full-screen gallery.
