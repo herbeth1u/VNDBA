@@ -76,7 +76,7 @@ Status: Recommended for this distribution. The three workflows `checks`, `releas
 | G3 | Reproducible build on the skeleton, then on the real app | Lots L0 and L16 | Track down the source | Skeleton: Passed (two folders, then the job `reproducibility` of `release`: the F-Droid APK with the release signature has the SHA-256 of the signed release APK, and `mapping.txt` is identical, [release](../process/release.md)); real app: Open |
 | G4 | The PostHog event upload works under OkHttp 5.5.1 | Lot T3 | Pin OkHttp 4.12.1 | Open |
 | G5 | Every guard fails on a faulty sample | Lot L0 | Fix the rule | Open |
-| G6 | `@Preview` renders in Android Studio | Lot L1 | A dedicated test module | Open |
+| G6 | `@Preview` renders in Android Studio | Lot L1 | A dedicated test module | Design system: Passed (2026-12-15, L1 pull request 2: every preview of `:domain:designsystem` rendered, light and dark, with the Android Studio render tool); the shell previews of L1 pull request 3 stay Open |
 | G7 | Results of the design-verification spikes | Done | - | Passed |
 A gate applies to the lot that lists it; the [roadmap](../roadmap.md) repeats them.
 
