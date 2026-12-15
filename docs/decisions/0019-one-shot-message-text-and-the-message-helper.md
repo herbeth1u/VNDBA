@@ -1,7 +1,7 @@
 # ADR 0019: A one-shot message carries a `UiText`, and one helper shows it
 
 Purpose: record how the text of a one-shot message travels from a ViewModel to the snackbar without breaking `ARCH-STATE-11`, and which helper shows it.
-Status: Proposed
+Status: Accepted (owner, 2026-12-15)
 Date: 2026-12-15
 
 ## Context
@@ -12,10 +12,14 @@ Date: 2026-12-15
 - Before this record, the document showed a `LaunchedEffect` that each screen would write for itself.
 
 ## Decision
-Status: Recommended (written by the agent of pull request 2; the owner accepts or changes it at review).
+Status: Decided (written by the agent of pull request 2; accepted by the owner at review, 2026-12-15).
 - `:domain:designsystem` holds `UiText`: a sealed interface with `Plain(value)`, `Resource(@StringRes id, args)` and `Plural(@PluralsRes id, quantity, args)`. Arguments are strings that the ViewModel or a use case already formatted (`UI-8`). `UiText.asString()` only looks the resource up.
 - A screen declares its own `XxxMessageUiState` (`ARCH-STATE-8`), typically a sealed interface with one object or data class per message, and it implements `MessageUiState`, whose single member is `val text: UiText`. A ViewModel test asserts the kind of message, not a resource id.
-- One helper, `MessageEffect(message, snackbarHostState, onMessageShown)`, shows `message.text` in the snackbar and calls `onMessageShown()` when the snackbar is gone. A screen does not write its own `LaunchedEffect` for messages.
+- One helper, `MessageEffect(message, snackbarHostState, onMessageShown, onAction)`, shows `message.text` in a snackbar. A screen does not write its own `LaunchedEffect` for messages.
+- The message is consumed first: the helper calls `onMessageShown()` before it shows the snackbar, so the field of the `uiState` is already null while the snackbar is on screen (a rotation or a recomposition cannot show it twice). The snackbar runs in a scope of its own, so clearing the field does not cancel it.
+- A snackbar can be dismissed by the user (a dismiss action is shown by default).
+- An action is optional. `MessageUiState.actionLabel` is null by default; a message that overrides it shows a button, and `onAction(message)` is called when the user presses it. The default `onAction` does nothing.
+- A message that arrives while another is on screen dismisses the first one and shows the new one.
 - The helper takes `MessageUiState?` and not a generic type, so that its parameters are reported `stable` by the Compose compiler (`ARCH-STATE-12`).
 - The rule is `ARCH-STATE-16` in [state and ViewModels](../architecture/state-and-viewmodels.md).
 
@@ -33,11 +37,17 @@ Status: Recommended (written by the agent of pull request 2; the owner accepts o
 - Features implement `MessageUiState` in their own message types and put their strings in their own resources.
 - The text of a message is final when it leaves the ViewModel, so a change of language while a message is on screen does not update it. The app is English only (`PROD-5`), so no cost today.
 - An identical message is not shown twice in a row unless `onMessageShown()` ran in between, because the effect is keyed on the message. That follows from `ARCH-STATE-8`.
+- `UiText` and `MessageUiState` are annotated `@Immutable`. See "Stability" below.
 
 ## Evidence summary
-- JVM tests of the helper's logic with a real `SnackbarHostState` and a virtual-time test dispatcher: the text appears, `onMessageShown()` runs once when the snackbar is dismissed, and it does not run when a newer message cancels the older one.
+- JVM tests of the helper's logic with a real `SnackbarHostState` and a virtual-time test dispatcher: the message is consumed before the snackbar shows and the snackbar stays on screen; a dismiss action is shown and no action by default; `onAction` runs when the action is performed and not when the snackbar is dismissed; a new message replaces the old one.
 - Not tested: the timeout of a snackbar (the timer lives in the `SnackbarHost` composable, not in the state), and `MessageEffect` itself inside a real composition. Both are covered by the first screen that shows a message, on the emulator.
 
+## Stability
+Measured (Kotlin 2.5.0, this project, Compose compiler reports):
+- A sealed interface or sealed class of stable data classes is not inferred stable without an annotation. A parameter of that type has no `stable` prefix, and a data class holding it is reported `Uncertain`. Each data class or object that implements it is stable by itself, but the sealed type is not.
+- `@Immutable` on a sealed interface gives a `stable` parameter. The annotation is inherited: `sealed interface XxxMessageUiState : MessageUiState`, where `MessageUiState` is `@Immutable`, is `stable`, and a `UiState` holding an `XxxMessageUiState?` is reported `stable`.
+- Consequence: a feature does not need to repeat the annotation on its message types. `ARCH-STATE-7` is not extended to sealed interfaces in general; `MessageUiState` and `UiText` stay explicit exceptions.
+
 ## Open points
-- `ARCH-STATE-7` says a `UiState` is an immutable data class or enum named `*UiState`. `MessageUiState` is an interface and an `XxxMessageUiState` is naturally a sealed interface with one object per message, which is outside that wording. The Konsist rule of `ARCH-STATE-7` inspects classes only, so it does not fail, and the Compose stability task passed. Whether `ARCH-STATE-7` should name message types explicitly, or message types must be data classes or enums: to settle with the owner at the review of this record.
-- Whether a message with an action (for example "Retry") is needed, which `MessageUiState` would have to describe: to settle in the first lot that needs one.
+- None. The wording of `ARCH-STATE-7` (a `*UiState` is a data class or an enum) stays as it is: a message type is not a `UiState`, and the measured stability result above does not call for a change.

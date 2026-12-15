@@ -36,7 +36,7 @@ The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light a
 | UI-10 | Accessibility (TalkBack, content descriptions, font scale, contrast): to specify in lot L16. Content descriptions of navigation items are needed from lot L1. | Open |
 
 ## Colour tokens
-The light and dark schemes are constants in `:domain:designsystem` (`ColorSchemes.kt`), derived from the seed `#2979FF` with the Material 3 tonal palette rules: the seed is hue 268.5, chroma 70.1, tone 53.4 in HCT; primary uses the seed hue and chroma, secondary chroma 16, tertiary hue + 60 and chroma 24, neutral chroma 4, neutral variant chroma 8; tones are those of the Material 3 baseline scheme. The error roles are the published Material baseline values. The values were computed once with a throwaway program that is not part of the repository, which round-trips the seed to `#2979FF`. A JVM test checks a contrast of at least 4.5 to 1 for every text pair of both schemes. Dynamic colours (API 31 and above) come from the system and are not constants. Status: Measured (contrast); Open (approval from screenshots, see below).
+The light and dark schemes are constants in `:domain:designsystem` (`ColorSchemes.kt`), derived from the seed `#2979FF` with the Material 3 tonal palette rules: the seed is hue 268.5, chroma 70.1, tone 53.4 in HCT; primary uses the seed hue and chroma, secondary chroma 16, tertiary hue + 60 and chroma 24, neutral chroma 4, neutral variant chroma 8; tones are those of the Material 3 baseline scheme. The error roles are the published Material baseline values. The values were computed once with a throwaway program that is not part of the repository, which round-trips the seed to `#2979FF`. A JVM test checks a contrast of at least 4.5 to 1 for every text pair of both schemes. Dynamic colours (API 31 and above) come from the system and are not constants. Status: Measured (contrast); Decided (token values approved by the owner from the preview screenshots, 2026-12-15).
 
 ## Icon set
 The icon set is closed: `AppIcon` in `:domain:designsystem` lists it, and each entry is a vector drawable of that module, in the style of Material Symbols (Apache-2.0). Entries: My VN list, Search, Explore, Settings, Back, Clear, Close, Error, Offline. There is no icon library. A new icon is added to the enum and needs the owner's agreement. Status: Decided (owner, 2026-12-15).
@@ -46,7 +46,7 @@ The Compose libraries have no fast scroller. It is built by hand as a shared com
 
 ## Open points
 - The switches for dark mode and dynamic colours: lot L6. The app icon artwork and licence: provided by the owner for lot L1 (Open); lot L16 produces the store image.
-- The exact light and dark token values: derived from the seed and checked for text contrast in lot L1 (pull request 2); the owner approves them from the preview screenshots in that pull request.
+- None for the token values: approved by the owner on 2026-12-15 (see "Colour tokens"). The icon vectors are typed from the Material Symbols outlines (Apache-2.0); the owner accepted their provenance on the same date.
 - Shape of the Explore previews: to specify in lot L14.
 - Card design for a list pane of about 520 dp shared between the rail and two panes at a 600 dp window: to measure in lot L1 and L7 (see [navigation and adaptive](../architecture/navigation-and-adaptive.md)).
 - Accessibility: lot L16.
