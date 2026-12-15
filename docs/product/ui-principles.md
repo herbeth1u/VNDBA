@@ -1,12 +1,12 @@
 # UI principles
 
 Purpose: record the UI ideas kept from the previous UI, the flaws to avoid, and the cross-cutting UI rules of 5.0.0.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-15
 
-The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`) is inspiration and a behaviour reference, not a pixel specification. Do not copy it strictly when something better exists; keep the general ideas.
+The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light and a dynamic scheme, see the [overview](overview.md)) is inspiration and a behaviour reference, not a pixel specification. Do not copy it strictly when something better exists; keep the general ideas.
 
 ## Ideas to keep
-- A dark, content-first look with the blue accent `#2979FF`.
+- A content-first look with the blue accent `#2979FF`, dark by default on a system in dark mode (the 3.x look), with a light scheme and dynamic colours on API 31 and above.
 - List cards: cover on the left, readable title, a compact info line, chips for status and labels, a round vote badge.
 - A floating panel at the bottom of My VN list ("Advanced filters") and of VN details ("Edit your lists"), whose header stays visible when the panel is closed.
 - VN details with a collapsing header, a swipeable tab row, a carousel (cover then screenshots) and a full-screen gallery.
@@ -39,7 +39,8 @@ The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`) is inspiration and a beh
 The Compose libraries have no fast scroller. It is built by hand as a shared component of the design system (`:domain:designsystem`). To prototype in lot L1: the mapping between scroller position and list index with variable item heights, an index bubble that depends on the active sort, TalkBack behaviour, and a measurement on 3,000 items. Status: Open (hypothesis to test).
 
 ## Open points
-- Dynamic colours, light theme, app icon: to specify in lots L1, L6 and L16.
+- The switches for dark mode and dynamic colours: lot L6. The app icon artwork and licence: provided by the owner for lot L1 (Open); lot L16 produces the store image.
+- The exact light and dark token values: derived from the seed in lot L1, checked for text contrast and approved from screenshots in its pull request.
 - Shape of the Explore previews: to specify in lot L14.
 - Card design for a list pane of about 520 dp shared between the rail and two panes at a 600 dp window: to measure in lot L1 and L7 (see [navigation and adaptive](../architecture/navigation-and-adaptive.md)).
 - Accessibility: lot L16.

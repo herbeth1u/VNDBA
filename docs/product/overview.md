@@ -1,7 +1,7 @@
 # Product overview
 
 Purpose: state what VNDBA is, for whom, and the principles every feature must respect.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-15
 
 ## What the app is
 VNDBA is a native Android client for [VNDB](https://vndb.org), the visual novel database, built on the VNDB "kana" (v2) HTTP API.
@@ -30,7 +30,7 @@ Status of every item: Decided (by the project owner).
 - Target release: 5.0.0.
 - Application id: `org.vndba.app`.
 - minSdk 26 (Android 8.0). compileSdk 37.2, targetSdk 37. See [build and toolchain](../architecture/build-and-toolchain.md).
-- Accent colour: blue `#2979FF` on a dark theme (as in the 3.x UI). Light theme and dynamic colours: to specify in lots L1 and L6.
+- Colours: Material 3 with a dark, a light and a dynamic scheme (decided by the owner on 2026-12-15, built in lot L1). The default follows the system light or dark setting. Dynamic colours are used on API 31 and above; otherwise, and when dynamic colours are off, the scheme is derived from the seed blue `#2979FF` (the accent of the 3.x UI). Lot L6 adds the switches.
 
 ## Previous versions
 The last published release before this rewrite was 2.2.2. A later development line (3.x) was never published. Nothing from earlier versions is carried over as code: the product ideas kept from the 3.x UI are listed in [UI principles](ui-principles.md), and the technical decisions are made again from measurements.
@@ -39,4 +39,4 @@ The last published release before this rewrite was 2.2.2. A later development li
 See the [documentation index](../README.md). Product behaviour lives in `docs/product`. Technical rules live in `docs/architecture`. Rules carry stable IDs (for example `ARCH-DEP-1`) so that reviews, tests and agent instructions can cite them.
 
 ## Open points
-- Dynamic colours and the app icon: to specify in lot L1 and lot L16.
+- The app icon: the final adaptive icon is delivered in lot L1, with the artwork and its licence provided by the owner (Open); lot L16 only produces the 512 by 512 store image.
