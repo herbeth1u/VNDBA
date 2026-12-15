@@ -369,6 +369,34 @@ jobs:
           "$RUNNER_TEMP/fdroid-venv/bin/fdroid" --version
           "$RUNNER_TEMP/fdroid-venv/bin/apksigcopier" --version
 
+      # Measured locally (docs/process/release.md): the wheel of fdroidserver 2.4.6 has no `gradlew-fdroid`, which
+      # `gradle: yes` needs, so it comes from the source archive on PyPI (digest checked). That script also has a table
+      # of known Gradle distributions without Gradle 9.9.4: the table gets the SHA-256 that Gradle publishes for the
+      # version of the wrapper. F-Droid's own server may know the version; this is the runner's rehearsal only.
+      - name: Add gradlew-fdroid to fdroidserver
+        run: |
+          meta="$(curl -fsSL "https://pypi.org/pypi/fdroidserver/$FDROIDSERVER_VERSION/json")"
+          url="$(printf '%s' "$meta" | python3 -c 'import json,sys; print([u for u in json.load(sys.stdin)["urls"] if u["packagetype"]=="sdist"][0]["url"])')"
+          sha="$(printf '%s' "$meta" | python3 -c 'import json,sys; print([u for u in json.load(sys.stdin)["urls"] if u["packagetype"]=="sdist"][0]["digests"]["sha256"])')"
+          curl -fsSL -o "$RUNNER_TEMP/fdroidserver-sdist.tar.gz" "$url"
+          echo "$sha  $RUNNER_TEMP/fdroidserver-sdist.tar.gz" | sha256sum -c -
+          site="$("$RUNNER_TEMP/fdroid-venv/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+          tar -xzf "$RUNNER_TEMP/fdroidserver-sdist.tar.gz" -C "$site" --strip-components=1 "fdroidserver-$FDROIDSERVER_VERSION/gradlew-fdroid"
+          chmod 755 "$site/gradlew-fdroid"
+          gradle_version="$(sed -n 's#^distributionUrl=.*gradle-\(.*\)-bin\.zip$#\1#p' gradle/wrapper/gradle-wrapper.properties)"
+          gradle_sha="$(curl -fsSL "https://services.gradle.org/distributions/gradle-${gradle_version}-bin.zip.sha256")"
+          python3 - "$site/gradlew-fdroid" "$gradle_version" "$gradle_sha" <<'PY'
+          import sys
+          path, version, sha = sys.argv[1:4]
+          text = open(path).read()
+          marker = "get_sha() {\n    case $1 in\n"
+          assert marker in text, "gradlew-fdroid has no get_sha table"
+          if f"'{version}')" not in text:
+              text = text.replace(marker, marker + f"        '{version}')  echo '{sha}' ;;\n", 1)
+          open(path, "w").write(text)
+          PY
+          grep -n "'$gradle_version')" "$site/gradlew-fdroid"
+
       # A local copy of the recipe of fdroiddata, as drafted in docs/process/fdroid.md. The commit is the one that was
       # tagged, and the repository is this checkout.
       - name: Write the local F-Droid recipe
@@ -377,7 +405,9 @@ jobs:
           VERSION_CODE: ${{ needs.build.outputs.version_code }}
         run: |
           fdroid_dir="$RUNNER_TEMP/fdroid"
-          mkdir -p "$fdroid_dir/metadata"
+          mkdir -p "$fdroid_dir/metadata" "$fdroid_dir/build"
+          # Measured locally: `fdroid build` of 2.4.6 fails if `build/<appid>` does not exist, so the source is cloned there.
+          git clone -q --no-hardlinks "$GITHUB_WORKSPACE" "$fdroid_dir/build/org.vndba.app"
           cat > "$fdroid_dir/config.yml" <<EOF
           sdk_path: $ANDROID_HOME
           java_paths:
@@ -396,6 +426,8 @@ jobs:
               versionCode: $VERSION_CODE
               commit: $GITHUB_SHA
               subdir: app
+              scandelete:
+                - build-logic/convention/build
               gradle:
                 - yes
               output: build/outputs/apk/release/app-release-unsigned.apk
