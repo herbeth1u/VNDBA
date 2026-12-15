@@ -1,11 +1,6 @@
 package org.vndba.feature.vnlist
 
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-
-/** What the Screen shows (ARCH-STATE-7): immutable, `val` only, immutable collections. */
-data class VnListUiState(
-    val heading: String,
-    val titles: ImmutableList<String> = persistentListOf(),
-    val sortDescending: Boolean = false,
-)
+/** What the Screen shows (ARCH-STATE-7). Lot L1 has no data: the screen is an empty state. Lot L7 fills it in. */
+enum class VnListUiState {
+    Empty,
+}

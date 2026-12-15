@@ -1,6 +1,7 @@
 plugins {
     id("vndba.android.application")
     id("vndba.compose")
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room3)
 }
@@ -23,11 +24,22 @@ room3 {
 
 dependencies {
     implementation(projects.feature.vnlist)
+    implementation(projects.feature.search)
+    implementation(projects.feature.explore)
+    implementation(projects.feature.settings)
     implementation(projects.domain.designsystem)
     implementation(projects.data.vnlist)
     implementation(projects.core.common)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.compose.material3.adaptive)
+    implementation(libs.androidx.compose.material3.adaptive.navigation3)
+    implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.koin.android)
     implementation(libs.koin.core)
     implementation(libs.room3.runtime)

@@ -1,6 +1,7 @@
 plugins {
     id("vndba.android.library")
     id("vndba.compose")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -8,12 +9,12 @@ android {
 }
 
 dependencies {
-    implementation(projects.data.vnlist)
     implementation(projects.domain.designsystem)
-    implementation(projects.core.common)
 
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.compose.material3.adaptive.navigation3)
     implementation(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.collections.immutable)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.koin.core)

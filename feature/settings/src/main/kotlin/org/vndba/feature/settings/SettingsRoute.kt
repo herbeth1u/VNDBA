@@ -1,0 +1,18 @@
+package org.vndba.feature.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * Gets the ViewModel from Koin, collects the state and passes it down (ARCH-STATE-9). The ViewModel is created in the
+ * body: it is never a parameter of a composable (ARCH-STATE-10).
+ */
+@Composable
+fun SettingsRoute(modifier: Modifier = Modifier) {
+    val viewModel = koinViewModel<SettingsViewModel>()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SettingsScreen(uiState = uiState, modifier = modifier)
+}
