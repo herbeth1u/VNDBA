@@ -1,12 +1,9 @@
-// The kotlin-dsl plugin marker exists on the Gradle Plugin Portal only (ADR 0017). The Portal is
-// restricted to the Gradle-owned group: everything else comes from Google Maven and Maven Central.
+// Plugins resolve from Google Maven and Maven Central only. The Gradle Plugin Portal is not a repository of this
+// build (ADR 0018, which replaces ADR 0017): `build-logic` does not apply `kotlin-dsl`, the only plugin that needed it.
 pluginManagement {
     repositories {
         google()
         mavenCentral()
-        gradlePluginPortal {
-            content { includeGroupByRegex("org\\.gradle(\\..*)?") }
-        }
     }
 }
 
