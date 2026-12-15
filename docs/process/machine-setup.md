@@ -53,7 +53,7 @@ The developer machine can run Windows, macOS or Linux. Nothing here depends on o
 - `fdroidserver` 2.4.6 in a Python virtual environment (`~/fdroid`).
 - `fdroid scanner` in APK mode needs `dexdump` in the Android build-tools under `ANDROID_HOME`.
 - `sdkmanager` is not on `PATH`; platform 37.2 was installed manually.
-- The scanner in source mode does not read the version catalog and its exit code is unreliable: parse the JSON `errors`. In APK mode the JSON is `{}`: use `--exit-code` and read the log ([fdroid](fdroid.md)).
+- The scanner in source mode does not read the version catalog and its exit code is unreliable: parse the JSON `errors`. In APK mode the JSON is empty: use `--exit-code` and read the log ([fdroid](fdroid.md)).
 - fdroidserver 2.4.6 needs Python 3.9 or newer. A WSL Ubuntu 20.04 has Python 3.8 and cannot run it without an upgrade.
 - The rehearsal of the F-Droid build is described in [fdroid](fdroid.md).
 
