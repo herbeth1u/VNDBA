@@ -14,7 +14,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | QUAL-6 | In continuous integration, a module that contains `@Composable` sources and has an empty or missing stability report fails the check. | Recommended |
 | QUAL-7 | Every guard must fail on a violating sample, not only pass on the project (gate G5). | Decided |
 | QUAL-8 | Test stack: JUnit 4.13.2, `kotlinx-coroutines-test`, Turbine 1.2.1, `koin-test`, `mockwebserver3` 5.5.1, mockk 1.14.13 (prefer fakes), Robolectric 4.18.1 only when justified. | Decided |
-| QUAL-9 | The F-Droid scanner runs in APK mode in continuous integration, with `--exit-code`. In APK mode its JSON is empty (or `{}`) and the problems are only in its log, so the verdict reads the exit code, the JSON and the log together (`checkScannerOutput`). | Decided; Measured on a clean APK (2026-12-15); Open (the flagged-APK control is in pull request 4) |
+| QUAL-9 | The F-Droid scanner runs in APK mode in continuous integration, with `--exit-code`. In APK mode its JSON is empty (or `{}`) and the problems are only in its log, so the verdict reads the exit code, the JSON and the log together (`checkScannerOutput`). | Decided; Measured on a clean APK (2026-12-15); Open (the flagged-APK control needs a signed APK) |
 | QUAL-10 | Agent "journeys" are local checks, not blocking CI tests. The blocking CI tests are classic instrumented tests on an emulator, first in a non-blocking job. | Measured |
 | QUAL-11 | While working, run the tests that concern the change. Before a pull request, run all tests and all guards. | Decided |
 
