@@ -12,7 +12,7 @@ Date: 2026-12-14
 ## Decision
 Status: Decided; Measured on a spike.
 - One JDK for everything: 21 (`BUILD-3`). Its single source of truth is the hand-written file `gradle/gradle-daemon-jvm.properties`, which contains exactly one line `toolchainVersion=21` (no vendor, no URL).
-- No Foojay resolver and no `org.gradle.java.home` in a committed file (`BUILD-4`). The Gradle Plugin Portal clause that stood here is superseded by [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-logic.md): the Portal is allowed for plugin resolution in `build-logic`, restricted to `org.gradle`.
+- No Foojay resolver and no `org.gradle.java.home` in a committed file (`BUILD-4`). The Gradle Plugin Portal clause that stood here is superseded by [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-logic.md): the Portal is allowed for plugin resolution in `build-logic`, restricted to `org.gradle`. ADR 0017 is itself superseded by [ADR 0018](0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md): `BUILD-4` bans the Portal again, for availability and not because F-Droid rejects it.
 - JDK 17 and JDK 25 are not used anywhere. `jvmTarget` is 21 for every module (`BUILD-5`).
 - `build-logic` reads the file with `providers.fileContents` and derives the toolchain, `jvmTarget`, `compileOptions` and the KSP target. CI reads it in one shell line (with `tr -d '\r'` for Windows checkouts) and passes it to `actions/setup-java`.
 - The file must always exist: a project without it cannot run any task, including the one that would generate it.

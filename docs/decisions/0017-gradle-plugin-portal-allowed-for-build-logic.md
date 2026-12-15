@@ -1,8 +1,10 @@
 # ADR 0017: The Gradle Plugin Portal is allowed for plugin resolution, restricted to `org.gradle`
 
 Purpose: record why `BUILD-4` no longer bans the Gradle Plugin Portal, and how the Portal is used.
-Status: Accepted
+Status: Superseded by [ADR 0018](0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md)
 Date: 2026-12-15
+
+Superseded on 2026-12-15: `build-logic` no longer needs the Portal, and `BUILD-4` bans it again. The facts below (F-Droid accepts the Portal) stay true; the ban of ADR 0018 rests on availability, not on F-Droid policy.
 
 ## Context
 - `BUILD-4` and [ADR 0005](0005-one-jdk-21-one-source-of-truth.md) said that F-Droid rejects the Gradle Plugin Portal, and listed only `google()` and `mavenCentral()` as repositories. No evidence for the Portal part was recorded: the rejection was proven for the Foojay resolver only.

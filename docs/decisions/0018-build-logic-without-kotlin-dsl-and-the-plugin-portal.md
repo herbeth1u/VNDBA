@@ -1,10 +1,10 @@
 # ADR 0018: `build-logic` does not apply `kotlin-dsl`, so no build resolves anything from the Gradle Plugin Portal
 
 Purpose: record why `build-logic` is built with `java-gradle-plugin`, the Kotlin JVM plugin and the SAM-with-receiver plugin instead of `kotlin-dsl`, and what that removes.
-Status: Proposed
+Status: Accepted
 Date: 2026-12-15
 
-This record supersedes [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-logic.md) once the owner accepts it. Until then the code of the pull request is the proposal.
+This record supersedes [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-logic.md). The owner accepted it on 2026-12-15, after a run of `release` on `v5` that passed with a warm dependency cache (see the evidence).
 
 ## Context
 - [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-logic.md) allowed the Gradle Plugin Portal in `build-logic`, restricted to the group `org.gradle`, because the plugin marker `org.gradle.kotlin.kotlin-dsl` is published there only. It rejected "drop `kotlin-dsl`" as "not worth a rewrite".
@@ -13,10 +13,10 @@ This record supersedes [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-lo
 - Measured on 2026-12-15 (HTTP status of a `HEAD` request): the POM of `org.gradle.kotlin:gradle-kotlin-dsl-plugins:6.7.13` is 404 on Maven Central and on Google Maven and 200 on the Portal. The markers of `org.jetbrains.kotlin.jvm` and `org.jetbrains.kotlin.plugin.sam.with.receiver` are 200 on Maven Central.
 
 ## Decision
-Status: Proposed (the owner decides).
+Status: Accepted (the owner, 2026-12-15).
 - `build-logic/convention` applies `java-gradle-plugin`, `org.jetbrains.kotlin.jvm` and `org.jetbrains.kotlin.plugin.sam.with.receiver` (the last two from the version catalog, on the same `kotlin` version), declares `implementation(gradleKotlinDsl())`, and configures `samWithReceiver { annotation("org.gradle.api.HasImplicitReceiver") }`. That is what `kotlin-dsl` does for convention plugins written as classes.
 - Kotlin `apiVersion` and `languageVersion` of `build-logic` are 2.4, the Kotlin that Gradle 9.9.4 embeds (`./gradlew --version`), because the plugin classes run on Gradle's runtime.
-- `build-logic/settings.gradle.kts` declares `google()` and `mavenCentral()` in `pluginManagement`, with no Portal. No build of the project resolves anything from the Portal. `BUILD-4` is unchanged (it never mentioned the Portal after ADR 0017).
+- `build-logic/settings.gradle.kts` declares `google()` and `mavenCentral()` in `pluginManagement`, with no Portal. No build of the project resolves anything from the Portal. `BUILD-4` bans the Portal: `gradlePluginPortal()` appears in no settings or build file, and `google()` and `mavenCentral()` are the only repositories. The reason is availability and determinism, not F-Droid policy: the scanner accepts the Portal (ADR 0017), but the Portal was the host that failed the builds, and nothing needs it any more. The URLs stay the canonical ones: no origin host such as `repo1.maven.org`, no mirror, and no change of Gradle's retry settings (owner, 2026-12-15).
 - The new catalog entry is a plugin of the Kotlin distribution, at the same version as the Kotlin plugin, used by `build-logic` only. It is not a new third-party library; the owner confirms it all the same (`DEPS-5`).
 
 ## Alternatives considered
@@ -47,9 +47,12 @@ Decided by the owner on 2026-12-15, after the throttling by Maven Central above.
 - Without `samWithReceiver`, the same build fails with at least 36 unresolved references in at least six files (`ComposeStabilityCheckPlugin`, `ComposeStabilityConventionPlugin`, `ModuleGraphPlugin`, `QualityConventionPlugin`, `ScannerOutputPlugin`, `VersionTagPlugin`): the lambdas lose their receiver.
 - GitHub, pull request 153, on the commit of this change: `checks` and `release-build` pass. Release rehearsal on `v0.0.3`: `build`, `publish`, `scan` and `scanner-control` pass. `reproducibility` fails three times with the 429 above; it never reached the code of this change.
 - GitHub, pull request 153, commit `25214570` (2026-12-15), the dependency cache: the first `checks` run, with an empty cache, failed on the same HTTP 429 for the Kotlin JVM plugin marker (so the cache cannot help a cold start). `release-build` passed in the same push and saved two caches: dependencies 684 MiB and wrapper 128 MiB. The re-run of `checks` restored both ("Cache restored successfully"), its three Gradle steps passed in 32 s, 26 s and 48 s, and its log has no `Downloading https` line. These caches belong to the ref of the pull request: a tag run cannot read them.
+- GitHub, `release` dispatched on `v5` after the merge of the cache keys (run 49608990968, 2026-12-15, indicative): `build`, `scanner-control`, `scan` and `reproducibility` pass, `publish` is skipped by design. All four jobs restored the same dependency key, none had a cache miss, none downloaded anything from a repository. Durations: `build` 112 s, `scanner-control` 127 s, `scan` 58 s, `reproducibility` 156 s. The F-Droid build and the signed release have the same SHA-256 after the signature copy (gate G3).
+- Before the keys were split, the dispatch on `v5` failed in `scanner-control` on an HTTP 429 for `compose-group-mapping:2.5.0`, which the shared cache lacked (see "Dependency cache in CI"). Gradle 9.9.4 embeds Kotlin 2.4.21 and `build-logic` applies the 2.5.0 plugin: no version problem was found.
 - A local `fdroid build` (WSL) of the changed tree passed with a warm Gradle cache, which proves little; with an empty cache the same build did not finish in 5 minutes on that machine (not a figure of the CI).
 - Not verified: the F-Droid scanner on the changed `settings.gradle.kts` in the F-Droid flow.
 
 ## Open points
-- The owner accepts or rejects the record, and the new catalog entry.
-- The throttling of the runners by Maven Central (see the consequences): mitigated by the dependency cache above, not removed. Not measured yet: a `release` run (tag) with a warm cache, which needs the caches to exist on `v5` first (the first pushes to `v5` after the merge save them), and whether the `fdroid build` of the `reproducibility` job reads `~/.gradle` at all.
+- The throttling of the runners by Maven Central (see the consequences): mitigated by the dependency cache above, not removed. The first run after a change of a Gradle file or of a workflow file is cold, on `v5`, and can meet an HTTP 429. Decided: no retry, no mirror, no origin host.
+- Not measured: a real tag run. It reads the `v5` cache of the release key, so the merge of the version bump must have run its push workflows first. The rehearsal on a throwaway tag cannot show it (the version change alters the key).
+- A guard that fails when `gradlePluginPortal()` reappears in a settings or build file, with a faulty sample (`QUAL-7`): not written. Today the ban rests on review and on this record.

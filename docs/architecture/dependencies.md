@@ -25,7 +25,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | Gradle | 9.9.4 | Apache-2.0 | Build tool | |
 | Android Gradle Plugin | 9.5.3 | Apache-2.0 | Build | Built-in Kotlin; see [build and toolchain](build-and-toolchain.md) |
 | Kotlin (plugin, stdlib, Compose compiler plugin) | 2.5.0 | Apache-2.0 | Language | |
-| Kotlin SAM-with-receiver plugin (`org.jetbrains.kotlin.plugin.sam.with.receiver`) | 2.5.0 (the Kotlin version) | Apache-2.0 | `build-logic` only, in place of `kotlin-dsl` | Proposed in [ADR 0018](../decisions/0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md); the owner confirms |
+| Kotlin SAM-with-receiver plugin (`org.jetbrains.kotlin.plugin.sam.with.receiver`) | 2.5.0 (the Kotlin version) | Apache-2.0 | `build-logic` only, in place of `kotlin-dsl` | Accepted by the owner on 2026-12-15 in [ADR 0018](../decisions/0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md) |
 | KSP | 2.3.15 | Apache-2.0 | Annotation processing | Applied in `:app` only for Room |
 | Compose BOM | 2026.12.00 | Apache-2.0 | UI | Requires compileSdk 37.1 or higher |
 | Material 3 | 1.5.0 (from the BOM) | Apache-2.0 | UI | |
