@@ -67,6 +67,6 @@ Not tested: a real back gesture and its predictive animation, API 26 with the Ma
 ## Open points
 | Open point | Where |
 |---|---|
-| Pane widths of the list-detail layout at 600 dp (520 dp shared between the rail and two panes) were not measured. Measure before fixing the card design. If the detail pane is too narrow, reopen the threshold during development, without a separate decision step. | Lots L1 and L7 |
+| Pane widths of the list-detail layout were measured in lot L1 (emulator, indicative, `wm density 160`): at 600 dp the rail is 80 dp, the list pane 248 dp, the gap 24 dp and the detail pane 248 dp; at 700 dp 298 and 298 dp; at 840 dp 360 and 376 dp. Whether a 248 dp detail pane is usable is for the owner to judge. If it is too narrow, reopen the threshold during development, without a separate decision step. | Lots L1 (measured) and L7 |
 | The card design for a list pane of about 360 dp or less; the earlier experiment drew cards that were only checked at 104 to 622 dp. | Lot L7 |
-| Real gesture and predictive back animation, foldable postures, API 26 with the Material scene, the case `enableOnBackInvokedCallback="false"` with the handler. | Lot L1 |
+| Real gesture and predictive back animation, foldable postures, API 26 with the Material scene, the case `enableOnBackInvokedCallback="false"` with the handler: not verified in lot L1 (emulator API 36 only, three-button Back key). The Back key sequence at 900 dp, the rotation and the process death (`am kill`, API 36) were checked. | Lot L16 |

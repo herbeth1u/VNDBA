@@ -79,7 +79,7 @@ Defined in [quality gates](architecture/quality-gates.md); repeated here with th
 | G3 | Reproducible build on the skeleton, then on the real app | L0, then L16 | Track down the source of the difference | Skeleton: Passed (2026-12-15); real app: Open |
 | G4 | The PostHog event upload works under OkHttp 5.5.1 | T3 | Pin OkHttp 4.12.1 | Open |
 | G5 | Every guard fails on a faulty sample | L0 | Fix the rule | Open |
-| G6 | `@Preview` renders in Android Studio | L1 | A dedicated test module | Design system: Passed (2026-12-15, L1 pull request 2: every preview of `:domain:designsystem` rendered in Android Studio, light and dark); the shell previews of L1 pull request 3 stay Open |
+| G6 | `@Preview` renders in Android Studio | L1 | A dedicated test module | Design system: Passed (2026-12-15, L1 pull request 2: every preview of `:domain:designsystem` rendered in Android Studio, light and dark); Shell: Passed (2026-12-15, L1 pull request 3: the previews of the four feature modules rendered in Android Studio, light and dark) |
 | G7 | Results of the design-verification spikes | Done | - | Passed |
 
 Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin 2.5 syntax, and platform 37.2 (part of G2).
