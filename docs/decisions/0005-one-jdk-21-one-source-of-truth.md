@@ -6,13 +6,13 @@ Date: 2026-12-14
 
 ## Context
 - Earlier experiments used several JDKs (17 and 25 among them) in code, tests, CI and Android Studio. A mismatch between the launcher JDK, the project JDK and the JDK of the F-Droid build server is a common source of "works on my machine".
-- F-Droid rejects the Foojay toolchain resolver and the Gradle Plugin Portal, and its build server has no JDK resolver.
+- F-Droid rejects the Foojay toolchain resolver, and its build server has no JDK resolver. (Correction of fact, 2026-12-15: this line also said that F-Droid rejects the Gradle Plugin Portal. That was not verified and is wrong for the scanner; see [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-logic.md).)
 - The project owner wants one JDK and one place to change it.
 
 ## Decision
 Status: Decided; Measured on a spike.
 - One JDK for everything: 21 (`BUILD-3`). Its single source of truth is the hand-written file `gradle/gradle-daemon-jvm.properties`, which contains exactly one line `toolchainVersion=21` (no vendor, no URL).
-- No Foojay resolver, no Gradle Plugin Portal, no `org.gradle.java.home` in a committed file (`BUILD-4`). Only `google()` and `mavenCentral()` are repositories.
+- No Foojay resolver and no `org.gradle.java.home` in a committed file (`BUILD-4`). The Gradle Plugin Portal clause that stood here is superseded by [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-logic.md): the Portal is allowed for plugin resolution in `build-logic`, restricted to `org.gradle`.
 - JDK 17 and JDK 25 are not used anywhere. `jvmTarget` is 21 for every module (`BUILD-5`).
 - `build-logic` reads the file with `providers.fileContents` and derives the toolchain, `jvmTarget`, `compileOptions` and the KSP target. CI reads it in one shell line (with `tr -d '\r'` for Windows checkouts) and passes it to `actions/setup-java`.
 - The file must always exist: a project without it cannot run any task, including the one that would generate it.

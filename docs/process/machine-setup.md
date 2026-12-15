@@ -25,7 +25,7 @@ The developer machine can run Windows, macOS or Linux. Nothing here depends on o
 9. `gh` is installed and authenticated for pull requests (otherwise push the branch and give the compare URL).
 
 ## JDK 21
-- Gradle does not download a JDK: no Foojay and no Plugin Portal ([ADR 0005](../decisions/0005-one-jdk-21-one-source-of-truth.md)). Each machine must provide JDK 21 in a place Gradle detects: `JAVA_HOME`, `~/.jdks`, `~/.gradle/jdks`, Program Files, or package-manager locations.
+- Gradle does not download a JDK: no Foojay ([ADR 0005](../decisions/0005-one-jdk-21-one-source-of-truth.md)). Each machine must provide JDK 21 in a place Gradle detects: `JAVA_HOME`, `~/.jdks`, `~/.gradle/jdks`, Program Files, or package-manager locations.
 - Without a matching JDK 21 Gradle refuses to run the build ("Unable to download toolchain matching the requirements ... No defined toolchain download url"). This is the guard that keeps any other JDK out.
 - Measured with a launcher JDK other than 21 and a JDK 21 found by auto-detection: `gradlew --version` reported "Daemon JVM: Compatible with Java 21, any vendor" and `assembleDebug` succeeded in the project folder.
 - A stale `JAVA_HOME` that points to another JDK makes Gradle refuse the build: set it to a JDK 21 or remove it.
