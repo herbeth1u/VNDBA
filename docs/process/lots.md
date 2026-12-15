@@ -46,6 +46,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 **Pull requests.** build-logic and catalog; quality and Konsist; CI; release pipeline.
 
 ## L1 - Design system and shell
+**Specification.** [docs/specs/L1.md](../specs/L1.md).
 **Scope.** Material 3 theme (accent `#2979FF`, dark), edge-to-edge, `NavigationSuiteScaffold` with four destinations (My VN list, Search, Explore, Settings, with empty contents), `AppNavigator`, the list-detail scene ([navigation and adaptive](../architecture/navigation-and-adaptive.md), `ARCH-NAV-6`), the adaptive rules (`ARCH-NAV-8`), the message and snackbar pattern, empty, error, offline and loading states, base components, a restricted icon set, and the fast scroller. A search field that follows `ARCH-STATE-4` (variant V2) and the automated typing regression test.
 **Modules touched.** `:app`, `:domain:designsystem`, the empty `:feature` modules of the four destinations.
 **Needs.** L0.
