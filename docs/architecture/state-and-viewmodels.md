@@ -21,7 +21,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-15
 | ARCH-STATE-13 | Each Screen has a `@Preview` built from plain `UiState` values, with no `koinViewModel()` and no Koin import in the Screen part. | Decided |
 | ARCH-STATE-14 | A navigation key is never read from `SavedStateHandle` by assumption: Navigation 3 does not put the key's fields in it. `SavedStateHandle` is used only for UI state that must survive process death. | Measured |
 | ARCH-STATE-15 | The navigation state (the current destination and the back stacks) is 100 % UI state. `mutableStateOf` with `rememberSaveable` stays in `AppNavigator`, which is tested on the JVM. This respects `ARCH-STATE-2`. | Decided (owner, 2026-12-15) |
-| ARCH-STATE-16 | The text of a one-shot message is a `UiText` (a plain string, or a string or plurals resource with already formatted arguments). An `XxxMessageUiState` implements `MessageUiState` (`val text: UiText`), and a screen shows it with the one helper `MessageEffect` of `:domain:designsystem`, never with its own `LaunchedEffect`. Refines `ARCH-STATE-8`; see [ADR 0019](../decisions/0019-one-shot-message-text-and-the-message-helper.md). | Recommended (ADR 0019 is Proposed) |
+| ARCH-STATE-16 | The text of a one-shot message is a `UiText` (a plain string, or a string or plurals resource with already formatted arguments). An `XxxMessageUiState` implements `MessageUiState` (`val text: UiText`), and a screen shows it with the one helper `MessageEffect` of `:domain:designsystem`, never with its own `LaunchedEffect`. `MessageEffect` consumes the message (`onMessageShown()`) before it shows the snackbar, the snackbar can be dismissed, and an action is optional (`MessageUiState.actionLabel`, `onAction`). Refines `ARCH-STATE-8`; see [ADR 0019](../decisions/0019-one-shot-message-text-and-the-message-helper.md). | Decided (owner, 2026-12-15) |
 
 ## ViewModel pattern
 ```kotlin
@@ -103,6 +103,5 @@ Status: decided and not measured. Acceptance criterion of lot L1: an automated t
 
 ## Open points
 - The typing regression test, on both variants: lot L1.
-- `ARCH-STATE-16` and ADR 0019 are proposed by lot L1 (pull request 2) and wait for the owner. Whether a message can carry an action ("Retry"): the first lot that needs one.
 - The pattern of a text value that derives filtered or searched data (debounce, source of the filtered list): lot L7.
 - Whether a Konsist rule must check that a `*Route` with a key parameter really passes it: not needed while `parametersOf` is used.

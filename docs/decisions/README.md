@@ -52,4 +52,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0016](0016-one-okhttpclient-per-library.md) | One HTTP stack on OkHttp, one OkHttpClient per library built by a factory of `:core:network` | Accepted | 2026-12-14 |
 | [0017](0017-gradle-plugin-portal-allowed-for-build-logic.md) | The Gradle Plugin Portal is allowed for plugin resolution, restricted to `org.gradle` | Superseded by 0018 | 2026-12-15 |
 | [0018](0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md) | `build-logic` does not apply `kotlin-dsl`, so no build resolves anything from the Gradle Plugin Portal | Accepted | 2026-12-15 |
-| [0019](0019-one-shot-message-text-and-the-message-helper.md) | A one-shot message carries a `UiText`, and one helper shows it | Proposed | 2026-12-15 |
+| [0019](0019-one-shot-message-text-and-the-message-helper.md) | A one-shot message carries a `UiText`, and one helper shows it | Accepted | 2026-12-15 |
