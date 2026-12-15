@@ -40,6 +40,8 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
+          # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          cache: gradle
 
       # BUILD-2, gate G2: compileSdk is 37.2, which the runner image may not have.
       - name: Install the Android platform 37.2
@@ -89,7 +91,7 @@ jobs:
 
       - name: Check the scanner output
         run: >
-          ./gradlew --console=plain checkScannerOutput
+          ./gradlew --no-build-cache --console=plain checkScannerOutput
           --exit-code="$scanner_exit_code"
           --json-file="$RUNNER_TEMP/scanner.json"
           --log-file="$RUNNER_TEMP/scanner.log"
