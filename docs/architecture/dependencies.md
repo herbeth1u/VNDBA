@@ -40,7 +40,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | `savedstate-compose` | 1.5.0 | Apache-2.0 | Saved state | |
 | `datastore-preferences` | 1.3.0 | Apache-2.0 | Preferences, token, consent | Brings one `.so` per ABI |
 | `androidx.browser` | 1.10.0 | Apache-2.0 | Custom tabs for external links | Works on API 26 and 36 |
-| `core-splashscreen` | 1.2.0 | Apache-2.0 (POM, 2026-12-15) | Splash screen at startup | Latest stable (a 1.2.0 POM on Google Maven, dated 2025-11-05). In the catalog since lot L1; the scanner run in APK mode is done when a module first uses it |
+| `core-splashscreen` | 1.2.0 | Apache-2.0 (POM, 2026-12-15) | Splash screen at startup | Latest stable (the POM on Google Maven is dated 2025-11-05). In the catalog since lot L1; the scanner run in APK mode is done when a module first uses it |
 | Koin (`koin-core`, `-android`, `-compose`, `-compose-viewmodel`, `-core-viewmodel`) | 4.2.2 | Apache-2.0 | Dependency injection | No annotations, no `koin-compose-navigation3` |
 | `koin-test`, `koin-test-junit4` | 4.2.2 | Apache-2.0 | Tests | `verify()` is experimental, tests only |
 | Ktor (`client-core`, `client-okhttp`, `client-content-negotiation`, `serialization-kotlinx-json`) | 3.6.2 | Apache-2.0 | HTTP client | Engine OkHttp. `ktor-client-mock` for tests |
