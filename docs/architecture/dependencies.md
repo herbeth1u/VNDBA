@@ -46,7 +46,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | Ktor (`client-core`, `client-okhttp`, `client-content-negotiation`, `serialization-kotlinx-json`) | 3.6.2 | Apache-2.0 | HTTP client | Engine OkHttp. `ktor-client-mock` for tests |
 | OkHttp | 5.5.1 | Apache-2.0 | HTTP stack | Chosen by conflict resolution over PostHog's 4.12.1 |
 | `mockwebserver3` | 5.5.1 | Apache-2.0 | Tests | |
-| `kotlinx-serialization-json` and plugin | 1.13.0 and 2.5.0 | Apache-2.0 | JSON | |
+| `kotlinx-serialization-json` and plugin | 1.13.0 and 2.5.0 | Apache-2.0 | JSON | In the catalog since lot L1 pull request 3, for the `@Serializable` navigation keys. Already in this table, so no new proposal |
 | `kotlinx-coroutines` (`core`, `test`) | 1.11.0 | Apache-2.0 | Coroutines | |
 | `kotlinx-collections-immutable` | 0.5.2 | Apache-2.0 | Stable collections for UiState | |
 | Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.7.0 | Apache-2.0 | Images | |
@@ -80,7 +80,7 @@ The Konsist and Detekt configurations are not changed to accommodate a library.
 
 ## Open points
 - Transitive YAML stack: `ktor-serialization-kotlinx-json` brings `kaml` and `snakeyaml-engine-kmp` through `ktor-openapi-schema`. At lot L2, examine `dependencyInsight` and what survives R8 in the dex, and exclude it if possible. Not measured.
-- The F-Droid scanner in APK mode on the libraries that lot L1 added to the catalog (step 4 of "Adding a library"): the source scan does not read the catalog, and the APK has nothing to scan until a module uses them. To do in the pull request of lot L1 that first uses them (the shell).
+- The F-Droid scanner in APK mode on the libraries that lot L1 added to the catalog (step 4 of "Adding a library"): the source scan does not read the catalog, and the APK has nothing to scan until a module uses them. Not done in the pull request of lot L1 that first uses them (the shell): `fdroidserver` is not installed on the machine used, so the scan is left to the `release-build` job of continuous integration. Still open.
 - Licences of `androidx.test` libraries and fdroidserver.
 - Reuse of image ids (decides whether `coil-network-cache-control` is needed).
 - PostHog events upload under OkHttp 5.5.1 is unverified (gate G4, lot T3); fallback: pin OkHttp 4.12.1.
