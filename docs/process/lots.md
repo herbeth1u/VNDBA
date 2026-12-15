@@ -372,7 +372,7 @@ The app side is not in this lot: the link on the welcome screen and in Preferenc
 
 **To specify before starting.**
 - Accessibility (TalkBack, content descriptions, font scale, contrast), `UI-10`.
-- The app icon and the screenshots.
+- The app icon and the screenshots. The icon originals (1024 px foreground and background), their licence (GPL-3.0-only) and how to build the 512 by 512 store image are in [docs/branding/app-icon](../branding/app-icon/README.md).
 - Reviewer decisions on anti-features (see [fdroid](fdroid.md)).
 
 **Acceptance criteria.** The build of the real app is reproducible (gate G3, real app), and the scanner finds nothing on the real APK. The `fdroiddata` recipe builds on the F-Droid server, or each difference is an open point accepted by the owner.
