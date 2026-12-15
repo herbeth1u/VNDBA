@@ -2,6 +2,4 @@
 <resources>
   <!-- The background of the window and of the splash screen: the `background` of the light scheme (ColorSchemes.kt). -->
   <color name="window_background">#FFFBF8FD</color>
-  <!-- Placeholder icon (the artwork is not delivered yet): the accent of the app, the seed #2979FF. -->
-  <color name="ic_launcher_background">#FF2979FF</color>
 </resources>
