@@ -40,6 +40,8 @@ sqliteBundled = "2.7.1"
 coroutines = "1.11.0"
 # https://github.com/Kotlin/kotlinx.collections.immutable/releases/tag/v0.5.2
 collectionsImmutable = "0.5.2"
+# https://github.com/Kotlin/kotlinx.serialization/releases/tag/v1.13.0
+serialization = "1.13.0"
 
 # Dependency injection
 # https://github.com/InsertKoinIO/koin/releases/tag/4.2.2
@@ -93,6 +95,8 @@ sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sql
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "collectionsImmutable" }
+# Navigation keys are @Serializable (ARCH-NAV-1)
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 
 # Koin (no annotations, no koin-compose-navigation3)
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
@@ -112,6 +116,7 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 # Used by build-logic only, in place of kotlin-dsl (ADR 0018)
 kotlin-samWithReceiver = { id = "org.jetbrains.kotlin.plugin.sam.with.receiver", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
