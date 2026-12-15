@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">VNDBA</string>
+
+  <!-- Labels of the navigation items. They are also their content descriptions (UI-10). -->
+  <string name="nav_vnlist">My VN list</string>
+  <string name="nav_search">Search</string>
+  <string name="nav_explore">Explore</string>
+  <string name="nav_settings">Settings</string>
 </resources>
