@@ -30,14 +30,17 @@ Status: Proposed (the owner decides).
 
 ## Consequences
 - The only hosts that a build contacts are `services.gradle.org` (the wrapper), Google Maven and Maven Central. The Portal, the only host that failed, is out of the picture, and so is the open question of ADR 0017 about the F-Droid build server resolving it.
-- Not removed: the availability of Maven Central, Google Maven and `services.gradle.org`. No design can remove it for a build that starts with an empty cache. These hosts did not fail in any of the runs of 2026-12-15.
+- Not removed: the availability of Maven Central, Google Maven and `services.gradle.org`. No design can remove it for a build that starts with an empty cache. Measured on 2026-12-15, after this record was first written: Maven Central also fails. In the `reproducibility` job of the run of `v0.0.3` (three attempts, on three runners, between 14:10 and 14:45 UTC), `repo.maven.apache.org` answered `HTTP 429` to every request for the marker POM of `org.jetbrains.kotlin.jvm` 2.5.0, Gradle gave up after its three attempts and reported the plugin as not found. The same URL answered 200 to 40 of 40 requests from another runner (both hosts, curl and a Gradle-like user agent). So the failure is a throttling of the runner, not a missing artifact, and it can hit the Portal and Maven Central alike. This record removes one host from the build; it does not make resolution deterministic.
 - `build-logic` has two more plugins to keep in step with Kotlin. The Kotlin version is already the single `kotlin` entry of the catalog.
 - If a future convention plugin needs a plugin that only the Portal hosts, it needs a new record.
 
 ## Evidence summary
 - Local, Windows, JDK 21, Gradle 9.9.4, a new empty `GRADLE_USER_HOME` for each run (indicative, not a CI figure): `:build-logic:convention:compileKotlin` passes; then `spotlessCheck detekt checkModuleGraph` (176 s), `clean checkComposeStability --strict` (76 s) and `test` (130 s) all pass with the three commands of the `checks` workflow, and `--info` logs of those runs name `plugins.gradle.org` zero times. The fresh cache holds 141 artifact groups and none of them starts with `org.gradle`.
 - Without `samWithReceiver`, the same build fails with at least 36 unresolved references in at least six files (`ComposeStabilityCheckPlugin`, `ComposeStabilityConventionPlugin`, `ModuleGraphPlugin`, `QualityConventionPlugin`, `ScannerOutputPlugin`, `VersionTagPlugin`): the lambdas lose their receiver.
-- Not verified: the CI jobs on GitHub (the pull request runs them), a `fdroid build` of the changed tree (rerun after the commit), and the F-Droid scanner on the changed `settings.gradle.kts` (the repository no longer contains `gradlePluginPortal()`).
+- GitHub, pull request 153, on the commit of this change: `checks` and `release-build` pass. Release rehearsal on `v0.0.3`: `build`, `publish`, `scan` and `scanner-control` pass. `reproducibility` fails three times with the 429 above; it never reached the code of this change.
+- A local `fdroid build` (WSL) of the changed tree passed with a warm Gradle cache, which proves little; with an empty cache the same build did not finish in 5 minutes on that machine (not a figure of the CI).
+- Not verified: the F-Droid scanner on the changed `settings.gradle.kts` in the F-Droid flow.
 
 ## Open points
 - The owner accepts or rejects the record, and the new catalog entry.
+- What to do about the throttling of the runners by Maven Central (see the consequences). Not decided.
