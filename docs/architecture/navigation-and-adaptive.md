@@ -1,7 +1,7 @@
 # Navigation and adaptive layout
 
 Purpose: define the Navigation 3 setup, the list-detail behaviour, the adaptive thresholds, and the measured traps.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-15
 
 ## Rules
 | ID | Rule | Status |
@@ -25,7 +25,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 - Opt-in: `ExperimentalMaterial3AdaptiveApi` is required for `ListDetailSceneStrategy` and is allowed. Only non-stable library versions are forbidden, not experimental APIs.
 - `NavigationState` holds the start destination, the current top-level destination, and one back stack per top-level destination. The stacks in use are the start stack and, when different, the current one. The start stack is always part of the displayed entries so that back exits through the start destination.
 - `AppNavigator.navigate(route)` switches destination when the route is a top-level one, otherwise pushes on the current stack. `goBack()` follows `ARCH-NAV-3`. Back stacks are plain mutable lists, so the navigator is testable on the JVM (five tests passed in the spike).
-- The current destination is saved with `rememberSaveable`. See `ARCH-STATE-15` about `mutableStateOf`.
+- The navigation state is 100 % UI state (`ARCH-STATE-15`): it is a `mutableStateOf` saved with `rememberSaveable`, kept in `AppNavigator`, and tested on the JVM.
 - A feature entry looks like: `entry<VnListKey>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = ...)) { VnListRoute(onOpenDetail = onOpenDetail) }` and `entry<VnDetailsKey>(metadata = ListDetailSceneStrategy.detailPane()) { key -> VnDetailsRoute(key, onBack) }`.
 
 ## ViewModel lifetime

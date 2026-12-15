@@ -58,4 +58,4 @@ Emulator API 36 (indicative), width simulated with `wm size` and `wm density 160
 - Pane widths at 600 dp (520 dp shared between two panes): measure before fixing the card design. If the detail pane is too narrow, the threshold is reopened during development: lots L1 and L7.
 - The card design for a list pane of about 360 dp or less: lot L7.
 - Real back gesture and predictive back animation, foldable postures, API 26 with the Material scene, and `enableOnBackInvokedCallback="false"` with the handler: lot L1.
-- `ARCH-STATE-15`: navigation state with `mutableStateOf` and `rememberSaveable`.
+- `ARCH-STATE-15` is decided (owner, 2026-12-15): the navigation state is 100 % UI state, so `mutableStateOf` with `rememberSaveable` stays in `AppNavigator` ([ADR 0006](0006-state-management.md), amendments).

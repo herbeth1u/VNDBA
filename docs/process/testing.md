@@ -1,7 +1,7 @@
 # Testing
 
 Purpose: define the test pyramid of the project, which tests run when, the Koin and Robolectric policies, emulator tests, journeys, and the rules for measurements.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-15
 
 The test stack and the checks are defined in [quality gates](../architecture/quality-gates.md). This document says how they are used. Build and test commands do not exist until lot L0 delivers them; commands written below as "Gradle task" are names to confirm in L0.
 
@@ -101,7 +101,7 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - Whether "Run Journey with Agent" is offered in Studio for Claude Agent is not verified.
 
 ## The typing regression test
-Acceptance criterion of lot L1 ([state and ViewModels](../architecture/state-and-viewmodels.md), `ARCH-STATE-4`): fast typing through `adb`, at least 200 trials, at rest and under CPU load. The test must pass before text fields are used in other lots.
+Acceptance criterion of lot L1 ([state and ViewModels](../architecture/state-and-viewmodels.md), `ARCH-STATE-4`): fast typing through `adb`, at least 200 trials at rest and 200 under CPU load, each with zero mismatch, on both the direct field and the variant whose text also feeds the `combine` of `uiState`. The test must pass before text fields are used in other lots.
 
 ## Measurement rules
 - Warm up first, then at least 5 runs; report the median and the p95; say cold or warm.
