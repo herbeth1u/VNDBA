@@ -21,6 +21,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-15
 | ARCH-STATE-13 | Each Screen has a `@Preview` built from plain `UiState` values, with no `koinViewModel()` and no Koin import in the Screen part. | Decided |
 | ARCH-STATE-14 | A navigation key is never read from `SavedStateHandle` by assumption: Navigation 3 does not put the key's fields in it. `SavedStateHandle` is used only for UI state that must survive process death. | Measured |
 | ARCH-STATE-15 | The navigation state (the current destination and the back stacks) is 100 % UI state. `mutableStateOf` with `rememberSaveable` stays in `AppNavigator`, which is tested on the JVM. This respects `ARCH-STATE-2`. | Decided (owner, 2026-12-15) |
+| ARCH-STATE-16 | The text of a one-shot message is a `UiText` (a plain string, or a string or plurals resource with already formatted arguments). An `XxxMessageUiState` implements `MessageUiState` (`val text: UiText`), and a screen shows it with the one helper `MessageEffect` of `:domain:designsystem`, never with its own `LaunchedEffect`. Refines `ARCH-STATE-8`; see [ADR 0019](../decisions/0019-one-shot-message-text-and-the-message-helper.md). | Recommended (ADR 0019 is Proposed) |
 
 ## ViewModel pattern
 ```kotlin
@@ -62,7 +63,18 @@ fun VnDetailsRoute(key: VnDetailsKey, onBack: () -> Unit) {
     /* ... */
 }
 ```
-The one-shot message is shown with `LaunchedEffect(uiState.message) { uiState.message?.let { snackbarHostState.showSnackbar(...); onMessageShown() } }`.
+## One-shot messages
+```kotlin
+sealed interface VnListMessageUiState : MessageUiState {
+    data object RefreshFailed : VnListMessageUiState {
+        override val text = UiText.Resource(R.string.vnlist_refresh_failed)
+    }
+}
+
+// In the Screen, with the Scaffold's SnackbarHostState:
+MessageEffect(uiState.message, snackbarHostState, onMessageShown)
+```
+`MessageEffect` shows `message.text` in the snackbar and calls `onMessageShown()` when the snackbar is gone. The ViewModel never has a `Context`: it produces the message, and the resource is looked up in the UI. Arguments of a `UiText` are strings that the ViewModel or a use case already formatted (`ARCH-STATE-11`, `UI-8`). A ViewModel test asserts the kind of message, for example `assertEquals(VnListMessageUiState.RefreshFailed, state.message)`.
 
 ## Text fields (mandatory pattern)
 The text lives in its own public `StateFlow<String>` in the ViewModel, updated by `onQueryChange(value) = query.update { value }` directly from the UI callback. The Route reads it with `collectAsStateWithLifecycle()` and passes `value` and `onValueChange` to the Screen. The text is not a property of any `UiState`, and the field never reads its value from `uiState`. The same `StateFlow` may also be an input of the `combine` of `uiState`, to derive data only (for example a filtered list); the extra asynchronous hop is accepted for derived data and never for the value of the field. The pattern for such data (debounce, source of the filtered list) is specified in lot L7.
@@ -91,5 +103,6 @@ Status: decided and not measured. Acceptance criterion of lot L1: an automated t
 
 ## Open points
 - The typing regression test, on both variants: lot L1.
+- `ARCH-STATE-16` and ADR 0019 are proposed by lot L1 (pull request 2) and wait for the owner. Whether a message can carry an action ("Retry"): the first lot that needs one.
 - The pattern of a text value that derives filtered or searched data (debounce, source of the filtered list): lot L7.
 - Whether a Konsist rule must check that a `*Route` with a key parameter really passes it: not needed while `parametersOf` is used.
