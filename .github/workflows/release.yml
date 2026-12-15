@@ -1,0 +1,457 @@
+# The release: tag check, signed build, fingerprint, GitHub release, scanner on the signed APK and the reproducibility
+# job (REL-1 to REL-8, docs/process/release.md).
+#
+# Triggers: a tag `vX.Y.Z`, and `workflow_dispatch` for a rehearsal. A rehearsal builds and checks everything and
+# publishes nothing: the `publish` job runs on a tag only.
+# Secrets: only the `build` job reads them, through the GitHub environment `release` (REL-4). No other job has a secret.
+# This workflow never uses `pull_request_target` (SEC-9).
+name: release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FDROIDSERVER_VERSION: 2.4.6
+  APK_PATH: app/build/outputs/apk/release/app-release.apk
+  MAPPING_PATH: app/build/outputs/mapping/release/mapping.txt
+
+jobs:
+  # Tag check, signed build, signature check, fingerprint. The assets are handed to the other jobs as an artifact.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: release
+    outputs:
+      version_name: ${{ steps.version.outputs.version_name }}
+      version_code: ${{ steps.version.outputs.version_code }}
+      fingerprint: ${{ steps.signature.outputs.fingerprint }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # BUILD-3: gradle/gradle-daemon-jvm.properties is the one source of the JDK version.
+      - name: Read the JDK version
+        id: jdk
+        run: echo "version=$(sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.jdk.outputs.version }}
+
+      # BUILD-2, gate G2: compileSdk is 37.2, which the runner image may not have.
+      - name: Install the Android platform 37.2
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
+
+      # BUILD-7: the two literals of app/build.gradle.kts, read the way F-Droid reads them.
+      - name: Read the version literals
+        id: version
+        run: |
+          version_name="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*$/\1/p' app/build.gradle.kts)"
+          version_code="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*$/\1/p' app/build.gradle.kts)"
+          test -n "$version_name" && test -n "$version_code" || { echo "::error::versionName or versionCode not found"; exit 1; }
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+
+      # BUILD-8: the tag must equal versionName, and versionCode must follow the formula. A rehearsal has no tag, so it
+      # checks the formula and the stray assignments against the tag that the literals would give.
+      - name: Check the tag against the version literals
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$VERSION_NAME"
+            echo "::notice::Rehearsal on $GITHUB_REF_TYPE $GITHUB_REF_NAME: the tag check ran against $tag."
+          fi
+          ./gradlew --console=plain checkVersionTag --tag="$tag"
+
+      # REL-4: the keystore is decoded under RUNNER_TEMP, outside the checkout, and never printed.
+      - name: Decode the keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$RELEASE_KEYSTORE_BASE64" || { echo "::error::The secret RELEASE_KEYSTORE_BASE64 is not available"; exit 1; }
+          keystore="$RUNNER_TEMP/release.keystore"
+          (umask 077; printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$keystore")
+          test -s "$keystore" || { echo "::error::The keystore is empty after decoding"; exit 1; }
+          echo "RELEASE_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+
+      # REL-3, BUILD-9: `--no-build-cache`. The signingConfig exists only when the four variables are present.
+      - name: Build the signed release APK
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew --no-build-cache --console=plain assembleRelease
+
+      # An unsigned APK is named app-release-unsigned.apk, so a missing signing variable cannot pass here.
+      - name: Verify the signature and print the fingerprint (REL-5)
+        id: signature
+        run: |
+          test -s "$APK_PATH" || { echo "::error::$APK_PATH was not built: the release is not signed"; exit 1; }
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --verbose --print-certs "$APK_PATH" | tee "$RUNNER_TEMP/apksigner.txt"
+          fingerprint="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apksigner.txt")"
+          echo "$fingerprint" | grep -Eq '^[0-9a-f]{64}$' || { echo "::error::No SHA-256 fingerprint in the apksigner output"; exit 1; }
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Signing certificate"
+            echo
+            echo "SHA-256 (the value of \`AllowedAPKSigningKeys\`): \`$fingerprint\`"
+            echo
+            echo "APK SHA-256: \`$(sha256sum "$APK_PATH" | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The asset name is a proposal (docs/process/fdroid.md, `Binaries`). REL-7: the R8 mapping is kept for every release.
+      - name: Name the assets
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/assets"
+          cp "$APK_PATH" "$RUNNER_TEMP/assets/org.vndba.app_${VERSION_CODE}.apk"
+          cp "$MAPPING_PATH" "$RUNNER_TEMP/assets/mapping-${VERSION_CODE}.txt"
+          ls -l "$RUNNER_TEMP/assets"
+
+      - name: Upload the assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/assets
+          if-no-files-found: error
+          retention-days: 90
+
+      # The runner is discarded after the job; the keystore is deleted anyway, and the daemon that saw the passwords stops.
+      - name: Remove the keystore and stop the Gradle daemon
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/release.keystore"
+          ./gradlew --stop || true
+
+  # The GitHub release, on a tag only. It has write access to the contents and no secret.
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/assets
+
+      # The changelog is part of the tag flow (docs/process/release.md, step 2): a release without it does not start.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+          FINGERPRINT: ${{ needs.build.outputs.fingerprint }}
+        run: |
+          notes="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
+          test -s "$notes" || { echo "::error::$notes is missing or empty"; exit 1; }
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "$notes" \
+            "$RUNNER_TEMP/assets/org.vndba.app_${VERSION_CODE}.apk" \
+            "$RUNNER_TEMP/assets/mapping-${VERSION_CODE}.txt"
+          echo "Published $GITHUB_REF_NAME. Certificate SHA-256: \`$FINGERPRINT\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # QUAL-9, FDR-5: the scanner on the signed APK. The "Dependency metadata" block lives in the signing block, so only a
+  # signed APK can show it (Errata E2 of docs/specs/L0.md).
+  scan:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the JDK version
+        id: jdk
+        run: echo "version=$(sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.jdk.outputs.version }}
+
+      - name: Install the Android platform 37.2
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
+
+      - name: Download the assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/assets
+
+      - name: Install fdroidserver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid-venv"
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --disable-pip-version-check "fdroidserver==$FDROIDSERVER_VERSION"
+          "$RUNNER_TEMP/fdroid-venv/bin/fdroid" --version
+
+      # The scanner runs in an empty folder so that it cannot read a configuration of the repository. The three outputs
+      # are kept and checkScannerOutput gives the verdict (same steps as the workflow release-build).
+      - name: Run the F-Droid scanner on the signed APK
+        env:
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+        run: |
+          scan_dir="$RUNNER_TEMP/scan"
+          mkdir -p "$scan_dir"
+          cp "$RUNNER_TEMP/assets/org.vndba.app_${VERSION_CODE}.apk" "$scan_dir/app-release.apk"
+          code=0
+          (cd "$scan_dir" && "$RUNNER_TEMP/fdroid-venv/bin/fdroid" scanner --exit-code --json --verbose \
+            app-release.apk) > "$RUNNER_TEMP/scanner.json" 2> "$RUNNER_TEMP/scanner.log" || code=$?
+          echo "scanner exit code: $code"
+          echo "--- stdout (JSON)"; cat "$RUNNER_TEMP/scanner.json"
+          echo "--- stderr (log)"; cat "$RUNNER_TEMP/scanner.log"
+          echo "scanner_exit_code=$code" >> "$GITHUB_ENV"
+
+      - name: Check the scanner output
+        run: >
+          ./gradlew --console=plain checkScannerOutput
+          --exit-code="$scanner_exit_code"
+          --json-file="$RUNNER_TEMP/scanner.json"
+          --log-file="$RUNNER_TEMP/scanner.log"
+
+  # QUAL-7, gate G5, Errata E2: the control of the scanner. An APK that keeps the "Dependency metadata" block must be
+  # flagged, otherwise a clean verdict above proves nothing. The control signs with a key made in the job, never with
+  # the release key, and builds a copy of the sources in which the BUILD-9 setting is switched back.
+  scanner-control:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the JDK version
+        id: jdk
+        run: echo "version=$(sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.jdk.outputs.version }}
+
+      - name: Install the Android platform 37.2
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
+
+      # The edit is made in this job's checkout only, and the step fails if it changed nothing.
+      - name: Include the dependency metadata in the APK (the fault)
+        run: |
+          file=build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt
+          sed -i 's/includeInApk = false/includeInApk = true/' "$file"
+          grep -q 'includeInApk = true' "$file" || { echo "::error::The control edit did not apply"; exit 1; }
+
+      - name: Make a throwaway signing key
+        run: |
+          # A PKCS12 keystore, the default of JDK 21 keytool, ignores -keypass: the key password is the store password.
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          keystore="$RUNNER_TEMP/control.keystore"
+          keytool -genkeypair -keystore "$keystore" -storepass "$password" \
+            -alias control -keyalg RSA -keysize 2048 -validity 1 -dname "CN=scanner control"
+          {
+            echo "RELEASE_KEYSTORE_PATH=$keystore"
+            echo "RELEASE_KEYSTORE_PASSWORD=$password"
+            echo "RELEASE_KEY_ALIAS=control"
+            echo "RELEASE_KEY_PASSWORD=$password"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the signed control APK
+        run: ./gradlew --no-build-cache --console=plain assembleRelease
+
+      - name: Install fdroidserver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid-venv"
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --disable-pip-version-check "fdroidserver==$FDROIDSERVER_VERSION"
+          "$RUNNER_TEMP/fdroid-venv/bin/fdroid" --version
+
+      - name: Run the F-Droid scanner on the control APK
+        run: |
+          test -s "$APK_PATH" || { echo "::error::$APK_PATH was not built"; exit 1; }
+          scan_dir="$RUNNER_TEMP/scan"
+          mkdir -p "$scan_dir"
+          cp "$APK_PATH" "$scan_dir/app-release.apk"
+          code=0
+          (cd "$scan_dir" && "$RUNNER_TEMP/fdroid-venv/bin/fdroid" scanner --exit-code --json --verbose \
+            app-release.apk) > "$RUNNER_TEMP/scanner.json" 2> "$RUNNER_TEMP/scanner.log" || code=$?
+          echo "scanner exit code: $code"
+          echo "--- stdout (JSON)"; cat "$RUNNER_TEMP/scanner.json"
+          echo "--- stderr (log)"; cat "$RUNNER_TEMP/scanner.log"
+          echo "scanner_exit_code=$code" >> "$GITHUB_ENV"
+
+      # The control passes only when the verdict FAILS, and fails for the reason that the rules know: the scanner exit
+      # code and the "Found N problems" line.
+      - name: Check that the scanner flags the control APK
+        run: |
+          if ./gradlew --console=plain checkScannerOutput --exit-code="$scanner_exit_code" \
+            --json-file="$RUNNER_TEMP/scanner.json" --log-file="$RUNNER_TEMP/scanner.log"; then
+            echo "::error::The verdict is clean on an APK that keeps the dependency metadata: the scanner guard is blind"
+            exit 1
+          fi
+          test "$scanner_exit_code" != "0" || { echo "::error::The scanner exit code is 0 on the control APK"; exit 1; }
+          grep -Eqi 'Found [1-9][0-9]* problems? in' "$RUNNER_TEMP/scanner.log" \
+            || { echo "::error::The scanner log has no 'Found N problems' line"; exit 1; }
+          echo "The control APK is flagged, as expected." >> "$GITHUB_STEP_SUMMARY"
+
+  # REL-6, gate G3: F-Droid's own build of the same commit, then the signature of the release is copied on it. The
+  # SHA-256 values must match. No secret, never on a pull request. The JDK and the SDK are the runner's, not the F-Droid
+  # build server's: the submission to fdroiddata stays the final test.
+  reproducibility:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      # The whole history, so that `fdroid build` can clone the commit from this checkout.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the JDK version
+        id: jdk
+        run: echo "version=$(sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.jdk.outputs.version }}
+
+      - name: Install the Android platform 37.2
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
+
+      - name: Download the assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/assets
+
+      # apksigcopier is a dependency of fdroidserver, so the one pip install gives both.
+      - name: Install fdroidserver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid-venv"
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --disable-pip-version-check "fdroidserver==$FDROIDSERVER_VERSION"
+          "$RUNNER_TEMP/fdroid-venv/bin/fdroid" --version
+          "$RUNNER_TEMP/fdroid-venv/bin/apksigcopier" --version
+
+      # A local copy of the recipe of fdroiddata, as drafted in docs/process/fdroid.md. The commit is the one that was
+      # tagged, and the repository is this checkout.
+      - name: Write the local F-Droid recipe
+        env:
+          VERSION_NAME: ${{ needs.build.outputs.version_name }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+        run: |
+          fdroid_dir="$RUNNER_TEMP/fdroid"
+          mkdir -p "$fdroid_dir/metadata"
+          cat > "$fdroid_dir/config.yml" <<EOF
+          sdk_path: $ANDROID_HOME
+          java_paths:
+            "$(sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r')": $JAVA_HOME
+          EOF
+          cat > "$fdroid_dir/metadata/org.vndba.app.yml" <<EOF
+          Categories:
+            - Game Helper
+            - Internet
+          License: GPL-3.0-only
+          AutoName: VNDBA
+          RepoType: git
+          Repo: $GITHUB_WORKSPACE
+          Builds:
+            - versionName: $VERSION_NAME
+              versionCode: $VERSION_CODE
+              commit: $GITHUB_SHA
+              subdir: app
+              gradle:
+                - yes
+              output: build/outputs/apk/release/app-release-unsigned.apk
+          EOF
+          cat "$fdroid_dir/config.yml" "$fdroid_dir/metadata/org.vndba.app.yml"
+
+      - name: Build with F-Droid
+        env:
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+        run: |
+          cd "$RUNNER_TEMP/fdroid"
+          "$RUNNER_TEMP/fdroid-venv/bin/fdroid" build --verbose --no-tarball "org.vndba.app:$VERSION_CODE" \
+            2>&1 | tee "$RUNNER_TEMP/fdroid-build.log"
+          test -s "unsigned/org.vndba.app_${VERSION_CODE}.apk" || { echo "::error::fdroid build made no APK"; exit 1; }
+
+      # `compare --unsigned` copies the signature of the release onto the F-Droid APK and compares the two, which is
+      # what the F-Droid server does. The explicit copy then gives the SHA-256 values for the summary.
+      - name: Compare the F-Droid APK with the signed release
+        env:
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+        run: |
+          signed="$RUNNER_TEMP/assets/org.vndba.app_${VERSION_CODE}.apk"
+          unsigned="$RUNNER_TEMP/fdroid/unsigned/org.vndba.app_${VERSION_CODE}.apk"
+          copied="$RUNNER_TEMP/copied.apk"
+          venv="$RUNNER_TEMP/fdroid-venv/bin"
+          "$venv/apksigcopier" compare --unsigned "$signed" "$unsigned"
+          "$venv/apksigcopier" copy "$signed" "$unsigned" "$copied"
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify "$copied"
+          release_sha="$(sha256sum "$signed" | cut -d' ' -f1)"
+          copied_sha="$(sha256sum "$copied" | cut -d' ' -f1)"
+          {
+            echo "### Reproducibility (gate G3)"
+            echo
+            echo "| APK | SHA-256 | Size (bytes) |"
+            echo "|---|---|---|"
+            echo "| Signed release | \`$release_sha\` | $(stat -c %s "$signed") |"
+            echo "| F-Droid build with the release signature | \`$copied_sha\` | $(stat -c %s "$copied") |"
+            echo "| F-Droid build, unsigned | \`$(sha256sum "$unsigned" | cut -d' ' -f1)\` | $(stat -c %s "$unsigned") |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          test "$release_sha" = "$copied_sha" || { echo "::error::The APKs differ: $release_sha and $copied_sha"; exit 1; }
+
+      # Reported, not required (docs/specs/L0.md, criterion 6).
+      - name: Compare the R8 mappings (reported only)
+        env:
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+        run: |
+          released="$RUNNER_TEMP/assets/mapping-${VERSION_CODE}.txt"
+          rebuilt="$(find "$RUNNER_TEMP/fdroid/build" -path '*outputs/mapping/release/mapping.txt' | head -1)"
+          if [ -n "$rebuilt" ] && cmp -s "$released" "$rebuilt"; then result="identical"; else result="different or not found"; fi
+          echo "mapping.txt of the release and of the F-Droid build: $result"
+          echo "mapping.txt of the release and of the F-Droid build: **$result**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the F-Droid build log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fdroid-build-log
+          path: ${{ runner.temp }}/fdroid-build.log
+          if-no-files-found: ignore
+          retention-days: 14
