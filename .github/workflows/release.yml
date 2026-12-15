@@ -454,9 +454,11 @@ jobs:
           unsigned="$RUNNER_TEMP/fdroid/unsigned/org.vndba.app_${VERSION_CODE}.apk"
           copied="$RUNNER_TEMP/copied.apk"
           venv="$RUNNER_TEMP/fdroid-venv/bin"
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          # apksigcopier runs `apksigner` from the PATH, which the runner image does not set.
+          export PATH="$(dirname "$apksigner"):$PATH"
           "$venv/apksigcopier" compare --unsigned "$signed" "$unsigned"
           "$venv/apksigcopier" copy "$signed" "$unsigned" "$copied"
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
           "$apksigner" verify "$copied"
           release_sha="$(sha256sum "$signed" | cut -d' ' -f1)"
           copied_sha="$(sha256sum "$copied" | cut -d' ' -f1)"
