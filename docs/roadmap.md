@@ -76,7 +76,7 @@ Defined in [quality gates](architecture/quality-gates.md); repeated here with th
 |---|---|---|---|---|
 | G1 | The F-Droid scanner finds nothing on the full stack | Before the rewrite | - | Passed |
 | G2 | A local `fdroid build` works; platform 37.2 is downloadable | L0 | Older Compose BOM; `sudo:` lines in the recipe for the JDK | Open |
-| G3 | Reproducible build on the skeleton, then on the real app | L0, then L16 | Track down the source of the difference | Open |
+| G3 | Reproducible build on the skeleton, then on the real app | L0, then L16 | Track down the source of the difference | Skeleton: Measured; real app: Open |
 | G4 | The PostHog event upload works under OkHttp 5.5.1 | T3 | Pin OkHttp 4.12.1 | Open |
 | G5 | Every guard fails on a faulty sample | L0 | Fix the rule | Open |
 | G6 | `@Preview` renders in Android Studio | L1 | A dedicated test module | Open |

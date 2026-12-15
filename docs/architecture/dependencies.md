@@ -62,6 +62,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | JUnit | 4.13.2 | EPL-1.0 | Tests | Test only, not shipped |
 | `androidx.test.ext:junit` and Espresso | 1.3.0 and 3.7.0 | Not read | Instrumented tests | Candidates; licences not read, validate before first use |
 | fdroidserver | 2.4.6 | Not recorded | CI scanner and `fdroid build` | Tool, not shipped |
+| apksigcopier | 1.1.1 | GPL-3.0-or-later | `release` workflow, reproducibility job (`REL-6`): copies the release signature onto the F-Droid build | Tool, not shipped; a pip install in a CI virtual environment (its one dependency is `click`); added in lot L0 pull request 4, to be confirmed by the owner |
 
 Native libraries seen in the universal release APK: `libsqliteJni.so` (SQLite driver), `libdatastore_shared_counter.so` (DataStore) and `libandroidx.graphics.path.so` (Compose graphics path), four ABIs each. The F-Droid scanner does not inspect `.so` files.
 

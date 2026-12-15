@@ -12,7 +12,7 @@ The decision is in [ADR 0010](../decisions/0010-fdroid-distribution.md). The bui
 | FDR-2 | Signing path B: the developer signs the release APK with a new keystore, and F-Droid publishes that signature on its own reproducible build. | Decided |
 | FDR-3 | No anti-feature is declared at first. Only what is strictly necessary is declared, and the reviewers may decide otherwise. | Decided |
 | FDR-4 | `AllowedAPKSigningKeys` holds the lower-case SHA-256 of the signing certificate and is always quoted in YAML. | Measured |
-| FDR-5 | The scanner runs in APK mode in CI with `--exit-code`. The verdict reads its exit code, its JSON (empty or `{}` in APK mode) and its log (`QUAL-9`). | Decided; Measured on a clean APK (2026-12-15); Open (the flagged-APK control needs a signed APK) |
+| FDR-5 | The scanner runs in APK mode in CI with `--exit-code`. The verdict reads its exit code, its JSON (empty or `{}` in APK mode) and its log (`QUAL-9`). | Decided; Measured on a clean APK (2026-12-15); Open (the flagged-APK control is the job `scanner-control` of the `release` workflow, written and not yet run) |
 | FDR-6 | No library that F-Droid rejects: free software only, no Google proprietary library, no Firebase, no Play Services, no `com.posthog:posthog-android` (`DEPS-2`, `DEPS-8`). | Decided |
 
 ## Path B explained
