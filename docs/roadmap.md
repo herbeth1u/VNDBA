@@ -75,8 +75,8 @@ Defined in [quality gates](architecture/quality-gates.md); repeated here with th
 | Gate | What | Checked in | If it fails | Status |
 |---|---|---|---|---|
 | G1 | The F-Droid scanner finds nothing on the full stack | Before the rewrite | - | Passed |
-| G2 | A local `fdroid build` works; platform 37.2 is downloadable | L0 | Older Compose BOM; `sudo:` lines in the recipe for the JDK | Open |
-| G3 | Reproducible build on the skeleton, then on the real app | L0, then L16 | Track down the source of the difference | Skeleton: Measured; real app: Open |
+| G2 | A local `fdroid build` works; platform 37.2 is downloadable | L0 | Older Compose BOM; `sudo:` lines in the recipe for the JDK | Passed on the skeleton (2026-12-15); the build server's JDK and platform stay Open until L16 |
+| G3 | Reproducible build on the skeleton, then on the real app | L0, then L16 | Track down the source of the difference | Skeleton: Passed (2026-12-15); real app: Open |
 | G4 | The PostHog event upload works under OkHttp 5.5.1 | T3 | Pin OkHttp 4.12.1 | Open |
 | G5 | Every guard fails on a faulty sample | L0 | Fix the rule | Open |
 | G6 | `@Preview` renders in Android Studio | L1 | A dedicated test module | Open |
@@ -89,7 +89,7 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 - Reproducibility was proven only on a small app (gate G3 repeats it on the real app).
 - The JDK and platform of the F-Droid build server are unknown (gate G2).
 - Detekt 1.23.8 on Kotlin 2.5 is only partly tested (lot L0).
-- The GitHub Actions durations are estimates, not measurements: `checks` 8 to 15 minutes, `release-build` 8 to 12, reproducibility 20 to 30.
+- The GitHub Actions durations of `checks` (8 to 15 minutes) and `release-build` (8 to 12) are estimates, not measurements. The jobs of `release` were measured (reproducibility 4 min 46 s on 2026-12-15, [release](process/release.md)).
 - The F-Droid scanner does not inspect `.so` files.
 
 ## Open points
