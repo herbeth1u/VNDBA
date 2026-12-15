@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Content descriptions of the shared components. Screen texts belong to the features. -->
+  <string name="ds_navigate_back">Navigate back</string>
+  <string name="ds_clear_text">Clear text</string>
+</resources>
