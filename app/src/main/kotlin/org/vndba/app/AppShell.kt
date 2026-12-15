@@ -1,0 +1,96 @@
+package org.vndba.app
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.NavDisplay
+import org.vndba.app.debug.DebugShellOverlay
+import org.vndba.app.debug.debugEntries
+import org.vndba.app.navigation.AppNavigator
+import org.vndba.app.navigation.TopLevelDestinations
+import org.vndba.app.navigation.rememberNavigationState
+import org.vndba.app.navigation.toEntries
+import org.vndba.feature.explore.exploreEntries
+import org.vndba.feature.search.searchEntries
+import org.vndba.feature.settings.settingsEntries
+import org.vndba.feature.vnlist.vnListEntries
+
+/**
+ * The shell: the four destinations in a `NavigationSuiteScaffold` (a bottom bar below 600 dp, a rail from 600 dp,
+ * `ARCH-NAV-8`) around a `NavDisplay` with the Material list-detail scene (`ARCH-NAV-6`). It has no parameter: the
+ * navigation state is created here and saved by `rememberSaveable` (`ARCH-STATE-15`).
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun AppShell(modifier: Modifier = Modifier) {
+    val state = rememberNavigationState()
+    val navigator = remember(state) { AppNavigator(state) }
+
+    // `:app` aggregates the entries; a feature only exposes an extension function (ARCH-NAV-11).
+    val entryProvider =
+        remember(navigator) {
+            entryProvider<NavKey> {
+                vnListEntries()
+                searchEntries()
+                exploreEntries()
+                settingsEntries()
+                debugEntries(navigator)
+            }
+        }
+    val entries = state.toEntries(entryProvider)
+
+    // Two panes from 600 dp (ARCH-NAV-7) and `PopLatest` (ARCH-NAV-6): the default behaviour never pops a detail.
+    val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfoV2())
+    val listDetailStrategy =
+        rememberListDetailSceneStrategy<NavKey>(
+            backNavigationBehavior = BackNavigationBehavior.PopLatest,
+            directive = directive,
+        )
+
+    // The item lambda is not composable, so the labels are resolved here.
+    val labels = TopLevelDestinations.map { stringResource(it.label) }
+    NavigationSuiteScaffold(
+        modifier = modifier,
+        navigationSuiteItems = {
+            TopLevelDestinations.forEachIndexed { index, destination ->
+                val label = labels[index]
+                item(
+                    selected = state.topLevelKey == destination.key,
+                    onClick = { navigator.navigate(destination.key) },
+                    // UI-10: the item has a content description, and the label stays visible.
+                    icon = { Icon(painter = destination.icon.painter(), contentDescription = label) },
+                    label = { Text(label) },
+                )
+            }
+        },
+    ) {
+        Box {
+            NavDisplay(
+                entries = entries,
+                onBack = { navigator.goBack() },
+                sceneStrategies = listOf(listDetailStrategy),
+            )
+            DebugShellOverlay(navigator = navigator, modifier = Modifier.align(Alignment.BottomEnd))
+        }
+    }
+
+    // `PopLatest` absorbs the last Back at the base state, so `onBack` never runs there: the Activity finishes here.
+    // This handler is declared after `NavDisplay`, so it takes priority when it is enabled (ARCH-NAV-6).
+    val activity = LocalActivity.current
+    BackHandler(enabled = state.atBase) { activity?.finish() }
+}
