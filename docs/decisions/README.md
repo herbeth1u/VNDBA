@@ -50,5 +50,5 @@ The date of an ADR is the day it was recorded in the repository.
 | [0014](0014-telemetry.md) | Telemetry: PostHog Cloud EU through the core artifact behind a wrapper, opt-in only | Accepted | 2026-12-14 |
 | [0015](0015-consent-flow-and-welcome-screen.md) | Consent flow: a repository, a use case and a welcome screen | Accepted | 2026-12-14 |
 | [0016](0016-one-okhttpclient-per-library.md) | One HTTP stack on OkHttp, one OkHttpClient per library built by a factory of `:core:network` | Accepted | 2026-12-14 |
-| [0017](0017-gradle-plugin-portal-allowed-for-build-logic.md) | The Gradle Plugin Portal is allowed for plugin resolution, restricted to `org.gradle` | Accepted | 2026-12-15 |
-| [0018](0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md) | `build-logic` does not apply `kotlin-dsl`, so no build resolves anything from the Gradle Plugin Portal | Proposed | 2026-12-15 |
+| [0017](0017-gradle-plugin-portal-allowed-for-build-logic.md) | The Gradle Plugin Portal is allowed for plugin resolution, restricted to `org.gradle` | Superseded by 0018 | 2026-12-15 |
+| [0018](0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md) | `build-logic` does not apply `kotlin-dsl`, so no build resolves anything from the Gradle Plugin Portal | Accepted | 2026-12-15 |

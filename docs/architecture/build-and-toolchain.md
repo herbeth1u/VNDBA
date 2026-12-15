@@ -9,7 +9,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | BUILD-1 | Gradle 9.9.4, Android Gradle Plugin 9.5.3 with its built-in Kotlin, Kotlin 2.5.0 declared explicitly in the version catalog. | Measured |
 | BUILD-2 | `compileSdk` is 37.2 (`release(37) { minorApiLevel = 2 }`), `targetSdk` 37, `minSdk` 26. | Measured; Open (risk G2) |
 | BUILD-3 | One JDK for everything: 21. Its single source of truth is the hand-written file `gradle/gradle-daemon-jvm.properties` with one line `toolchainVersion=21`. | Decided; Measured |
-| BUILD-4 | No Foojay resolver. No `org.gradle.java.home` in any committed file. | Decided |
+| BUILD-4 | No Foojay resolver. No `org.gradle.java.home` in any committed file. No Gradle Plugin Portal: `gradlePluginPortal()` appears in no settings or build file, and `google()` and `mavenCentral()` are the only repositories, in every build, `build-logic` included. | Decided |
 | BUILD-5 | JDK 17 and JDK 25 are not used anywhere (code, tests, CI, project, Android Studio). `jvmTarget` is 21 for every module. | Decided |
 | BUILD-6 | The version catalog `gradle/libs.versions.toml` is mandatory. No dependency, plugin or version is declared inline. | Decided |
 | BUILD-7 | `versionCode` and `versionName` are literals in `defaultConfig` of `app/build.gradle.kts`, and nowhere else. `versionCode = major * 10000 + minor * 100 + patch` (5.0.0 gives 50000). | Decided (formula); Measured (literals) |
@@ -54,7 +54,7 @@ Status: Decided; Measured on Gradle 9.9.4.
 - A new module ([modules](modules.md)) is added to `settings.gradle.kts` and used through its accessor.
 
 ## Version catalog
-`gradle/libs.versions.toml` holds every library, plugin and version (`BUILD-6`). The Spotless and Detekt plugins used by a convention plugin as `compileOnly` must also be declared in the root `plugins {}` block with `apply false`. Convention plugins live in `build-logic`. `google()` and `mavenCentral()` are the only repositories, in every build, `build-logic` included. `build-logic` does not apply `kotlin-dsl` (its plugin marker is on the Gradle Plugin Portal only, which failed in CI): it applies `java-gradle-plugin`, the Kotlin JVM plugin and the SAM-with-receiver plugin ([ADR 0018](../decisions/0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md), Proposed; it replaces [ADR 0017](../decisions/0017-gradle-plugin-portal-allowed-for-build-logic.md)).
+`gradle/libs.versions.toml` holds every library, plugin and version (`BUILD-6`). The Spotless and Detekt plugins used by a convention plugin as `compileOnly` must also be declared in the root `plugins {}` block with `apply false`. Convention plugins live in `build-logic`. `google()` and `mavenCentral()` are the only repositories, in every build, `build-logic` included. `build-logic` does not apply `kotlin-dsl` (its plugin marker is on the Gradle Plugin Portal only, which failed in CI): it applies `java-gradle-plugin`, the Kotlin JVM plugin and the SAM-with-receiver plugin ([ADR 0018](../decisions/0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md), Accepted; it replaces [ADR 0017](../decisions/0017-gradle-plugin-portal-allowed-for-build-logic.md)). The Portal is banned for availability and determinism, not because F-Droid rejects it (it does not). The URLs are the canonical ones of `google()` and `mavenCentral()`: no origin host, no mirror.
 
 ## `gradle.properties`
 ```properties

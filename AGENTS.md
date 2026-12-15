@@ -77,7 +77,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 - Build and test commands: see [testing](docs/process/testing.md); if none is documented yet, there are none.
 
 ## What NOT to do
-- Do not put `org.gradle.java.home` in a committed file. Do not add the Foojay resolver. Do not add any repository other than Google Maven, Maven Central and the Gradle Plugin Portal restricted to `org.gradle` in `build-logic` (ADR 0017).
+- Do not put `org.gradle.java.home` in a committed file. Do not add the Foojay resolver. Do not add any repository other than Google Maven and Maven Central, through `google()` and `mavenCentral()`. In particular, no `gradlePluginPortal()` anywhere, `build-logic` included (`BUILD-4`, ADR 0018), and no origin host or mirror in place of `mavenCentral()`.
 - Do not use any JDK other than 21 and do not set a vendor.
 - Do not use `TextFieldState` or `rememberTextFieldState`.
 - Do not assume that ViewModels take no parameters: `koinViewModel { parametersOf(key) }` is allowed and is the way to pass a navigation key.
