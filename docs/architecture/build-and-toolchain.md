@@ -66,6 +66,7 @@ android.useAndroidX=true
 kotlin.code.style=official
 ```
 - 3 GB of heap was enough for a small spike; the real app may need more.
+- CI caches the Gradle dependencies (`cache: gradle` of `actions/setup-java`: `~/.gradle/caches` and `~/.gradle/wrapper`) in every job, and never the build cache: every Gradle call of CI has `--no-build-cache`, and the reproducibility job deletes `~/.gradle/caches/build-cache-*` because the F-Droid recipe cannot pass the flag ([ADR 0018](../decisions/0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md)).
 - Release builds, reproducibility builds and Compose stability checks always run with `--no-build-cache`: a build cache hit could hide a non-deterministic task, and a cache hit leaves the Compose report files empty.
 - Measured (spike, tiny code base, indicative): clean release build 124 s without a daemon, 42 s with a warm daemon; a clean release with a build cache hit 6 s; the incremental loop 4 to 5 s. Chain tasks in one Gradle invocation in CI.
 

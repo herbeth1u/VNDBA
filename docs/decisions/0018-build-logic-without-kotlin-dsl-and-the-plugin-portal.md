@@ -23,7 +23,7 @@ Status: Proposed (the owner decides).
 | Alternative | Why it was not retained |
 |---|---|
 | A retry step in each CI job | Not deterministic: it lowers the chance of a failure, and every retry costs minutes of every run |
-| A cache of `~/.gradle` between jobs | Not deterministic: an empty or evicted cache brings the failure back. The cold start is also what F-Droid does |
+| A cache of `~/.gradle` between jobs, as the only answer to the failure | Not deterministic: an empty or evicted cache brings the failure back, and the cold start is also what F-Droid does. Accepted by the owner on 2026-12-15 as a complement, not as the fix: see "Dependency cache in CI" below |
 | Mirror the Portal artifacts in the repository or another host | A repository outside Google Maven and Maven Central needs its own decision, and a copy of binaries in the source tree breaks `FDR` scanner rules |
 | Keep `kotlin-dsl` and pin a Gradle distribution that bundles it | `kotlin-dsl` is a plugin resolved from a repository, not a part of the distribution |
 | Rewrite the convention plugins without receivers (no `sam-with-receiver`) | Measured: at least 36 compile errors in at least six files (the log of the failed build is truncated), in `register(...) { }` and `configureEach { }` blocks. More code to change and to keep, for no gain |
@@ -34,6 +34,13 @@ Status: Proposed (the owner decides).
 - `build-logic` has two more plugins to keep in step with Kotlin. The Kotlin version is already the single `kotlin` entry of the catalog.
 - If a future convention plugin needs a plugin that only the Portal hosts, it needs a new record.
 
+## Dependency cache in CI
+Decided by the owner on 2026-12-15, after the throttling by Maven Central above. Canonical repository URLs only (`google()` and `mavenCentral()`): no origin host as a primary or a fallback, and no change of Gradle's retry settings.
+- Every job that runs Gradle sets `cache: gradle` on `actions/setup-java` (no new action). That caches `~/.gradle/caches` and `~/.gradle/wrapper`, keyed on the hash of the Gradle build files, the wrapper properties and the version catalog, with the prefix of the key as a fallback.
+- The build cache is a different thing and stays off: every Gradle call of CI has `--no-build-cache` (the two calls of `checkScannerOutput` and `checkVersionTag` that did not have it now do). The F-Droid recipe cannot pass the flag and `gradle.properties` has `org.gradle.caching=true`, so the `reproducibility` job deletes `~/.gradle/caches/build-cache-*` before `fdroid build` and again at the end, so that it neither reads nor saves a build cache.
+- Scope: GitHub gives a run the caches of its own ref and of the default branch (`v5`). A tag run reads what the pushes to `v5` saved; a pull request reads its own and `v5`'s. A cache only helps when it exists: a cold or evicted cache gets the same network resolution as before, so this reduces the exposure to throttling and does not remove it. That is why the record does not claim a deterministic fix.
+- No dependency verification (`verification-metadata.xml`) exists, so a restored cache is trusted as it is. The scope rule above is the protection: only runs of the repository write the caches that its release runs read.
+
 ## Evidence summary
 - Local, Windows, JDK 21, Gradle 9.9.4, a new empty `GRADLE_USER_HOME` for each run (indicative, not a CI figure): `:build-logic:convention:compileKotlin` passes; then `spotlessCheck detekt checkModuleGraph` (176 s), `clean checkComposeStability --strict` (76 s) and `test` (130 s) all pass with the three commands of the `checks` workflow, and `--info` logs of those runs name `plugins.gradle.org` zero times. The fresh cache holds 141 artifact groups and none of them starts with `org.gradle`.
 - Without `samWithReceiver`, the same build fails with at least 36 unresolved references in at least six files (`ComposeStabilityCheckPlugin`, `ComposeStabilityConventionPlugin`, `ModuleGraphPlugin`, `QualityConventionPlugin`, `ScannerOutputPlugin`, `VersionTagPlugin`): the lambdas lose their receiver.
@@ -43,4 +50,4 @@ Status: Proposed (the owner decides).
 
 ## Open points
 - The owner accepts or rejects the record, and the new catalog entry.
-- What to do about the throttling of the runners by Maven Central (see the consequences). Not decided.
+- The throttling of the runners by Maven Central (see the consequences): mitigated by the dependency cache above, not removed. To measure on GitHub: a first run (cold) and a second run (hit) of `release` and `checks`, and the number of requests that the second run sends to Maven Central.

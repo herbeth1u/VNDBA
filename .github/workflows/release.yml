@@ -52,6 +52,8 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
+          # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          cache: gradle
 
       # BUILD-2, gate G2: compileSdk is 37.2, which the runner image may not have.
       - name: Install the Android platform 37.2
@@ -79,7 +81,7 @@ jobs:
             tag="v$VERSION_NAME"
             echo "::notice::Rehearsal on $GITHUB_REF_TYPE $GITHUB_REF_NAME: the tag check ran against $tag."
           fi
-          ./gradlew --console=plain checkVersionTag --tag="$tag"
+          ./gradlew --no-build-cache --console=plain checkVersionTag --tag="$tag"
 
       # REL-4: the keystore is decoded under RUNNER_TEMP, outside the checkout, and never printed.
       - name: Decode the keystore
@@ -203,6 +205,8 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
+          # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          cache: gradle
 
       - name: Install the Android platform 37.2
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
@@ -238,7 +242,7 @@ jobs:
 
       - name: Check the scanner output
         run: >
-          ./gradlew --console=plain checkScannerOutput
+          ./gradlew --no-build-cache --console=plain checkScannerOutput
           --exit-code="$scanner_exit_code"
           --json-file="$RUNNER_TEMP/scanner.json"
           --log-file="$RUNNER_TEMP/scanner.log"
@@ -264,6 +268,8 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
+          # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          cache: gradle
 
       - name: Install the Android platform 37.2
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
@@ -317,7 +323,7 @@ jobs:
       # code and the "Found N problems" line.
       - name: Check that the scanner flags the control APK
         run: |
-          if ./gradlew --console=plain checkScannerOutput --exit-code="$scanner_exit_code" \
+          if ./gradlew --no-build-cache --console=plain checkScannerOutput --exit-code="$scanner_exit_code" \
             --json-file="$RUNNER_TEMP/scanner.json" --log-file="$RUNNER_TEMP/scanner.log"; then
             echo "::error::The verdict is clean on an APK that keeps the dependency metadata: the scanner guard is blind"
             exit 1
@@ -351,6 +357,8 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
+          # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          cache: gradle
 
       - name: Install the Android platform 37.2
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
@@ -435,6 +443,12 @@ jobs:
           EOF
           cat "$fdroid_dir/config.yml" "$fdroid_dir/metadata/org.vndba.app.yml"
 
+      # gradle.properties has `org.gradle.caching=true` and the F-Droid recipe cannot pass `--no-build-cache`, so a build
+      # cache restored with the Gradle caches could hide a task that is not deterministic. The F-Droid server starts with
+      # an empty build cache: so does this build. The dependency caches stay.
+      - name: Start from an empty Gradle build cache
+        run: rm -rf "$HOME"/.gradle/caches/build-cache-*
+
       - name: Build with F-Droid
         env:
           VERSION_CODE: ${{ needs.build.outputs.version_code }}
@@ -492,3 +506,8 @@ jobs:
           path: ${{ runner.temp }}/fdroid-build.log
           if-no-files-found: ignore
           retention-days: 14
+
+      # The cache of setup-java is saved after the last step: keep the build cache of this job out of it.
+      - name: Leave no Gradle build cache in the saved cache
+        if: always()
+        run: rm -rf "$HOME"/.gradle/caches/build-cache-*
