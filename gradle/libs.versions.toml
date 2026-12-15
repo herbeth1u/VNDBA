@@ -22,6 +22,14 @@ composeBom = "2026.12.00"
 activityCompose = "1.13.0"
 # https://developer.android.com/jetpack/androidx/releases/lifecycle
 lifecycle = "2.11.1"
+# https://developer.android.com/jetpack/androidx/releases/navigation3
+navigation3 = "1.2.2"
+# https://developer.android.com/jetpack/androidx/releases/window
+window = "1.5.1"
+# https://developer.android.com/jetpack/androidx/releases/savedstate
+savedstate = "1.5.0"
+# https://developer.android.com/jetpack/androidx/releases/core
+coreSplashscreen = "1.2.0"
 # https://developer.android.com/jetpack/androidx/releases/room3
 room3 = "3.0.3"
 # https://developer.android.com/jetpack/androidx/releases/sqlite
@@ -62,6 +70,19 @@ androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+
+# Navigation 3, adaptive layout, window and saved state (versions of the adaptive and navigation-suite artifacts come from the BOM)
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+androidx-compose-material3-adaptive-navigation-suite = { module = "androidx.compose.material3:material3-adaptive-navigation-suite" }
+androidx-compose-material3-adaptive = { module = "androidx.compose.material3.adaptive:adaptive" }
+androidx-compose-material3-adaptive-navigation3 = { module = "androidx.compose.material3.adaptive:adaptive-navigation3" }
+androidx-window = { module = "androidx.window:window", version.ref = "window" }
+androidx-savedstate-compose = { module = "androidx.savedstate:savedstate-compose", version.ref = "savedstate" }
+
+# Splash screen (Apache-2.0, AndroidX)
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 
 # Room 3 with the bundled SQLite driver
 room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }

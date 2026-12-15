@@ -1,7 +1,7 @@
 # Dependencies
 
 Purpose: list the validated stack with versions and licences, the pre-releases deliberately not used, and the rule for adding a library.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-15
 
 ## Rules
 | ID | Rule | Status |
@@ -18,7 +18,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | DEPS-10 | Every version declared in the `[versions]` table of the catalog has, on the line above it, a comment with the URL of the release notes of that version. A version is never added, or changed, without its URL, and the URL is checked to resolve. | Decided |
 
 ## Validated stack
-Versions were resolved from Maven metadata on 2026-12-13. Licences are those of the POM of the exact version, unless noted.
+Versions were resolved from Maven metadata on 2026-12-13. Licences are those of the POM of the exact version, unless noted. The versions of the libraries that lot L1 adds to the catalog (Navigation 3, `lifecycle-viewmodel-navigation3`, `material3-adaptive-navigation-suite`, `adaptive`, `adaptive-navigation3`, `androidx.window`, `savedstate-compose`, `core-splashscreen`) were resolved again from Google Maven metadata on 2026-12-15: each is the latest stable version and none changed.
 
 | Library | Version | Licence | Role | Note |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | `savedstate-compose` | 1.5.0 | Apache-2.0 | Saved state | |
 | `datastore-preferences` | 1.3.0 | Apache-2.0 | Preferences, token, consent | Brings one `.so` per ABI |
 | `androidx.browser` | 1.10.0 | Apache-2.0 | Custom tabs for external links | Works on API 26 and 36 |
-| `core-splashscreen` | To resolve | Not recorded | Splash screen at startup | Version to resolve at lot L1 |
+| `core-splashscreen` | 1.2.0 | Apache-2.0 (POM, 2026-12-15) | Splash screen at startup | Latest stable (a 1.2.0 POM on Google Maven, dated 2025-11-05). In the catalog since lot L1; the scanner run in APK mode is done when a module first uses it |
 | Koin (`koin-core`, `-android`, `-compose`, `-compose-viewmodel`, `-core-viewmodel`) | 4.2.2 | Apache-2.0 | Dependency injection | No annotations, no `koin-compose-navigation3` |
 | `koin-test`, `koin-test-junit4` | 4.2.2 | Apache-2.0 | Tests | `verify()` is experimental, tests only |
 | Ktor (`client-core`, `client-okhttp`, `client-content-negotiation`, `serialization-kotlinx-json`) | 3.6.2 | Apache-2.0 | HTTP client | Engine OkHttp. `ktor-client-mock` for tests |
@@ -80,7 +80,7 @@ The Konsist and Detekt configurations are not changed to accommodate a library.
 
 ## Open points
 - Transitive YAML stack: `ktor-serialization-kotlinx-json` brings `kaml` and `snakeyaml-engine-kmp` through `ktor-openapi-schema`. At lot L2, examine `dependencyInsight` and what survives R8 in the dex, and exclude it if possible. Not measured.
-- `core-splashscreen`: version and licence.
+- The F-Droid scanner in APK mode on the libraries that lot L1 added to the catalog (step 4 of "Adding a library"): the source scan does not read the catalog, and the APK has nothing to scan until a module uses them. To do in the pull request of lot L1 that first uses them (the shell).
 - Licences of `androidx.test` libraries and fdroidserver.
 - Reuse of image ids (decides whether `coil-network-cache-control` is needed).
 - PostHog events upload under OkHttp 5.5.1 is unverified (gate G4, lot T3); fallback: pin OkHttp 4.12.1.
