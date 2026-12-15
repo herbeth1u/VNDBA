@@ -37,7 +37,14 @@ jobs:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
           # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          # The key hashes this workflow too: `checks` never builds the release, so it must not share a cache with the
+          # release jobs (the first job to save would win, and its cache would lack the other's dependencies).
           cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            gradle/*.versions.toml
+            .github/workflows/checks.yml
 
       # BUILD-2, gate G2: compileSdk is 37.2, which the runner image may not have.
       - name: Install the Android platform 37.2
