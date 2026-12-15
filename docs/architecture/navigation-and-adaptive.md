@@ -53,7 +53,7 @@ Back sequence that works with `PopLatest` and the handler (900 dp): `[List, v1, 
 Not tested: a real back gesture and its predictive animation, API 26 with the Material scene, `finish()` compared with `moveTaskToBack`.
 
 ## Adaptive layout
-- `NavigationSuiteScaffold` shows a bottom bar up to 599 dp and a rail of 80 dp from 600 dp. This default is kept (`ARCH-NAV-8`).
+- `NavigationSuiteScaffold` shows a bottom bar up to 599 dp and a rail of 80 dp from 600 dp (`ARCH-NAV-8`). The width alone decides, so `AppShell` passes `layoutType` explicitly (`navigationSuiteLayoutFor`, tested on the JVM). The library default (`calculateFromAdaptiveInfo`, material3-adaptive-navigation-suite 1.5.0) also switches to a bottom bar when the height class is compact (below 480 dp, a phone in landscape), so a 915 by 412 dp window got a bottom bar. This was missed in lot L1 pull request 3 until the owner saw it on a physical phone: every emulator run used a height of 1500 dp. Always check a width of 600 dp or more with a compact height (for example `wm size 915x412`, `wm density 160`).
 - At a 600 dp window the rail leaves 520 dp for the content.
 - `GridCells.Adaptive` measures its container, so inside a 360 dp list pane it gives one column of 336 dp. A window-size-class rule put three columns of 104 dp in the same pane (titles cut, chips wrapping) and is rejected (`ARCH-NAV-9`).
 - Text screens: with a 640 dp cap and 16 dp padding, a 1280 dp window kept a 608 dp content width (about 70 characters per line at 16 sp). `widthIn(max = 640.dp)` includes the padding, so the readable column is the cap minus 32 dp.
