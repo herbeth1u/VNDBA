@@ -101,7 +101,7 @@ Other jobs (workflows `checks` and `release-build`, scanner step) are in [qualit
 - Licence: `GPL-3.0-only`. Categories: `Game Helper` and `Internet`. Anti-features: none declared at first.
 - Signing path B: the developer signs the APK with a new keystore (the earlier certificate is abandoned). The certificate SHA-256 goes in `AllowedAPKSigningKeys`, which must be quoted in YAML (an all-digit value is parsed as a number).
 - F-Droid replaces `gradlew` files and does not need `gradle-wrapper.jar`.
-- The F-Droid scanner reads the project and the APK. In source mode it does not read the version catalog and its exit code is unreliable: parse the JSON. APK mode is the real guard and needs `dexdump`; in APK mode the JSON is always `{}` and the verdict comes from `--exit-code` and the log ([fdroid](../process/fdroid.md), `FDR-5`). It does not inspect `.so` files.
+- The F-Droid scanner reads the project and the APK. In source mode it does not read the version catalog and its exit code is unreliable: parse the JSON. APK mode is the real guard and needs `dexdump`; in APK mode the JSON is empty (or `{}`) and the verdict comes from `--exit-code` and the log ([fdroid](../process/fdroid.md), `FDR-5`). It does not inspect `.so` files.
 - `com.posthog:posthog-android` is flagged by the scanner and must never be used.
 - A local `fdroid build` (WSL) is rehearsed on the skeleton at lot L0 (gate G2): observe which JDK is used and what is downloaded. The F-Droid build server has no JDK resolver (`BUILD-4`), so the recipe installs JDK 21 itself.
 - The fastlane layout and the F-Droid metadata draft are written at lot L16 (and described in [release](../process/release.md) and [fdroid](../process/fdroid.md)).

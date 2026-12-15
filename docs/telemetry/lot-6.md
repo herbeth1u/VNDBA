@@ -29,7 +29,7 @@ Files and procedures, not Kotlin signatures:
 ## Specification
 
 ### 1. F-Droid scanner (`TEL-I6`)
-- The scanner runs in CI in APK mode on the release APK, and `checkScannerOutput` reads its exit code, JSON and log (`QUAL-9`, `FDR-5`; in APK mode the JSON is always `{}`). The prototype reference is 0 problems for the core and 1 source problem plus 3 APK references for `posthog-android`.
+- The scanner runs in CI in APK mode on the release APK, and `checkScannerOutput` reads its exit code, JSON and log (`QUAL-9`, `FDR-5`; in APK mode the JSON is empty). The prototype reference is 0 problems for the core and 1 source problem plus 3 APK references for `posthog-android`.
 - Test `NoPostHogAndroid`: the release dependency tree does not contain `com.posthog:posthog-android`.
 - Test `VersionPin`: fails when the version of `com.posthog:posthog` in the catalog is not 7.4.4.
 - To ask F-Droid (owner action): is the core alone accepted, and with which anti-features? The hypothesis that a strict opt-in does not impose the anti-feature "Tracking" is not confirmed. Prepare a draft of the metadata, not submitted.
