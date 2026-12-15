@@ -35,19 +35,20 @@ class ScannerRulesTest {
     }
 
     @Test
-    fun anEmptyJsonFails() {
-        assertTrue(ScannerRules.check(0, "", cleanLog).single().contains("(empty)"))
+    fun anEmptyJsonPassesBecauseThatIsWhatTheScannerPrintsInApkMode() {
+        assertEquals(emptyList<String>(), ScannerRules.check(0, "", cleanLog))
+        assertEquals(emptyList<String>(), ScannerRules.check(0, "\n", cleanLog))
     }
 
     @Test
     fun aMalformedJsonFails() {
-        assertTrue(ScannerRules.check(0, "{\"a\": ", cleanLog).single().contains("not '{}'"))
+        assertTrue(ScannerRules.check(0, "{\"a\": ", cleanLog).single().contains("not empty and not '{}'"))
     }
 
     @Test
     fun aJsonThatHoldsAnEntryFails() {
         val json = """{"org.vndba.app": {"1": {"errors": [["x", "y"]], "warnings": [], "infos": []}}}"""
-        assertTrue(ScannerRules.check(0, json, cleanLog).single().contains("not '{}'"))
+        assertTrue(ScannerRules.check(0, json, cleanLog).single().contains("not empty and not '{}'"))
     }
 
     @Test

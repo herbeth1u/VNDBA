@@ -71,8 +71,8 @@ jobs:
           "$RUNNER_TEMP/fdroid-venv/bin/pip" install --disable-pip-version-check "fdroidserver==$FDROIDSERVER_VERSION"
           "$RUNNER_TEMP/fdroid-venv/bin/fdroid" --version
 
-      # In APK mode the JSON is always `{}` and the problems are only in the log and the exit code (fdroidserver
-      # 2.4.6, `scanner.py`). So the three outputs are kept, and checkScannerOutput gives the verdict. The scanner
+      # In APK mode the JSON is empty (measured in CI; `{}` is accepted too) and the problems are only in the log and
+      # the exit code (fdroidserver 2.4.6, `scanner.py`). So the three outputs are kept, and checkScannerOutput gives the verdict. The scanner
       # runs in an empty folder so that it cannot read a configuration of the repository.
       - name: Run the F-Droid scanner on the APK
         run: |

@@ -1,9 +1,10 @@
 /**
  * `QUAL-9` and `FDR-5` as a pure function: what makes a run of `fdroid scanner` on the release APK a failure.
  *
- * Facts from the source of fdroidserver 2.4.6 (`scanner.py`), which the first version of the documents did not have:
+ * Facts from fdroidserver 2.4.6 (`scanner.py`, and a real run on a GitHub Actions runner on 2026-12-15):
  * - In APK mode the problems found by `scan_binary` are only logged ("Found N problems in <apk>", level CRITICAL) and
- *   counted. They are not added to the JSON, which stays `{}`. JSON `errors` exist for source scans only.
+ *   counted. They are not added to the JSON. The JSON of an APK scan is empty (measured: nothing on stdout, exit code
+ *   0), and `{}` is accepted too. JSON `errors` exist for source scans only.
  * - The exit code is non-zero only with `--exit-code`.
  * - The two lines "Scanning APK with dexdump ..." and "Scanning APK for extra signing blocks." are logged at INFO, which
  *   the run shows with `--verbose`. They prove that the scan really ran, so an empty run cannot pass (QUAL-6 reasoning).
@@ -31,9 +32,9 @@ object ScannerRules {
         if (exitCode != 0) {
             violations += "The scanner exited with code $exitCode (QUAL-9)"
         }
-        if (json.trim() != "{}") {
-            val shown = json.trim().ifEmpty { "(empty)" }.take(MAX_SHOWN)
-            violations += "The scanner JSON is not '{}': $shown (QUAL-9)"
+        val trimmedJson = json.trim()
+        if (trimmedJson.isNotEmpty() && trimmedJson != "{}") {
+            violations += "The scanner JSON is not empty and not '{}': ${trimmedJson.take(MAX_SHOWN)} (QUAL-9)"
         }
         problemLine.find(log)?.let { violations += "The scanner log reports problems: '${it.value.trim()}...' (QUAL-9)" }
         if (traceback.containsMatchIn(log)) {
