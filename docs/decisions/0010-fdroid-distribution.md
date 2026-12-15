@@ -14,7 +14,7 @@ Status: Decided.
 - The app is free and open source (`GPL-3.0-only`) and distributed through F-Droid only (`PROD-4`). Categories: `Game Helper` and `Internet`. Anti-features: none declared at first.
 - Every library is free and open source, official, well maintained, and comes from Maven Central or Google Maven. No JitPack. No Google proprietary library, no Firebase, no Play Services (`DEPS-2`).
 - Only stable library versions are used. Experimental APIs of a stable version are allowed (`DEPS-1`).
-- `versionCode` and `versionName` are literals (`BUILD-7`). Release builds are reproducible (`BUILD-9`). No Foojay and no Gradle Plugin Portal (`BUILD-4`).
+- `versionCode` and `versionName` are literals (`BUILD-7`). Release builds are reproducible (`BUILD-9`). No Foojay (`BUILD-4`). Correction of fact, 2026-12-15: this line also banned the Gradle Plugin Portal; see [ADR 0017](0017-gradle-plugin-portal-allowed-for-build-logic.md).
 - Signing path B: the developer signs with a new keystore, and the certificate SHA-256 is declared in the F-Droid metadata (see [ADR 0009](0009-build-signature-and-release-by-github-actions.md)).
 - The F-Droid scanner runs in APK mode in CI with `--exit-code`, and the verdict reads its exit code, its JSON and its log (`QUAL-9`). Correction of fact, 2026-12-14: this line said that the JSON is parsed; the source of fdroidserver 2.4.6 shows that in APK mode the JSON is always `{}` and the problems are only logged.
 - `com.posthog:posthog-android` is never used (`DEPS-8`).
