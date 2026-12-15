@@ -54,7 +54,7 @@ Status: Decided; Measured on Gradle 9.9.4.
 - A new module ([modules](modules.md)) is added to `settings.gradle.kts` and used through its accessor.
 
 ## Version catalog
-`gradle/libs.versions.toml` holds every library, plugin and version (`BUILD-6`). The Spotless and Detekt plugins used by a convention plugin as `compileOnly` must also be declared in the root `plugins {}` block with `apply false`. Convention plugins live in `build-logic`. `google()` and `mavenCentral()` are the only repositories, except that `build-logic` also declares the Gradle Plugin Portal for plugin resolution, restricted to the group `org.gradle` ([ADR 0017](../decisions/0017-gradle-plugin-portal-allowed-for-build-logic.md)).
+`gradle/libs.versions.toml` holds every library, plugin and version (`BUILD-6`). The Spotless and Detekt plugins used by a convention plugin as `compileOnly` must also be declared in the root `plugins {}` block with `apply false`. Convention plugins live in `build-logic`. `google()` and `mavenCentral()` are the only repositories, in every build, `build-logic` included. `build-logic` does not apply `kotlin-dsl` (its plugin marker is on the Gradle Plugin Portal only, which failed in CI): it applies `java-gradle-plugin`, the Kotlin JVM plugin and the SAM-with-receiver plugin ([ADR 0018](../decisions/0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md), Proposed; it replaces [ADR 0017](../decisions/0017-gradle-plugin-portal-allowed-for-build-logic.md)).
 
 ## `gradle.properties`
 ```properties

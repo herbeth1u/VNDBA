@@ -129,7 +129,7 @@ Status: Recommended. Nothing here was exercised.
 - Key algorithm, size and validity.
 - Whether a GitHub protected `environment` is available for the release secrets. Declared in the workflow as `release`; if the repository cannot restrict it to tags `v*`, the job still runs and reads the repository secrets (the stated fallback).
 - Rehearsal by `workflow_dispatch`: the environment `release` is restricted to tags `v*`, so a run dispatched on a branch is refused (the first run of the rehearsal showed the same refusal for a tag before the rule existed). A workflow that is not on the default branch of the repository (`v3` today) may not be dispatchable at all. Not verified: the rehearsal used tags instead.
-- Whether to add retries (or a cache) against the transient Gradle Plugin Portal failures in CI jobs that start together. Not decided.
+- The transient Gradle Plugin Portal failures in CI jobs that start together: no retry and no cache (neither is deterministic). `build-logic` stops depending on the Portal ([ADR 0018](../decisions/0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md), Proposed). To be confirmed by CI on the pull request and by a new run of `release`.
 - The hash of Gradle 9.9.4 in `gradlew-fdroid` of fdroidserver 2.4.6 (finding 4 above): to check on the F-Droid build server at lot L16.
 - The asset names `org.vndba.app_<versionCode>.apk` and `mapping-<versionCode>.txt`, and whether `mapping.txt` is a public release asset or only a workflow artifact (`REL-7`).
 - The limits of the F-Droid fastlane texts.
