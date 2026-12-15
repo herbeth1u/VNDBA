@@ -3,7 +3,7 @@
 Purpose: describe the release flow: the tag, the version literals and their check, the workflows, the reproducibility job, the secrets and keystore procedure, the changelog texts and how to roll back.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-The decisions are in [ADR 0009](../decisions/0009-build-signature-and-release-by-github-actions.md) and [build and toolchain](../architecture/build-and-toolchain.md). The F-Droid side is in [fdroid](fdroid.md). The workflows are written in lot L0 and rehearsed at the end of lot L1. `checks` and `release-build` exist as code (`.github/workflows`); `release` does not yet.
+The decisions are in [ADR 0009](../decisions/0009-build-signature-and-release-by-github-actions.md) and [build and toolchain](../architecture/build-and-toolchain.md). The F-Droid side is in [fdroid](fdroid.md). The workflows are written in lot L0 and rehearsed at the end of lot L1. All three exist as code (`.github/workflows`). `release` passes `actionlint` and has never run: its secrets are created at the end of lot L1.
 
 ## Rules
 | ID | Rule | Status |
@@ -41,8 +41,12 @@ Written in lot L0. See [quality gates](../architecture/quality-gates.md) for wha
 |---|---|---|---|
 | `checks` | Pull request, push | Spotless, Detekt, the Compose stability task with `--no-build-cache`, architecture tests alone, all unit tests | None |
 | `release-build` | Pull request, push | Unsigned `assembleRelease --no-build-cache`, the APK as an artifact, the scanner in APK mode and `checkScannerOutput` on its exit code, JSON and log | None |
-| `release` | Tag `vX.Y.Z`, and `workflow_dispatch` for rehearsals | The tag check, `assembleRelease --no-build-cache` with Gradle signing, the fingerprint in the summary, the GitHub release with the signed APK, the reproducibility job | The release secrets, only on the tag or manual run |
+| `release` | Tag `vX.Y.Z`, and `workflow_dispatch` for rehearsals | Five jobs, below | The release secrets, in the job `build` only |
 
+- The jobs of `release`: `build` (environment `release`; the tag check, the keystore decoded under `RUNNER_TEMP`, `assembleRelease --no-build-cache`, `apksigner verify`, the certificate fingerprint in the job summary, the signed APK and `mapping.txt` as an artifact); `publish` (a tag only, `contents: write`, no secret: `gh release create` with the changelog file of the `versionCode` as notes, the APK and `mapping-<versionCode>.txt` as assets); `scan` (the scanner in APK mode on the signed APK, then `checkScannerOutput`); `scanner-control` (the real flagged-APK control, below); `reproducibility` (below). Only `build` has a secret (`REL-4`), and `publish` is the only job that can write.
+- A rehearsal (`workflow_dispatch`) runs every job except `publish`. It has no tag, so the tag check runs against the tag that the literals give (`v` and `versionName`): it still checks the formula and the stray assignments, not the tag itself.
+- The signing step fails when `app-release.apk` is missing (an unsigned build is named `app-release-unsigned.apk`) or when `apksigner verify` fails, so a missing secret cannot publish an unsigned APK.
+- The control of the scanner (`QUAL-7`, Errata E2 of the L0 specification): the job edits `includeInApk = false` to `true` in its own checkout, signs with a key that it makes itself (never the release key), builds, runs the scanner, and passes only when `checkScannerOutput` fails, the exit code is not 0 and the log has a "Found N problems" line. Not run yet.
 - The JDK is read from `gradle/gradle-daemon-jvm.properties` in one shell line and passed to `actions/setup-java`: `sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r'` (`BUILD-3`).
 - Chain tasks in one Gradle invocation so that one daemon is reused. Measured on a small spike (indicative): a clean release build took 124 s without a daemon and 42 s with a warm daemon.
 - Estimated durations, not measured on GitHub: `checks` 8 to 15 minutes, `release-build` 8 to 12, reproducibility 20 to 30.
@@ -51,7 +55,7 @@ Written in lot L0. See [quality gates](../architecture/quality-gates.md) for wha
 - `checks` and `release-build` run on pull requests and on pushes to `v5`, on `ubuntu-24.04`, with `permissions: contents: read`. They use no secret and never `pull_request_target` (`SEC-9`).
 - `actions/setup-java` needs a `distribution`: it is `temurin`, chosen by the owner on 2026-12-14 (it matches the JDK of the development machine). The version comes from `gradle/gradle-daemon-jvm.properties` (`BUILD-3`).
 - Platform 37.2 is installed with `sdkmanager "platforms;android-37.2"` before the build (`BUILD-2`, gate G2). Whether that package id exists on the runner is Open until the first run.
-- The scanner is fdroidserver 2.4.6 in a Python virtual environment under `RUNNER_TEMP`. Its own dependencies are not pinned (Open).
+- The scanner is fdroidserver 2.4.6 in a Python virtual environment under `RUNNER_TEMP`. Its own dependencies are not pinned (Open). The reproducibility job also installs apksigcopier 1.1.1 in that environment: it is not a dependency of fdroidserver 2.4.6.
 
 ## The reproducibility job
 - Purpose: prove that F-Droid can rebuild the same APK and copy the developer's signature onto it.
@@ -59,9 +63,11 @@ Written in lot L0. See [quality gates](../architecture/quality-gates.md) for wha
 - Known limit: the JDK and the SDK are those of the runner, not those of the F-Droid build server. The submission to `fdroiddata` remains the final test.
 - Measured on a spike: the unsigned APK was exactly the size of the signed one minus the signing block (4,096 bytes); `apksigcopier` made the signed APK again, same SHA-256; `apksigner verify` accepted it.
 - Gate G3 repeats the proof on the skeleton (lot L0) and on the real app (lot L16).
+- Measured, skeleton, commit `7f71d9c2` (2026-12-15, local Windows machine, JDK 21, two clean clones in two folders, `assembleRelease --no-build-cache`, unsigned): both APKs have the SHA-256 `ab8f65a223a78fc07bfcfa22684e787bd05aaa51f02549d80eecf43824c92296` and 5,622,975 bytes; both `mapping.txt` files have the SHA-256 `b931e00df4e58ac2c320307116da4cef282be6dd9dd9f35289a8f79031da64b0`. The builds took 58 s and 66 s (indicative; a cold configuration cache, a warm dependency cache).
+- The job `reproducibility` of `release` is written from this description and from the draft recipe of [fdroid](fdroid.md). It has never run. What is not known until its first run: the `config.yml` keys of `fdroid build` for the SDK and the JDK (`sdk_path`, `java_paths`), the path of the unsigned APK under `unsigned/`, and the exact `apksigcopier` command line. The log of `fdroid build` is kept as an artifact for that reason.
 
 ## Secrets and keystore
-Status: names are Open. The `release` workflow is written in lot L0 and refers to the secret names, while the secrets are created at the end of lot L1. The names must therefore be proposed before L0 ends and fixed when the keystore is created.
+Status: names Decided (lot L0 specification, 2026-12-14). The `release` workflow refers to them; the secrets are created at the end of lot L1.
 
 What is secret and what is not ([security and privacy](../architecture/security-and-privacy.md)):
 | Item | Secret |
@@ -73,7 +79,7 @@ What is secret and what is not ([security and privacy](../architecture/security-
 | Signing certificate SHA-256 | No |
 
 Procedure (Recommended), done by the owner at the end of lot L1:
-1. Create a new keystore with `keytool` from JDK 21. The earlier certificate is abandoned. Never use a throwaway keystore of an experiment.
+1. Create a new keystore with `keytool` from JDK 21. The earlier certificate is abandoned. Never use a throwaway keystore of an experiment. The default keystore type of JDK 21 is PKCS12, which has one password: `keytool` prints "Different store and key passwords not supported for PKCS12 KeyStores. Ignoring user-specified -keypass value" (measured on JDK 21, Windows, 2026-12-15). So `RELEASE_KEY_PASSWORD` must hold the same value as `RELEASE_KEYSTORE_PASSWORD`, or the signing step fails.
 2. Back the keystore and its passwords up somewhere that is not the repository and not the developer machine alone.
 3. Add the secrets to the GitHub repository settings. Never type their values into a chat, a prompt, a file or a log.
 4. Run the `release` workflow by `workflow_dispatch` and read the fingerprint in the job summary.
@@ -82,11 +88,11 @@ Procedure (Recommended), done by the owner at the end of lot L1:
 
 ### Where the keystore lives and how the CI gets it
 Status: Recommended. Nothing here was exercised, and the master copy location is Open.
-- The CI does need the keystore file, not only the passwords. A GitHub secret holds text, so the file is stored as base64 in the secret `RELEASE_KEYSTORE_BASE64` (proposed name). The other three secrets hold the two passwords and the alias.
-- In the `release` job only, a step decodes the secret into a file under `RUNNER_TEMP`, outside the checkout, and gives its path to the `signingConfig` through an environment variable (name not decided). The step never prints the value. The runner is discarded after the job, and the step deletes the file at the end anyway.
+- The CI does need the keystore file, not only the passwords. A GitHub secret holds text, so the file is stored as base64 in the secret `RELEASE_KEYSTORE_BASE64`. The other three secrets hold the two passwords and the alias.
+- In the `build` job of `release` only, a step decodes the secret into `$RUNNER_TEMP/release.keystore`, outside the checkout, and gives its path to the `signingConfig` through the variable `RELEASE_KEYSTORE_PATH`. The step never prints the value. The runner is discarded after the job, and a final step deletes the file anyway.
 - Only the `release` workflow (tag or `workflow_dispatch`) reads these secrets. The `checks` workflow, pull requests and the reproducibility job never do (`REL-4`).
 - GitHub secrets cannot be read back. The master copy of the keystore and its passwords is kept by the owner outside the repository and outside the developer machine alone. Where exactly is Open.
-Proposed names, not decided (Open point): `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. The same names would be read as environment variables by the `signingConfig`. Key algorithm, key size and validity are not decided.
+Names, Decided: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. The `signingConfig` reads four environment variables: `RELEASE_KEYSTORE_PATH` (made by the decoding step) and the last three names above. `RELEASE_KEYSTORE_BASE64` is read by the decoding step only. It exists only when all four are present and not blank; an incomplete set leaves the APK unsigned and prints the names of the missing variables, never a value. Proved locally with a throwaway key (2026-12-15, Windows): `app-release.apk` is 4,096 bytes larger than the unsigned APK and `apksigner verify` accepts it. Key algorithm, key size and validity are not decided.
 
 ## Changelog and fastlane texts
 - The descriptive texts live in the application repository under `fastlane/metadata/android/en-US/`: `title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/<versionCode>.txt`, `images/icon.png` (512 by 512) and `images/phoneScreenshots/`.
@@ -104,8 +110,10 @@ Status: Recommended. Nothing here was exercised.
 - If the keystore is lost or leaked, the certificate in `AllowedAPKSigningKeys` must change through a new submission, and users with the old certificate cannot update in place. This case is not handled by any decision yet.
 
 ## Open points
-- Names of the GitHub secrets, and key algorithm, size and validity.
-- Whether a GitHub protected `environment` is available for the release secrets.
+- Key algorithm, size and validity.
+- Whether a GitHub protected `environment` is available for the release secrets. Declared in the workflow as `release`; if the repository cannot restrict it to tags `v*`, the job still runs and reads the repository secrets (the stated fallback).
+- Rehearsal by `workflow_dispatch`: if the environment `release` is restricted to tags `v*`, a run dispatched on a branch is refused. Whether the rehearsal is dispatched on a tag, or the environment also allows `v5`, is to settle at the end of lot L1. A workflow that is not on the default branch of the repository (`v3` today) may not be dispatchable at all: to verify then.
+- The asset names `org.vndba.app_<versionCode>.apk` and `mapping-<versionCode>.txt`, and whether `mapping.txt` is a public release asset or only a workflow artifact (`REL-7`).
 - The limits of the F-Droid fastlane texts.
 - The procedure after a keystore loss or leak.
 - Where the master copy of the keystore and its passwords is kept, and the name of the environment variable that carries the keystore path.

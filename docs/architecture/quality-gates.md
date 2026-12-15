@@ -14,7 +14,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | QUAL-6 | In continuous integration, a module that contains `@Composable` sources and has an empty or missing stability report fails the check. | Recommended |
 | QUAL-7 | Every guard must fail on a violating sample, not only pass on the project (gate G5). | Decided |
 | QUAL-8 | Test stack: JUnit 4.13.2, `kotlinx-coroutines-test`, Turbine 1.2.1, `koin-test`, `mockwebserver3` 5.5.1, mockk 1.14.13 (prefer fakes), Robolectric 4.18.1 only when justified. | Decided |
-| QUAL-9 | The F-Droid scanner runs in APK mode in continuous integration, with `--exit-code`. In APK mode its JSON is empty (or `{}`) and the problems are only in its log, so the verdict reads the exit code, the JSON and the log together (`checkScannerOutput`). | Decided; Measured on a clean APK (2026-12-15); Open (the flagged-APK control needs a signed APK) |
+| QUAL-9 | The F-Droid scanner runs in APK mode in continuous integration, with `--exit-code`. In APK mode its JSON is empty (or `{}`) and the problems are only in its log, so the verdict reads the exit code, the JSON and the log together (`checkScannerOutput`). | Decided; Measured on a clean APK (2026-12-15); Open (the flagged-APK control is the job `scanner-control` of the `release` workflow, written and not yet run) |
 | QUAL-10 | Agent "journeys" are local checks, not blocking CI tests. The blocking CI tests are classic instrumented tests on an emulator, first in a non-blocking job. | Measured |
 | QUAL-11 | While working, run the tests that concern the change. Before a pull request, run all tests and all guards. | Decided |
 
@@ -66,14 +66,14 @@ Timings are wall-clock on a small spike, indicative only.
 | Reproducibility job (`fdroid build` and `apksigcopier`) | no | no | yes, and on demand |
 | Instrumented tests on an emulator | on request | a non-blocking job first | not decided |
 | Journeys (agent-driven) | yes, local | no | no |
-Status: Recommended for this distribution. The workflows `checks` and `release-build` are written (lot L0); `release` follows in the next pull request of the lot.
+Status: Recommended for this distribution. The three workflows `checks`, `release-build` and `release` are written (lot L0). `release` passes `actionlint` and has not run yet.
 
 ## Gates
 | Gate | What | Where checked | If it fails | Status |
 |---|---|---|---|---|
 | G1 | F-Droid scanner on the full stack | before the rewrite | - | Passed |
-| G2 | A local `fdroid build` works; platform 37.2 is downloadable | Lot L0 | Older Compose BOM; `sudo:` lines for the JDK | Open |
-| G3 | Reproducible build on the skeleton, then on the real app | Lots L0 and L16 | Track down the source | Open |
+| G2 | A local `fdroid build` works; platform 37.2 is downloadable | Lot L0 | Older Compose BOM; `sudo:` lines for the JDK | Open (platform 37.2 downloads on the GitHub runner; the local `fdroid build` is blocked on the development machine, see [machine setup](../process/machine-setup.md)) |
+| G3 | Reproducible build on the skeleton, then on the real app | Lots L0 and L16 | Track down the source | Skeleton: Measured (two folders, identical APK and `mapping.txt`, [release](../process/release.md)); real app: Open |
 | G4 | The PostHog event upload works under OkHttp 5.5.1 | Lot T3 | Pin OkHttp 4.12.1 | Open |
 | G5 | Every guard fails on a faulty sample | Lot L0 | Fix the rule | Open |
 | G6 | `@Preview` renders in Android Studio | Lot L1 | A dedicated test module | Open |
