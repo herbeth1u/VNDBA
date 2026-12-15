@@ -74,6 +74,7 @@ Goal: gate G2. Run a local `fdroid build` of the skeleton and observe what F-Dro
 - Environment: a Linux environment (native Linux, or WSL2 Ubuntu on Windows) with `fdroidserver` 2.4.6 in a Python virtual environment.
 - `fdroid scanner` in APK mode needs `dexdump` from the Android build-tools under `ANDROID_HOME`.
 - Observe: which JDK the build uses, what it downloads, whether platform 37.2 downloads, and whether the unsigned APK is identical to the one built in CI.
+- Result (2026-12-15, WSL2 Ubuntu 24.04, fdroidserver 2.4.6, Temurin 21.0.13.1): "1 build succeeded", and the unsigned APK is identical to the one of a plain `assembleRelease --no-build-cache` (SHA-256 `ab8f65a2...2296`, 5,622,975 bytes). The JDK is the one named by `java_paths` in `config.yml`. Platform 37.2 and the build-tools were installed beforehand with `sdkmanager "platforms;android-37.2" "build-tools;36.0.0"` (they install on Linux); the log of `fdroid build` shows no SDK download, and the build fetched the Gradle distribution (through `gradlew-fdroid`) and the Gradle dependencies. Details and the five findings (`scandelete` for `build-logic/convention/build`, a pre-existing `build/<appid>` folder, `gradlew-fdroid` missing from the PyPI wheel, no hash for Gradle 9.9.4 in its table, `apksigner` on the `PATH` for `apksigcopier`) are in [release](release.md#gates-g2-and-g3-on-the-skeleton-lot-l0).
 - In source mode the scanner does not read the version catalog and its exit code is unreliable: parse the JSON `errors`. APK mode is the real guard. The scanner does not inspect `.so` files.
 - In APK mode (fdroidserver 2.4.6, `scanner.py`, read on 2026-12-14): the JSON on stdout is empty, because `scan_binary` only logs "Found N problems in <apk>" (level CRITICAL) and counts them. Measured on a GitHub Actions runner on 2026-12-15 (fdroidserver 2.4.6, Python 3.12.3, `dexdump` of build-tools 37.0.0, signatures from `suss`) on the unsigned release APK: exit code 0, nothing on stdout, both INFO lines present. Reading the source had suggested `{}`, so the verdict accepts an empty JSON and `{}`. The exit code is non-zero only with `--exit-code`. The two INFO lines "Scanning APK with dexdump for known non-free classes." and "Scanning APK for extra signing blocks." prove that the scan ran; `--verbose` shows them with `--json`. The check of the "Dependency metadata" block works only on a signed APK, because it reads the v2 and v3 signing block: the unsigned APK of `release-build` has none (measured: no `APK Sig Block 42` in the 5,622,975 byte skeleton APK, local Windows build).
 - A clean scanner result is silent: a clean APK scan prints only information lines. Negative controls exist: `com.posthog:posthog-android` is flagged in source and in the APK, and an APK built without the `dependenciesInfo` setting is flagged for its "Dependency metadata" block.
@@ -83,11 +84,12 @@ Goal: gate G2. Run a local `fdroid build` of the skeleton and observe what F-Dro
 | Unknown | Where it is settled |
 |---|---|
 | The JDK of the F-Droid build server | The rehearsal of lot L0 and the first submission (lot L16) |
-| Whether platform 37.2 downloads on the build server (gate G2). Fallback: an older Compose BOM | Lot L0 and lot L16 |
+| Whether platform 37.2 downloads on the build server (gate G2). Fallback: an older Compose BOM. Known: it installs on Linux with `sdkmanager` (lot L0) | Lot L16 |
+| Whether the build server accepts Gradle 9.9.4: `gradlew-fdroid` of fdroidserver 2.4.6 has no hash for it | Lot L16 |
 | Whether `NonFreeNet` or `TetheredNet` are required by the reviewers | The first submission |
 | The licence of the SQLite source compiled in the bundled library (the scanner does not inspect `.so` files) | Not planned |
-| Reproducibility on the real app, with KSP outputs, Room schemas and generated sources | Gate G3, lot L16 |
-| `mapping.txt` equality across builds | Not tested |
+| Reproducibility on the real app, with KSP outputs, Room schemas and generated sources (the skeleton passed: [release](release.md)) | Gate G3, lot L16 |
+| `mapping.txt` equality across builds | Skeleton: identical in two clean clones and between the GitHub build and `fdroid build` (2026-12-15); real app: lot L16 |
 | The asset naming scheme of `Binaries:` | Lot L16 |
 | `UpdateCheckMode` and `AutoUpdateMode` values | Lot L16 |
 

@@ -72,8 +72,8 @@ Status: Recommended for this distribution. The three workflows `checks`, `releas
 | Gate | What | Where checked | If it fails | Status |
 |---|---|---|---|---|
 | G1 | F-Droid scanner on the full stack | before the rewrite | - | Passed |
-| G2 | A local `fdroid build` works; platform 37.2 is downloadable | Lot L0 | Older Compose BOM; `sudo:` lines for the JDK | Open (platform 37.2 downloads on the GitHub runner; the local `fdroid build` is blocked on the development machine, see [machine setup](../process/machine-setup.md)) |
-| G3 | Reproducible build on the skeleton, then on the real app | Lots L0 and L16 | Track down the source | Skeleton: Measured (two folders, identical APK and `mapping.txt`, [release](../process/release.md)); real app: Open |
+| G2 | A local `fdroid build` works; platform 37.2 is downloadable | Lot L0 | Older Compose BOM; `sudo:` lines for the JDK | Passed on 2026-12-15: a local `fdroid build` (WSL, fdroidserver 2.4.6) succeeded and gave the same APK as `assembleRelease`; platform 37.2 installs with `sdkmanager` on Linux, see [release](../process/release.md#gates-g2-and-g3-on-the-skeleton-lot-l0). The JDK and platform of the F-Droid build server stay Open until lot L16 |
+| G3 | Reproducible build on the skeleton, then on the real app | Lots L0 and L16 | Track down the source | Skeleton: Passed (two folders, then the job `reproducibility` of `release`: the F-Droid APK with the release signature has the SHA-256 of the signed release APK, and `mapping.txt` is identical, [release](../process/release.md)); real app: Open |
 | G4 | The PostHog event upload works under OkHttp 5.5.1 | Lot T3 | Pin OkHttp 4.12.1 | Open |
 | G5 | Every guard fails on a faulty sample | Lot L0 | Fix the rule | Open |
 | G6 | `@Preview` renders in Android Studio | Lot L1 | A dedicated test module | Open |
@@ -83,4 +83,4 @@ A gate applies to the lot that lists it; the [roadmap](../roadmap.md) repeats th
 ## Open points
 - Per-source-set `max-line-length`.
 - Detekt on newer Kotlin syntax and type-resolution tasks.
-- Whether instrumented tests on an emulator block merges, and CI durations (not measured on GitHub).
+- Whether instrumented tests on an emulator block merges, and CI durations of `checks` and `release-build` (not measured on GitHub; the durations of `release` are in [release](../process/release.md)).

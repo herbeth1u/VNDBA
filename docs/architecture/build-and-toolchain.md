@@ -103,12 +103,11 @@ Other jobs (workflows `checks` and `release-build`, scanner step) are in [qualit
 - F-Droid replaces `gradlew` files and does not need `gradle-wrapper.jar`.
 - The F-Droid scanner reads the project and the APK. In source mode it does not read the version catalog and its exit code is unreliable: parse the JSON. APK mode is the real guard and needs `dexdump`; in APK mode the JSON is empty (or `{}`) and the verdict comes from `--exit-code` and the log ([fdroid](../process/fdroid.md), `FDR-5`). It does not inspect `.so` files.
 - `com.posthog:posthog-android` is flagged by the scanner and must never be used.
-- A local `fdroid build` (WSL) is rehearsed on the skeleton at lot L0 (gate G2): observe which JDK is used and what is downloaded. The F-Droid build server has no JDK resolver (`BUILD-4`), so the recipe installs JDK 21 itself.
+- A local `fdroid build` (WSL) was rehearsed on the skeleton at lot L0 (gate G2, passed on 2026-12-15): it uses the JDK named by `java_paths` in its `config.yml`, and its APK is identical to the one of a plain `assembleRelease`. The F-Droid build server has no JDK resolver (`BUILD-4`), so the recipe installs JDK 21 itself. Findings: the recipe needs `scandelete` for `build-logic/convention/build`, and `gradlew-fdroid` of fdroidserver 2.4.6 has no hash for Gradle 9.9.4 ([release](../process/release.md)).
 - The fastlane layout and the F-Droid metadata draft are written at lot L16 (and described in [release](../process/release.md) and [fdroid](../process/fdroid.md)).
 
 ## Open points
-- Whether platform 37.2 downloads on the F-Droid build server (gate G2); the build server's JDK is unknown.
+- Whether platform 37.2 downloads on the F-Droid build server, and the build server's JDK (platform 37.2 installs on Linux with `sdkmanager`: measured on the GitHub runner and in WSL, 2026-12-15). Whether the build server accepts Gradle 9.9.4, which `gradlew-fdroid` 2.4.6 has no hash for. Lot L16.
 - Whether Android Studio prefers the Daemon JVM criteria or a leftover `gradleJvm` entry.
-- Names of the GitHub secrets (lot L1).
 - Reproducibility on the real app and with R8 on the real code (lots L0 and L16).
 - Detekt 1.23.8 on Kotlin 2.4 and 2.5 syntax: lot L0.
