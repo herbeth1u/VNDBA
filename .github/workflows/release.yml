@@ -53,7 +53,15 @@ jobs:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
           # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          # The file list is the one of `release-build.yml`, including its own path, on purpose: the key is then the one
+          # that the pushes to `v5` save with the release dependencies, which a tag run can read (a tag reads the caches
+          # of the default branch only). Do not replace it with this file.
           cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            gradle/*.versions.toml
+            .github/workflows/release-build.yml
 
       # BUILD-2, gate G2: compileSdk is 37.2, which the runner image may not have.
       - name: Install the Android platform 37.2
@@ -206,7 +214,15 @@ jobs:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
           # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          # The file list is the one of `release-build.yml`, including its own path, on purpose: the key is then the one
+          # that the pushes to `v5` save with the release dependencies, which a tag run can read (a tag reads the caches
+          # of the default branch only). Do not replace it with this file.
           cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            gradle/*.versions.toml
+            .github/workflows/release-build.yml
 
       - name: Install the Android platform 37.2
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
@@ -269,7 +285,15 @@ jobs:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
           # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          # The file list is the one of `release-build.yml`, including its own path, on purpose: the key is then the one
+          # that the pushes to `v5` save with the release dependencies, which a tag run can read (a tag reads the caches
+          # of the default branch only). Do not replace it with this file.
           cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            gradle/*.versions.toml
+            .github/workflows/release-build.yml
 
       - name: Install the Android platform 37.2
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
@@ -358,7 +382,15 @@ jobs:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
           # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          # The file list is the one of `release-build.yml`, including its own path, on purpose: the key is then the one
+          # that the pushes to `v5` save with the release dependencies, which a tag run can read (a tag reads the caches
+          # of the default branch only). Do not replace it with this file.
           cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            gradle/*.versions.toml
+            .github/workflows/release-build.yml
 
       - name: Install the Android platform 37.2
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
