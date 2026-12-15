@@ -2,7 +2,6 @@ package org.vndba.domain.designsystem.icons
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -39,7 +38,6 @@ enum class AppIcon(
     fun painter(): Painter = painterResource(resId)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @PreviewLightDark
 @Composable
 private fun AppIconSetPreview() {
