@@ -1,7 +1,7 @@
 # Lots
 
 Purpose: give, for each lot of the roadmap, its scope, modules touched, needs, the questions to specify before starting, the acceptance criteria, the tests required, the gates and the known risks.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-15
 
 How to read this document:
 - The order and numbering are those of the [roadmap](../roadmap.md). The sections below are not full lot specifications: a lot is specified, in its own discussion, from its section here and the documents it names ([writing specs](writing-specs.md)).
@@ -57,13 +57,13 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 - The shape of the Explore previews (also lot L14).
 - Hypothesis to prototype for the fast scroller: the mapping between scroller position and list index with variable item heights, the index bubble according to the sort, TalkBack behaviour, and a measurement on 3,000 items.
 - Version and licence of `core-splashscreen` ([dependencies](../architecture/dependencies.md)).
-- `ARCH-STATE-15`: whether the `NavigationState` of the navigation spike (`mutableStateOf` plus `rememberSaveable`) respects `ARCH-STATE-2`.
+- `ARCH-STATE-15`: whether the `NavigationState` of the navigation spike (`mutableStateOf` plus `rememberSaveable`) respects `ARCH-STATE-2`. Answered in the specification: it is 100 % UI state and respects the rule.
 - Real back gesture and predictive back animation, foldable postures, API 26 with the Material scene, and `enableOnBackInvokedCallback="false"` with the back handler (not tested before).
 - Pane widths of the list-detail layout at 600 dp (520 dp shared between the rail and two panes): to measure before fixing the card design.
-- How a text value drives filtered or searched data without entering `uiState` (also lot L7).
+- How a text value drives filtered or searched data (also lot L7). Answered in the specification: the text stays read directly by the Route for the field and may also be an input of the `combine` of `uiState`, for derived data only; the pattern itself is specified in L7.
 
 **Acceptance criteria.**
-- The typing regression test passes: fast typing through `adb`, at least 200 trials, at rest and under CPU load (`ARCH-STATE-4`, [ADR 0006](../decisions/0006-state-management.md)). Text fields are not used in other lots before it passes. If it fails, a new decision record supersedes ADR 0006.
+- The typing regression test passes: fast typing through `adb`, at least 200 trials at rest and 200 under CPU load, on the direct field and on the variant whose text also feeds the `combine` of `uiState` (`ARCH-STATE-4`, [ADR 0006](../decisions/0006-state-management.md)). Text fields are not used in other lots before it passes. If it fails, a new decision record supersedes ADR 0006.
 - `@Preview` renders in Android Studio (gate G6).
 - Content descriptions exist on the navigation items (`UI-10`).
 - Every screen is edge-to-edge and handles its insets (`ARCH-NAV-10`, `UI-1`).
@@ -71,7 +71,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 
 **Tests required.** The typing regression test; ViewModel tests of the shell; the adaptive rule at widths below and from 600 dp; previews.
 **Gates.** G6.
-**Known risks.** Fast scroller on variable heights is a hypothesis. Predictive back and foldables were not verified. The `NavigationState` of the spike may conflict with `ARCH-STATE-2`.
+**Known risks.** Fast scroller on variable heights is a hypothesis. Predictive back and foldables were not verified. The amended `ARCH-STATE-4` reintroduces an asynchronous hop for derived data; the second variant of the typing test is the proof.
 **End of L1.** The owner creates the keystore and the GitHub secrets, then the release workflow is rehearsed with `workflow_dispatch`: the APK is an artifact, with no public release ([release](release.md)).
 
 ## LA - App state and startup reactions

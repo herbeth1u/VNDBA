@@ -1,15 +1,15 @@
 # State and ViewModels
 
 Purpose: define the state model, the ViewModel pattern, the Route and Screen split, the text field rule and the Compose stability rules.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-15
 
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
 | ARCH-STATE-1 | One single source of truth and unidirectional data flow. Parameters are held in one place. | Decided |
-| ARCH-STATE-2 | `mutableStateOf` is allowed only for state that is 100 % UI (for example an expanded flag or a scroll position). Everything else lives in the ViewModel. | Decided |
+| ARCH-STATE-2 | `mutableStateOf` is allowed only for state that is 100 % UI (for example an expanded flag, a scroll position, or the navigation state of `AppNavigator`, see `ARCH-STATE-15`). Everything else lives in the ViewModel. | Decided |
 | ARCH-STATE-3 | `TextFieldState` is rejected. No `rememberTextFieldState` and no `TextFieldState` anywhere. Text fields use `value` and `onValueChange`. | Decided |
-| ARCH-STATE-4 | Mandatory, for every text field: its text lives in the ViewModel as its own public `StateFlow<String>`, updated synchronously (outside any coroutine), read directly by the Route, and never combined into `uiState`. A text field value is never private to the ViewModel and never part of `uiState`. The rule has not been measured: lot L1 must deliver an automated typing regression test as an acceptance criterion. | Decided; Open (not measured) |
+| ARCH-STATE-4 | Mandatory, for every text field: its text lives in the ViewModel as its own public `StateFlow<String>`, updated synchronously (outside any coroutine), and always read directly by the Route for the field. A text field value is never private to the ViewModel and never a property of a `UiState`. The same `StateFlow` may also be an input of the `combine` that builds `uiState`, to derive data only (a filtered or searched list); the asynchronous hop that this adds is accepted for derived data and never for the value shown in the field. The rule has not been measured: lot L1 must deliver an automated typing regression test, on both variants, as an acceptance criterion. | Decided (owner, 2026-12-15); Open (not measured) |
 | ARCH-STATE-5 | In a ViewModel, one private `MutableStateFlow` per individually updated datum, updated with `flow.update { value }` (a toggle is `update { !it }`). Never `update { it.copy(...) }`. The only exception is `SavedStateHandle.getStateFlow`, which is read-only and written with `set()`. | Decided |
 | ARCH-STATE-6 | A ViewModel exposes a single `uiState: StateFlow<XxxUiState>`, built with `combine` (up to 5 flows) or the typed `combineMore` (6, 7 or 8 flows), then `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)`. Coroutines use `viewModelScope` only. | Decided |
 | ARCH-STATE-7 | A `UiState` is an immutable data class or enum whose name ends with `UiState`. Properties are `val`. Collections are `ImmutableList`, `ImmutableMap` or `ImmutableSet`. | Decided |
@@ -20,12 +20,13 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-STATE-12 | Compose stability is strict: every composable parameter must be reported `stable` by the Compose compiler report. `List` is replaced by `ImmutableList`. | Decided |
 | ARCH-STATE-13 | Each Screen has a `@Preview` built from plain `UiState` values, with no `koinViewModel()` and no Koin import in the Screen part. | Decided |
 | ARCH-STATE-14 | A navigation key is never read from `SavedStateHandle` by assumption: Navigation 3 does not put the key's fields in it. `SavedStateHandle` is used only for UI state that must survive process death. | Measured |
-| ARCH-STATE-15 | The `NavigationState` of the navigation spike (`mutableStateOf` plus `rememberSaveable`) must be re-evaluated against `ARCH-STATE-2` when the navigator is written. | Open |
+| ARCH-STATE-15 | The navigation state (the current destination and the back stacks) is 100 % UI state. `mutableStateOf` with `rememberSaveable` stays in `AppNavigator`, which is tested on the JVM. This respects `ARCH-STATE-2`. | Decided (owner, 2026-12-15) |
 
 ## ViewModel pattern
 ```kotlin
 class VnListViewModel(private val repository: VnListRepository) : ViewModel() {
-    // Text field value: public, synchronous, read directly by the Route, never combined into uiState
+    // Text field value: public, synchronous, read directly by the Route for the field.
+    // It may also feed the combine below, to derive data only (the pattern is specified in lot L7).
     val query = MutableStateFlow("")
 
     private val sortDescending = MutableStateFlow(false)
@@ -64,9 +65,9 @@ fun VnDetailsRoute(key: VnDetailsKey, onBack: () -> Unit) {
 The one-shot message is shown with `LaunchedEffect(uiState.message) { uiState.message?.let { snackbarHostState.showSnackbar(...); onMessageShown() } }`.
 
 ## Text fields (mandatory pattern)
-The text lives in its own public `StateFlow<String>` in the ViewModel, updated by `onQueryChange(value) = query.update { value }` directly from the UI callback. The Route reads it with `collectAsStateWithLifecycle()` and passes `value` and `onValueChange` to the Screen. The text is not an input of the `uiState` `combine` and is not a property of any `UiState`. How a text value drives filtered or searched data (for example a debounced search) is to specify in the lot that needs it, without putting the text into `uiState`.
-Why: in an earlier spike, a text field bound to a `uiState` produced through `combine` and `stateIn` corrupted the typed text once ("nnovel 2ovel 2") on the first typing while the CPU of the emulator was saturated, and about ten runs on a quiet emulator were clean. That is one corruption in about eleven runs, not a rate. The pattern avoids the asynchronous hop for the text.
-Status: decided and not measured. Acceptance criterion of lot L1: an automated typing regression test (fast typing through `adb`, at least 200 trials, at rest and under CPU load) must pass before text fields are used in other lots.
+The text lives in its own public `StateFlow<String>` in the ViewModel, updated by `onQueryChange(value) = query.update { value }` directly from the UI callback. The Route reads it with `collectAsStateWithLifecycle()` and passes `value` and `onValueChange` to the Screen. The text is not a property of any `UiState`, and the field never reads its value from `uiState`. The same `StateFlow` may also be an input of the `combine` of `uiState`, to derive data only (for example a filtered list); the extra asynchronous hop is accepted for derived data and never for the value of the field. The pattern for such data (debounce, source of the filtered list) is specified in lot L7.
+Why: in an earlier spike, a text field bound to a `uiState` produced through `combine` and `stateIn` corrupted the typed text once ("nnovel 2ovel 2") on the first typing while the CPU of the emulator was saturated, and about ten runs on a quiet emulator were clean. That is one corruption in about eleven runs, not a rate. The pattern avoids the asynchronous hop for the text shown in the field.
+Status: decided and not measured. Acceptance criterion of lot L1: an automated typing regression test (fast typing through `adb`, at least 200 trials at rest and 200 under CPU load, zero mismatch) must pass, on the direct field and on the variant whose text also feeds the `combine` of `uiState`, before text fields are used in other lots. Zero failures in 200 trials bounds the failure rate under about 1.5 % at 95 % confidence (rule of three). If it fails, a new decision record supersedes [ADR 0006](../decisions/0006-state-management.md).
 
 ## Creating a ViewModel with a navigation key
 `koinViewModel { parametersOf(key) }` is allowed. Evidence kept from the measurements:
@@ -89,7 +90,6 @@ Status: decided and not measured. Acceptance criterion of lot L1: an automated t
 - Prefer fakes to mocks.
 
 ## Open points
-- The typing regression test: lot L1.
-- How a text value drives filtered or searched data without entering `uiState`: lots L1 and L7.
-- `ARCH-STATE-15`: navigation state and `mutableStateOf`.
+- The typing regression test, on both variants: lot L1.
+- The pattern of a text value that derives filtered or searched data (debounce, source of the filtered list): lot L7.
 - Whether a Konsist rule must check that a `*Route` with a key parameter really passes it: not needed while `parametersOf` is used.
