@@ -25,6 +25,7 @@ import org.vndba.app.debug.DebugShellOverlay
 import org.vndba.app.debug.debugEntries
 import org.vndba.app.navigation.AppNavigator
 import org.vndba.app.navigation.TopLevelDestinations
+import org.vndba.app.navigation.navigationSuiteLayoutFor
 import org.vndba.app.navigation.rememberNavigationState
 import org.vndba.app.navigation.toEntries
 import org.vndba.feature.explore.exploreEntries
@@ -57,7 +58,8 @@ fun AppShell(modifier: Modifier = Modifier) {
     val entries = state.toEntries(entryProvider)
 
     // Two panes from 600 dp (ARCH-NAV-7) and `PopLatest` (ARCH-NAV-6): the default behaviour never pops a detail.
-    val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfoV2())
+    val adaptiveInfo = currentWindowAdaptiveInfoV2()
+    val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(adaptiveInfo)
     val listDetailStrategy =
         rememberListDetailSceneStrategy<NavKey>(
             backNavigationBehavior = BackNavigationBehavior.PopLatest,
@@ -66,8 +68,11 @@ fun AppShell(modifier: Modifier = Modifier) {
 
     // The item lambda is not composable, so the labels are resolved here.
     val labels = TopLevelDestinations.map { stringResource(it.label) }
+
     NavigationSuiteScaffold(
         modifier = modifier,
+        // ARCH-NAV-8, UI-2: the width alone decides (the scaffold default also looks at the height).
+        layoutType = navigationSuiteLayoutFor(adaptiveInfo.windowSizeClass),
         navigationSuiteItems = {
             TopLevelDestinations.forEachIndexed { index, destination ->
                 val label = labels[index]
