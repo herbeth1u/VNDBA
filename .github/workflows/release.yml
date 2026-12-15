@@ -22,6 +22,7 @@ concurrency:
 
 env:
   FDROIDSERVER_VERSION: 2.4.6
+  APKSIGCOPIER_VERSION: 1.1.1
   APK_PATH: app/build/outputs/apk/release/app-release.apk
   MAPPING_PATH: app/build/outputs/mapping/release/mapping.txt
 
@@ -359,11 +360,12 @@ jobs:
           name: release-assets
           path: ${{ runner.temp }}/assets
 
-      # apksigcopier is a dependency of fdroidserver, so the one pip install gives both.
-      - name: Install fdroidserver
+      # apksigcopier is not a dependency of fdroidserver 2.4.6 (checked on PyPI), so it is installed beside it.
+      - name: Install fdroidserver and apksigcopier
         run: |
           python3 -m venv "$RUNNER_TEMP/fdroid-venv"
-          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --disable-pip-version-check "fdroidserver==$FDROIDSERVER_VERSION"
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --disable-pip-version-check \
+            "fdroidserver==$FDROIDSERVER_VERSION" "apksigcopier==$APKSIGCOPIER_VERSION"
           "$RUNNER_TEMP/fdroid-venv/bin/fdroid" --version
           "$RUNNER_TEMP/fdroid-venv/bin/apksigcopier" --version
 
