@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mechanical determinism check of VNDBA lot specifications (rules SPEC-9 to SPEC-13 and SPEC-15).
+"""Mechanical determinism check of VNDBA lot specifications (rules SPEC-9 to SPEC-14).
 
 Usage, from the repository root:
   python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>      # a specification folder: every check
