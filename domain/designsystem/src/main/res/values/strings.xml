@@ -3,4 +3,5 @@
   <!-- Content descriptions of the shared components. Screen texts belong to the features. -->
   <string name="ds_navigate_back">Navigate back</string>
   <string name="ds_clear_text">Clear text</string>
+  <string name="ds_scroll_position">Scroll position</string>
 </resources>
