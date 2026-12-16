@@ -46,7 +46,7 @@ class PostHogErrorReporter(
     app: Application, token: String, host: String,
     httpClient: OkHttpClient,            // the named singleton of PostHog
     settings: TelemetrySettings,
-) : ErrorReporter
+)   // a backend of AppErrorReporter (:app), not an ErrorReporter (ADR 0020); keeps suspend reload() and capture(throwable)
 
 internal class PhContext(app: Application) : PostHogContext
 internal class PhBeforeSend(throttle: PhThrottle, settings: TelemetrySettings) : PostHogBeforeSend

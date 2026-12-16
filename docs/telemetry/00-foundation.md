@@ -37,9 +37,9 @@ The code is not written yet. The work is split into the lots T1 to T6 of the [ro
 | `ConsentRepository` | In `:data:consent`. Persists the consent in DataStore, exposes `consent: Flow<Consent>` and the `suspend` read `isGranted()`. |
 | `TelemetryIdRepository` | In `:data:telemetry`. Generates once and stores in DataStore the random anonymous identifier given to PostHog. It is not tied to the consent and is never erased by it. |
 | `UpdateTrackingWithConsentUseCase` | In `:domain:telemetry`. Dispatches the consent to every telemetry SDK. |
-| `ErrorReporter` | Generic interface of `:core:logging`: `suspend reload()` and `suspend capture(throwable)`. |
-| `NoOpErrorReporter` | `ErrorReporter` that does nothing (tests, builds without a token). |
-| `PostHogErrorReporter` | `ErrorReporter` backed by PostHog, in `:core:logging-posthog`. Reads its parameters from `TelemetrySettings`; has no consent of its own. |
+| `ErrorReporter` | Generic interface of `:core:logging`, created by lot LA: `suspend capture(throwable)`, and `suspend reload()` added by the telemetry lot that needs it. Every class of the app uses it. `AppErrorReporter` of `:app` is its one implementation and dispatches to any number of backends ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md)). |
+| `NoOpErrorReporter` | Not delivered by lot LA. Whether T2 still needs it (tests use a fake, `AppErrorReporter` is always bound) is an open point of T2. |
+| `PostHogErrorReporter` | The PostHog backend, in `:core:logging-posthog`. It does not implement `ErrorReporter`: `AppErrorReporter` dispatches to it. Reads its parameters from `TelemetrySettings`; has no consent of its own. |
 | `PhScrub`, `PhHttp`, `PhThrottle` | Masking of messages, normalised HTTP error message, volume guard. Lot 1. |
 | `PhContext` | Device context given to the SDK (`PostHogContext`). |
 | `PhBeforeSend` | The `beforeSend` filter of the SDK: only `$exception`, masked, limited in volume. |
@@ -58,7 +58,7 @@ Module roots and their order are in [modules](../architecture/modules.md). Every
 | Module | Content | PostHog dependency |
 |---|---|---|
 | `:core:network` | Factory of `OkHttpClient` shared by the three HTTP libraries (see [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)) | none |
-| `:core:logging` | `ErrorReporter`, `NoOpErrorReporter`, `TelemetrySettings`, the generic `FeatureFlagReader` interface, the bricks of lot 1. Generic: nothing named after VNDB (`ARCH-DEP-3`). | none |
+| `:core:logging` | `ErrorReporter` (lot LA), `TelemetrySettings`, the generic `FeatureFlagReader` interface, the bricks of lot 1. Generic: nothing named after VNDB (`ARCH-DEP-3`). | none |
 | `:core:logging-posthog` | The PostHog adapter (`PostHogErrorReporter`, `PhContext`, `PhBeforeSend`, the `FeatureFlagReader` implementation) and its named `OkHttpClient`. Generic as well. | `com.posthog:posthog:7.4.4`, the only module |
 | `:data:consent` | `ConsentRepository`, `ConsentDataSource` (DataStore), `Consent` | none |
 | `:data:telemetry` | `TelemetryIdRepository`, `TelemetryIdDataSource` (DataStore) | none |
@@ -87,9 +87,9 @@ AppViewModel
 UpdateTrackingWithConsentUseCase (:domain:telemetry)
         |  dispatches to every telemetry SDK (for now PostHog only)
         v
-ErrorReporter.reload()                                  (suspend, no parameter, no getter)
+ErrorReporter.reload()                                  (suspend, no parameter, no getter; AppErrorReporter)
         v
-PostHogErrorReporter: starts or stops the SDK (reads TelemetrySettings)
+PostHogErrorReporter, a backend: starts or stops the SDK (reads TelemetrySettings)
 ```
 
 - `ConsentRepository` is the only owner of the persisted consent. `ConsentRepository.setConsent(enabled)` is `suspend` and writes `GRANTED` or `DENIED`. No other class writes the consent.
