@@ -59,8 +59,8 @@ Conventions used in all documents:
 | [roadmap.md](roadmap.md) | The ordered lots L0 to L16, LP, LA, LL and T1 to T6, dependencies, critical path, gates and their status |
 | [process/workflow.md](process/workflow.md) | Hybrid workflow, discussions per lot, branches, commits, pull requests, review checklist, definition of done |
 | [process/lots.md](process/lots.md) | Per lot: scope, modules, questions to specify, acceptance criteria, tests, gates, risks |
-| [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written and stored, corrections during a lot, the template, the start-of-lot prompt |
-| `specs/` (no link until the first file exists) | Lot specifications (added one per lot) |
+| [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written and stored (one folder of seven files per lot), the determinism rules and checks, corrections during a lot, the start-of-lot prompt |
+| [specs/_template/](specs/_template/README.md) | The skeleton of a lot specification: seven files, copied for each new lot. The specifications themselves are `specs/<lot-id>/` (folders) and, for L0, L1 and LA, single files |
 | [process/testing.md](process/testing.md) | Test pyramid, which tests run when, Koin and Robolectric policies, emulator, journeys, measurement rules |
 | [process/release.md](process/release.md) | Tag flow, version literals, workflows, reproducibility job, secrets and keystore, changelog texts, roll back |
 | [branding/app-icon/README.md](branding/app-icon/README.md) | The icon originals, their licence, how the app uses them, and the store image of lot L16 |

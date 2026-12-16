@@ -34,14 +34,14 @@ Facts about the harness that shape the workflow:
 
 ## Discussions of a lot
 1. Read [AGENTS.md](../../AGENTS.md), then the roadmap entry and the lot section in [lots](lots.md), then the documents that the lot section names.
-2. Check that the lot is specified: its specification file `docs/specs/<lot-id>.md` is merged. A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required ([writing specs](writing-specs.md)). If it is missing or has an unanswered question, stop and ask.
+2. Check that the lot is specified: its specification folder `docs/specs/<lot-id>/` is merged. A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required ([writing specs](writing-specs.md)). If it is missing or has an unanswered question, stop and ask.
 3. Implement in small commits. Run the affected tests while working.
 4. Before the pull request, run all tests and all guards, and read the diff once against the rules (the checklist below).
 5. Open the pull request, then stop. A lot usually needs several pull requests: each one is a separate unit of work. Do not start another lot in the same discussion.
 
 ## Branches
 - The base branch is `v5`. It is an orphan branch; `main` is created at 5.0.0.
-- Specification branches are named `specs/<lot-id>` and add only the specification file ([writing specs](writing-specs.md)).
+- Specification branches are named `specs/<lot-id>` and add only the specification folder and its link in [lots](lots.md) ([writing specs](writing-specs.md)).
 - Documentation branches are named `docs/<step>-<topic>` (for example `docs/d3-process-roadmap-skills`).
 - Naming of the branches of lots is not decided. Recommended: `<type>/<lot>-<topic>` with the Conventional Commits type, for example `feat/l7-vnlist`.
 - Branches are created from the current `v5` and are not reused for another lot.

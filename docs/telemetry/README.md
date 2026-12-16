@@ -14,7 +14,7 @@ The code is not written yet; lots T1 to T6 are scheduled in the [roadmap](../roa
 The summary for the whole project is in [security and privacy](../architecture/security-and-privacy.md). The remote-configuration keys and the consent preference are in [preferences](../product/preferences.md).
 
 ## Status of the lots
-On the roadmap the lots are T1 to T6 ([roadmap](../roadmap.md), [lots](../process/lots.md)). Lot N of these documents is T N. No lot is started. The specification of a lot, written from its document here, is stored in `docs/specs/T<N>.md` ([writing specs](../process/writing-specs.md)); a lot without a merged specification is not started (`ROAD-1`).
+On the roadmap the lots are T1 to T6 ([roadmap](../roadmap.md), [lots](../process/lots.md)). Lot N of these documents is T N. No lot is started. The specification of a lot, written from its document here, is stored in the folder `docs/specs/T<N>/` ([writing specs](../process/writing-specs.md)); a lot without a merged specification is not started (`ROAD-1`).
 
 | Lot | Title | Document | Needs | Status |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ On the roadmap the lots are T1 to T6 ([roadmap](../roadmap.md), [lots](../proces
 ## Conventions of this directory
 - Every fact has one owner document. A lot document cites the rule IDs of the foundation and of the project documents and does not copy them.
 - Status words are the project's: Decided, Measured, Recommended, Open. A figure measured on a prototype or an emulator is marked as such.
-- The specification of a lot, with its errata, is `docs/specs/T<N>.md`; these documents carry the design and are corrected in place only for the decisions of the owner.
+- The specification of a lot, with its errata, is the folder `docs/specs/T<N>/`; these documents carry the design and are corrected in place only for the decisions of the owner.
 
 ## Open points
 The open points of each lot are at the end of its document. Those that cross lots are at the end of the [foundation](00-foundation.md#open-points).
