@@ -44,6 +44,13 @@ const val DRAIN_TIMEOUT_MS = 3000
 
 The stop touches only what PostHog owns. The remote-configuration cache of `:data:config` is not touched: it is data already fetched, it needs no consent to be read, and it stays after a refusal (see [lot 5](lot-5.md#local-cache)). No other preference file exists: the rest of the PostHog state lives in memory (see [Local storage](00-foundation.md#local-storage)).
 
+### Cancellation of the stop (risk identified in lot LA)
+The use case runs in the `viewModelScope` of `AppViewModel`, in the `combine` of `uiState` ([specification of LA](../specs/LA.md), `WhileSubscribed(5_000)`). Two things can cancel it in the middle of the DRAIN:
+- The ViewModel is cleared, for example when the user turns the switch off and leaves the app at once (Back, or the Activity finishes). The scope is cancelled immediately.
+- The UI stops collecting for more than 5 seconds. A DRAIN lasts 3 s at most (`DRAIN_TIMEOUT_MS`), so this case needs a slow `close()` or a start of the stop just before the end of a 5-second background period; unlikely, not impossible.
+A cancelled stop would leave the queue neither sent nor deleted, after a refusal. The consent is already `DENIED`, so nothing new is sent, but the leftover queue stays until the next start (step 2 of the stop cleans it then).
+This lot owns the consistency of its effect (decided by the owner in LA): steps 5 to 7 of the stop, the `close()`, the DROP fallback and the marking of the state run in `withContext(NonCancellable)`, so that a cancellation never leaves the SDK half stopped. The DRAIN wait of step 4 may stay cancellable, but a cancellation there must go on to the DROP and the cleanup, inside `NonCancellable`. The test `CancelDuringDrain` below proves it.
+
 ### Why wait
 | Case | Result (JVM prototype) |
 |---|---|
@@ -81,6 +88,7 @@ JVM tests with `mockwebserver3` and a fake `TelemetrySettings` whose `isConsentG
 | `CrashAfterDisable` | simulated crash after the stop | zero `.event`, previous handler called | `TEL-I2` |
 | `ConsentFirst` | refusal, then process death before the end of the DRAIN | next start: consent `DENIED`, the SDK is not started, the leftover queue is deleted | `TEL-I1` |
 | `ReEnable` | stop, start, `capture` | see the decision rule | - |
+| `CancelDuringDrain` | the calling coroutine is cancelled during the wait of step 4 | the stop ends in a consistent state: SDK closed, `ph-queue` deleted, no `.event`, state marked as not set up; `CancellationException` still propagates afterwards | `TEL-I2` |
 
 | Edge case | Expected behaviour |
 |---|---|
@@ -94,6 +102,7 @@ JVM tests with `mockwebserver3` and a fake `TelemetrySettings` whose `isConsentG
 - All tests pass, with the build and the guards of the repository.
 - Measurement: `DrainNormal`, `DrainServerCut` and `DrainNoNetwork`, 10 runs each. Zero request after return in the 30 runs; normal DRAIN under 1 s; DROP between 3.0 and 3.3 s; zero `.event`. A difference with the reference (119 ms; 3025 ms) is reported, not adjusted.
 - `ReEnable` decided and recorded in the pull request.
+- `CancelDuringDrain` passes: a cancellation of the use case never leaves a half-stopped SDK or a leftover queue.
 - Text search: the stop is called only from `PostHogErrorReporter`, and never from a UI component or a ViewModel.
 
 ## Open points
