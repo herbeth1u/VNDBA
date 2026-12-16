@@ -11,7 +11,7 @@ The code is not written yet. The work is split into the lots T1 to T6 of the [ro
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| TEL-1 | The back end is PostHog Cloud, EU region, free plan without a credit card. VNDBA has one PostHog project (production), used by the debug and the release builds. A debug build disables the crash autocapture, a release build enables everything. A second PostHog project, the test project, is used only by the independent shell app of `TEL-14`. No other build variant exists. | Decided |
+| TEL-1 | The back end is PostHog Cloud, EU region, free plan without a credit card. VNDBA has one PostHog project (production), which only a release build reports to. A debug build sends nothing: no crash autocapture (`autoCapture = false`) and no non-fatal error (`AppErrorReporter` logs locally and gives the error to no backend), so that debugging spends no quota. A release build enables everything. A second PostHog project, the test project, is used only by the independent shell app of `TEL-14`. No other build variant exists. | Decided |
 | TEL-2 | The dependency is the core artifact `com.posthog:posthog` 7.4.4, behind a project wrapper. `com.posthog:posthog-android` is never used. 7.4.4 is the version to use: its behaviour is not re-measured. | Decided; Measured |
 | TEL-3 | Strict opt-in. Until the consent is `GRANTED`, `PostHog.setup` is not called: no request, no file. | Decided |
 | TEL-4 | The consent is asked on a welcome screen at first launch (no dialog, it is not a system permission) and can be changed in Settings, Preferences. The workflow is in [Consent workflow](#consent-workflow). | Decided |
@@ -50,7 +50,7 @@ The code is not written yet. The work is split into the lots T1 to T6 of the [ro
 | Fingerprint | Grouping key of an exception: type and frames, never the message. |
 | DRAIN / DROP | Stop by sending the queue / by deleting it. |
 | Queue | The folder `noBackupFilesDir/ph-queue`, one `.event` file per event. |
-| Production / test project | Two PostHog projects (EU). VNDBA, debug and release, reports to the production project. The test project is used only by the independent shell app. |
+| Production / test project | Two PostHog projects (EU). VNDBA reports to the production project from a release build only; a debug build sends nothing. The test project is used only by the independent shell app. |
 
 ## Modules
 Module roots and their order are in [modules](../architecture/modules.md). Every module of this table follows `ARCH-DEP-1` to `ARCH-DEP-10`.
@@ -168,7 +168,7 @@ Convention for writing the HTTP errors of the app: `HTTP <status> for <METHOD> <
 | TEL-I6 | The dependency graph contains neither `posthog-android` nor a `.so` brought by PostHog, and the F-Droid scanner reports nothing on the APK. | Lot 6 |
 | TEL-I7 | No VNDB token, VNDB account identifier, device name or HTTP body is sent, and no PostHog identity is derived from VNDB data. | Lots 1 and 3 |
 | TEL-I8 | The remote configuration never blocks anything: absent, invalid or offline, the cached value or else the local default applies. | Lot 5 |
-| TEL-I9 | A debug build never installs the SDK crash handler; debug and release use the same project and token. | Lot 3 |
+| TEL-I9 | A debug build never installs the SDK crash handler and sends no error to any backend. The token is one constant, the same in debug and release. | Lot 3 |
 | TEL-I10 | `reload()` with a refused consent never blocks the main thread: it is `suspend` and runs the stop on `Dispatchers.IO`. | Lot 4 |
 | TEL-I11 | Everything that PostHog writes to disk is under `noBackupFilesDir`. | Lot 3 |
 | TEL-I12 | A remote-configuration property contains no secret: its value is public for anyone who extracts the token from the APK. | Lot 5 |
@@ -203,6 +203,6 @@ Measured on prototypes (JVM with a local relay and a PostHog test project, proce
 ## Open points
 - Behaviour at the quota limits of the free plan: to read on the billing page (lot 6).
 - Whether F-Droid accepts the core alone, and with which anti-features: to ask F-Droid (lot 6).
-- Whether a debug build still captures non-fatal errors by hand (`capture`) while the crash autocapture is off: answered by the owner on 2026-12-16 (lot LA): no, `AppErrorReporter` gives nothing to the `Analytics` backends in a debug build. `TEL-1` and `TEL-I9` say that the debug build uses the production project: lot 3 aligns them.
+- Whether a debug build still captures non-fatal errors by hand (`capture`) while the crash autocapture is off: answered by the owner on 2026-12-16 (lot LA): no, `AppErrorReporter` gives nothing to the `Analytics` backends in a debug build. `TEL-1` and `TEL-I9` are aligned with that answer.
 - Local release builds report to the production project, like the tagged release: how to tell their events apart: lot 6.
 

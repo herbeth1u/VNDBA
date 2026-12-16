@@ -13,7 +13,7 @@ Date: 2026-12-14
 - The design is in [docs/telemetry](../telemetry/README.md).
 
 ## Decision
-- The back end is PostHog Cloud, EU region, free plan without a credit card. VNDBA reports to one project, the production project, from debug and release builds alike: a debug build disables the crash autocapture, a release build enables everything. A second project, the test project, is used only by an independent shell app that is never shipped. Decided.
+- The back end is PostHog Cloud, EU region, free plan without a credit card. VNDBA reports to one project, the production project, from a release build only: a debug build sends nothing (no crash autocapture, no non-fatal error), a release build enables everything. A second project, the test project, is used only by an independent shell app that is never shipped. Decided.
 - The dependency is the core artifact `com.posthog:posthog` 7.4.4, behind a project wrapper. `com.posthog:posthog-android` is never used (`DEPS-8`). Decided.
 - Telemetry is opt-in only, off by default: nothing is initialised or sent without an explicit agreement, and the user can withdraw it in Settings, Preferences (`SEC-10`, `PROD-6`). The consent flow is in [ADR 0015](0015-consent-flow-and-welcome-screen.md). Decided.
 - The PostHog project token (`phc_...`) is public by design: it is one constant in the source, the same for every build type, so that F-Droid builds include it and stay reproducible. It is not copied into documentation (`SEC-2`). Decided.
@@ -59,4 +59,4 @@ Date: 2026-12-14
 ## Open points
 - Acceptance of the core alone by the F-Droid reviewers, and any anti-feature: lot T6.
 - Whether PostHog can deobfuscate Android traces with an uploaded mapping, and at what dependency cost: lot T6.
-- Whether a debug build still sends non-fatal errors given to `capture`: answered by the owner on 2026-12-16 (lot LA, [ADR 0020](0020-startup-reactions-in-the-app-view-model.md)): no. `AppErrorReporter` logs locally in a debug build and gives the error to no `Analytics` backend, so that debugging does not spend the PostHog quota. T3 aligns `TEL-1` and `TEL-I9` (a debug build then sends nothing, and `autoCapture = false` stays).
+- Whether a debug build still sends non-fatal errors given to `capture`: answered by the owner on 2026-12-16 (lot LA, [ADR 0020](0020-startup-reactions-in-the-app-view-model.md)): no. `AppErrorReporter` logs locally in a debug build and gives the error to no `Analytics` backend, so that debugging does not spend the PostHog quota. `TEL-1` and `TEL-I9` are aligned (a debug build sends nothing, and `autoCapture = false` stays).
