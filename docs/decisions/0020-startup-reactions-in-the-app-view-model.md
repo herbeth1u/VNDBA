@@ -45,8 +45,8 @@ Status: Decided (owner, 2026-12-16), except where a sentence says Recommended.
 
 ## Evidence summary
 - JVM tests of pull request 2: the effect completes before the value goes downstream, a pending effect holds the value, a failing effect is reported and the next value is processed, a `CancellationException` is neither swallowed nor reported.
-- Hypothesis H1 (no empty frame between the splash and the shell) is specified in [LA](../specs/LA.md). Pull request 3 measured the cold start on the emulator (API 36.1 and API 26) and wrote the figures in the specification: the difference is inside the noise on API 36.1 and about 257 ms on API 26 in one series. The frame check was not done (the agent could not decode a screen recording), so H1 is still open and the owner decides.
+- Hypothesis H1 (no empty frame between the splash and the shell) is specified in [LA](../specs/LA.md). Pull request 3 measured the cold start on the emulator (API 36.1 and API 26) and wrote the figures in the specification: the difference is inside the noise on API 36.1 and about 257 ms on API 26 in one series. The agent could not check the frames; the owner checked the behaviour on a physical device and accepted it (2026-12-16), so H1 holds and the fallback is not used.
 
 ## Open points
 - `reload()` stays in `ErrorReporter`, implemented by `AppErrorReporter`, which calls the `reload()` that the same lot adds to `Analytics`. To write in the specification of the telemetry lot that adds it (T2 or T3).
-- H1: if one run shows an empty frame, the fallback goes to the owner before the lot continues and is recorded here.
+- H1: accepted by the owner on a physical device (2026-12-16). Should an empty frame appear later, the fallback goes to the owner and is recorded here.

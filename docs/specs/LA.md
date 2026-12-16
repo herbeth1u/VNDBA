@@ -86,7 +86,7 @@ None. No VNDB call, no Room, no DataStore. `AppViewModel` has no repository yet.
 Measurement of H1 (`TEST-8`): cold start on an emulator pinned with `ANDROID_SERIAL` (never the owner's phone), one warm-up discarded, at least 10 runs per API level, `am start -S -W` `TotalTime`, median and p95, against the same measure on `v5` before LA; the frames are checked on a screen recording. "Emulator, indicative". No threshold is set: the owner judges the difference.
 
 #### Result of pull request 3 (2026-12-16)
-Status: the start time is measured; the frame check of H1 is **not done** (see below), so H1 is neither confirmed nor refuted.
+Status: the start time is measured on the emulator; H1 is confirmed by the owner on a physical device (see below).
 - Method: debug APKs (same build type for both), `v5` after pull request 2 as the baseline (`MainActivity` without keep condition, `AppShell` shown directly) against the pull request 3 branch. `ANDROID_SERIAL=emulator-5554`, headless, software GPU, x86_64. Each series: one install, `am force-stop`, 2 or 3 s pause, `am start -S -W -n org.vndba.app/.MainActivity`, `TotalTime`; the first run of a series is discarded, then 12 runs. The percentile is the nearest rank on 12 runs, so the p95 is the second slowest run and says little. No other heavy process ran during a series.
 
 | Device (emulator, indicative) | Build | Series | Median (ms) | p95 (ms) | Runs (ms) |
@@ -99,7 +99,7 @@ Status: the start time is measured; the frame check of H1 is **not done** (see b
 | API 26 | LA | 1 | 1530.5 | 1837 | 1483, 1400, 1393, 1485, 1454, 1702, 1794, 877, 1837, 1773, 1728, 1576 |
 
 - Reading: on API 36.1 the two series disagree in sign (LA slower by 254.5 ms in series 1, faster by 112 ms in series 2), so the difference is inside the noise of the emulator. On API 26 the LA median is 257 ms above the baseline, in one series only, with a very noisy LA series (one run at 877 ms); a second series was not run. The owner judges (no threshold).
-- Not done: the frame check. The agent has no tool that decodes a screen recording (no `ffmpeg`, no Python), so it could not look for an empty frame between the splash and the shell, on either API level. The question stays open: an empty frame is possible in the frame where the keep condition turns false before `AppShell` is composed. To do by the owner, or by a later run with a frame decoder; if a frame is empty, the fallback above applies and goes to the owner.
+- Frame check: the agent could not decode a screen recording (no `ffmpeg`, no Python), so it did not check for an empty frame. The owner then ran the pull request on a physical device and reported that the behaviour is correct (2026-12-16): no empty frame was reported, so H1 is accepted and the fallback is not used. This is a visual check by the owner, with no recording kept and no API level or device model written down.
 - The API 26 AVD held an old `org.vndba.app` 0.1.0 (a skeleton build from 2026-12-13, another signature); it was uninstalled to install the two builds. Nothing was run on a physical phone.
 
 ## Open points
