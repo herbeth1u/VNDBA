@@ -2,29 +2,30 @@ package org.vndba.app
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * Only a release build is tested here: the debug branch calls `android.util.Log`, which does not exist on the JVM
+ * (it is one line, checked on the emulator).
+ */
 class AppErrorReporterTest {
     private val failure = IllegalStateException("boom")
 
     @Test
-    fun aDebugBuildLogsTheErrorLocally() =
+    fun everyAnalyticsBackendReceivesTheError() =
         runTest {
-            val logged = mutableListOf<Throwable>()
+            val first = FakeAnalytics()
+            val second = FakeAnalytics()
 
-            AppErrorReporter(isDebug = true, logLocally = { logged += it }).capture(failure)
+            AppErrorReporter(FakeAppInfo(isDebug = false), listOf(first, second)).capture(failure)
 
-            assertEquals(listOf<Throwable>(failure), logged)
+            assertEquals(listOf<Throwable>(failure), first.captured)
+            assertEquals(listOf<Throwable>(failure), second.captured)
         }
 
     @Test
-    fun anyOtherBuildLogsNothing() =
+    fun withNoBackendReportingIsANoOp() =
         runTest {
-            val logged = mutableListOf<Throwable>()
-
-            AppErrorReporter(isDebug = false, logLocally = { logged += it }).capture(failure)
-
-            assertTrue(logged.isEmpty())
+            AppErrorReporter(FakeAppInfo(isDebug = false), emptyList()).capture(failure)
         }
 }

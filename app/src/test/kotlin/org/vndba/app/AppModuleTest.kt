@@ -4,10 +4,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -17,6 +19,8 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
+import org.vndba.core.info.AppInfo
+import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.data.vnlist.SampleLabelEntity
 import org.vndba.data.vnlist.SampleVnEntity
@@ -54,13 +58,11 @@ class AppModuleTest {
             override suspend fun vnsWithLabel(labelId: Int): List<SampleVnEntity> = emptyList()
         }
 
-    private val fakeErrorReporter = FakeErrorReporter()
-
-    /** The real [ErrorReporter] needs an Android `Context` for the debuggable flag, so the tests replace it too. */
+    /** The real [AppInfo] needs an Android `Context` for the debuggable flag, so the tests replace it too. */
     private val testOverrides =
         module {
             single<VnListDao> { fakeDao }
-            single<ErrorReporter> { fakeErrorReporter }
+            single<AppInfo> { FakeAppInfo() }
         }
 
     @Test
@@ -73,13 +75,31 @@ class AppModuleTest {
             }.koin
 
         assertSame(fakeDao, koin.get<VnListDao>())
-        assertSame(fakeErrorReporter, koin.get<ErrorReporter>())
+        assertTrue(koin.get<ErrorReporter>() is AppErrorReporter)
         koin.get<AppViewModel>()
         // One ViewModel for each destination of the shell.
         koin.get<VnListViewModel>()
         koin.get<SearchViewModel>()
         koin.get<ExploreViewModel>()
         koin.get<SettingsViewModel>()
+        koin.close()
+    }
+
+    @Test
+    fun everyAnalyticsBackendThatIsBoundReceivesTheReportedErrors() {
+        val backend = FakeAnalytics()
+        val koin =
+            koinApplication {
+                allowOverride(true)
+                modules(appModule)
+                modules(testOverrides)
+                modules(module { single<Analytics> { backend } })
+            }.koin
+        val failure = IllegalStateException("boom")
+
+        runBlocking { koin.get<ErrorReporter>().capture(failure) }
+
+        assertEquals(listOf<Throwable>(failure), backend.captured)
         koin.close()
     }
 

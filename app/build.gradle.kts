@@ -30,6 +30,7 @@ dependencies {
     implementation(projects.domain.designsystem)
     implementation(projects.data.vnlist)
     implementation(projects.core.common)
+    implementation(projects.core.info)
     implementation(projects.core.logging)
 
     implementation(libs.androidx.activity.compose)

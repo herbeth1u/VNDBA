@@ -1,8 +1,6 @@
-package org.vndba.app
+package org.vndba.core.logging
 
-import org.vndba.core.logging.ErrorReporter
-
-/** Keeps what was reported, so that a test can assert on it (no `android.util.Log` on the JVM). */
+/** Keeps what was reported, so that a test can assert on it. */
 class FakeErrorReporter : ErrorReporter {
     val captured = mutableListOf<Throwable>()
 

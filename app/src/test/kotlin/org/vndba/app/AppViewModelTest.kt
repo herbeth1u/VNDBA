@@ -21,17 +21,17 @@ class AppViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private fun viewModel() = AppViewModel(errorReporter = FakeErrorReporter(), dispatchers = TestAppDispatchers())
+
     @Test
     fun theStateIsLoadingBeforeTheFirstCollection() {
-        val viewModel = AppViewModel()
-
-        assertEquals(AppUiState(screen = AppScreen.Loading), viewModel.uiState.value)
+        assertEquals(AppUiState(screen = AppScreen.Loading), viewModel().uiState.value)
     }
 
     @Test
     fun withNoReactionTheFirstCollectionTurnsLoadingIntoMain() =
         runTest(UnconfinedTestDispatcher()) {
-            val viewModel = AppViewModel()
+            val viewModel = viewModel()
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             assertEquals(AppUiState(screen = AppScreen.Main), viewModel.uiState.value)

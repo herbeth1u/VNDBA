@@ -2,8 +2,8 @@ package org.vndba.core.logging
 
 /**
  * Where a failure is reported. Every class of the app that reports an error holds an [ErrorReporter] and nothing
- * more: which backends receive the error (a local log in a debug build, the telemetry SDK with the consent) is decided
- * behind the one implementation that `:app` binds (ADR 0020).
+ * more: which [Analytics] backends receive the error, and whether it is also logged locally, is decided behind the one
+ * implementation that `:app` binds (ADR 0020).
  *
  * `reload()` is not here yet: it arrives with the telemetry lot that needs it.
  */
