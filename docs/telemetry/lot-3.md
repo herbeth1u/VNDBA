@@ -6,11 +6,11 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Identification
 - Needs: T1, T2 and L2 (the `:core:network` factory of `OkHttpClient`). Base: `v5`.
 - Consumes: [lot 1](lot-1.md#exposes) (`PhScrub.exceptionList`, `PhThrottle.allow`, `PhThrottle.fingerprint`), [lot 2](lot-2.md#exposes) (`ErrorReporter`, the use case), and the [reference configuration](00-foundation.md#reference-posthog-configuration) of the foundation.
-- Exposes: `PostHogErrorReporter`, `TelemetrySettings` (the single source of the values the reporter reads) and its implementation `AppTelemetrySettings`, which lot 5 completes.
+- Exposes: `PostHogAnalytics`, `TelemetrySettings` (the single source of the values the reporter reads) and its implementation `AppTelemetrySettings`, which lot 5 completes.
 - Risk: high, the biggest lot. `PostHogContext` and `PostHogConfig.httpClient` are `@PostHogInternal`, without a stability guarantee: the version stays 7.4.4. The exact names of the types and parameters of the core are read at compilation.
 
 ## Scope
-In: the PostHog dependency, `PostHogErrorReporter` (start, capture), `PhContext`, `PhBeforeSend`, the named `OkHttpClient` of PostHog, the token constant, the use of the stable identifier, the Koin binding, the check of gate G4.
+In: the PostHog dependency, `PostHogAnalytics` (start, capture), `PhContext`, `PhBeforeSend`, the named `OkHttpClient` of PostHog, the token constant, the use of the stable identifier, the Koin binding, the check of gate G4.
 Out: the stop of the SDK (lot 4: until it is merged, `reload()` with a refused consent does nothing more than leave `capture` a no-op, because the consent is already persisted), the remote configuration (lot 5: until it is merged, `AppTelemetrySettings` returns the defaults for the two remote values), the F-Droid delivery (lot 6).
 
 ## Modules touched
@@ -42,11 +42,11 @@ class AppTelemetrySettings(
 // Koin: factoryOf(::AppTelemetrySettings) bind TelemetrySettings::class
 
 // :core:logging-posthog
-class PostHogErrorReporter(
+class PostHogAnalytics(
     app: Application, token: String, host: String,
     httpClient: OkHttpClient,            // the named singleton of PostHog
     settings: TelemetrySettings,
-)   // a backend of AppErrorReporter (:app), not an ErrorReporter (ADR 0020); keeps suspend reload() and capture(throwable)
+) : Analytics   // a backend gathered by AppErrorReporter (:app); not an ErrorReporter (ADR 0020)
 
 internal class PhContext(app: Application) : PostHogContext
 internal class PhBeforeSend(throttle: PhThrottle, settings: TelemetrySettings) : PostHogBeforeSend
@@ -104,7 +104,7 @@ For each event, in order:
 3. Read the exact names in the 7.4.4 API: the constructor of `PostHogConfig`, `PersonProfiles`, `httpClient`, `PostHogBeforeSend`, `PostHogContext`, `captureException`. Record any difference with this document as an erratum of the lot specification.
 4. `PhContext`, then `PhBeforeSend` with the order of the six steps.
 5. `TelemetrySettings` in `:core:logging`; `AppTelemetrySettings` in `:domain:telemetry` with the Koin binding; `TelemetryIdRepository` in `:data:telemetry`; `ConsentRepository.isGranted()` (lot 2, `suspend`) if it is not there yet; `TelemetryIdRepository.getOrCreate()` is `suspend` too.
-6. `PostHogErrorReporter`: locked idempotent start, `capture`, both reading `settings`.
+6. `PostHogAnalytics`: locked idempotent start, `capture`, both reading `settings`.
 7. The named `OkHttpClient` in the Koin module of `:core:logging-posthog`; the token constant; the Koin binding of the reporter.
 8. Tests below. Check gate G4 with the upload test.
 

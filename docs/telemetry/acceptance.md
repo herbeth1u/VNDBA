@@ -27,7 +27,7 @@ The recipe is run just before L16. It redefines nothing: each case names the lot
 | R9 | Grant the consent again | behaviour retained for `ReEnable` in lot 4 | 4 | `TEL-I1` |
 | R10 | Change a flag value in the test project (shell app) | the new value is read at the next cold start | 5 | `TEL-I8` |
 | R11 | Offline, flag absent or payload unreadable | the cached value if there is one (a flag absent from a successful response gives its default), otherwise the default; no crash | 5 | `TEL-I8` |
-| R12 | `NoOpErrorReporter` bound (tests) | no request | 2 | `TEL-I1` |
+| R12 | `AppErrorReporter` with no `Analytics` bound (lot 2) | no request | 2 | `TEL-I1` |
 | R13 | F-Droid scanner on the release APK | no problem | 6 | `TEL-I6` |
 | R14 | Everything PostHog writes to disk | under `noBackupFilesDir` only | 3, 6 | `TEL-I11` |
 | R15 | "Exception autocapture" disabled in the test project (shell app) | no more crashes received after the reload of `/config`; re-enabling restores them | 6 | `TEL-11` |
