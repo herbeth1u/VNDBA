@@ -95,6 +95,6 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 ## Open points
 - L4 and L6: the graph draws L6 as feeding the chain of L4, while L6 is also listed as parallel. Whether L4 waits for the Settings hub of L6 or ships its Login screen in the empty Settings destination of L1 is to settle when L4 is specified.
 - L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
-- LA is placed after L1 and is needed by T2; L4, L5 and L6 will register their reactions in it. Whether L4 also needs LA is to settle when L4 is specified.
+- LA is placed after L1 and is needed by T2; L5 and L6 will register their reactions in it. L4 is independent of LA (Decided by the owner, 2026-12-16, [LA](specs/LA.md), [ADR 0020](decisions/0020-startup-reactions-in-the-app-view-model.md)); whether L4 later adds a reaction is for the specification of L4.
 - LL is needed by T2 only for the URL of the privacy policy and by L16 for the published page. Whether T2 can start with the URL fixed and the page still a draft is to settle when T2 is specified.
 - T2 needs L6 for the Preferences row of the consent. Whether T2 delivers the row or L6 does: to settle when T2 is specified.

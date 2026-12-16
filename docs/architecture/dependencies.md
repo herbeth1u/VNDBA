@@ -57,7 +57,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | Detekt | 1.23.8 | Apache-2.0 | Static analysis | |
 | Spotless plugin | 8.12.0 | Apache-2.0 | Formatting | |
 | ktlint | 1.8.0 | MIT | Formatting rules | |
-| Turbine | 1.2.1 | Apache-2.0 | Flow tests | |
+| Turbine | 1.2.1 | Apache-2.0 | Flow tests | In the catalog since lot LA pull request 1; first used in `:app` tests by pull request 2 |
 | mockk | 1.14.13 | Apache-2.0 | Tests | Prefer fakes |
 | Robolectric | 4.18.1 | MIT | Tests | Only if justified |
 | JUnit | 4.13.2 | EPL-1.0 | Tests | Test only, not shipped |

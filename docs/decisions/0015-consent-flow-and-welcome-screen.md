@@ -4,6 +4,8 @@ Purpose: record how the telemetry consent is asked, stored and dispatched: a wel
 Status: Accepted
 Date: 2026-12-14
 
+Refined on 2026-12-16 by [ADR 0020](0020-startup-reactions-in-the-app-view-model.md): the reaction is a flow combined into the `uiState` of `AppViewModel` (not collected in a separate coroutine), and "navigates to `WelcomeRoute`" becomes "the root state shows the welcome screen". The decisions below about the repository, the use case and the welcome screen stand.
+
 ## Context
 - Telemetry is opt-in (`PROD-6`, `SEC-10`). The consent must be asked once, stored, changeable in Preferences, and must not block startup (`PROD-7`, `PREF-2`).
 - The consent is not a system permission: a dialog does not fit. The app needs a place that presents itself and explains why the consent is asked.
