@@ -1,7 +1,7 @@
 # UI principles
 
 Purpose: record the UI ideas kept from the previous UI, the flaws to avoid, and the cross-cutting UI rules of 5.0.0.
-Status: draft for 5.0.0, last reviewed 2026-12-15
+Status: draft for 5.0.0, last reviewed 2026-12-16
 
 The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light and a dynamic scheme, see the [overview](overview.md)) is inspiration and a behaviour reference, not a pixel specification. Do not copy it strictly when something better exists; keep the general ideas.
 
@@ -42,7 +42,14 @@ The light and dark schemes are constants in `:domain:designsystem` (`ColorScheme
 The icon set is closed: `AppIcon` in `:domain:designsystem` lists it, and each entry is a vector drawable of that module, in the style of Material Symbols (Apache-2.0). Entries: My VN list, Search, Explore, Settings, Back, Clear, Close, Error, Offline. There is no icon library. A new icon is added to the enum and needs the owner's agreement. Status: Decided (owner, 2026-12-15).
 
 ## Fast scroller
-The Compose libraries have no fast scroller. It is built by hand as a shared component of the design system (`:domain:designsystem`). To prototype in lot L1: the mapping between scroller position and list index with variable item heights, an index bubble that depends on the active sort, TalkBack behaviour, and a measurement on 3,000 items. Status: Open (hypothesis to test).
+The Compose libraries have no fast scroller. It is built by hand as a shared component of the design system: `FastScroller(state, indexLabels, modifier)` in `:domain:designsystem`, delivered in lot L1 (pull request 5). The measurements are in the [specification of L1](../specs/L1.md#fast-scroller-results). Status: Measured, with one open point (H2).
+- A caller puts it in a `Box` over the `LazyColumn` of its `LazyListState`, aligned to the end and inside the area that is clear of the system bars (the screen handles its insets, `UI-1`). It fills the height it is given. It is for a `LazyColumn`; a grid or another layout is not covered.
+- The thumb follows the list. It shows while the list scrolls or is dragged, stays 1.5 s, then fades; it is shown when a list first appears; it is not shown when the list fits on the screen.
+- Only the thumb (a 48 dp touch area) takes touches, and it excludes the system back gesture there while it is shown. The cards under the rest of the edge keep their touches. A faded thumb takes no touch.
+- The position is the index of the first visible item plus the part of it that has scrolled out of view, divided by the number of items minus one, with both ends exact. It does not depend on the heights of items that are off screen, so it never moves backwards. Dragging moves the list to the item at the thumb with `scrollToItem` on every event.
+- While the thumb is dragged, a bubble shows the label of the item at the thumb. The caller supplies `indexLabels`, an `ImmutableList<String>` addressed by item index, built for the sort that is active (a lookup costs microseconds). An index with no label shows no bubble. Building the labels is the caller's job and is not formatting inside a composable (`ARCH-STATE-11`, `UI-8`): the ViewModel prepares them.
+- Accessibility: the scroller is a range from 0 to 1 at the position of the list, with the label as its state and a set-progress action that moves the list, so it is operable without touch. **The fade must be drawn, never a layer alpha**: Compose hides a node whose layer is fully transparent from accessibility services, and the node disappeared as soon as the thumb faded when it was a layer alpha (measured on the emulator). TalkBack itself was not driven: lot L16.
+- Open (H2): a drag costs about twice as much per frame as a plain scroll of the same list on the emulator, and neither reaches 32 ms there. See the open points of the specification of L1.
 
 ## Open points
 - The switches for dark mode and dynamic colours: lot L6. The app icon artwork and licence: provided by the owner for lot L1 (Open); lot L16 produces the store image.

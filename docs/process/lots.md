@@ -55,7 +55,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 - Dynamic colours and light theme ([UI principles](../product/ui-principles.md)).
 - The app icon (also lot L16).
 - The shape of the Explore previews (also lot L14).
-- Hypothesis to prototype for the fast scroller: the mapping between scroller position and list index with variable item heights, the index bubble according to the sort, TalkBack behaviour, and a measurement on 3,000 items.
+- Hypothesis to prototype for the fast scroller: the mapping between scroller position and list index with variable item heights, the index bubble according to the sort, TalkBack behaviour, and a measurement on 3,000 items. Built and measured in pull request 5: H1, H3 hold; H4 holds on the JVM (TalkBack itself is lot L16); H2 does not hold on the emulator and is an open point for the owner ([specification of L1](../specs/L1.md#fast-scroller-results)).
 - Version and licence of `core-splashscreen` ([dependencies](../architecture/dependencies.md)).
 - `ARCH-STATE-15`: whether the `NavigationState` of the navigation spike (`mutableStateOf` plus `rememberSaveable`) respects `ARCH-STATE-2`. Answered in the specification: it is 100 % UI state and respects the rule.
 - Real back gesture and predictive back animation, foldable postures, API 26 with the Material scene, and `enableOnBackInvokedCallback="false"` with the back handler (not tested before).

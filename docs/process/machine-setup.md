@@ -70,6 +70,8 @@ The first three apply to Windows PowerShell 5.1 only.
 - CSV output uses decimal commas.
 - A `Remove-Item` on a folder name that is also a module name can delete sources. Check the target before deleting.
 - Files must use LF line endings (`.editorconfig`, `.gitattributes`): a rewrite by a script can turn them to CRLF and fail `spotlessCheck`.
+- `Set-Content -Encoding utf8` and `Out-File` write a byte order mark in PowerShell 5.1. A Kotlin file that starts with one makes Detekt report `FunctionNaming` on every `@Composable` of the file (observed 2026-12-16, lot L1, pull request 5), and `utf8NoBOM` does not exist there. Edit sources with the editor tools, not with a script. If it happened, the file starts with the bytes `EF BB BF`: cut them.
+- `>` and `Out-File` also corrupt binary output (a screenshot from `adb exec-out`): write the file on the device and `adb pull` it.
 - Tool calls longer than about 2 minutes time out: run long builds in the background and poll.
 - A physical phone and an emulator can be connected at the same time. `adb` then refuses every command ("more than one device/emulator"), and a command with `-s` or `ANDROID_SERIAL` runs on one device only. Run `adb devices` first, set `$env:ANDROID_SERIAL = 'emulator-5554'` for the session, and never run `wm size`, `wm density` or any setting change on the owner's phone.
 - On a gesture-navigation emulator `adb shell input swipe` from the bottom edge does not open the app drawer; open the app info page instead (`am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:<id>`) to see the launcher icon.

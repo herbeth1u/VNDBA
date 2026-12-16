@@ -1,7 +1,7 @@
 # Testing
 
 Purpose: define the test pyramid of the project, which tests run when, the Koin and Robolectric policies, emulator tests, journeys, and the rules for measurements.
-Status: draft for 5.0.0, last reviewed 2026-12-15
+Status: draft for 5.0.0, last reviewed 2026-12-16
 
 The test stack and the checks are defined in [quality gates](../architecture/quality-gates.md). This document says how they are used. Build and test commands do not exist until lot L0 delivers them; commands written below as "Gradle task" are names to confirm in L0.
 
@@ -76,6 +76,8 @@ The reproducibility of the skeleton (gate G3) is checked by hand: clone the comm
 
 Observed on 2026-12-15 (lot L1, pull request 3): `clean` and `spotlessCheck` in one invocation made ktlint fail on `build.gradle.kts` files that nobody had touched, with `ktlint(java.lang.reflect.InvocationTargetException)` or `ktlint(java.lang.NoClassDefFoundError)` (`:core:common`, `:data:vnlist`). The failure then persisted: it came back on every rerun, with and without `--no-parallel`, with a stopped daemon, and after `spotlessKotlinGradle --rerun`, because the Spotless check tasks kept reading the stored failed lint result. It stopped after the `build/spotless*` folders of the modules were deleted (build output, safe to delete) and `spotlessCheck` was run alone; an earlier agent saw the same state cleared by a `spotlessCheck` run from the IDE. The exact trigger was not isolated. Do not debug it, do not edit a build file or `.editorconfig` to "fix" it, and do not blame a line you changed (an earlier `testOptions` line was wrongly blamed): delete the `build/spotless*` folders, run `spotlessCheck` alone, and run the gates in the order above.
 
+Observed on 2026-12-16 (lot L1, pull request 5): `:app:kspDebugKotlin` failed once with `Number of loaded files in snapshots differs` after incremental builds, with no source error. Deleting `app/build/kspCaches` (build output, safe to delete) and rerunning fixed it; the trigger was not isolated. Do not edit a build file for it.
+
 `checkComposeStability` reads the Compose compiler reports, which an incremental compilation rewrites only in part. Before a verdict that counts (a pull request, CI), run `./gradlew clean checkComposeStability --strict`; a partial report is a warning locally and a failure with `--strict`.
 The proof that Gradle refuses to run without a JDK 21: with a `GRADLE_USER_HOME` that holds only the wrapper distribution (so `~/.gradle/jdks` is empty) and `JAVA_HOME` set to a JDK 17, `./gradlew help` fails with `Unable to download toolchain matching the requirements ({languageVersion=21, ...}) ... No defined toolchain download url` (Gradle 9.9.4, Windows). With a JDK 21 as `JAVA_HOME` the same run passes the toolchain check.
 After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`: its configuration cache entry does not track that file.
@@ -98,6 +100,9 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - Use the `adb` found on `PATH`. `android screen capture -o` fails for paths inside the repository: write under a temporary folder outside it and copy.
 - A plain Activity targeting SDK 37 is edge-to-edge. Verify UI by screenshot, not only by the layout dump.
 - Do not run Gradle and the emulator at full load together when taking screenshots or timings: take them on a quiet emulator.
+- Frame times of a scroll or a drag (lot L1, pull request 5): `adb -s emulator-5554 shell dumpsys gfxinfo <package> reset`, then the gesture with `adb shell input swipe x1 y1 x2 y2 <ms>`, then `dumpsys gfxinfo <package>`. It prints the frames rendered, the janky frames and the 50th, 90th, 95th and 99th percentiles of the frame time. The percentiles are buckets of the platform (for example 69, 73, 81, 85, 101, 117, 150 ms), not exact times. Start every run from a fresh process (`am force-stop`, `am start -S -W`), wait, discard one warm-up run, and measure a baseline of the same list without the gesture under test: an absolute figure on the software GPU says little alone. A gesture that has to start on a control that fades needs a short swipe just before it, in the same shell command. Read the control's bounds from a log of the fixture, not from the layout dump.
+- `adb exec-out screencap -p > file.png` from PowerShell corrupts the PNG. Run `screencap -p /sdcard/x.png` on the device and `adb pull` it.
+- `uiautomator dump` lists only what accessibility services can see. A node that is fully transparent (layer alpha 0) is absent from it; this is how a faded scroller was found to be hidden from accessibility.
 - Whether instrumented tests block merges, and the CI duration of an emulator job, are Open (not measured on GitHub).
 - No physical phone is available. Predictive back, foldables and API 26 behaviours are not verified.
 
