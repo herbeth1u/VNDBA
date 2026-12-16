@@ -75,6 +75,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 **End of L1.** The owner creates the keystore and the GitHub secrets, then the release workflow is rehearsed with `workflow_dispatch`: the APK is an artifact, with no public release ([release](release.md)).
 
 ## LA - App state and startup reactions
+**Specification.** [docs/specs/LA.md](../specs/LA.md).
 **Scope.** The `AppViewModel` of `:app`, which owns the state of the whole app and the reactions that must run at every app start. It delivers:
 - the root state (`AppUiState`, a single `uiState` built with `combine` and `stateIn`, `ARCH-STATE-5`, `ARCH-STATE-6`): a loading state while the startup snapshot is read, then the ready state that the shell shows;
 - the loading gate: the splash screen (`core-splashscreen`) stays until the first emission of every flow the root state needs, so no screen flashes (`PREF-2`, `PROD-7`); with nothing to wait for yet, the gate is empty;
