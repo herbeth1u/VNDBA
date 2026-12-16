@@ -66,7 +66,7 @@ internal object ScrollPosition {
 }
 
 /** The position of the list from 0 (at the start) to 1 (at the end), as [ScrollPosition] defines it. */
-fun LazyListState.scrollFraction(): Float {
+internal fun LazyListState.scrollFraction(): Float {
     val info = layoutInfo
     val first = info.visibleItemsInfo.firstOrNull() ?: return 0f
     return ScrollPosition.fraction(
