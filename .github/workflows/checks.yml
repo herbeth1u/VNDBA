@@ -65,7 +65,7 @@ jobs:
       - name: Unit tests
         run: ./gradlew --no-build-cache --console=plain test
 
-  # Mechanical determinism check of the lot specifications (SPEC-15, docs/process/writing-specs.md).
+  # Mechanical determinism check of the lot specifications (SPEC-14, docs/process/writing-specs.md).
   # `checks` is a required check on GitHub, so this job must never block a pull request that changes no specification:
   # the workflow has no `paths` filter, the job has no `if`, it runs on every pull request and exits 0 at once when
   # there is nothing to check. Python 3 is the one the runner image provides: no JDK, no Gradle, no extra action.
