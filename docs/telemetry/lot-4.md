@@ -5,8 +5,8 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Identification
 - Needs: T3. Base: `v5`.
-- Consumes: `PostHogErrorReporter` and the queue folder of [lot 3](lot-3.md#exposes), `ErrorReporter.reload` and the use case of [lot 2](lot-2.md#exposes), `DRAIN_TIMEOUT_MS` and `TEL-I2`, `TEL-I10` of the [foundation](00-foundation.md).
-- Exposes: the behaviour of `PostHogErrorReporter.reload()` when the consent is not granted.
+- Consumes: `PostHogAnalytics` and the queue folder of [lot 3](lot-3.md#exposes), `ErrorReporter.reload` and the use case of [lot 2](lot-2.md#exposes), `DRAIN_TIMEOUT_MS` and `TEL-I2`, `TEL-I10` of the [foundation](00-foundation.md).
+- Exposes: the behaviour of `PostHogAnalytics.reload()` when the consent is not granted.
 - Risk: medium. A plain flush, opt-out and close still sends a request 24 to 78 ms after the opt-out (measured on the JVM prototype): this is why the empty queue is awaited.
 
 ## Scope
@@ -21,7 +21,7 @@ Out: capture, masking and remote configuration (unchanged). The use case that tr
 
 ## Exposes
 ```kotlin
-// PostHogErrorReporter (lot 3), behaviour added by this lot
+// PostHogAnalytics (lot 3), behaviour added by this lot
 override suspend fun reload()
 // consent not granted (read from TelemetrySettings): withContext(Dispatchers.IO) { stop() }
 // Guarantee TEL-I2: on return, no PostHog request is in flight or to come, and no .event file remains.
@@ -70,7 +70,7 @@ Not tested in the prototypes. Decision rule for this lot:
 - A refusal at cold start (stored `DENIED`) goes through the same path: no SDK is set up, so only the cleanup of a leftover queue runs.
 
 ## Steps
-1. Add `DRAIN_TIMEOUT_MS` and the stop to `PostHogErrorReporter` according to the seven steps; the empty-queue detection lists `*.event` in `ph-queue`.
+1. Add `DRAIN_TIMEOUT_MS` and the stop to `PostHogAnalytics` according to the seven steps; the empty-queue detection lists `*.event` in `ph-queue`.
 2. Write `ReEnable` and decide the behaviour of `reload()` after a new grant with the rule above; record the result in the pull request and, if needed, here.
 3. Tests below, then the acceptance measurement.
 
@@ -103,7 +103,7 @@ JVM tests with `mockwebserver3` and a fake `TelemetrySettings` whose `isConsentG
 - Measurement: `DrainNormal`, `DrainServerCut` and `DrainNoNetwork`, 10 runs each. Zero request after return in the 30 runs; normal DRAIN under 1 s; DROP between 3.0 and 3.3 s; zero `.event`. A difference with the reference (119 ms; 3025 ms) is reported, not adjusted.
 - `ReEnable` decided and recorded in the pull request.
 - `CancelDuringDrain` passes: a cancellation of the use case never leaves a half-stopped SDK or a leftover queue.
-- Text search: the stop is called only from `PostHogErrorReporter`, and never from a UI component or a ViewModel.
+- Text search: the stop is called only from `PostHogAnalytics`, and never from a UI component or a ViewModel.
 
 ## Open points
 - Whether a consent granted again in the same process restarts the SDK at once: decided by `ReEnable` in this lot.

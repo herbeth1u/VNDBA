@@ -2,18 +2,18 @@
 
 Purpose: specify the persisted consent, the use case that dispatches it, the `ErrorReporter` contract, the welcome screen that asks for the consent at first launch, and the switch in Preferences.
 Status: draft for 5.0.0, last reviewed 2026-12-14
-Amended 2026-12-16 (owner, lot LA pull request 2, [ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md)): lot LA creates `:core:logging` and `ErrorReporter` (with `capture` only) and binds `AppErrorReporter` of `:app`, the one `ErrorReporter` of the app. This lot adds `reload()`, which `AppErrorReporter` implements by dispatching to its backends. `NoOpErrorReporter` is not delivered by LA and the mentions of it below are to settle when this lot is specified (open point). The reaction of `AppViewModel` uses `onEachReporting`: the effect of the consent completes before the value goes downstream.
+Amended 2026-12-16 (owner, lot LA pull request 2, [ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md)): lot LA creates `:core:logging` with `ErrorReporter` and `Analytics` (each with `capture` only), `onEachReporting`, and binds `AppErrorReporter` of `:app`, the one `ErrorReporter` of the app, which dispatches to every bound `Analytics` backend. This lot adds `reload()` to `ErrorReporter` (implemented by `AppErrorReporter`, which calls the `reload()` that this lot also adds to `Analytics`). There is no `NoOpErrorReporter`: tests use a fake, and `AppErrorReporter` with no backend bound does nothing. The reaction of `AppViewModel` uses `onEachReporting` from `:core:logging`: the effect of the consent completes before the value goes downstream.
 
 ## Identification
 - Needs: LA (the `AppViewModel` and the startup reactions), L1 and L6 (the Preferences screen that holds the switch), LL (the privacy policy page whose URL the welcome screen links to). Base: `v5`. It does not depend on T1.
 - Consumes: the rules `TEL-3`, `TEL-4`, `TEL-15`, `TEL-17` and the [consent workflow](00-foundation.md#consent-workflow) of the foundation.
-- Exposes: `Consent`, `ConsentRepository`, `ErrorReporter`, `NoOpErrorReporter` and `UpdateTrackingWithConsentUseCase`, which lots 3 to 6 implement or read.
+- Exposes: `Consent`, `ConsentRepository`, `reload()` on `ErrorReporter` and `Analytics`, and `UpdateTrackingWithConsentUseCase`, which lots 3 to 6 implement or read.
 - Risk: low. Points of attention: the welcome screen must not flash for a user who already chose, and its text must be true.
 
 ## Scope
 In:
 - the consent persisted in DataStore and exposed as a `Flow`;
-- the `ErrorReporter` contract and its no-op implementation, the only one bound in this lot;
+- `reload()` on the `ErrorReporter` and `Analytics` contracts (created by lot LA); no `Analytics` backend is bound in this lot;
 - the use case that dispatches the consent to the reporters;
 - the reaction of `AppViewModel` (created by lot LA) to the consent, including the navigation to the welcome screen;
 - the welcome screen in its own feature module, with a link to the privacy policy;
@@ -25,7 +25,7 @@ Out: any PostHog code (lot 3), the stop of the SDK (lot 4), the remote configura
 | Module | New or changed | Content |
 |---|---|---|
 | `:data:consent` | new | `Consent`, `ConsentRepository`, `ConsentDataSource` (DataStore) |
-| `:core:logging` | created by lot LA | `ErrorReporter` (`capture` in LA, `reload()` added here); `NoOpErrorReporter`: see the amendment above |
+| `:core:logging` | created by lot LA | `ErrorReporter` and `Analytics` (`capture` in LA, `reload()` added here) |
 | `:domain:telemetry` | new | `UpdateTrackingWithConsentUseCase` |
 | `:feature:welcome` | new | `WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel` |
 | `:feature:preferences` | changed | the consent row |
@@ -50,14 +50,19 @@ class ConsentRepository(dataSource: ConsentDataSource) {
     suspend fun isGranted(): Boolean
 }
 
-// :core:logging
+// :core:logging (created by lot LA with `capture` only; this lot adds `reload()` to both interfaces)
 interface ErrorReporter {
-    /** Re-reads the consent from the TelemetrySettings of the reporter (lot 3), then starts the reporting if it is granted, or stops it if it is not. Idempotent. */
+    /** Calls `reload()` of every Analytics backend. Idempotent. Implemented by AppErrorReporter (:app). */
+    suspend fun reload()
+    /** Never throws. */
+    suspend fun capture(throwable: Throwable)
+}
+interface Analytics {
+    /** Re-reads the consent from the TelemetrySettings of the backend (lot 3), then starts the reporting if it is granted, or stops it if it is not. Idempotent. */
     suspend fun reload()
     /** No effect while the consent is not granted. Never throws. */
     suspend fun capture(throwable: Throwable)
 }
-class NoOpErrorReporter : ErrorReporter   // does nothing
 
 // :domain:telemetry
 class UpdateTrackingWithConsentUseCase(errorReporter: ErrorReporter) {
@@ -66,7 +71,7 @@ class UpdateTrackingWithConsentUseCase(errorReporter: ErrorReporter) {
 }
 ```
 
-Binding: `AppErrorReporter` is bound by lot LA and stays the only `ErrorReporter`. `PostHogErrorReporter` (lot 3) is a backend that it dispatches to; it does not implement `ErrorReporter`.
+Binding: `AppErrorReporter` is bound by lot LA and stays the only `ErrorReporter`. `PostHogAnalytics` (lot 3) implements `Analytics`, is bound with `bind Analytics::class` and is gathered by `AppErrorReporter` (`getAll()`); it does not implement `ErrorReporter`.
 
 ## Specification
 
@@ -109,7 +114,7 @@ The welcome screen is outside the four back stacks: no bottom bar, no rail. It i
 ## Steps
 1. Read the repository: DataStore conventions of `:data:preferences`, `AppViewModel`, the Preferences screen, Koin modules.
 2. `:data:consent`: `Consent`, `ConsentDataSource`, `ConsentRepository`, Koin module.
-3. `:core:logging`: `ErrorReporter`, `NoOpErrorReporter`. `:domain:telemetry`: the use case.
+3. `:core:logging`: `reload()` on `ErrorReporter` and `Analytics`, and its call in `AppErrorReporter`. `:domain:telemetry`: the use case.
 4. `AppViewModel`: collect the consent, expose the loading, welcome and main states, call the use case.
 5. `:feature:welcome`: Route, Screen, ViewModel, previews, strings. Wiring in `:app`.
 6. The row in `:feature:preferences`.
@@ -117,7 +122,7 @@ The welcome screen is outside the four back stacks: no bottom bar, no rail. It i
 8. Update the [screen inventory](../product/navigation-and-screens.md) if the final screens differ.
 
 ## Tests
-Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeViewModelTest`, `UpdateTrackingWithConsentUseCaseTest`, `NoOpErrorReporterTest`) and Compose tests (`WelcomeScreenTest`, preferences row).
+Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeViewModelTest`, `UpdateTrackingWithConsentUseCaseTest`, and the `reload()` case of `AppErrorReporterTest`) and Compose tests (`WelcomeScreenTest`, preferences row).
 
 | Edge case | Expected behaviour |
 |---|---|
@@ -131,8 +136,8 @@ Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeView
 | `setConsent` throws | the flow is unchanged, no crash, the user can choose again |
 | Two quick taps on the buttons | only the first choice counts |
 | Two consent changes in a row | the use case calls are sequential, none cancelled |
-| Use case throws | logged locally, no crash |
-| `NoOpErrorReporter.reload`, `capture` | do nothing and do not throw |
+| Use case throws | reported through `ErrorReporter` by `onEachReporting`, no crash, the next value is processed |
+| `AppErrorReporter.reload` with no `Analytics` bound | does nothing and does not throw |
 | `isGranted()` with `GRANTED`, `DENIED`, no value, an unreadable file stored | `true`, `false`, `false`, `false` |
 | `isGranted()` after `setConsent(true)` then `setConsent(false)` | follows the stored value |
 | Privacy policy link | opens `ACTION_VIEW` on the cached or default URL; no `WebView`; the screen is shown with or without a cached remote value |
@@ -143,10 +148,9 @@ Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeView
 - The tests pass, with the build and the guards of the repository.
 - Text search: no `com.posthog` import in the repository at the end of the lot.
 - Manual check on the emulator: first launch shows the welcome screen; Accept then relaunch shows no welcome screen and the switch on; Decline then relaunch shows the switch off; closing the app on the welcome screen shows it again at the next start; TalkBack reads the label and the state.
-- `TEL-I1` is prepared: `NoOpErrorReporter` has no network effect (the full proof is in lot 3).
+- `TEL-I1` is prepared: `AppErrorReporter` with no `Analytics` bound has no network effect (the full proof is in lot 3).
 
 ## Open points
 - The final texts and the visuals of the welcome screen, and the "Learn more" form: to write in the specification of T2.
 - The sentence about the IP address depends on the server setting "Discard client IP data", confirmed in lot 6.
 - Whether T2 waits for L6 or the row is delivered by L6: see the needs above.
-- Does T2 still need a `NoOpErrorReporter` (tests use a fake `ErrorReporter`, and `AppErrorReporter` is always bound)? To settle when T2 is specified.

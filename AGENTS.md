@@ -56,6 +56,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 | ViewModel: one private `MutableStateFlow` per datum, `update { value }`, one `uiState` through `combine` and `stateIn`. | `ARCH-STATE-5`, `ARCH-STATE-6` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
 | Route and Screen split. No ViewModel parameter in a composable. `koinViewModel` only in a `*Route`. | `ARCH-STATE-9`, `ARCH-STATE-10` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
 | Compose stability: every composable parameter is `stable`; `ImmutableList`, not `List`. | `ARCH-STATE-12` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
+| Flows and coroutines run on the injected IO dispatcher (`AppDispatchers`, never `Dispatchers.IO`), and every scope has the exception handler that reports to `ErrorReporter`. | `ARCH-STATE-18`, `ARCH-STATE-19` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
 | Navigation: per-stack back stacks, Material list-detail with `PopLatest` and the base `BackHandler`, 600 dp rule. | `ARCH-NAV-1`, `ARCH-NAV-6`, `ARCH-NAV-8` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
 | Every screen is edge-to-edge and handles its insets. | `ARCH-NAV-10`, `UI-1` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
 | Dependencies and versions only in the version catalog. | `BUILD-6`, `DEPS-3` | [dependencies](docs/architecture/dependencies.md) |
