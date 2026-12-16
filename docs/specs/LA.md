@@ -11,15 +11,15 @@ Exposes, to T2, L4, L5 and L6 (names are Recommended, behaviour is Decided):
 - `AppRoute` in `:app`: collects `uiState` and shows `AppShell` when `screen` is `Main`.
 - One helper in `:app` that turns a repository flow into a reaction (see Behaviour).
 - The splash contract: the splash stays while `uiState.value.screen == Loading`.
-- A rule for adding a reaction (`ARCH-STATE-17`, Recommended, added by the first pull request).
+- A rule for adding a reaction (`ARCH-STATE-17`, added by the first pull request).
 
 ## Scope
 In, in order:
-1. Documentation: decision record 0020 (refines ADR 0015, does not supersede it), the rule `ARCH-STATE-17`, the catalog entry of Turbine 1.2.1 (already validated in [dependencies](../architecture/dependencies.md)).
+1. Documentation: decision record 0020 (refines ADR 0015, does not supersede it), the rule `ARCH-STATE-17` (including the gate rule below), the exception to `ARCH-STATE-10` for the Activity, the closing of the L4 open point of the [roadmap](../roadmap.md), the catalog entry of Turbine 1.2.1 (already validated in [dependencies](../architecture/dependencies.md)).
 2. `:app`: `AppUiState`, `AppScreen`, `AppViewModel`, the reaction helper, the Koin binding (`viewModelOf`), JVM tests.
 3. `:app`: `AppRoute`, `MainActivity` keep condition, and the measurement of H1.
 
-Out: every concrete reaction (consent T2, session L4, synchronisation L5, preferences snapshot L6); the welcome screen, `:feature:welcome` and the value `Welcome` (T2); the theme in the state (L6); any DataStore or network read; a maximum duration of the gate (open point).
+Out: every concrete reaction (consent T2, session L4, synchronisation L5, preferences snapshot L6); the welcome screen, `:feature:welcome` and the value `Welcome` (T2); the theme in the state (L6); any DataStore or network read.
 
 ## Modules touched
 `:app` only. No new module edge (`ARCH-DEP-1`). Dependencies added to `:app` from the catalog: `koin-compose-viewmodel`, `androidx-lifecycle-runtime-compose`, and Turbine in tests. Any other module or library: stop.
@@ -41,18 +41,20 @@ States:
 The mechanism (Decided by the owner, 2026-12-16):
 - A reaction is a `Flow` of a `:data` module. Its repository is a constructor parameter of `AppViewModel`, and so is the use case that the reaction calls. The reaction flow is built in the ViewModel with the helper, and is an input of the `combine` that builds `uiState`, directly or through an intermediate `combine`, because `ARCH-STATE-6` allows 5 flows (8 with `combineMore`) per `combine`. Nothing is collected in a separate coroutine: collecting `uiState` runs the reactions.
 - `uiState` is built as `ARCH-STATE-6` says, with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppUiState(Loading))`. No exception to the rule.
-- Consequence: nothing runs in the background. When the UI stops collecting for more than 5 seconds, the reactions stop; at the next collection each flow restarts and replays its current value, so every reaction runs again. Every effect must be idempotent. An effect in progress when the collection stops is cancelled (see risks).
-- The gate is the `combine` itself: it emits its first real state only after every combined flow has emitted once. A reaction that must not hold the splash seeds its flow with its default value.
+- Consequence: nothing runs in the background. When the UI stops collecting for more than 5 seconds, the reactions stop; at the next collection each flow restarts and replays its current value, so every reaction runs again. Every effect must be idempotent. An effect in progress when the collection stops is cancelled: the lot that owns a critical effect keeps it consistent, for example with `withContext(NonCancellable)`.
+- The gate is the `combine` itself: it emits its first real state only after every combined flow has emitted once. There is no timeout (Decided). The rule that makes this safe: a flow in the gate is read from a persisted source (DataStore) that always emits its stored value or its default; synchronisation (L5) and the network never take part in the gate and always run asynchronously. A reaction that must not hold the splash seeds its flow with its default value.
 - With no flow at all, `combine` of nothing never emits. In LA `uiState` is built from one flow that emits `Main` at once, and the first reaction added by a later lot joins the `combine`.
 
 The helper turns a source flow into a reaction (Decided: behaviour; Recommended: shape). It takes the source flow, a default value, the effect (`suspend (T) -> Unit`) and the local logger, and returns a `Flow<T>` with these properties:
-- Each value is emitted downstream first, then the effect runs (Recommended). So a use case that is slow or never returns does not delay the first state (`PROD-7`).
+- Each value is emitted downstream first, then the effect runs (Decided). So a use case that is slow or never returns does not delay the first state (`PROD-7`).
 - Effects run in order, one at a time, none cancelled by a following value.
 - An effect that throws, except `CancellationException`, is logged locally (`Log.e`, never sent) and the flow goes on with the next value. Failure means no retry of its own: the replay of the next start or the next foreground return is the retry.
 - A source flow that throws before its first value is logged and replaced by its default value, so the gate opens. A source that throws later is logged and its last value stays.
 - No effect touches the UI, navigates or opens a message. A use case that does heavy work switches dispatcher itself (no blocking work on the main thread).
 
-The local logger is a one-method interface of `:app` bound to `Log.e` in Koin, with a fake in tests, because `android.util.Log` is not available on the JVM (Recommended).
+The local logger is a one-method interface of `:app` bound to `Log.e` in Koin, with a fake in tests, because `android.util.Log` is not available on the JVM (Decided).
+
+`by viewModel()` in `MainActivity` is an exception to the spirit of `ARCH-STATE-10` (Decided): the splash API reads its keep condition in `onCreate`, outside any composable, so the Activity has no other way to reach the state. The exception is written in `ARCH-STATE-10`, for this call only.
 
 ## Data and API
 None. No VNDB call, no Room, no DataStore. `AppViewModel` has no repository yet.
@@ -60,13 +62,16 @@ None. No VNDB call, no Room, no DataStore. `AppViewModel` has no repository yet.
 ## Questions answered
 | Question | Answer | Status |
 |---|---|---|
-| Reactions: constructor parameters or `AppReaction` objects | Constructor parameters. A reaction is a repository flow with `onEach`-like effect, combined into `uiState` | Decided (owner, 2026-12-16) |
+| Reactions: constructor parameters or `AppReaction` objects | Constructor parameters. A reaction is a repository flow with an effect, combined into `uiState` | Decided (owner, 2026-12-16) |
 | What stops reactions in the background | `WhileSubscribed(5_000)` as everywhere. They restart and replay at the next foreground return, so they are idempotent | Decided (owner, 2026-12-16) |
 | Root state and the full-screen welcome screen outside the four stacks | `AppUiState(screen)` data class plus enum; `AppRoute` switches. No fifth stack, no key (`ARCH-NAV-1`) | Decided (owner, 2026-12-16) |
 | `AppViewModel` and the splash | `MainActivity` reads `uiState.value` through `by viewModel()` for the keep condition and does not collect; `AppRoute` collects | Decided (owner, 2026-12-16) |
 | What a failing reaction does | Local log, no crash, the reaction goes on; a source that throws opens the gate with its default | Decided (owner, 2026-12-16) |
-| LA enum members | `Loading` and `Main`; T2 adds `Welcome` with its branch, so LA holds no dead branch | Recommended |
-| State emitted before the effect | Yes, so that an effect never delays the gate | Recommended |
+| Maximum duration of the gate | No timeout: gate flows come from persisted sources that always emit; synchronisation never gates | Decided (owner, 2026-12-16) |
+| Does L4 need LA | No, L4 is independent of LA | Decided (owner, 2026-12-16) |
+| `by viewModel()` against `ARCH-STATE-10` | Written as an exception, by design of the splash API | Decided (owner, 2026-12-16) |
+| Effect cancelled by the 5-second stop | Each lot makes its critical effect consistent (for example `withContext(NonCancellable)`) | Decided (owner, 2026-12-16) |
+| LA enum members; state emitted before the effect; local logger; test seam | `Loading` and `Main` (T2 adds `Welcome`); yes; a small interface of `:app`; none, the helper is tested alone and each lot adds its reaction to `AppViewModelTest` | Decided (owner, 2026-12-16) |
 
 ### Hypotheses
 - H1: with the keep condition reading `.value` and the first collection started by `AppRoute`, the splash is released with no visible empty frame between the splash and the shell, on API 26 and API 36. False if one run shows such a frame. Fallback if false: `MainActivity` also collects with `repeatOnLifecycle(STARTED)`; this goes to the owner before the lot continues and is recorded in ADR 0020.
@@ -75,12 +80,7 @@ None. No VNDB call, no Room, no DataStore. `AppViewModel` has no repository yet.
 Measurement of H1 (`TEST-8`): cold start on an emulator pinned with `ANDROID_SERIAL` (never the owner's phone), one warm-up discarded, at least 10 runs per API level, `am start -S -W` `TotalTime`, median and p95, against the same measure on `v5` before LA; the frames are checked on a screen recording. "Emulator, indicative". No threshold is set: the owner judges the difference.
 
 ## Open points
-- Maximum duration of the gate: a flow that never emits holds the splash for ever. `PROD-7` says startup never blocks. Whether LA adds a timeout that opens the gate with defaults, and its value, is to decide (the owner, at review). No value is guessed here.
-- Whether L4 needs LA ([roadmap](../roadmap.md), open points): to settle when L4 is specified.
-- `ARCH-STATE-10` and its Konsist test 8 target `koinViewModel(`. `by viewModel()` in `MainActivity` is a different call outside a composable and is not covered. Whether the rule text should name it: to confirm at review.
 - ADR 0015 and the telemetry documents say that `AppViewModel` "navigates to `WelcomeRoute`". ADR 0020 refines this to "the root state shows the welcome screen"; T2 aligns the telemetry documents.
-- An effect cancelled by the 5-second stop (for example a DRAIN of telemetry, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)): whether T2 and T4 shield it is for those lots.
-- A test seam to feed `AppViewModel` fake flows before the first real reaction. Recommended: none; the helper is tested alone and each later lot adds its reaction to `AppViewModelTest`.
 
 ## Acceptance criteria
 - The splash stays until `uiState` is not `Loading`; the app never shows a frame that the first emission would replace (H1 measured).
@@ -100,16 +100,17 @@ None.
 - The class can become a catch-all: each reaction stays one small flow and one use-case call, the logic stays in the use case.
 - The `combine` grows with the lots: beyond 5 flows, use an intermediate `combine` or `combineMore` (up to 8).
 - Re-running reactions at every foreground return can repeat a costly effect: every later lot states the idempotence of its effect.
+- A flow in the gate that does not come from a persisted source could hold the splash: the gate rule above forbids it, and each lot checks it.
 - H1 may fail; the fallback is above.
 
 ## Pull requests
-1. Documentation: ADR 0020, `ARCH-STATE-17`, Turbine catalog entry.
+1. Documentation: ADR 0020, `ARCH-STATE-17`, the `ARCH-STATE-10` exception, the roadmap open point, Turbine catalog entry.
 2. State and reactions: `AppUiState`, `AppScreen`, `AppViewModel`, the helper, the logger, Koin binding, tests.
 3. Root and splash: `AppRoute`, `MainActivity`, the measurement of H1 and its result written in this file.
 Each is reviewable alone. Order 1 to 3.
 
 ## Stop conditions
-Stop and ask if: a module or library outside the list is needed; a rule would be broken (`ARCH-STATE-6` in particular); H1 fails; the gate needs a timeout the owner has not set; `AppViewModel` would need a concrete reaction of another lot.
+Stop and ask if: a module or library outside the list is needed; a rule would be broken (`ARCH-STATE-6` in particular); H1 fails; a flow of the gate does not come from a persisted source; `AppViewModel` would need a concrete reaction of another lot.
 
 ## Errata
 None.
