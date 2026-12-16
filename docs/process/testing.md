@@ -40,7 +40,7 @@ From the base up. The base is large and fast; the top is small and slow.
 | Before the pull request | All tests and all guards, including the Compose stability task with `--no-build-cache` and the scanner in APK mode |
 | Pull request CI (`checks`, `release-build`) | Spotless, Detekt, the architecture tests alone, all unit tests, the stability task, the unsigned release build and the scanner |
 | Tag CI (`release`) | The signed release build, the release asset, the reproducibility job |
-| On request | Contract tests, instrumented tests, journeys, the typing regression test |
+| On request | Contract tests, instrumented tests, journeys |
 The Gradle task names are fixed in lot L0.
 ## Commands
 Status: lot L0, last pull request. Only the commands that exist are listed. The signed release build and the reproducibility job run in the `release` workflow only (`BUILD-10`); they have no local command.
@@ -107,35 +107,6 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - A journey must check the screenshot as well as the layout dump: the layout dump lists elements drawn under other views.
 - Whether "Run Journey with Agent" is offered in Studio for Claude Agent is not verified.
 
-## The typing regression test
-Acceptance criterion of lot L1 ([state and ViewModels](../architecture/state-and-viewmodels.md), `ARCH-STATE-4`): fast typing through `adb`, at least 200 trials at rest and 200 under CPU load, each with zero mismatch, on both the direct field and the variant whose text also feeds the `combine` of `uiState`. The test must pass before text fields are used in other lots.
-
-### Method, and what is not in the repository
-The measurement used a debug-only fixture Activity and a script that ran on the device. The owner decided, once the results were confirmed, not to keep either in the repository: they were removed in the last commits of pull request 160. They remain in the history of that pull request, in the commit `test(app): add the debug typing fixture and the adb typing regression script`, if the test ever has to be rerun (see the open points). The method, so that a rerun is comparable:
-- Everything is pinned to the emulator (`-s emulator-5554`), and nothing else heavy runs meanwhile.
-- The fixture hosts a variant in an Activity of the debug build, launched with `adb shell am start`: `direct` (the real Search screen), `combined` (the same field, whose text also feeds the `combine` of a `uiState` on another dispatcher), and `bound` (a negative control: the field shows the text that came back through `uiState`, the pattern that `ARCH-STATE-4` rejects).
-- `load` is one busy loop per CPU core, started on the device for the whole run.
-- Each trial clears the field, types a string of letters, digits and spaces in two bursts of `input text`, waits 0.5 s, and reads the text back with `uiautomator dump`. A mismatch is read again after 2 s: it is a failure only if it persists; a mismatch that settled is counted as `late` and reported.
-- A run ends with the counts of trials, passes, failures, late reads and unreadable dumps.
-
-### Result (lot L1, pull request 4, 2026-12-16)
-Emulator, indicative: Pixel 10 Pro AVD, API 36, x86_64, 4 cores, software GPU, debug build, `emulator-5554`; nothing else heavy ran. Load is 4 busy loops (one per core). A trial is one clear, two bursts and one read-back; every run is 200 trials after a cold launch of the fixture Activity (no separate warm-up, the fields are typed into at once).
-
-| Variant | Mode | Trials | Failures | Late | Unreadable | Duration |
-|---|---|---|---|---|---|---|
-| `direct` | rest | 200 | 0 | 0 | 0 | 14 min 41 s |
-| `combined` | rest | 200 | 0 | 0 | 0 | 14 min 36 s |
-| `direct` | load | 200 | 0 | 0 | 0 | 22 min 24 s |
-| `combined` | load | 200 | 0 | 0 | 0 | 23 min 13 s |
-
-Zero failures in 200 trials bounds each failure rate under about 1.5 % at 95 % confidence (rule of three). The negative control `bound` failed on the first 3 of 3 trials under load, and was stopped there; this is not a rate. A run before these was lost when the emulator stopped after 40 trials (no failure); it is not counted. This is not a proof for a physical phone, a hardware keyboard or a real IME: `input text` injects key events, it does not go through a software keyboard.
-
-Pitfalls (measured, 2026-12-16):
-- Stopping the `adb` client does not stop a script that runs on the device, nor its busy loops. Stop them on the device (with a `pkill -f` pattern written so that it does not match its own command line, for example `'name-of-scrip[t]'`) and check that the CPU is idle.
-- A freshly booted software-GPU emulator can show a "System UI isn't responding" dialog that hides the field: the field is then missing from the dump. Dismiss it (Wait), then rerun.
-- An emulator that stops mid-run (the host went to sleep) loses the run: start again from trial 1.
-- The `bound` control failed on its first 3 of 3 trials under load (for example `steins gate` read back as `tensges`), so the harness can see corruption.
-
 ## Measurement rules
 - Warm up first, then at least 5 runs; report the median and the p95; say cold or warm.
 - Name the device. On the emulator write "emulator, indicative" next to the figure. Never present an emulator figure as a phone benchmark.
@@ -148,4 +119,3 @@ Pitfalls (measured, 2026-12-16):
 - Whether instrumented tests run in CI, and in a blocking job (not decided).
 - What justifies a Robolectric test, beyond the recommendation above.
 - How contract tests are selected so that CI never runs them (lot L2).
-- None for the typing regression test: the owner decided (2026-12-16) that the pattern of ADR 0006 is assumed to keep working and is not retested in L7 and L11. It is rerun only if a text field shows corrupted text.

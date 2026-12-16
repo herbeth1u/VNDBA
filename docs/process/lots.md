@@ -214,7 +214,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 - The first-run screens for a user who is not logged in (with lot L4).
 
 **Acceptance criteria.** Sorting and filtering are 100 % local. No focus on launch. Plurals are correct ("1 visual novel"). Previews and the adaptive rule hold. Pull-to-refresh forces the refresh of the list data (`UI-6`).
-**Tests required.** ViewModel tests of filters and sorts; list query reactivity; previews. The typing regression test is not rerun (owner decision, 2026-12-16, see [testing](testing.md)).
+**Tests required.** ViewModel tests of filters and sorts; list query reactivity; previews. The typing regression test is not rerun (owner decision, 2026-12-16, see [ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1)).
 **Gates.** None.
 **Known risks.** Known flaws of the previous UI: a card title overlapping the status bar, and a plural bug. The Filter field takes focus at launch on API 26 (cause not investigated).
 
@@ -314,7 +314,7 @@ The app side is not in this lot: the link on the welcome screen and in Preferenc
 
 **To specify before starting.** The search filters beyond `search` and their request members ([filters and sorting](../api/filters-and-sorting.md)).
 **Acceptance criteria.** To specify. The server sorts only for Search and rankings (`API-FLT-3`).
-**Tests required.** ViewModel tests; filter builder JSON tests. The typing regression test is not rerun (owner decision, 2026-12-16, see [testing](testing.md)).
+**Tests required.** ViewModel tests; filter builder JSON tests. The typing regression test is not rerun (owner decision, 2026-12-16, see [ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1)).
 **Gates.** None.
 **Known risks.** `sort=searchrank` works only with a top-level `search` filter (`API-PIT-17`).
 

@@ -22,7 +22,7 @@ Status: Decided.
 - Compose stability is strict: every composable parameter must be reported `stable` (`ARCH-STATE-12`).
 
 Status: Measured (lot L1, pull request 4, 2026-12-16, emulator, indicative).
-- The typing regression test passed on both variants (the direct field, and the field whose text also feeds the `combine` of `uiState`): 200 trials each at rest and under CPU load, zero failure, so each rate is under about 1.5 % at 95 % confidence. The method and the table are in [testing](../process/testing.md). Text fields may be used in other lots. Not verified on a physical phone or with a real software keyboard (lot L16).
+- The typing regression test passed on both variants (the direct field, and the field whose text also feeds the `combine` of `uiState`): 200 trials each at rest and under CPU load, zero failure, so each rate is under about 1.5 % at 95 % confidence. The method and the table are in [the section below](#typing-regression-test-lot-l1). Text fields may be used in other lots. Not verified on a physical phone or with a real software keyboard (lot L16).
 
 ## Alternatives considered
 | Alternative | Why it was not retained |
@@ -47,6 +47,34 @@ Status: Measured (lot L1, pull request 4, 2026-12-16, emulator, indicative).
 - A list screen with six sources needed `combineMore`, and it works with `stateIn`.
 - A Konsist rule on `koinViewModel` placement failed on a violating sample (see [ADR 0013](0013-quality-gates.md)). The Route and Screen rules have not been exercised yet.
 - Strong skipping does not make the stability rule redundant: an unstable class is compared with `===`, and a new equal instance triggers recomposition. A value class over `String` and an enum from a non-Compose module were inferred stable.
+
+## Typing regression test (lot L1)
+Acceptance criterion of lot L1 (`ARCH-STATE-4`): fast typing through `adb`, at least 200 trials at rest and 200 under CPU load, each with zero mismatch, on both the direct field and the variant whose text also feeds the `combine` of `uiState`. It had to pass before text fields were used in other lots. It passed (lot L1, pull request 4, 2026-12-16).
+
+### Method, and what is not in the repository
+The measurement used a debug-only fixture Activity and a script that ran on the device. The owner decided, once the results were confirmed, not to keep either in the repository: they were removed in the last commits of pull request 160. They remain in the history of that pull request, in the commit `test(app): add the debug typing fixture and the adb typing regression script`, if the test ever has to be rerun. The method, so that a rerun is comparable:
+- Everything is pinned to the emulator (`-s emulator-5554`), and nothing else heavy runs meanwhile.
+- The fixture hosts a variant in an Activity of the debug build, launched with `adb shell am start`: `direct` (the real Search screen), `combined` (the same field, whose text also feeds the `combine` of a `uiState` on another dispatcher), and `bound` (a negative control: the field shows the text that came back through `uiState`, the pattern that `ARCH-STATE-4` rejects).
+- `load` is one busy loop per CPU core, started on the device for the whole run.
+- Each trial clears the field, types a string of letters, digits and spaces in two bursts of `input text`, waits 0.5 s, and reads the text back with `uiautomator dump`. A mismatch is read again after 2 s: it is a failure only if it persists; a mismatch that settled is counted as `late` and reported.
+- A run ends with the counts of trials, passes, failures, late reads and unreadable dumps.
+
+### Result
+Emulator, indicative: Pixel 10 Pro AVD, API 36, x86_64, 4 cores, software GPU, debug build, `emulator-5554`; nothing else heavy ran. Load is 4 busy loops (one per core). A trial is one clear, two bursts and one read-back; every run is 200 trials after a cold launch of the fixture Activity (no separate warm-up, the fields are typed into at once).
+
+| Variant | Mode | Trials | Failures | Late | Unreadable | Duration |
+|---|---|---|---|---|---|---|
+| `direct` | rest | 200 | 0 | 0 | 0 | 14 min 41 s |
+| `combined` | rest | 200 | 0 | 0 | 0 | 14 min 36 s |
+| `direct` | load | 200 | 0 | 0 | 0 | 22 min 24 s |
+| `combined` | load | 200 | 0 | 0 | 0 | 23 min 13 s |
+
+Zero failures in 200 trials bounds each failure rate under about 1.5 % at 95 % confidence (rule of three). The negative control `bound` failed on its first 3 of 3 trials under load (for example `steins gate` read back as `tensges`) and was stopped there; this is not a rate, but it shows that the harness can see corruption. A run before these was lost when the emulator stopped after 40 trials (no failure); it is not counted. This is not a proof for a physical phone, a hardware keyboard or a real IME: `input text` injects key events, it does not go through a software keyboard.
+
+### Pitfalls (measured, 2026-12-16)
+- Stopping the `adb` client does not stop a script that runs on the device, nor its busy loops. Stop them on the device (with a `pkill -f` pattern written so that it does not match its own command line, for example `'name-of-scrip[t]'`) and check that the CPU is idle.
+- A freshly booted software-GPU emulator can show a "System UI isn't responding" dialog that hides the field: the field is then missing from the dump. Dismiss it (Wait), then rerun.
+- An emulator that stops mid-run (the host went to sleep) loses the run: start again from trial 1.
 
 ## Open points
 - The typing regression test: passed in lot L1. Owner decision (2026-12-16): the pattern is assumed to keep working, so the test is not rerun in the lots that add a text field (L7, L11). The ViewModel tests of the pattern (the text is updated synchronously and does not change `uiState`) are the non-regression check. If a text field ever shows corrupted text, the test of lot L1 is rerun from the history of pull request 160 and this record is reopened.
