@@ -79,7 +79,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 **Scope.** The `AppViewModel` of `:app`, which owns the state of the whole app and the reactions that must run at every app start. It delivers:
 - the root state (`AppUiState`, a single `uiState` built with `combine` and `stateIn`, `ARCH-STATE-5`, `ARCH-STATE-6`): a loading state while the startup snapshot is read, then the ready state that the shell shows;
 - the loading gate: the splash screen (`core-splashscreen`) stays until the first emission of every flow the root state needs, so no screen flashes (`PREF-2`, `PROD-7`); with nothing to wait for yet, the gate is empty;
-- the mechanism of reactions: a flow of a `:data` module, built with one helper of `:app` and combined into `uiState`, each value emitted first and then its effect run in order by a use case. A reaction runs at every collection, because the flow emits its current value at start, and again at every change; it stops 5 seconds after the UI stops collecting, so every effect is idempotent ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md));
+- the mechanism of reactions: a flow of a `:data` module, built with one helper of `:app` and combined into `uiState`, its effect calling a use case; whether the effect holds the gate, and how effects are ordered or cancelled, is decided by each lot. A reaction runs at every collection, because the flow emits its current value at start, and again at every change; it stops 5 seconds after the UI stops collecting, so every effect is idempotent ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md));
 - the rules for adding a reaction (`ARCH-STATE-17`: one small flow per reaction, never a UI side effect, failures logged locally and never crashing the app, no blocking work on the main thread).
 
 The first reactions come from other lots: the telemetry consent (T2, `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences snapshot (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
@@ -95,7 +95,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Acceptance criteria.**
 - The splash screen stays until the gate is open, and the app never shows a screen that the first emission would replace.
 - Startup is never blocked by a reaction (`PROD-7`): a reaction that never emits leaves the gate closed only for the flows declared in the gate.
-- Two quick emissions run their reactions in order, none cancelled.
+- Each reaction states whether its effect holds the gate and how quick emissions are ordered or cancelled; the helper supports the modes that the specification retains.
 - A reaction that throws does not crash the app.
 **Tests required.** ViewModel tests with fake flows (`kotlinx-coroutines-test`, Turbine only where the order matters): the gate, the order, the failure.
 **Gates.** None.
