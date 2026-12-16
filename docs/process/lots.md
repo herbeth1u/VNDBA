@@ -102,6 +102,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Known risks.** The class can become a catch-all. Each reaction stays one small function that calls a use case, and the logic stays in the use case.
 
 ## L2 - VNDB API client
+**Specification.** [docs/specs/L2/](../specs/L2/README.md).
 **Scope.** `:core:network` (generic) and the VNDB module or modules chosen under `ARCH-MOD-6`: typed requests, one DTO per field set, filters, the error types `Offline`, `Unauthorized`, `RateLimited`, `Server`, `Malformed` and `Unknown`, the multi-state `released` field, and the title rule (romanized is `title`, original is `alttitle ?: title`, 0 violation on 47 VN). See [API overview](../api/overview.md), [client rules](../api/client-rules.md), [field sets](../api/field-sets.md), [filters and sorting](../api/filters-and-sorting.md), [pitfalls](../api/pitfalls.md).
 **Modules touched.** `:core:network`, one or more `:data` modules, possibly a `:support` module.
 **Needs.** L0.
