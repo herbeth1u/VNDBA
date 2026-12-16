@@ -46,13 +46,13 @@ The mechanism (Decided by the owner, 2026-12-16):
 - With no flow at all, `combine` of nothing never emits. In LA `uiState` is built from one flow that emits `Main` at once, and the first reaction added by a later lot joins the `combine`.
 
 The helper turns a source flow into a reaction (Decided: behaviour; Recommended: shape). It takes the source flow, a default value, the effect (`suspend (T) -> Unit`) and the local logger, and returns a `Flow<T>` with these properties:
-- Each value is emitted downstream first, then the effect runs (Decided). So a use case that is slow or never returns does not delay the first state (`PROD-7`).
-- Effects run in order, one at a time, none cancelled by a following value.
-- An effect that throws, except `CancellationException`, is logged locally (`Log.e`, never sent) and the flow goes on with the next value. Failure means no retry of its own: the replay of the next start or the next foreground return is the retry.
-- A source flow that throws before its first value is logged and replaced by its default value, so the gate opens. A source that throws later is logged and its last value stays.
-- No effect touches the UI, navigates or opens a message. A use case that does heavy work switches dispatcher itself (no blocking work on the main thread).
+- Whether the effect holds the gate is decided per reaction, not by a rule (owner review, 2026-12-16). An effect that must finish before the app is shown (for example starting the telemetry SDK) completes before its value is emitted; another emits first and runs after. An effect that holds the gate must terminate (`PROD-7`).
+- The order, parallelism and cancellation of effects are not fixed by the helper. Effects that conflict are combined into one effect by their lot (owner review, 2026-12-16).
+- An effect that throws, except `CancellationException`, is reported and the flow goes on. Failure means no retry of its own: the replay of the next start or the next foreground return is the retry.
+- A source flow that throws before its first value is reported and replaced by its default value, so the gate opens. A source that throws later is reported and its last value stays.
+- No restriction is set on what an effect may do. A use case that does heavy work switches dispatcher itself (no blocking work on the main thread).
 
-The local logger is a one-method interface of `:app` bound to `Log.e` in Koin, with a fake in tests, because `android.util.Log` is not available on the JVM (Decided).
+The logger is a one-method interface of `:app`, bound in Koin, with a fake in tests, because `android.util.Log` is not available on the JVM (Decided). In a debug build it logs locally (`Log.e`) only; in any other build it reports to the telemetry logger (PostHog, behind `ErrorReporter`, with the consent) (Decided, owner review, 2026-12-16). Until T3 delivers `ErrorReporter`, the non-debug binding does nothing.
 
 `by viewModel()` in `MainActivity` is an exception to the spirit of `ARCH-STATE-10` (Decided): the splash API reads its keep condition in `onCreate`, outside any composable, so the Activity has no other way to reach the state. The exception is written in `ARCH-STATE-10`, for this call only.
 
@@ -66,26 +66,27 @@ None. No VNDB call, no Room, no DataStore. `AppViewModel` has no repository yet.
 | What stops reactions in the background | `WhileSubscribed(5_000)` as everywhere. They restart and replay at the next foreground return, so they are idempotent | Decided (owner, 2026-12-16) |
 | Root state and the full-screen welcome screen outside the four stacks | `AppUiState(screen)` data class plus enum; `AppRoute` switches. No fifth stack, no key (`ARCH-NAV-1`) | Decided (owner, 2026-12-16) |
 | `AppViewModel` and the splash | `MainActivity` reads `uiState.value` through `by viewModel()` for the keep condition and does not collect; `AppRoute` collects | Decided (owner, 2026-12-16) |
-| What a failing reaction does | Local log, no crash, the reaction goes on; a source that throws opens the gate with its default | Decided (owner, 2026-12-16) |
+| What a failing reaction does | Reported (local log in debug, telemetry logger otherwise), no crash, the reaction goes on; a source that throws opens the gate with its default | Decided (owner, 2026-12-16; logger revised at review) |
 | Maximum duration of the gate | No timeout: gate flows come from persisted sources that always emit; synchronisation never gates | Decided (owner, 2026-12-16) |
 | Does L4 need LA | No, L4 is independent of LA | Decided (owner, 2026-12-16) |
 | `by viewModel()` against `ARCH-STATE-10` | Written as an exception, by design of the splash API | Decided (owner, 2026-12-16) |
 | Effect cancelled by the 5-second stop | Each lot makes its critical effect consistent (for example `withContext(NonCancellable)`) | Decided (owner, 2026-12-16) |
-| LA enum members; state emitted before the effect; local logger; test seam | `Loading` and `Main` (T2 adds `Welcome`); yes; a small interface of `:app`; none, the helper is tested alone and each lot adds its reaction to `AppViewModelTest` | Decided (owner, 2026-12-16) |
+| LA enum members; state emitted before the effect; logger; test seam | `Loading` and `Main` (T2 adds `Welcome`); no rule, case by case (revised at review: PostHog must start before the gate opens); a small interface of `:app`; none, the helper is tested alone and each lot adds its reaction to `AppViewModelTest` | Decided (owner, 2026-12-16; revised at review) |
 
 ### Hypotheses
 - H1: with the keep condition reading `.value` and the first collection started by `AppRoute`, the splash is released with no visible empty frame between the splash and the shell, on API 26 and API 36. False if one run shows such a frame. Fallback if false: `MainActivity` also collects with `repeatOnLifecycle(STARTED)`; this goes to the owner before the lot continues and is recorded in ADR 0020.
-- H2: two quick values run their effects in order and none is cancelled. Checked by a JVM test.
-- H3: an effect that never returns does not delay the first non-`Loading` state. Checked by a JVM test.
+- H2 and H3 (ordered effects, none cancelled; an effect that never returns does not delay the first state) are withdrawn: the owner review of 2026-12-16 made both case by case. They come back as tests of each mode once the shape of the helper is answered (open point).
 Measurement of H1 (`TEST-8`): cold start on an emulator pinned with `ANDROID_SERIAL` (never the owner's phone), one warm-up discarded, at least 10 runs per API level, `am start -S -W` `TotalTime`, median and p95, against the same measure on `v5` before LA; the frames are checked on a screen recording. "Emulator, indicative". No threshold is set: the owner judges the difference.
 
 ## Open points
+- Shape of the helper after the review of 2026-12-16: how a lot chooses between an effect that holds the gate and one that runs after the value, and between ordered, parallel and cancelling effects (a parameter, two helpers, or no helper for such an effect). To answer with the owner before pull request 2.
+- The non-debug logger needs `ErrorReporter` (T3). LA binds a no-op; T3 replaces it. Is that acceptable, or must LA define the logger interface in a way that T3 can implement without touching `:app`?
 - ADR 0015 and the telemetry documents say that `AppViewModel` "navigates to `WelcomeRoute`". ADR 0020 refines this to "the root state shows the welcome screen"; T2 aligns the telemetry documents.
 
 ## Acceptance criteria
 - The splash stays until `uiState` is not `Loading`; the app never shows a frame that the first emission would replace (H1 measured).
 - With no reaction, `uiState` is `Main` after the first collection and `Loading` before it.
-- The helper: values are emitted before their effect (H3); effects run in order, none cancelled (H2); an effect that throws is logged and the next value is processed; a source that throws before its first value yields its default; a `CancellationException` is not swallowed.
+- The helper: each mode that the open point below retains is tested (an effect that holds the gate delays the value until it completes; one that does not, never delays it); an effect that throws is reported and the next value is processed; a source that throws before its first value yields its default; a `CancellationException` is not swallowed.
 - Rotation keeps the `AppViewModel` and does not show the splash again.
 - `AppShell` and `AppNavigator` are unchanged; `MainActivity` has one keep-condition line and no other logic.
 - `checkComposeStability --strict`, `checkModuleGraph`, the architecture tests, Spotless and Detekt pass.
