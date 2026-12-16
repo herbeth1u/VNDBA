@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-16
 ## Hypotheses
 | ID | Hypothesis (a sentence that can be false) | Confirmed if | Result |
 |---|---|---|---|
-| H1 | A token bucket of capacity 10 and one token per 1,600 ms never lets more than 197 requests through in any 300 s window | The arithmetic holds (10 plus 187 whole refills in 300 s) and `HeavySessionTest` finds a maximum of 197 on 400 sequential requests | Decided (arithmetic, replayed by the test in step 6) |
+| H1 | A token bucket of the default capacity 10 and one token per 1,600 ms never lets more than 197 requests through in any 300 s window | The arithmetic holds (10 plus 187 whole refills in 300 s) and `HeavySessionTest` finds a maximum of 197 on 400 sequential requests | Decided (arithmetic, replayed by the test in step 6) |
 | H2 | A first synchronisation of 527 entries costs 8 requests and needs no wait | 1 `/authinfo`, 1 `/ulist_labels` and 6 pages of 100 entries are at most 10 requests | Decided (arithmetic, replayed by the test in step 6) |
 | H3 | Ktor on OkHttp keeps OkHttp's transparent gzip, so no Ktor plugin is needed | `GzipOnTheWireTest` sees `Accept-Encoding: gzip` on the wire and a decoded body | Open (README, first `Confirm at implementation` point) |
 | H4 | Without `ContentNegotiation`, no YAML library (`kaml`, `snakeyaml`) enters the release dex | `apkanalyzer dex packages --defined-only` lists no class of `org.yaml`, `com.charleskorn.kaml` or `org.snakeyaml` | Open (acceptance criterion 7) |
@@ -44,7 +44,7 @@ Requests: `POST /vn` for v4 with the six detail sets, `POST /character` and `POS
 
 ### Arithmetic of the token bucket
 - Capacity 10 and refill 1,600 ms: in a window of 300 s, 300 / 1.6 = 187.5, so 187 whole refills, so at most 10 + 187 = 197 requests. The limit is 200 per 5 minutes ([client rules](../../api/client-rules.md)). The margin is 3 requests.
-- A capacity of 13 would give exactly 200 and no margin. That is why the remote flag of Q3 accepts 1 to 10 and never more.
+- A capacity of 13 gives exactly 200 and no margin; a capacity of 14 or more gives 201 or more by arithmetic (capacity plus 187). The owner chose no upper bound for the remote value (Q5), so this is a known risk of the [README](README.md#known-risks), and the default stays 10.
 - 150 concurrent requests: 10 at time 0, then one per 1.6 s; the 150th is the 140th refill: 140 x 1.6 s = 224 s.
 - 17 sequential requests: the 17th is the 7th refill: 7 x 1.6 s = 11.2 s.
 - 400 sequential requests: the 400th is the 390th refill: 390 x 1.6 s = 624 s.
@@ -62,7 +62,11 @@ Requests: `POST /vn` for v4 with the six detail sets, `POST /character` and `POS
 - Ktor `ContentEncoding` next to OkHttp's gzip: rejected, because two layers would both try to decode (`API-CLI-6`). It stays as the fallback of H3.
 - The Ktor `HttpTimeout` plugin: rejected, because OkHttp has the four timeouts and the plugin would be a second source of the same value.
 - A coroutine `Mutex` around the token bucket: rejected, because a mutex held during `delay` makes a cancelled waiter block the next one, and the credit and debt model needs no lock while waiting.
-- A capacity above 10: rejected, because 13 leaves no margin under 200 requests per 5 minutes.
+- A remote capacity bounded to 1 to 10 (the first design): rejected by the owner (Q5), who wants no upper limit on any remote value. A bound can be added in the telemetry lots.
+- Repositories that return the DTOs, with the mapping left to the consumers (the first design): rejected by the owner (Q4), because a Repository must expose agnostic business models and keep the serializer types in its module.
+- A `:data` module that holds the shared vocabulary so that features may use it: rejected, because it needs an exception to the rule that every `:data` module has a Repository and a DataSource (`ARCH-MOD-4`), and the name of a model-only module is misleading.
+- Plain `String` and `Int` at the Repository boundary instead of `VnId`, `Released` and `Page`: rejected, because every consumer would parse the date and the identifier again and the title and release rules would not be shared types.
+- Giving features a declared dependency on `:support:vndbclient`: rejected, because it exposes `VndbApi`, the filters and the queries to the screens and breaks `ARCH-DEP-10` for the whole module.
 - Retrying a `5xx`: rejected, because `API-CLI-4` retries `429` only, and a retry of a server error can repeat a heavy query.
 - `VndbAuth.Token` as a `data class`: rejected, because `toString`, `copy` and `component1` would expose the token.
 - A `Retry-After` given as an HTTP date: not supported (treated as absent), because the API sends no such header that was ever seen (`API-PIT-32`) and a clock-dependent wait cannot be tested with virtual time without a second source of time.
