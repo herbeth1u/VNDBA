@@ -111,7 +111,7 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 Acceptance criterion of lot L1 ([state and ViewModels](../architecture/state-and-viewmodels.md), `ARCH-STATE-4`): fast typing through `adb`, at least 200 trials at rest and 200 under CPU load, each with zero mismatch, on both the direct field and the variant whose text also feeds the `combine` of `uiState`. The test must pass before text fields are used in other lots.
 
 ### Method, and what is not in the repository
-The measurement used a debug-only fixture Activity and a script that ran on the device. The owner decided, once the results were confirmed, not to keep either in the repository: they were removed in the last commits of pull request 160. They remain in the history of that pull request, in the commit `test(app): add the debug typing fixture and the adb typing regression script`, if a later lot has to rerun the test (see the open points). The method, so that a rerun is comparable:
+The measurement used a debug-only fixture Activity and a script that ran on the device. The owner decided, once the results were confirmed, not to keep either in the repository: they were removed in the last commits of pull request 160. They remain in the history of that pull request, in the commit `test(app): add the debug typing fixture and the adb typing regression script`, if the test ever has to be rerun (see the open points). The method, so that a rerun is comparable:
 - Everything is pinned to the emulator (`-s emulator-5554`), and nothing else heavy runs meanwhile.
 - The fixture hosts a variant in an Activity of the debug build, launched with `adb shell am start`: `direct` (the real Search screen), `combined` (the same field, whose text also feeds the `combine` of a `uiState` on another dispatcher), and `bound` (a negative control: the field shows the text that came back through `uiState`, the pattern that `ARCH-STATE-4` rejects).
 - `load` is one busy loop per CPU core, started on the device for the whole run.
@@ -148,4 +148,4 @@ Pitfalls (measured, 2026-12-16):
 - Whether instrumented tests run in CI, and in a blocking job (not decided).
 - What justifies a Robolectric test, beyond the recommendation above.
 - How contract tests are selected so that CI never runs them (lot L2).
-- How the typing regression test is rerun in lots L7 and L11, now that the fixture and the script are not in the repository (see the method above); to settle when those lots are specified.
+- None for the typing regression test: the owner decided (2026-12-16) that the pattern of ADR 0006 is assumed to keep working and is not retested in L7 and L11. It is rerun only if a text field shows corrupted text.
