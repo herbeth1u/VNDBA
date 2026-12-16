@@ -4,15 +4,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * Only a release build is tested here: the debug branch calls `android.util.Log`, which does not exist on the JVM
- * (it is one line, checked on the emulator).
- */
+/** `android.util.Log` returns default values on the JVM (`isReturnDefaultValues`), so the debug branch can run. */
 class AppErrorReporterTest {
     private val failure = IllegalStateException("boom")
 
     @Test
-    fun everyAnalyticsBackendReceivesTheError() =
+    fun aReleaseBuildGivesTheErrorToEveryAnalyticsBackend() =
         runTest {
             val first = FakeAnalytics()
             val second = FakeAnalytics()
@@ -21,6 +18,16 @@ class AppErrorReporterTest {
 
             assertEquals(listOf<Throwable>(failure), first.captured)
             assertEquals(listOf<Throwable>(failure), second.captured)
+        }
+
+    @Test
+    fun aDebugBuildDoesNotGiveTheErrorToAnyAnalyticsBackend() =
+        runTest {
+            val backend = FakeAnalytics()
+
+            AppErrorReporter(FakeAppInfo(isDebug = true), listOf(backend)).capture(failure)
+
+            assertEquals(emptyList<Throwable>(), backend.captured)
         }
 
     @Test

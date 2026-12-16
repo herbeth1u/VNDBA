@@ -28,14 +28,14 @@ Status: Decided (owner, 2026-12-16), except where a sentence says Recommended.
 
 ## Consequences
 - Every ViewModel takes `AppDispatchers` and `ErrorReporter`, and every test gives it `TestAppDispatchers`, created after `Dispatchers.setMain` so that the dispatchers share the scheduler of `Main`.
+- Room and DataStore reads rely on the ViewModel for the dispatcher (owner, 2026-12-16): a repository does not switch dispatcher itself.
 - A call that is already main-safe (a Room or DataStore `suspend` function) makes one extra hop. It is harmless and kept for the sake of one rule.
 - A failing `stateIn` is reported but leaves a frozen state: if it happens before the first value, the splash stays. The gate rule of `ARCH-STATE-17` (a source never throws) stays the main protection.
-- Nothing checks the rules yet; reviews do (see the open points).
+- Two architecture tests check the rules (Konsist, `:app`, each with a faulty sample, `QUAL-7`): `Dispatchers.IO` appears only in the file of `AppDispatchers`, and every use of `viewModelScope` in a ViewModel carries a handler. The second check is by name: the expression must contain an identifier that holds `handler`, so any handler passes, and it cannot tell that the identifier really is a `CoroutineExceptionHandler`. A `launch` that is not on `viewModelScope` is not checked.
 
 ## Evidence summary
 - JVM tests in `:core:logging`: an uncaught exception of a launched coroutine is reported and the scope stays alive; an exception of a `stateIn` upstream is reported and the state keeps its initial value. Pull request 2 of lot LA applies both to `AppViewModel`.
 - Not measured: the cost of the extra hop, and the behaviour on the emulator. Not tested: a `stateIn` that fails after a first value in a real ViewModel.
 
 ## Open points
-- Should a guard check the rules, for example a Konsist test that rejects the `Dispatchers.IO` object and a `viewModelScope.launch` without a handler? If so it needs a faulty sample (`QUAL-7`). To decide with the owner.
-- Does a repository that reads DataStore also switch dispatcher itself, or does it rely on the ViewModel? To settle in the first lot that adds a repository to `AppViewModel`.
+- A scope other than `viewModelScope` (an application scope, a `CoroutineScope(...)` built in a class) is not covered by the guard. To settle when the first one appears.

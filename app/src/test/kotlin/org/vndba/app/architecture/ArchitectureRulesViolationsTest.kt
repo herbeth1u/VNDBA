@@ -266,4 +266,59 @@ class ArchitectureRulesViolationsTest {
         val good = sample("$data/A.kt" to "class ARepository\nclass ADataSource")
         assertEquals(emptyList<String>(), ArchitectureRules.dataModulesHaveARepositoryAndADataSource(good))
     }
+
+    // Test 13
+    @Test
+    fun theIoDispatcherObjectOutsideAppDispatchersFails() {
+        val bad = sample("$app/Bad.kt" to "val dispatcher = Dispatchers.IO")
+        assertViolations(ArchitectureRules.noDirectIoDispatcher(bad), 1, "ARCH-STATE-18")
+    }
+
+    @Test
+    fun theIoDispatcherObjectInAppDispatchersOrInACommentPasses() {
+        val good =
+            sample(
+                "$core/AppDispatchers.kt" to "val io = Dispatchers.IO",
+                "$app/Other.kt" to "// Dispatchers.IO is not used here\nval x = 1",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.noDirectIoDispatcher(good))
+    }
+
+    // Test 14
+    @Test
+    fun viewModelScopeWithoutAHandlerFails() {
+        val bad =
+            sample(
+                "$feature/BadViewModel.kt" to
+                    """
+                    class BadViewModel {
+                        val a = viewModelScope.launch { }
+                        val b = flow.stateIn(viewModelScope, started, initial)
+                        val c = viewModelScope.launch(Dispatchers.Default) { }
+                    }
+                    """.trimIndent(),
+            )
+        assertViolations(ArchitectureRules.viewModelScopeAlwaysHasAHandler(bad), 3, "ARCH-STATE-19")
+    }
+
+    @Test
+    fun viewModelScopeWithAnyHandlerPasses() {
+        val good =
+            sample(
+                "$feature/GoodViewModel.kt" to
+                    """
+                    class GoodViewModel {
+                        // viewModelScope.launch { } in a comment is ignored
+                        val a = viewModelScope.launch(handler) { }
+                        val b = flow.stateIn(viewModelScope + exceptionHandler, started, initial)
+                        val c = CoroutineScope(viewModelScope.coroutineContext + io)
+                        val d = viewModelScope.launch(myHandler + io) { }
+                    }
+                    class SomeRepository {
+                        val e = viewModelScope.launch { }
+                    }
+                    """.trimIndent(),
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.viewModelScopeAlwaysHasAHandler(good))
+    }
 }

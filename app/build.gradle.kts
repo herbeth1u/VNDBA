@@ -15,6 +15,11 @@ android {
         versionCode = 50000
         versionName = "5.0.0"
     }
+
+    // `android.util.Log` returns default values on the JVM, so a unit test can run the debug branch of AppErrorReporter.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 // ARCH-DATA-3: KSP, the Room plugin and the schema directory are applied in `:app` only. The extension is `room3`.

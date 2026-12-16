@@ -224,6 +224,35 @@ object ArchitectureRules {
                 }
             }
 
+    private fun String.withoutComments(): String = replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("""//[^\n]*"""), "")
+
+    // Test 13 (ARCH-STATE-18): the `Dispatchers.IO` object appears only in the file that defines `AppDispatchers`.
+    fun noDirectIoDispatcher(scope: KoScope): List<String> =
+        productionFiles(scope)
+            .filter { "Dispatchers.IO" in it.code() && it.name != "AppDispatchers" }
+            .map { "${it.path}: Dispatchers.IO is used directly, inject AppDispatchers instead (ARCH-STATE-18)" }
+
+    // Test 14 (ARCH-STATE-19): every use of `viewModelScope` in a ViewModel carries a coroutine exception handler. The
+    // check is by name: the expression must contain an identifier that holds `handler`, whichever handler it is.
+    private val viewModelScopeToken = Regex("""\bviewModelScope\b""")
+    private val readsTheContextOnly = Regex("""^\s*\.coroutineContext\b""")
+    private val addsAHandler = Regex("""^\s*\+\s*[\w.]*[Hh]andler\w*""")
+    private val launchesWithAHandler = Regex("""^\s*\.(?:launch|async)\s*\([^)]*[Hh]andler[^)]*\)""")
+
+    fun viewModelScopeAlwaysHasAHandler(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            file.viewModels().flatMap { viewModel ->
+                val code = viewModel.text.withoutComments()
+                viewModelScopeToken
+                    .findAll(code)
+                    .mapNotNull { use ->
+                        val after = code.substring(use.range.last + 1)
+                        val ok = listOf(readsTheContextOnly, addsAHandler, launchesWithAHandler).any { it.containsMatchIn(after) }
+                        "${file.path}: ${viewModel.name} uses viewModelScope without a coroutine exception handler (ARCH-STATE-19)".takeUnless { ok }
+                    }.toList()
+            }
+        }
+
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
 
