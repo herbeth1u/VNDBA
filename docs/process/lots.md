@@ -5,7 +5,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-15
 
 How to read this document:
 - The order and numbering are those of the [roadmap](../roadmap.md). The sections below are not full lot specifications: a lot is specified, in its own discussion, from its section here and the documents it names ([writing specs](writing-specs.md)).
-- Each lot gets a link to its specification, `docs/specs/<lot-id>.md`, in its section when it is specified and the specification is merged.
+- Each lot gets a link to its specification, the folder `docs/specs/<lot-id>/`, in its section when it is specified and the specification is merged.
 - "Modules touched" is indicative. It comes from the module map of [modules](../architecture/modules.md) (`ARCH-OVR-5`: the map is indicative, the constraints are the rules).
 - "To specify before starting" lists the questions that must be answered in the specification. A question is never answered by a plausible guess (`PROC-6`).
 - Status words are those of the [documentation index](../README.md): Decided, Measured, Recommended, Open.
@@ -382,7 +382,7 @@ The app side is not in this lot: the link on the welcome screen and in Preferenc
 **Known risks.** The JDK and platform of the F-Droid build server are unknown. Reviewers may require `NonFreeNet` or `TetheredNet`.
 
 ## T1 to T6 and the acceptance recipe - Telemetry lots
-The telemetry lots are designed in the [telemetry documents](../telemetry/README.md) (lot N of those documents is T N). Each lot still needs its own specification in `docs/specs/` before it starts (`ROAD-1`). The placement, gates and criteria below come from the roadmap.
+The telemetry lots are designed in the [telemetry documents](../telemetry/README.md) (lot N of those documents is T N). Each lot still needs its own specification folder in `docs/specs/` before it starts (`ROAD-1`). The placement, gates and criteria below come from the roadmap.
 
 | Lot | Needs | Criterion added |
 |---|---|---|
