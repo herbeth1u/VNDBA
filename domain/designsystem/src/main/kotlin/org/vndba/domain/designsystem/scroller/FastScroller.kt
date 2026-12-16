@@ -1,7 +1,6 @@
 package org.vndba.domain.designsystem.scroller
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,8 +35,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -195,7 +194,6 @@ private fun Thumb(
         modifier =
             modifier
                 .size(ThumbTouchSize)
-                .graphicsLayer { this.alpha = alpha }
                 .then(if (shown) Modifier.systemGestureExclusion() else Modifier)
                 .semantics {
                     fastScrollerSemantics(
@@ -207,21 +205,34 @@ private fun Thumb(
                 }.thumbDrag(shown, scroller, scope),
         contentAlignment = Alignment.CenterEnd,
     ) {
-        ThumbPill(dragging = scroller.dragging)
+        ThumbPill(dragging = scroller.dragging, alpha = { alpha })
     }
 }
 
-/** What is drawn of the thumb: a pill on the end edge, wider while it is dragged. */
+/**
+ * What is drawn of the thumb: a pill on the end edge, wider while it is dragged. The fade is drawn ([alpha], read when
+ * drawing) and is not a layer alpha: Compose hides a node whose layer is fully transparent from accessibility
+ * services, and the scroller must stay operable without touch while the thumb is faded (measured on the emulator).
+ */
 @Composable
-internal fun ThumbPill(dragging: Boolean) {
+internal fun ThumbPill(
+    dragging: Boolean,
+    alpha: () -> Float = { 1f },
+) {
+    val color = MaterialTheme.colorScheme.primary
     Box(
         modifier =
             Modifier
                 .padding(end = ThumbEndPadding)
                 .width(if (dragging) ThumbWidthDragged else ThumbWidth)
                 .height(ThumbLength)
-                .clip(RoundedCornerShape(percent = 50))
-                .background(MaterialTheme.colorScheme.primary),
+                .drawBehind {
+                    drawRoundRect(
+                        color = color,
+                        cornerRadius = CornerRadius(size.width / 2),
+                        alpha = alpha(),
+                    )
+                },
     )
 }
 
