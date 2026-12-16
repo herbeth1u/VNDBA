@@ -3,10 +3,13 @@ package org.vndba.feature.search
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -34,13 +37,14 @@ fun SearchScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            Column {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 AppTopBar(title = stringResource(R.string.search_title))
+                // UI-7: the field is capped at 640 dp and centred on wide screens.
                 SearchField(
                     value = query,
                     onValueChange = onQueryChange,
                     placeholder = stringResource(R.string.search_field_placeholder),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 640.dp),
                 )
             }
         },
@@ -61,6 +65,15 @@ fun SearchScreen(
 /** The two texts a preview shows: an empty field with its placeholder, and a field with text and its clear button. */
 private class QueryProvider : PreviewParameterProvider<String> {
     override val values = sequenceOf("", "steins gate")
+}
+
+/** From 600 dp: the field is capped at 640 dp and centred (UI-2, UI-7). */
+@Preview(widthDp = 900, heightDp = 600)
+@Composable
+private fun SearchScreenWidePreview() {
+    VndbaTheme(dynamicColor = false) {
+        SearchScreen(uiState = SearchUiState.Empty, query = "steins gate", onQueryChange = {})
+    }
 }
 
 @PreviewLightDark
