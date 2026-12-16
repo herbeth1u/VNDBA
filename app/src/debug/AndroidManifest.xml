@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!--
+    Debug only (never merged into the release manifest). The typing fixture of lot L1 is exported so that
+    `adb shell am start` can launch it; it holds no data and reads nothing.
+  -->
+  <application>
+    <activity
+      android:name=".debug.TypingFixtureActivity"
+      android:exported="true"
+      android:theme="@style/Theme.Vndba" />
+  </application>
+
+</manifest>
