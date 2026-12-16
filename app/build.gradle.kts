@@ -52,6 +52,8 @@ dependencies {
     implementation(libs.koin.core.viewmodel)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.koin.compose.viewmodel)
     implementation(libs.room3.runtime)
     implementation(libs.sqlite.bundled)
     ksp(libs.room3.compiler)

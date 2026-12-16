@@ -9,8 +9,8 @@
   </style>
 
   <!--
-    The theme of the Activity at launch (`core-splashscreen`). The icon of the splash is the launcher icon. There is no
-    keep condition: the splash leaves with the first frame (lot LA adds the gate).
+    The theme of the Activity at launch (`core-splashscreen`). The icon of the splash is the launcher icon. The keep
+    condition is set in `MainActivity`: the splash stays while the root state of `AppViewModel` is `Loading` (lot LA).
   -->
   <style name="Theme.Vndba.Starting" parent="Theme.SplashScreen">
     <item name="windowSplashScreenBackground">@color/window_background</item>
