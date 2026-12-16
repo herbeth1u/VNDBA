@@ -46,6 +46,11 @@ dependencies {
     implementation(libs.sqlite.bundled)
     ksp(libs.room3.compiler)
 
+    // The typing fixture of lot L1 lives in the debug source set only (never in the release APK).
+    debugImplementation(libs.kotlinx.coroutines.core)
+    debugImplementation(libs.androidx.lifecycle.viewmodel.compose)
+    debugImplementation(libs.androidx.lifecycle.runtime.compose)
+
     testImplementation(libs.konsist)
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)
