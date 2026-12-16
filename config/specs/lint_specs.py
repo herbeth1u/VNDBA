@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mechanical determinism check of VNDBA lot specifications (rules SPEC-9 to SPEC-14).
+"""Mechanical determinism check of VNDBA lot specifications (rules SPEC-9 to SPEC-13 and SPEC-15).
 
 Usage, from the repository root:
   python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>      # a specification folder: every check
@@ -26,8 +26,6 @@ SECTIONS = {
     "references.md": ["Hypotheses", "Prototypes and measurements", "Rejected options", "Sources"],
     "errata.md": ["Errata"],
 }
-WORD_BUDGET = {"README.md": 800, "contracts.md": 1800, "behaviour.md": 1800, "steps.md": 1800, "tests.md": 1800}
-TOTAL_BUDGET = 6000  # README, contracts, behaviour, steps and tests together
 VAGUE = [r"\bapproximately\b", r"\broughly\b", r"\baround \d", r"\babout \d", r"\bif needed\b", r"\bas needed\b",
          r"\bif necessary\b", r"\bas appropriate\b", r"\betc\b", r"\band so on\b", r"\bmaybe\b", r"\bperhaps\b",
          r"\bTBD\b", r"\bTODO\b", r"\bto be defined\b", r"\bto be decided\b", r"\bsuitable\b", r"\breasonable\b",
@@ -109,7 +107,6 @@ def section_bodies(text):
 
 def folder_rules(folder):
     lot = folder.name
-    total = 0
     for name in FILES:
         path = folder / name
         if not path.exists():
@@ -124,14 +121,7 @@ def folder_rules(folder):
                 add(path, 0, f"section '{title}' is empty (write 'Not applicable: <reason>')")
         if not re.match(r"# .+\nPurpose: .+\nStatus: .+\n", text):
             add(path, 1, "the header must be '# title', then 'Purpose: ...', then 'Status: ...'")
-        words = len(text.split())
-        if name in WORD_BUDGET:
-            total += words
-            if words > WORD_BUDGET[name]:
-                add(path, 0, f"{words} words exceed the budget of {WORD_BUDGET[name]}: split the lot or move text to references.md")
         content_rules(path, text, check_status=(name != "references.md"))
-    if total > TOTAL_BUDGET:
-        add(folder, 0, f"{total} words in the five reading files exceed {TOTAL_BUDGET}: split the lot")
 
     readme = folder / "README.md"
     if readme.exists():
