@@ -21,8 +21,8 @@ Status: Decided.
 - Route and Screen split, with a `@Preview` built from plain values (`ARCH-STATE-9`, `ARCH-STATE-13`). Formatting logic is outside composables (`ARCH-STATE-11`).
 - Compose stability is strict: every composable parameter must be reported `stable` (`ARCH-STATE-12`).
 
-Status: Open (not measured).
-- V2 has not been measured for or against. Lot L1 must deliver an automated typing regression test as an acceptance criterion, on both variants (the direct field, and the field whose text also feeds the `combine` of `uiState`), and text fields are not used in other lots before it passes.
+Status: Measured (lot L1, pull request 4, 2026-12-16, emulator, indicative).
+- The typing regression test passed on both variants (the direct field, and the field whose text also feeds the `combine` of `uiState`): 200 trials each at rest and under CPU load, zero failure, so each rate is under about 1.5 % at 95 % confidence. The method and the table are in [testing](../process/testing.md). Text fields may be used in other lots. Not verified on a physical phone or with a real software keyboard (lot L16).
 
 ## Alternatives considered
 | Alternative | Why it was not retained |
@@ -43,13 +43,13 @@ Status: Open (not measured).
 - The navigation state (`mutableStateOf` with `rememberSaveable`, in `AppNavigator`) is classed as 100 % UI state and respects `ARCH-STATE-2` (`ARCH-STATE-15`).
 
 ## Evidence summary
-- Text field: one corruption in about eleven runs for the `uiState` binding (spike, emulator saturated by CPU load, indicative). No measurement for or against V2.
+- Text field: one corruption in about eleven runs for the `uiState` binding (spike, emulator saturated by CPU load, indicative). In lot L1, the negative control that reads the field back from `uiState` failed on 3 of its first 3 trials under load (stopped there, not a rate), while V2 had 0 failures in 800 trials (emulator, indicative).
 - A list screen with six sources needed `combineMore`, and it works with `stateIn`.
 - A Konsist rule on `koinViewModel` placement failed on a violating sample (see [ADR 0013](0013-quality-gates.md)). The Route and Screen rules have not been exercised yet.
 - Strong skipping does not make the stability rule redundant: an unstable class is compared with `===`, and a new equal instance triggers recomposition. A value class over `String` and an enum from a non-Compose module were inferred stable.
 
 ## Open points
-- The typing regression test (fast typing through `adb`, at least 200 trials at rest and 200 under CPU load, zero mismatch, on both variants): lot L1. If it fails, a new ADR supersedes this one.
+- The typing regression test: passed in lot L1. It stays green in the lots that add a text field (L7, L11).
 - The pattern of a text value that derives filtered or searched data (debounce, source of the filtered list): lot L7.
 
 ## Amendments
