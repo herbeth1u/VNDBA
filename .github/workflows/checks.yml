@@ -64,3 +64,54 @@ jobs:
 
       - name: Unit tests
         run: ./gradlew --no-build-cache --console=plain test
+
+  # Mechanical determinism check of the lot specifications (SPEC-15, docs/process/writing-specs.md).
+  # `checks` is a required check on GitHub, so this job must never block a pull request that changes no specification:
+  # the workflow has no `paths` filter, the job has no `if`, it runs on every pull request and exits 0 at once when
+  # there is nothing to check. Python 3 is the one the runner image provides: no JDK, no Gradle, no extra action.
+  specs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The full history, so that `git diff <base>...HEAD` finds the merge base of the pull request.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Pull request: the folders docs/specs/<lot-id>/ that the pull request changes, plus the template when the check
+      # or its contract changes. Push: every folder. L0.md, L1.md and LA.md are single files, not folders: not checked.
+      # No `set -e`: every folder is checked before the step fails, so that all the findings are printed.
+      - name: Check the specifications
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set +e
+          template=0
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            changed=$(git diff --name-only "$BASE_SHA...HEAD")
+            lots=$(printf '%s\n' "$changed" | sed -n 's|^docs/specs/\([^/][^/]*\)/.*|\1|p' | grep -vx '_template' | sort -u)
+            if printf '%s\n' "$changed" | grep -Eq '^(config/specs/|docs/specs/_template/|docs/process/writing-specs\.md$)'; then
+              template=1
+            fi
+          else
+            lots=$(find docs/specs -mindepth 1 -maxdepth 1 -type d ! -name '_template' -printf '%f\n' | sort)
+            template=1
+          fi
+          dirs=""
+          for lot in $lots; do
+            if [ -d "docs/specs/$lot" ]; then dirs="$dirs docs/specs/$lot"; fi
+          done
+          if [ "$template" = "1" ] && [ -d docs/specs/_template ]; then dirs="$dirs docs/specs/_template"; fi
+          if [ -z "$dirs" ]; then
+            echo "no specification to check"
+            exit 0
+          fi
+          status=0
+          for dir in $dirs; do
+            echo "== $dir"
+            python3 -I config/specs/lint_specs.py . "$dir" || status=1
+          done
+          exit $status

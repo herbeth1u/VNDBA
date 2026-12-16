@@ -57,6 +57,7 @@ The implementer reads `README.md`, `contracts.md`, `behaviour.md`, `steps.md` an
 ## Checking determinism
 Two checks, both before the pull request (`SPEC-15`).
 1. Mechanical: from the repository root, `python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>`. It checks that the seven files and their sections exist in order, the word budgets, the words that leave a choice open (`approximately`, `if needed`, `etc`, `some`, `should`, `TBD` and the others listed in the script), the absence of `Recommended` and `Open` outside `references.md`, the two allowed forms of an open point, links and anchors, rule IDs that no document defines, invariants without a test, and steps without `Files:` or `Done when:`. On any other document the same command runs the wording, status, link and rule-ID checks only. Its exit code is 0 only with no finding.
+   CI runs it as the job `specs` of the workflow `checks` (`.github/workflows/checks.yml`), on every pull request and on every push to `v5`. On a pull request it checks the folders `docs/specs/<lot-id>/` that the pull request changes (`git diff --name-only <base>...HEAD`), and `docs/specs/_template` too when the pull request changes `config/specs/`, `docs/specs/_template/` or this document. On a push it checks every folder. The single files `L0.md`, `L1.md` and `LA.md` are not checked. With nothing to check, the job prints "no specification to check" and exits 0: it has no `paths` filter and no `if`, so it never leaves a pull request that changes no specification pending. It runs every folder before it fails, so that one run shows all the findings. It is not a required check until the owner makes it one in the GitHub settings.
 2. Cold read: read the folder as a developer who never saw the discussion, and list every choice that is still to be made (a name, a path, a value, an order, a bound, a test). Each item found is written into the specification. The list is empty at the end. When two independent readers are available, each writes the same manifest from the folder alone (files created or changed, public signatures, test names, step order); a difference between the manifests is a gap in the specification.
 
 ## What a specification must contain
@@ -105,4 +106,4 @@ Then stop. Do not merge. Do not start another lot.
 ```
 
 ## Open points
-- A Gradle or CI task that runs `config/specs/lint_specs.py` on every pull request that touches `docs/specs/`: not written.
+- None.

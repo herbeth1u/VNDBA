@@ -38,7 +38,7 @@ From the base up. The base is large and fast; the top is small and slow.
 |---|---|
 | While working | The tests of the modules touched, and the architecture tests when a module edge or a rule-sensitive file changes |
 | Before the pull request | All tests and all guards, including the Compose stability task with `--no-build-cache` and the scanner in APK mode |
-| Pull request CI (`checks`, `release-build`) | Spotless, Detekt, the architecture tests alone, all unit tests, the stability task, the unsigned release build and the scanner |
+| Pull request CI (`checks`, `release-build`) | Spotless, Detekt, the architecture tests alone, all unit tests, the stability task, the specification check (job `specs`, `python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>`), the unsigned release build and the scanner |
 | Tag CI (`release`) | The signed release build, the release asset, the reproducibility job |
 | On request | Contract tests, instrumented tests, journeys |
 The Gradle task names are fixed in lot L0.
