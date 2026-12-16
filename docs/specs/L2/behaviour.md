@@ -7,34 +7,34 @@ Lot L2 has no screen, no preference and no startup work. It builds the one HTTP 
 
 ### Flow of one call
 A call goes through the same layers in the same order, whatever the endpoint:
-1. A `*Repository` function of a `:data` module calls the `*RemoteDataSource` of the same module. The Repository adds nothing.
+1. A `*Repository` function of a `:data` module calls the `*RemoteDataSource` of the same module, maps the DTOs it receives to models ([Models and mapping](#models-and-mapping)) and returns models and `Page`s. It adds no other logic.
 2. The `*RemoteDataSource` builds a `VndbQuery` (or a path for a `GET`) from its field set constant and calls `VndbApi`.
 3. `VndbApi` encodes the body, adds the `Authorization` header when `auth` is a `VndbAuth.Token`, and calls `HttpCaller.execute`.
 4. `HttpCaller` takes a token from the `TokenBucket`, then sends the request through the Ktor client, which runs on the one `OkHttpClient`.
 5. `OkHttpClient` adds the `User-Agent` header, asks for `gzip`, sends the request over HTTPS and decodes the gzip body.
 6. `HttpCaller` maps the status to a result or a `NetworkException` ([Error mapping](#error-mapping)) and retries a `429` ([Retry on 429](#retry-on-429)).
 7. `VndbApi` decodes the body with `NetworkJson`. A decoding failure is a `Malformed` error. It reports `Malformed` and `Unknown` errors ([Reporting](#reporting)) and rethrows every error unchanged.
-8. The DataSource returns the DTOs. Nothing is cached or stored in L2 (the caches are lots L3, L5, L8, L9, L12).
+8. The DataSource returns the DTOs and the Repository returns the models. Nothing is cached or stored in L2 (the caches are lots L3, L5, L8, L9, L12).
 
 The caller owns the dispatcher: a DataSource function never calls `withContext`, and no code of L2 names a dispatcher (`ARCH-STATE-18`).
 
 ### How each DataSource calls VndbApi
-The calls are written as below; `api` is the `VndbApi` of the constructor. A `VndbAuth.Token(token)` is built when the function is called (a blank token throws `IllegalArgumentException` at that moment, before any request and before a flow is collected). Every path starts with `/`, and the `endpoint` string of an error is the method, one space and the path (`GET /authinfo`, `POST /vn`).
+The calls are written as below, with the type argument of the inline functions (the serializer is taken from it); `api` is the `VndbApi` of the constructor. A `VndbAuth.Token(token)` is built when the function is called (a blank token throws `IllegalArgumentException` at that moment, before any request and before a flow is collected). Every path starts with `/`, and the `endpoint` string of an error is the method, one space and the path (`GET /authinfo`, `POST /vn`).
 ```
-fetchAuthInfo(token)  = api.get("/authinfo", AuthInfoDto.serializer(), auth = VndbAuth.Token(token))
-fetchStats()          = api.get("/stats", StatsDto.serializer())
-fetchLabels(token)    = api.get("/ulist_labels", UlistLabelsDto.serializer(), mapOf("fields" to "count"), VndbAuth.Token(token))
-entryPages(token)     = api.pages(ulistQuery(LIST_CARD, null, UlistSort.Id, false, 100, 1), UlistEntryDto.serializer(), VndbAuth.Token(token))
-recentEntryPages(token) = api.pages(ulistQuery(LIST_CARD, null, UlistSort.LastMod, true, 100, 1), UlistEntryDto.serializer(), VndbAuth.Token(token))
-sweepPages(token)     = api.pages(ulistQuery(LIST_SWEEP, null, UlistSort.Id, false, 100, 1), UlistSweepDto.serializer(), VndbAuth.Token(token))
-search(text, page)    = api.query(vnQuery(RANK_CARD, SearchFilter(text), VnSort.SearchRank, false, 20, page), VnCardDto.serializer())
-top(page)             = api.query(vnQuery(RANK_CARD, null, VnSort.Rating, true, 25, page), VnCardDto.serializer())
-fetchDetails(id)      = api.query(vnQuery(VN_DETAILS, IdFilter(id), VnSort.Id, false, 1, 1), JsonObject.serializer()).results.firstOrNull()
-                        ?.let { VnDetails(api.decode(it, VnSummaryDto.serializer(), VndbEndpoint.Vn), ...the five other parts in the order of VnDetails) }
-characterPages(id)    = api.pages(characterQuery(CHARACTER_DETAILS, VnOfFilter(id), CharacterSort.Id, false, 100, 1), CharacterDto.serializer())
-releasePages(id)      = api.pages(releaseQuery(RELEASE_DETAILS, VnOfFilter(id), ReleaseSort.Released, false, 100, 1), ReleaseDto.serializer())
+fetchAuthInfo(token)  = api.get<AuthInfoDto>("/authinfo", auth = VndbAuth.Token(token))
+fetchStats()          = api.get<StatsDto>("/stats")
+fetchLabels(token)    = api.get<UlistLabelsDto>("/ulist_labels", mapOf("fields" to "count"), VndbAuth.Token(token))
+entryPages(token)     = api.pages<UlistEntryDto>(ulistQuery(LIST_CARD, null, UlistSort.Id, false, 100, 1), VndbAuth.Token(token))
+recentEntryPages(token) = api.pages<UlistEntryDto>(ulistQuery(LIST_CARD, null, UlistSort.LastMod, true, 100, 1), VndbAuth.Token(token))
+sweepPages(token)     = api.pages<UlistSweepDto>(ulistQuery(LIST_SWEEP, null, UlistSort.Id, false, 100, 1), VndbAuth.Token(token))
+search(text, page)    = api.query<VnCardDto>(vnQuery(RANK_CARD, SearchFilter(text), VnSort.SearchRank, false, 20, page))
+top(page)             = api.query<VnCardDto>(vnQuery(RANK_CARD, null, VnSort.Rating, true, 25, page))
+fetchDetails(id)      = api.query<JsonObject>(vnQuery(VN_DETAILS, IdFilter(id), VnSort.Id, false, 1, 1)).results.firstOrNull()
+                        ?.let { VnDetailsDto(api.decode<VnSummaryDto>(it, VndbEndpoint.Vn), ...the five other parts in the order of VnDetailsDto) }
+characterPages(id)    = api.pages<CharacterDto>(characterQuery(CHARACTER_DETAILS, VnOfFilter(id), CharacterSort.Id, false, 100, 1))
+releasePages(id)      = api.pages<ReleaseDto>(releaseQuery(RELEASE_DETAILS, VnOfFilter(id), ReleaseSort.Released, false, 100, 1))
 ```
-`mostVoted`, `newlyAdded` and `newlyReleased` follow `top` with the sort, direction, filter and size of the table below. The six parts of `fetchDetails` are decoded with the serializers `VnSummaryDto`, `VnTagsDto`, `VnScreenshotsDto`, `VnStaffDto`, `VnRelationsDto`, `VnLinksDto`, in this order.
+`mostVoted`, `newlyAdded` and `newlyReleased` follow `top` with the sort, direction, filter and size of the table below. The six parts of `fetchDetails` are decoded with the type arguments `VnSummaryDto`, `VnTagsDto`, `VnScreenshotsDto`, `VnStaffDto`, `VnRelationsDto`, `VnLinksDto`, in this order. The `results` and predicate limits of the table below are checked by `VndbApi` against its settings, so a DataSource never repeats them.
 
 ### What each DataSource sends
 `Auth` is `Token` when the function has a `token` parameter, `Anonymous` otherwise. `<FIELDS>` is the constant of [contracts](contracts.md#field-sets). The bodies list the members in the order of [Query body](#query-body).
@@ -62,22 +62,27 @@ releasePages(id)      = api.pages(releaseQuery(RELEASE_DETAILS, VnOfFilter(id), 
 - The three `*Pages` functions of `/ulist` use `VndbApi.pages` and return a cold `Flow`: nothing is sent before the collector starts.
 
 ## Parameters
+Every row down to `maxErrorBodyChars` is a member of `VndbClientSettings`, whose defaults are the constants of `VndbClientDefaults`, and is the remote flag of the last column from telemetry lot T5 (Q5). In L2 nothing reads a flag: the Koin binding `single { VndbClientSettings() }` gives the defaults. A flag has no upper bound; its minimum is the one that `VndbClientSettings.init` requires (contracts, block 4).
+| Name | Default | Unit | Meaning | Settings member and remote flag (from T5) |
+|---|---|---|---|---|
+| `BUCKET_CAPACITY` | 10 | requests | Burst the bucket allows after a quiet period (`API-CLI-2`) | `bucketCapacity`, `vndb_bucket_capacity` (integer, at least 1) |
+| `BUCKET_REFILL_INTERVAL` | 1,600 | milliseconds | Time to regain one token; 187 refills fit in 300 s | `bucketRefillInterval`, `vndb_bucket_refill_ms` (integer, at least 1) |
+| `MAX_RETRIES` | 3 | retries | Retries after a `429`; a call sends at most 4 requests | `maxRetries`, `vndb_max_retries` (integer, at least 0) |
+| `BACKOFF` | 2, 4, 8 | seconds | Wait before retry 1, 2, 3 when `Retry-After` is absent | `backoff`, `vndb_backoff_seconds` (list of numbers above 0, at least as long as `maxRetries`) |
+| `MAX_RETRY_AFTER` | 30 | seconds | A `Retry-After` above this value ends the call with `RateLimited`; exactly 30 is waited | `maxRetryAfter`, `vndb_max_retry_after_seconds` (integer, at least 0) |
+| `MAX_PAGES` | 500 | pages | Most pages one `pages` flow emits; 500 pages of 100 is 50,000 entries | `maxPages`, `vndb_max_pages` (integer, at least 1) |
+| `MAX_RESULTS_PER_PAGE` | 100 | entries | Upper bound of `results`, checked by `VndbApi` (`API-CLI-8`) | `maxResultsPerPage`, `vndb_max_results_per_page` (integer, at least 1) |
+| `MAX_FILTER_PREDICATES` | 1000 | predicates | Upper bound of a filter, checked by `VndbApi` (`API-FLT-4`) | `maxFilterPredicates`, `vndb_max_filter_predicates` (integer, at least 1) |
+| `MAX_IDS_IN_OR` | 100 | identifiers | Upper bound of `anyOfIds`, passed by its caller (`API-CLI-9`) | `maxIdsInOr`, `vndb_max_ids_in_or` (integer, at least 1) |
+| `CONNECT_TIMEOUT` | 10 | seconds | TCP and TLS connect (`API-CLI-3`) | `connectTimeout`, `vndb_connect_timeout_seconds` (number above 0) |
+| `READ_TIMEOUT` | 10 | seconds | Wait for the next bytes of a response | `readTimeout`, `vndb_read_timeout_seconds` (number above 0) |
+| `WRITE_TIMEOUT` | 10 | seconds | Wait to send the next bytes of a request | `writeTimeout`, `vndb_write_timeout_seconds` (number above 0) |
+| `CALL_TIMEOUT` | 15 | seconds | The whole call of OkHttp; each attempt of `HttpCaller` has its own | `callTimeout`, `vndb_call_timeout_seconds` (number at least 0; 0 means none) |
+| `MAX_ERROR_BODY_CHARS` | 200 | characters | Longest `Unknown.body` | `maxErrorBodyChars`, `vndb_max_error_body_chars` (integer, at least 0) |
+
+The two rows that are not settings:
 | Name | Default | Unit | Meaning | Where configured |
 |---|---|---|---|---|
-| `BUCKET_CAPACITY` | 10 | requests | Burst the bucket allows after a quiet period (`API-CLI-2`). A constant in L2 (Q3); telemetry lot T5 makes it the remote flag `vndb_bucket_capacity`, integer 1 to 10, default 10 | `VndbClientDefaults.BUCKET_CAPACITY`, `VndbApi.kt` |
-| `BUCKET_REFILL_INTERVAL` | 1,600 | milliseconds | Time to regain one token; 187 refills fit in 300 s | `VndbClientDefaults.BUCKET_REFILL_INTERVAL`, `VndbApi.kt` |
-| `RETRY_POLICY.maxRetries` | 3 | retries | Retries after a `429`; a call sends at most 4 requests | `VndbClientDefaults.RETRY_POLICY` |
-| `RETRY_POLICY.backoff` | 2, 4, 8 | seconds | Wait before retry 1, 2, 3 when `Retry-After` is absent | `VndbClientDefaults.RETRY_POLICY` |
-| `RETRY_POLICY.maxRetryAfter` | 30 | seconds | A `Retry-After` above this value ends the call with `RateLimited`; exactly 30 is waited | `VndbClientDefaults.RETRY_POLICY` |
-| `MAX_PAGES` | 500 | pages | Most pages one `pages` flow emits; 500 pages of 100 is 50,000 entries | `VndbClientDefaults.MAX_PAGES` |
-| `MAX_RESULTS_PER_PAGE` | 100 | entries | Upper bound of `results` (`API-CLI-8`) | `VndbClientDefaults.MAX_RESULTS_PER_PAGE` |
-| `MAX_FILTER_PREDICATES` | 1000 | predicates | Upper bound of a filter (`API-FLT-4`) | `VndbClientDefaults.MAX_FILTER_PREDICATES` |
-| `MAX_IDS_IN_OR` | 100 | identifiers | Upper bound of `anyOfIds` (`API-CLI-9`) | `VndbClientDefaults.MAX_IDS_IN_OR` |
-| `connectTimeout` | 10 | seconds | TCP and TLS connect (`API-CLI-3`) | `createOkHttpClient` default |
-| `readTimeout` | 10 | seconds | Wait for the next bytes of a response | `createOkHttpClient` default |
-| `writeTimeout` | 10 | seconds | Wait to send the next bytes of a request | `createOkHttpClient` default |
-| `callTimeout` | 15 | seconds | The whole call, retries of OkHttp included; each attempt of `HttpCaller` has its own | `createOkHttpClient` default |
-| `MAX_ERROR_BODY_CHARS` | 200 | characters | Longest `Unknown.body` | `HttpCaller.kt` |
 | `baseUrl` | `https://api.vndb.org/kana` | URL | The API root, without a trailing slash | `VndbConfig` |
 | `User-Agent` | `VNDBA/<versionName>` | text | Sent on every request (`API-OVR-8`) | `vndbClientModule` |
 
@@ -89,7 +94,7 @@ releasePages(id)      = api.pages(releaseQuery(RELEASE_DETAILS, VnOfFilter(id), 
 | Error | Every failure is a `NetworkException` ([Error mapping](#error-mapping)). The caller decides what to show; L2 shows nothing. |
 | Offline | Any `IOException` is `NetworkException.Offline`, with no retry. L2 keeps no cached copy; the cache of each lot answers offline (`API-CLI-11`). |
 | Read-only | Not applicable: L2 sends no write request (`PATCH`, `DELETE` are lot L10). |
-| First run | Not applicable: L2 has no stored state. The bucket starts full (10 tokens) each time the process starts. |
+| First run | Not applicable: L2 has no stored state. The bucket starts full (`bucketCapacity` tokens, 10 by default) each time the process starts. |
 
 ## Data and API
 ### Endpoints read by L2
@@ -314,13 +319,14 @@ Rules:
 The body is sent as the compact JSON text of that object, with the header `Content-Type: application/json`. No other member is ever sent (`user`, `count`, `compact_filters` and `normalized_filters` are not used: `API-PIT-22`).
 
 Checks, in this order, each a `require` that throws `IllegalArgumentException` (the first failing check wins):
-1. `results` is in 1..100.
+1. `results` is at least 1.
 2. `page` is at least 1.
 3. The filter, when not null, accepts the endpoint of the query.
-4. The filter holds at most 1000 predicates.
-5. When the sort key is `searchrank`: the filter is a `SearchFilter`, or an `AndFilter` with exactly one `SearchFilter` among its direct operands (`API-PIT-17`).
+4. When the sort key is `searchrank`: the filter is a `SearchFilter`, or an `AndFilter` with exactly one `SearchFilter` among its direct operands (`API-PIT-17`).
 
 `withPage(page)` runs the same checks again with the new page.
+
+`VndbApi.query` and `VndbApi.pages` then check, before any request and with no report, that `results` is at most `settings.maxResultsPerPage` (100 by default) and that the filter holds at most `settings.maxFilterPredicates` predicates (1000 by default); each failure is an `IllegalArgumentException`. The bounds are inclusive: 100 results and 1,000 predicates are accepted, 101 and 1,001 are not.
 
 ### Pagination
 ```
@@ -332,7 +338,7 @@ pages(query, serializer, auth) = flow {
         emit(result)
         emitted = emitted + 1
         if (!result.more) return
-        if (emitted == MAX_PAGES) throw reportedMalformed("POST " + query.endpoint.path, "PageLimitExceeded")
+        if (emitted == settings.maxPages) throw reportedMalformed("POST " + query.endpoint.path, "PageLimitExceeded")
         page = page + 1
     }
 }
@@ -386,3 +392,18 @@ The checks use `java.time.LocalDate.of` and catch `DateTimeException`; no other 
 3. It sends at most 20 requests per class and respects the bucket of the client it uses.
 4. It only reads. The only contract tests that may write are those of lot L10.
 5. The contract tests of L2 are in [tests](tests.md#tests); they are run by `./gradlew contractTest` and never by `check`.
+
+### Models and mapping
+The rule is in [contracts](contracts.md#56-models-mapping-and-repositories). The three conversions that need code are exact:
+```
+sizeOf(dims):      if (dims != null && dims.size == 2) ImageSize(dims[0], dims[1]) else null
+birthdayOf(list):  if (list != null && list.size == 2) Birthday(month = list[0], day = list[1]) else null
+resolutionOf(e):   if (e is JsonArray && e.size == 2 && e[0].isInt() && e[1].isInt()) Resolution(e[0].int, e[1].int) else null
+                   // isInt(): a JsonPrimitive that is not a string and whose content parses with toIntOrNull()
+extLinkIdOf(p):    if (p == null || p is JsonNull) null else p.content      // a JSON number 5 gives "5", a string "b1" gives "b1"
+```
+1. `sizeOf` and `birthdayOf` check the count only: `[0, 0]` and `[13, 40]` are kept as they are.
+2. `resolutionOf` returns null for `[1280]`, `[1280, 720, 1]`, `["a", "b"]`, `[1280.5, 720]`, `"non-standard"`, `null` and an object.
+3. `Instant.ofEpochSecond(0)` is a valid value: an `added` of 0 is the 1st of January 1970, not an absent date.
+4. The Repository applies the mapping on the dispatcher of its caller, once per item, in the order of the page. A page whose `results` is empty maps to a `Page` whose `items` is empty.
+5. `VndbPage.count` is not carried to `Page`: no query of 5.0.0 asks for it (`API-PIT-22`).

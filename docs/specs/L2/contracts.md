@@ -57,6 +57,7 @@ Guarantees:
 3. In any window of length `W`, at most `capacity + floor(W / refillInterval)` calls of `acquire()` return (`L2-I2`).
 4. `acquire()` that is cancelled while it waits gives its token back and rethrows the cancellation.
 5. `drain()` removes every available token and keeps a debt that already exists. It never suspends.
+6. The class has private state and one private function, `refill()`. It is not part of the contract: no other class calls it and it has no test of its own, because `acquire()` and `drain()` call it first and every test of the class goes through them. Its exact code is in [behaviour](behaviour.md#token-bucket).
 
 File `RetryPolicy.kt`.
 ```kotlin
@@ -108,7 +109,7 @@ Guarantees:
 1. `endpoint` is the HTTP method, one space, and the path without its query: `POST /ulist`, `GET /ulist_labels`.
 2. These are the six error types of `API-CLI-13`. No other `Throwable` leaves a call of `HttpCaller` or `VndbApi`, except `CancellationException`, which is never wrapped (`L2-I4`).
 3. `Malformed` has no `cause`: its `reason` is the simple class name of the decoding exception and never a part of the response body (`L2-I12`).
-4. `Unknown.body` is at most `MAX_ERROR_BODY_CHARS` (200) characters, cut from the start of the text of the response.
+4. `Unknown.body` is at most `maxErrorBodyChars` characters of `HttpCaller` (200 by default, `MAX_ERROR_BODY_CHARS`), cut from the start of the text of the response.
 5. No message, property or `toString` holds a request header or the token (`L2-I1`).
 
 File `HttpCaller.kt`.
@@ -121,6 +122,7 @@ class HttpCaller(
     private val client: HttpClient,
     private val bucket: TokenBucket,
     private val retryPolicy: RetryPolicy,
+    private val maxErrorBodyChars: Int = MAX_ERROR_BODY_CHARS,   // at least 0
 ) {
     suspend fun execute(endpoint: String, block: HttpRequestBuilder.() -> Unit): HttpResponse
 }
@@ -203,6 +205,18 @@ data class DisplayTitles(val romanized: String, val original: String) {
 fun String?.nullIfBlank(): String?
 ```
 
+File `ReleasedFilterValue.kt`. It lives here, and not in `:support:vndbclient`, because a Repository of `:data:vncards` takes it as a parameter and a feature must be able to name it (see [5](#5-data-modules) and `L2-I15`).
+```kotlin
+sealed interface ReleasedFilterValue {
+    /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, valid by `Released.parse` and not `TBA`. */
+    class OfDate(val value: String) : ReleasedFilterValue {
+        init { require(Released.parse(value).let { it is Released.YearOnly || it is Released.YearAndMonth || it is Released.FullDate }) }
+    }
+    data object Today : ReleasedFilterValue
+    data object Unknown : ReleasedFilterValue
+}
+```
+
 File `Dtos.kt`.
 ```kotlin
 @Serializable
@@ -227,6 +241,27 @@ data class TitleDto(
 )
 ```
 `ImageDto` is the one nested image shape of every field set: each set fills the members it selects and leaves the others null (`API-PIT-5`: the image itself is nullable where it is used).
+
+File `Models.kt`: the agnostic models that the `:data` modules build from the DTOs. They carry no serialization annotation (`L2-I16`).
+```kotlin
+data class Page<T>(val items: List<T>, val hasMore: Boolean)
+
+data class ImageSize(val width: Int, val height: Int)
+
+data class VnImage(
+    val id: String?, val url: String?, val thumbnail: String?,
+    val size: ImageSize?, val thumbnailSize: ImageSize?,
+    val sexual: Double?, val violence: Double?, val votecount: Int?,
+)
+
+data class VnTitle(val lang: String, val title: String, val latin: String?, val official: Boolean, val main: Boolean)
+
+/** `ImageDto.dims` and `thumbnail_dims`: null unless the list has exactly two elements. */
+fun sizeOf(dims: List<Int>?): ImageSize?
+
+fun ImageDto.toModel(): VnImage      // dims -> size, thumbnailDims -> thumbnailSize through sizeOf; other members unchanged
+fun TitleDto.toModel(): VnTitle      // latin through nullIfBlank; other members unchanged
+```
 
 ### 4. VNDB protocol: `:support:vndbclient`
 Package `org.vndba.support.vndbclient`. Directory `support/vndbclient/src/main/kotlin/org/vndba/support/vndbclient/`. Pure JVM module. It depends on `:core:network`, `:core:logging`, `:core:info` and `:support:vndbmodel` (all with `api`, because their types are in its signatures), `koin-core`, `kotlinx-serialization-json` and `kotlinx-coroutines-core`.
@@ -273,15 +308,8 @@ enum class OrderingOperator(val symbol: String) {
     Equal("="), NotEqual("!="), GreaterOrEqual(">="), Greater(">"), LessOrEqual("<="), Less("<")
 }
 
-sealed interface ReleasedFilterValue {
-    /** `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, valid by `Released.parse` and not `TBA`. */
-    class OfDate(val value: String) : ReleasedFilterValue {
-        init { require(Released.parse(value).let { it is Released.YearOnly || it is Released.YearAndMonth || it is Released.FullDate }) }
-    }
-    data object Today : ReleasedFilterValue
-    data object Unknown : ReleasedFilterValue
-}
 ```
+`ReleasedFilterValue` is defined in `:support:vndbmodel` ([3](#3-vndb-vocabulary-supportvndbmodel)); `ReleasedFilter` below imports it from there.
 
 File `VndbSort.kt`: the sort keys of `Filters and sorting`, without the deprecated `popularity` (`API-PIT-19`).
 ```kotlin
@@ -321,12 +349,12 @@ class VnOfFilter(val id: VnId) : VndbFilter()                                   
 class AndFilter(val operands: List<VndbFilter>) : VndbFilter()                     // at least 2 operands
 class OrFilter(val operands: List<VndbFilter>) : VndbFilter()                      // at least 2 operands
 
-fun anyOfIds(ids: List<VnId>): VndbFilter
+fun anyOfIds(ids: List<VnId>, maxIds: Int = VndbClientDefaults.MAX_IDS_IN_OR): VndbFilter
 ```
 Guarantees:
 1. A constructor that receives a value outside the stated range throws `IllegalArgumentException`. `TagFilter` needs `tagId` of the form `g` and digits, `maxSpoiler` in `0..2` and `minLevel` in `0.0..3.0`.
 2. `AndFilter` and `OrFilter` throw `IllegalArgumentException` for fewer than 2 operands, and when the intersection of the `endpoints` of the operands is empty. Their `endpoints` is that intersection.
-3. `anyOfIds` returns `IdFilter` for one id, `OrFilter` of `IdFilter` for 2 to 100 ids, and throws `IllegalArgumentException` for no id or more than 100 (`API-CLI-9`).
+3. `anyOfIds` returns `IdFilter` for one id, `OrFilter` of `IdFilter` for 2 to `maxIds` ids, and throws `IllegalArgumentException` for no id or more than `maxIds` (`API-CLI-9`). `maxIds` must be at least 1. A caller passes `VndbApi.settings.maxIdsInOr`.
 4. The JSON of each filter is in [behaviour](behaviour.md#filter-json).
 
 File `VndbQuery.kt`.
@@ -364,7 +392,7 @@ fun characterQuery(
     reverse: Boolean = false, results: Int = 10, page: Int = 1,
 ): VndbQuery
 ```
-Guarantees: a query that the API rejects cannot be built (`L2-I6`). The factories and `withPage` throw `IllegalArgumentException` when: `results` is outside `1..100`; `page` is below 1; the filter does not accept the endpoint; the filter holds more than 1000 predicates (the count is in [behaviour](behaviour.md#filter-json)); the sort is `SearchRank` and the filter is not a `SearchFilter`, or an `AndFilter` whose operands hold exactly one `SearchFilter` at its top level (`API-PIT-17`).
+Guarantees: a query that the API rejects cannot be built or sent (`L2-I6`). The factories and `withPage` throw `IllegalArgumentException` when: `results` is below 1; `page` is below 1; the filter does not accept the endpoint; the sort is `SearchRank` and the filter is not a `SearchFilter`, or an `AndFilter` whose operands hold exactly one `SearchFilter` at its top level (`API-PIT-17`). The two numeric limits are not in the factories because they are settings (`VndbClientSettings`): `VndbApi.query` and `VndbApi.pages` throw `IllegalArgumentException`, before any request and without reporting, when `results` is above `settings.maxResultsPerPage` or the filter holds more than `settings.maxFilterPredicates` predicates (the count is in [behaviour](behaviour.md#filter-json)).
 
 File `VndbPage.kt`.
 ```kotlin
@@ -374,6 +402,9 @@ data class VndbPage<T>(
     val more: Boolean = false,
     val count: Int? = null,
 )
+
+/** `Page(results.map(transform), more)`. Used by the Repositories. */
+fun <D, M> VndbPage<D>.toPage(transform: (D) -> M): Page<M>
 ```
 
 File `VndbApi.kt`.
@@ -381,16 +412,56 @@ File `VndbApi.kt`.
 object VndbClientDefaults {
     const val BUCKET_CAPACITY: Int = 10
     val BUCKET_REFILL_INTERVAL: Duration = 1_600.milliseconds
-    val RETRY_POLICY: RetryPolicy = RetryPolicy(3, listOf(2.seconds, 4.seconds, 8.seconds), 30.seconds)
+    const val MAX_RETRIES: Int = 3
+    val BACKOFF: List<Duration> = listOf(2.seconds, 4.seconds, 8.seconds)
+    val MAX_RETRY_AFTER: Duration = 30.seconds
     const val MAX_PAGES: Int = 500
     const val MAX_RESULTS_PER_PAGE: Int = 100
     const val MAX_FILTER_PREDICATES: Int = 1000
     const val MAX_IDS_IN_OR: Int = 100
+    val CONNECT_TIMEOUT: Duration = 10.seconds
+    val READ_TIMEOUT: Duration = 10.seconds
+    val WRITE_TIMEOUT: Duration = 10.seconds
+    val CALL_TIMEOUT: Duration = 15.seconds
+}
+
+/**
+ * Every tunable value of the client, in one object, so that telemetry lot T5 can replace the one Koin binding of it
+ * with values read from the remote configuration. There is no upper bound on any value (Q3, Q5).
+ */
+data class VndbClientSettings(
+    val bucketCapacity: Int = VndbClientDefaults.BUCKET_CAPACITY,
+    val bucketRefillInterval: Duration = VndbClientDefaults.BUCKET_REFILL_INTERVAL,
+    val maxRetries: Int = VndbClientDefaults.MAX_RETRIES,
+    val backoff: List<Duration> = VndbClientDefaults.BACKOFF,
+    val maxRetryAfter: Duration = VndbClientDefaults.MAX_RETRY_AFTER,
+    val maxPages: Int = VndbClientDefaults.MAX_PAGES,
+    val maxResultsPerPage: Int = VndbClientDefaults.MAX_RESULTS_PER_PAGE,
+    val maxFilterPredicates: Int = VndbClientDefaults.MAX_FILTER_PREDICATES,
+    val maxIdsInOr: Int = VndbClientDefaults.MAX_IDS_IN_OR,
+    val connectTimeout: Duration = VndbClientDefaults.CONNECT_TIMEOUT,
+    val readTimeout: Duration = VndbClientDefaults.READ_TIMEOUT,
+    val writeTimeout: Duration = VndbClientDefaults.WRITE_TIMEOUT,
+    val callTimeout: Duration = VndbClientDefaults.CALL_TIMEOUT,
+    val maxErrorBodyChars: Int = MAX_ERROR_BODY_CHARS,
+) {
+    init {
+        require(bucketCapacity >= 1)
+        require(bucketRefillInterval > Duration.ZERO)
+        require(maxRetries >= 0)
+        require(backoff.size >= maxRetries && backoff.all { it > Duration.ZERO })
+        require(maxRetryAfter >= Duration.ZERO)
+        require(maxPages >= 1 && maxResultsPerPage >= 1 && maxFilterPredicates >= 1 && maxIdsInOr >= 1)
+        require(connectTimeout > Duration.ZERO && readTimeout > Duration.ZERO && writeTimeout > Duration.ZERO)
+        require(callTimeout >= Duration.ZERO)
+        require(maxErrorBodyChars >= 0)
+    }
 }
 
 class VndbApi(
     private val caller: HttpCaller,
     private val config: VndbConfig,
+    val settings: VndbClientSettings,
     private val errorReporter: ErrorReporter,
     private val json: Json = NetworkJson,
 ) {
@@ -408,22 +479,39 @@ class VndbApi(
     ): T
 
     suspend fun <T> decode(element: JsonElement, serializer: KSerializer<T>, endpoint: VndbEndpoint): T
+
+    // The same four functions with the serializer taken from the type argument: `api.pages<UlistEntryDto>(query, auth)`.
+    suspend inline fun <reified T> query(query: VndbQuery, auth: VndbAuth = VndbAuth.Anonymous): VndbPage<T> =
+        query(query, serializer<T>(), auth)
+
+    inline fun <reified T> pages(query: VndbQuery, auth: VndbAuth = VndbAuth.Anonymous): Flow<VndbPage<T>> =
+        pages(query, serializer<T>(), auth)
+
+    suspend inline fun <reified T> get(
+        path: String, parameters: Map<String, String> = emptyMap(), auth: VndbAuth = VndbAuth.Anonymous,
+    ): T = get(path, serializer<T>(), parameters, auth)
+
+    suspend inline fun <reified T> decode(element: JsonElement, endpoint: VndbEndpoint): T =
+        decode(element, serializer<T>(), endpoint)
 }
 
 fun createVndbApi(
     okHttpClient: OkHttpClient,
     errorReporter: ErrorReporter,
     config: VndbConfig = VndbConfig(),
+    settings: VndbClientSettings = VndbClientSettings(),
     timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ): VndbApi
 ```
 Guarantees:
 1. `query` sends `POST <baseUrl><endpoint.path>` with the body `query.toJson()`; `get` sends `GET <baseUrl><path>` with the query parameters in `parameters`; `decode` decodes one element of a page that `query` returned with `JsonObject.serializer()`.
 2. The header `Authorization: Token <value>` is sent if and only if `auth` is a `VndbAuth.Token`. No other module writes that header (`L2-I5`).
-3. `pages` emits the first page of the query, then the next page while the last one has `more == true`, and stops after `VndbClientDefaults.MAX_PAGES` pages with a `Malformed` error (`L2-I11`).
+3. `pages` emits the first page of the query, then the next page while the last one has `more == true`, and stops after `settings.maxPages` pages with a `Malformed` error (`L2-I11`).
 4. A failure is reported to `ErrorReporter` only when it is `Malformed` or `Unknown`, once per failed call, and is then rethrown unchanged (`L2-I14`).
 5. `VndbApi` never switches dispatcher: the caller runs it on the IO dispatcher (`ARCH-STATE-18`).
-6. `createVndbApi` builds `HttpCaller(createHttpClient(okHttpClient), TokenBucket(BUCKET_CAPACITY, BUCKET_REFILL_INTERVAL, timeSource), RETRY_POLICY)`.
+6. `createVndbApi` builds `HttpCaller(createHttpClient(okHttpClient), TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource), RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter), settings.maxErrorBodyChars)`.
+7. The four inline functions are the only generic entry points that a DataSource calls. The four functions with a `KSerializer` stay public for a type that has no reified form. An inline function calls only public members, so the class has no `@PublishedApi` member.
+8. `VndbClientSettings` is a plain Kotlin object: it holds no Android type and is read once when `createVndbApi` is called. Changing a value takes a new `VndbApi`, hence a new process start with the Koin binding of [Parameters](behaviour.md#parameters).
 
 File `VndbClientModule.kt`.
 ```kotlin
@@ -431,15 +519,39 @@ const val VNDB_OKHTTP_CLIENT: String = "vndb"
 
 val vndbClientModule: Module =
     module {
-        single(named(VNDB_OKHTTP_CLIENT)) { createOkHttpClient(userAgent = "VNDBA/${get<AppInfo>().versionName}") }
         single { VndbConfig() }
-        single { createVndbApi(okHttpClient = get(named(VNDB_OKHTTP_CLIENT)), errorReporter = get(), config = get()) }
+        single { VndbClientSettings() }
+        single(named(VNDB_OKHTTP_CLIENT)) {
+            val settings = get<VndbClientSettings>()
+            createOkHttpClient(
+                userAgent = "VNDBA/${get<AppInfo>().versionName}",
+                connectTimeout = settings.connectTimeout,
+                readTimeout = settings.readTimeout,
+                writeTimeout = settings.writeTimeout,
+                callTimeout = settings.callTimeout,
+            )
+        }
+        single {
+            createVndbApi(
+                okHttpClient = get(named(VNDB_OKHTTP_CLIENT)),
+                errorReporter = get(),
+                config = get(),
+                settings = get(),
+            )
+        }
     }
 ```
+Telemetry lot T5 replaces the binding `single { VndbClientSettings() }` by one that reads the remote configuration; how it does so without blocking startup is the first open point of the [README](README.md#open-points).
 The `User-Agent` is `VNDBA/` followed by `versionName` and nothing else (`API-OVR-8`), for example `VNDBA/5.0.0`.
 
 ### 5. Data modules
-Each module is a pure JVM module (`vndba.jvm.library`) with the plugin `kotlin.serialization`, `api(projects.support.vndbclient)`, `api(projects.support.vndbmodel)`, `api(libs.kotlinx.serialization.json)`, `implementation(libs.kotlinx.coroutines.core)` and `implementation(libs.koin.core)`. A Repository of L2 returns DTOs: the lot that consumes a DTO maps it to its own model. Each Koin module is public, declares `singleOf` for its DataSource and Repository, and `includes(vndbClientModule)`.
+Each module is a pure JVM module (`vndba.jvm.library`) with the plugin `kotlin.serialization` and these dependencies: `api(projects.support.vndbmodel)` (its types are in the public signatures, and a consumer of the module reaches it through this `api`, the only way an `:app`, `:feature` or `:domain` module reaches a `:support` module: `ARCH-DEP-10` as amended by step 1), `api(libs.kotlinx.coroutines.core)` (`Flow` is in public signatures), `implementation(projects.support.vndbclient)` (never `api`: no consumer sees `VndbApi`, a filter or a query), `implementation(libs.kotlinx.serialization.json)` and `implementation(libs.koin.core)`. Each Koin module is public, declares `singleOf` for its RemoteDataSource and Repository (and `VnListRemoteRepository` for `:data:vnlist`), and `includes(vndbClientModule)`.
+
+Visibility and packages, valid for the whole of section 5 although the code blocks omit the keyword:
+- Every `*Dto` class, every field-set constant, every mapping function and every `*RemoteDataSource` is `internal`, in the directory `remote/` and the package `<module package>.remote`. A DTO never leaves its module.
+- Every model of [5.6](#56-models-mapping-and-repositories) is public, in the package `<module package>.model`. A model has no serialization annotation.
+- Every Repository is public, in the module package, with an `internal` constructor (its parameter is internal). A Repository returns models and `Page<T>` only, and takes plain Kotlin types and the types of `:support:vndbmodel` (`String`, `Int`, `VnId`, `ReleasedFilterValue`) only. This is `L2-I16`.
+- The types of `:support:vndbmodel` (`VnId`, `Released`, `DisplayTitles`, `Page`, `VnImage`, `VnTitle`, `ImageSize`, `ReleasedFilterValue`) are the shared vocabulary of the application. A feature uses them without declaring a dependency, through the `api` of the `:data` module it already depends on. No type of `:support:vndbclient` appears in a public signature of a `:data` module.
 
 #### 5.1 `:data:session`
 Package `org.vndba.data.session`, directory `data/session/src/main/kotlin/org/vndba/data/session/`.
@@ -448,15 +560,15 @@ Package `org.vndba.data.session`, directory `data/session/src/main/kotlin/org/vn
 @Serializable
 data class AuthInfoDto(val id: String, val username: String, val permissions: List<String> = emptyList())
 
-// SessionRemoteDataSource.kt
+// remote/SessionRemoteDataSource.kt
 class SessionRemoteDataSource(private val api: VndbApi) {
     /** `GET /authinfo` with the token. */
     suspend fun fetchAuthInfo(token: String): AuthInfoDto
 }
 
 // SessionRepository.kt
-class SessionRepository(private val remote: SessionRemoteDataSource) {
-    suspend fun fetchAuthInfo(token: String): AuthInfoDto = remote.fetchAuthInfo(token)
+class SessionRepository internal constructor(private val remote: SessionRemoteDataSource) {
+    suspend fun fetchAuthInfo(token: String): AuthInfo = remote.fetchAuthInfo(token).toModel()
 }
 
 // SessionDataModule.kt
@@ -473,15 +585,15 @@ data class StatsDto(
     val staff: Int? = null, val tags: Int? = null, val traits: Int? = null,
 )
 
-// StatsRemoteDataSource.kt
+// remote/StatsRemoteDataSource.kt
 class StatsRemoteDataSource(private val api: VndbApi) {
     /** `GET /stats`, no token. */
     suspend fun fetchStats(): StatsDto
 }
 
 // StatsRepository.kt
-class StatsRepository(private val remote: StatsRemoteDataSource) {
-    suspend fun fetchStats(): StatsDto = remote.fetchStats()
+class StatsRepository internal constructor(private val remote: StatsRemoteDataSource) {
+    suspend fun fetchStats(): Stats = remote.fetchStats().toModel()
 }
 
 // StatsDataModule.kt
@@ -489,13 +601,13 @@ val statsDataModule: Module
 ```
 
 #### 5.3 `:data:vnlist` (existing module, remote part added)
-Package `org.vndba.data.vnlist.remote`, directory `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/remote/`. The existing classes (`VnListRepository`, `VnListDataSource`, `VnListDao`, the sample entities) are not changed, except that `vnListDataModule` gains `singleOf(::VnListRemoteDataSource)` and `includes(vndbClientModule)`. The Room code of L3 and the synchronisation of L5 are not part of L2.
+Package `org.vndba.data.vnlist.remote`, directory `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/remote/`. The existing classes (`VnListRepository`, `VnListDataSource`, `VnListDao`, the sample entities) are not changed, except that `vnListDataModule` gains `singleOf(::VnListRemoteDataSource)`, `singleOf(::VnListRemoteRepository)` and `includes(vndbClientModule)`. The Room code of L3 and the synchronisation of L5 are not part of L2; L3 decides whether `VnListRemoteRepository` stays beside `VnListRepository` or is merged into it.
 ```kotlin
-// UlistFieldSets.kt
+// remote/UlistFieldSets.kt
 val LIST_CARD: FieldSet    // value in the table of field sets below
 val LIST_SWEEP: FieldSet
 
-// UlistDtos.kt
+// remote/UlistDtos.kt
 @Serializable
 data class UlistLabelsDto(val labels: List<UlistLabelDto> = emptyList())
 
@@ -540,10 +652,10 @@ data class UlistVnDto(
 @Serializable
 data class UlistSweepDto(val id: VnId, val lastmod: Long)
 
-// VnListRemoteDataSource.kt
+// remote/VnListRemoteDataSource.kt
 class VnListRemoteDataSource(private val api: VndbApi) {
     /** `GET /ulist_labels?fields=count`. */
-    suspend fun fetchLabels(token: String): UlistLabelsDto
+    suspend fun fetchLabels(token: String): UlistLabelsDto   // the Repository returns its `labels` as `List<UlistLabel>`
 
     /** `LIST_CARD`, sort `id` ascending, 100 results per page (first synchronisation). */
     fun entryPages(token: String): Flow<VndbPage<UlistEntryDto>>
@@ -555,7 +667,16 @@ class VnListRemoteDataSource(private val api: VndbApi) {
     fun sweepPages(token: String): Flow<VndbPage<UlistSweepDto>>
 }
 ```
-Guarantees: the three page flows read every page until `more` is false and never stop early: the stop at a lower `lastmod` is the work of lot L5.
+```kotlin
+// VnListRemoteRepository.kt (package org.vndba.data.vnlist)
+class VnListRemoteRepository internal constructor(private val remote: VnListRemoteDataSource) {
+    suspend fun fetchLabels(token: String): List<UlistLabel>
+    fun entryPages(token: String): Flow<Page<UlistEntry>>
+    fun recentEntryPages(token: String): Flow<Page<UlistEntry>>
+    fun sweepPages(token: String): Flow<Page<UlistSweepEntry>>
+}
+```
+Guarantees: the three page flows read every page until `more` is false and never stop early: the stop at a lower `lastmod` is the work of lot L5. Each emitted `Page` is the mapping of one `VndbPage`, in the same order.
 
 #### 5.4 `:data:vncards`
 Package `org.vndba.data.vncards`, directory `data/vncards/src/main/kotlin/org/vndba/data/vncards/`. One module for the cards of Search and of the four rankings, because both use `RANK_CARD`.
@@ -578,7 +699,7 @@ data class VnCardDto(
     val length: Int? = null,
 )
 
-// VnCardsRemoteDataSource.kt
+// remote/VnCardsRemoteDataSource.kt
 class VnCardsRemoteDataSource(private val api: VndbApi) {
     /** `["search","=",text]`, sort `searchrank`, 20 results per page. */
     suspend fun search(text: String, page: Int = 1): VndbPage<VnCardDto>
@@ -596,7 +717,14 @@ class VnCardsRemoteDataSource(private val api: VndbApi) {
     suspend fun newlyReleased(until: ReleasedFilterValue, page: Int = 1): VndbPage<VnCardDto>
 }
 
-// VnCardsRepository.kt: the same five functions, each delegating to the DataSource.
+// VnCardsRepository.kt
+class VnCardsRepository internal constructor(private val remote: VnCardsRemoteDataSource) {
+    suspend fun search(text: String, page: Int = 1): Page<VnCard>
+    suspend fun top(page: Int = 1): Page<VnCard>
+    suspend fun mostVoted(page: Int = 1): Page<VnCard>
+    suspend fun newlyAdded(page: Int = 1): Page<VnCard>
+    suspend fun newlyReleased(until: ReleasedFilterValue, page: Int = 1): Page<VnCard>
+}   // each: remote call, then toPage { it.toModel() }
 // VnCardsDataModule.kt
 val vnCardsDataModule: Module
 ```
@@ -809,20 +937,20 @@ data class ReleaseProducerDto(
     val developer: Boolean? = null, val publisher: Boolean? = null,
 )
 
-// VnDetails.kt
-data class VnDetails(
+// remote/VnDetailsDto.kt
+internal data class VnDetailsDto(
     val summary: VnSummaryDto,
     val tags: VnTagsDto,
     val screenshots: VnScreenshotsDto,
     val staff: VnStaffDto,
     val relations: VnRelationsDto,
     val links: VnLinksDto,
-)
+)   // not @Serializable: built by the DataSource from the six decodings
 
-// VnDetailsRemoteDataSource.kt
+// remote/VnDetailsRemoteDataSource.kt
 class VnDetailsRemoteDataSource(private val api: VndbApi) {
     /** One `POST /vn` with `VN_DETAILS`, filter `["id","=",id]`, 1 result; null when `results` is empty. */
-    suspend fun fetchDetails(id: VnId): VnDetails?
+    suspend fun fetchDetails(id: VnId): VnDetailsDto?
 
     /** `CHARACTER_DETAILS`, filter `["vn","=",["id","=",id]]`, sort `id`, 100 results per page. */
     fun characterPages(id: VnId): Flow<VndbPage<CharacterDto>>
@@ -831,10 +959,46 @@ class VnDetailsRemoteDataSource(private val api: VndbApi) {
     fun releasePages(id: VnId): Flow<VndbPage<ReleaseDto>>
 }
 
-// VnDetailsRepository.kt: the same three functions, each delegating to the DataSource.
+// VnDetailsRepository.kt
+class VnDetailsRepository internal constructor(private val remote: VnDetailsRemoteDataSource) {
+    suspend fun fetchDetails(id: VnId): VnDetails?                  // remote.fetchDetails(id)?.toModel()
+    fun characterPages(id: VnId): Flow<Page<VnCharacter>>            // remote.characterPages(id).map { it.toPage { c -> c.toModel() } }
+    fun releasePages(id: VnId): Flow<Page<VnRelease>>                // remote.releasePages(id).map { it.toPage { r -> r.toModel() } }
+}
 // VnDetailsDataModule.kt
 val vnDetailsDataModule: Module
 ```
+
+#### 5.6 Models, mapping and Repositories
+The rule of mapping, applied to every DTO of 5.1 to 5.5. The model of `XDto` is `X`: same members, same names, same order, same nullability, and only the type changes below. No other transformation exists (no trimming, no sorting, no filtering, no default value invented). A mapping never throws and is not a source of `Malformed`.
+1. The model name is the DTO name without `Dto`, except `CharacterDto` is `VnCharacter`, `ReleaseDto` is `VnRelease`, `TagDto` is `VnTag`, `UlistSweepDto` is `UlistSweepEntry`.
+2. `released: String?` becomes `released: Released?` through `Released.parse`.
+3. `alttitle` and `latin` go through `nullIfBlank()`. No other string is changed.
+4. `added`, `lastmod` and `voted` (epoch seconds, `Long`) become `java.time.Instant` through `Instant.ofEpochSecond`.
+5. `image: ImageDto?` becomes `VnImage?` and `titles: List<TitleDto>` becomes `List<VnTitle>` through the functions of `:support:vndbmodel`. In `ScreenshotDto`, `dims` and `thumbnailDims` become `size` and `thumbnailSize` of type `ImageSize?` through `sizeOf`.
+6. `ExtLinkDto.id: JsonPrimitive?` becomes `id: String?`: the `content` of the primitive, and null for null and for `JsonNull`.
+7. `ReleaseDto.resolution: JsonElement?` becomes `resolution: Resolution?`: a `JsonArray` of exactly two elements that are both JSON integers gives `Resolution(width, height)`; every other value (a string, a different count, a decimal, null) gives null. `CharacterDto.birthday: List<Int>?` becomes `birthday: Birthday?`: exactly two elements give `Birthday(month = first, day = second)`; every other value gives null.
+8. A nested DTO becomes its model; a list of DTOs becomes a list of models in the same order.
+9. The wrappers of the six detail parts disappear: `VnDetails(summary, tags, screenshots, staff, voiceActors, relations, extlinks, editions)` is built from `VnDetailsDto` as `VnSummary`, `VnTagsDto.tags`, `VnScreenshotsDto.screenshots`, `VnStaffDto.staff`, `VnStaffDto.va`, `VnRelationsDto.relations`, `VnLinksDto.extlinks` and `VnLinksDto.editions`. `UlistLabelsDto` disappears: `fetchLabels` returns its `labels` as a list.
+10. `UlistVn`, `VnCard`, `VnSummary` and `Relation` have the computed property `val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)` in their body (`API-FLD-3`).
+
+The models that are not the result of the rule alone:
+```kotlin
+// :data:vndetails, package org.vndba.data.vndetails.model
+data class Resolution(val width: Int, val height: Int)
+data class Birthday(val month: Int, val day: Int)
+data class VnDetails(
+    val summary: VnSummary,
+    val tags: List<VnTag>,
+    val screenshots: List<Screenshot>,
+    val staff: List<StaffEntry>,
+    val voiceActors: List<VoiceActor>,
+    val relations: List<Relation>,
+    val extlinks: List<ExtLink>,
+    val editions: List<Edition>,
+)
+```
+The mapping functions are `internal fun XDto.toModel(): X`, in the file `remote/<Module>Mappers.kt` of the module (`SessionMappers.kt`, `StatsMappers.kt`, `UlistMappers.kt`, `VnCardMappers.kt`, `VnDetailsMappers.kt`), and `VnDetailsDto.toModel(): VnDetails`. The models of a module are all in one file `model/<Module>Models.kt` (`SessionModels.kt`, `StatsModels.kt`, `UlistModels.kt`, `VnCardModels.kt`, `VnDetailsModels.kt`) of the module directory. The models of `:data:session` are `AuthInfo`, of `:data:stats` `Stats`, of `:data:vncards` `VnCard`, of `:data:vnlist` `UlistLabel`, `UlistEntry`, `UlistEntryLabel`, `UlistVn` and `UlistSweepEntry` (package `org.vndba.data.vnlist.model`), and of `:data:vndetails` every other model named by rule 1 (`VnSummary`, `Developer`, `VnTag`, `Screenshot`, `ScreenshotRelease`, `StaffEntry`, `VoiceActor`, `VoiceActorCharacter`, `VoiceActorStaff`, `Relation`, `ExtLink`, `Edition`, `VnCharacter`, `CharacterTrait`, `CharacterVn`, `CharacterReleaseRef`, `VnRelease`, `ReleaseLanguage`, `ReleaseMedium`, `ReleaseVn`, `ReleaseProducer`).
 
 #### Field sets
 Each value is the exact `fields` string, one line, no space. The constants are written with `fieldSetOf(...)` in parts of at most 100 characters, so that no line goes over 120 columns; the test `FieldSetsTest` of each module compares the joined value with this table. The sources are [field sets](../../api/field-sets.md) and [rankings and stats](../../api/rankings-and-stats.md).
@@ -861,15 +1025,23 @@ File `build-logic/convention/src/main/kotlin/JvmLibraryConventionPlugin.kt`, cha
 - a task `contractTest` of type `Test`, group `verification`, that runs only the test classes whose name ends with `ContractTest`, with the classes and classpath of the `test` source set, and that no other task depends on (`check` does not run it).
 `./gradlew contractTest` runs the contract tests of every module that has a `*ContractTest` class. A contract test that needs the token reads the environment variable `VNDB_TOKEN` and, when it is missing, is skipped by `Assume.assumeTrue` with the message `VNDB_TOKEN is not set` (`API-TEST-4`).
 
+### 7. Module graph exception: `build-logic`
+File `build-logic/convention/src/main/kotlin/ModuleGraphRules.kt`, changed. `ModuleGraphRules` gets a constant and one condition in `matrixViolations`:
+```kotlin
+/** The one `:support` module that `:app`, `:feature` and `:domain` may reach, and only through the `api` of another module (`ARCH-DEP-10`). */
+const val EXPOSED_VOCABULARY_MODULE: String = ":support:vndbmodel"
+```
+An edge is allowed, whatever the matrix says, when all of these hold: `edge.kind == ModuleEdge.Kind.EXPOSED`, `edge.to == EXPOSED_VOCABULARY_MODULE`, and the root of `edge.from` is `app`, `feature` or `domain`. Every other edge is judged by the matrix as before: a `DECLARED` edge to `:support:vndbmodel` from these roots is still forbidden, and an `EXPOSED` edge to any other `:support` module is still forbidden. The message of a forbidden edge to a `:support` module becomes `only :data and :support modules may depend on :support, and :app, :feature and :domain reach :support:vndbmodel only through the api of a :data module (ARCH-DEP-10)`.
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
 | L2-I1 | The token appears in no log, no exception message, no `toString` and no report: `VndbAuth.Token.toString()` is masked and no `NetworkException` holds a header value | `VndbAuthTest.tokenToStringIsMasked`, `VndbApiTest.noErrorTextContainsTheToken` in [tests](tests.md#tests) |
-| L2-I2 | In any window of 300 seconds, the client sends at most 197 requests to VNDB (capacity 10 plus 187 refills of 1,600 ms), and a retry takes a token like any request | `TokenBucketTest.neverExceedsTheLimitInAnyWindow`, `HeavySessionTest.fourHundredRequestsStayUnderTheLimit` in [tests](tests.md#tests) |
+| L2-I2 | In any window of 300 seconds, the client sends at most `bucketCapacity` plus the number of whole refills of that window: 197 requests with the defaults (capacity 10 plus 187 refills of 1,600 ms). A retry takes a token like any request | `TokenBucketTest.neverExceedsTheLimitInAnyWindow`, `HeavySessionTest.fourHundredRequestsStayUnderTheLimit` in [tests](tests.md#tests) |
 | L2-I3 | Exactly one layer negotiates and decodes gzip: OkHttp asks for `gzip`, decodes the body, and Ktor receives plain text | `GzipOnTheWireTest.okHttpAsksForGzipAndDecodesTheBody` in [tests](tests.md#tests) |
 | L2-I4 | Every failure of a call is one of the six `NetworkException` types and nothing else, except a `CancellationException`, which is never wrapped | `HttpCallerTest.everyFailureIsOneOfTheSixTypes`, `VndbApiTest.cancellationIsNotWrapped` in [tests](tests.md#tests) |
 | L2-I5 | The `Authorization` header is sent only with a `VndbAuth.Token`, only to the host of `VndbConfig.baseUrl`, never after a redirect, and only `:support:vndbclient` writes it | `AuthorizationWireTest.tokenGoesOnlyToTheConfiguredHost`, `ArchitectureTest.authorizationHeaderIsWrittenOnlyByTheVndbClient` in [tests](tests.md#tests) |
-| L2-I6 | A query that the API rejects cannot be built: wrong operator, value out of range, filter on the wrong endpoint, `searchrank` without a search filter, `results` or `page` out of range, too many predicates or identifiers | `VndbFilterRulesTest`, `VndbQueryRulesTest` in [tests](tests.md#tests) |
+| L2-I6 | A query that the API rejects cannot be built or sent: wrong operator, value out of range, filter on the wrong endpoint, `searchrank` without a search filter, `results` or `page` out of range, too many predicates or identifiers | `VndbFilterRulesTest`, `VndbQueryRulesTest` in [tests](tests.md#tests) |
 | L2-I7 | Every field set equals the string of the table above, and every request body equals the documented JSON document | `FieldSetsTest` of each data module, `VndbQueryJsonTest`, the `RemoteDataSourceTest` of each data module in [tests](tests.md#tests) |
 | L2-I8 | Every field set decodes its public fixture, and every decoding pitfall of [pitfalls](../../api/pitfalls.md) decodes on a fixture that contains it | The `DecodingTest` of each data module in [tests](tests.md#tests) |
 | L2-I9 | `Released.parse` gives the five states without throwing, the title rule gives the same result as the measured rule, and `VnId` accepts only `v` and a positive number | `ReleasedParseTest`, `DisplayTitlesTest`, `VnIdTest` in [tests](tests.md#tests) |
@@ -878,4 +1050,5 @@ File `build-logic/convention/src/main/kotlin/JvmLibraryConventionPlugin.kt`, cha
 | L2-I12 | A `Malformed` error holds no part of the response body, and `Unknown.body` holds at most 200 characters | `VndbApiTest.malformedCarriesNoPartOfTheBody`, `HttpCallerTest.unknownBodyIsCutAt200Characters` in [tests](tests.md#tests) |
 | L2-I13 | The task `test` never runs a `*ContractTest`, and `check` never runs `contractTest` | `ContractTestTaskTest` in [tests](tests.md#tests) |
 | L2-I14 | Only `Malformed` and `Unknown` are reported to `ErrorReporter`, once per failed call, and the error is rethrown unchanged | `VndbApiTest.onlyMalformedAndUnknownAreReported`, `VndbApiTest.aFailedCallIsReportedOnce` in [tests](tests.md#tests) |
-| L2-I15 | `:core:network` is generic, the new module edges follow the matrix, and no `:app`, `:feature` or `:domain` module depends on a `:support` module | `ArchitectureTest.coreContainsNothingNamedAfterVndb`, `checkModuleGraph` in [tests](tests.md#tests) |
+| L2-I15 | `:core:network` is generic, the new module edges follow the matrix, no `:app`, `:feature` or `:domain` module declares a dependency on a `:support` module, and the only `:support` module they reach is `:support:vndbmodel`, through the `api` of a `:data` module | `ArchitectureTest.coreContainsNothingNamedAfterVndb`, `ModuleGraphRulesTest`, `ModuleGraphTaskTest`, `checkModuleGraph` in [tests](tests.md#tests) |
+| L2-I16 | No DTO, serializer annotation or `kotlinx.serialization` type is visible outside the `remote` package of a `:data` module: a Repository takes plain types and returns models and `Page` only, and a model is built from its DTO by the mapping rule of 5.6 without an exception | `*MappingTest` and `*RepositoryTest` of each data module, `VnModelMappingTest`, `ArchitectureTest.dtoStaysInTheRemotePackage` in [tests](tests.md#tests) |

@@ -10,21 +10,21 @@ Status: draft, last reviewed 2026-12-16
 
 ## Scope
 In, in order:
-1. Documents: ADR 0022, the amended rules and the remote-config flag of the bucket capacity (step 1).
-2. The catalog entries of Ktor, OkHttp and `mockwebserver3`, and the `contractTest` task (step 2).
+1. Documents: ADR 0022, the amended rules (among them `ARCH-DEP-10`) and the fourteen remote-config flags of the client settings (step 1).
+2. The catalog entries of Ktor, OkHttp and `mockwebserver3`, the `contractTest` task and the exposure exception of the module graph rules (step 2).
 3. `:core:network`: OkHttp factory, token bucket, retry policy, error types, HTTP caller, `NetworkJson` (step 3).
 4. `AppInfo.versionName`, for the `User-Agent` (step 4).
-5. `:support:vndbmodel`: `VnId`, `Released`, `DisplayTitles`, image and title DTOs (step 5).
-6. `:support:vndbclient`: `VndbApi`, queries, typed filters and sorts, pagination, authentication, reporting and the Koin module (step 6).
-7. `:data:session`, `:data:stats`, `:data:vncards`, `:data:vndetails` and the remote part of `:data:vnlist`: field sets, DTOs, remote DataSources, thin Repositories and fixtures (step 7).
-8. The wiring in `:app`, two Konsist guards, the R8 check, the contract tests and the measurements (step 8).
+5. `:support:vndbmodel`: `VnId`, `Released`, `DisplayTitles`, `ReleasedFilterValue`, `Page`, the shared image and title models, and the image and title DTOs (step 5).
+6. `:support:vndbclient`: `VndbApi` with its reified members, `VndbClientSettings`, queries, typed filters and sorts, pagination, authentication, reporting and the Koin module (step 6).
+7. `:data:session`, `:data:stats`, `:data:vncards`, `:data:vndetails` and the remote part of `:data:vnlist`: field sets, internal DTOs, remote DataSources, business models, mappers, Repositories that return models, and fixtures (step 7).
+8. The wiring in `:app`, three Konsist guards, the R8 check, the contract tests and the measurements (step 8).
 
 Out:
 - Any Room table, cache, synchronisation or screen: L3, L5 and the feature lots.
 - The `/user` play-time statistics request: lot L13.
 - `PATCH` and `DELETE` on `/ulist`: lot L10. L2 sends no write request.
 - The Coil client and the PostHog client: they call the same `createOkHttpClient` in their own lots (ADR 0016).
-- Reading the remote flag `vndb_bucket_capacity`: telemetry lot T5. L2 only records the flag in the documents.
+- Reading the fourteen remote flags of the client settings: telemetry lot T5. L2 only records them in the documents; the settings are `VndbClientSettings` with the defaults of the table [Parameters](behaviour.md#parameters).
 - The `producer`, `staff`, `tag` and `trait` endpoints and the filters of `developer`, `staff`, `release`, `character`, `has_anime` and `anime_id`: no consumer in 5.0.0.
 
 ## Modules touched
@@ -32,15 +32,15 @@ Out:
 |---|---|---|
 | `:core:network` (new) | generic HTTP client | none to a project module |
 | `:core:info` | `AppInfo.versionName` | none |
-| `:support:vndbmodel` (new) | VNDB vocabulary | none to a project module |
+| `:support:vndbmodel` (new) | VNDB vocabulary and shared models | none to a project module |
 | `:support:vndbclient` (new) | VNDB protocol and Koin module | `:core:network`, `:core:logging`, `:core:info`, `:support:vndbmodel` (`:support -> :core`, `:support -> :support`) |
-| `:data:session` (new) | `/authinfo` | `:support:vndbclient`, `:support:vndbmodel` (`:data -> :support`) |
+| `:data:session` (new) | `/authinfo` | `:support:vndbclient` (`implementation`), `:support:vndbmodel` (`api`) (`:data -> :support`) |
 | `:data:stats` (new) | `/stats` | the same |
 | `:data:vncards` (new) | Search and ranking cards | the same |
 | `:data:vndetails` (new) | VN details, characters, releases | the same |
 | `:data:vnlist` | remote DataSource of `/ulist` and `/ulist_labels` | adds the same two edges to its existing `:core:common` |
-| `:app` | includes the five data modules; two guards; R8 rules | adds `:data:session`, `:data:stats`, `:data:vncards`, `:data:vndetails` (`:app -> :data`) and `:core:network` for tests (`:app -> :core`). It never depends on a `:support` module (`ARCH-DEP-10`) |
-| `build-logic` | `contractTest` task | none |
+| `:app` | includes the five data modules; three guards; R8 rules | adds `:data:session`, `:data:stats`, `:data:vncards`, `:data:vndetails` (`:app -> :data`) and `:core:network` for tests (`:app -> :core`). It declares no dependency on a `:support` module; it reaches `:support:vndbmodel` only through the `api` of the data modules (`ARCH-DEP-10` as amended in step 1) |
+| `build-logic` | `contractTest` task; `ModuleGraphRules` accepts an exposed edge to `:support:vndbmodel` | none |
 
 Any other module or library: stop.
 
@@ -56,7 +56,10 @@ Any other module or library: stop.
 |---|---|---|---|
 | Q1 | Which modules hold the VNDB client (`ARCH-MOD-6`)? | `:core:network` is generic. `:support:vndbclient` holds the protocol and the Koin module. `:support:vndbmodel` holds `VnId`, `Released`, `DisplayTitles` and the image and title DTOs. Each consumer has its own `:data` module with its field sets, DTOs and remote DataSource: `:data:session`, `:data:stats`, `:data:vncards` (Search and rankings), `:data:vndetails`, and the existing `:data:vnlist`. The existing `VnListRepository` is not changed; `VnListRemoteDataSource` is used by L5 directly. | owner, 2026-12-16 |
 | Q2 | What are the capacity and the refill of the token bucket (`API-CLI-2`)? | Capacity 10, one token per 1,600 ms: at most 197 requests in any window of 300 s, under the limit of 200. | owner, 2026-12-16 |
-| Q3 | Is the capacity configurable? | No in L2: it is the constant `VndbClientDefaults.BUCKET_CAPACITY` = 10. The documents record it as the remote flag `vndb_bucket_capacity` (integer 1 to 10, default 10), read in telemetry lot T5 when the remote configuration exists. | owner, 2026-12-16 |
+| Q3 | Is the capacity configurable? | In L2 it is the default of `VndbClientSettings.bucketCapacity`, 10, with no remote reading. The documents record it as the remote flag `vndb_bucket_capacity`, read in telemetry lot T5 when the remote configuration exists. | owner, 2026-12-16 |
+| Q4 | Does L2 introduce business models and does each Repository map its DTOs to them? | Yes, for every data module including `/ulist`. A model is a plain data class with no Room or serialization annotation. A Repository takes models from its DataSource and returns models only. | owner, 2026-12-16 |
+| Q5 | Which parameters become remote configuration? | Every row of the table [Parameters](behaviour.md#parameters) down to `maxErrorBodyChars`, in the telemetry lots (T5). There is no upper limit on a value. `baseUrl` and the `User-Agent` stay constants. | owner, 2026-12-16 |
+| Q6 | How do features name `VnId`, `Page` and the other shared types of `:support:vndbmodel` without breaking `ARCH-DEP-10`? | `:app`, `:feature` and `:domain` may reach `:support:vndbmodel`, and only it, through the `api` of a `:data` module. No declared edge to a `:support` module is allowed, and `:support:vndbclient` stays hidden behind `implementation`. | owner, 2026-12-16 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -70,7 +73,12 @@ The owner validates these by merging the pull request that holds this specificat
 | Errors | six types; `Malformed` carries no body; `Unknown` keeps 200 characters; cancellation is never wrapped | [contracts](contracts.md#1-generic-http-client-corenetwork), `L2-I4`, `L2-I12` |
 | Reporting | only `Malformed` and `Unknown`, once per failed call, by `VndbApi` | [behaviour](behaviour.md#reporting), `L2-I14` |
 | Token bucket algorithm | credit and debt under `synchronized`, no mutex held while waiting, cancelled waiters give their slot back | [behaviour](behaviour.md#token-bucket) |
-| Query rules | invalid queries cannot be built: ranges, endpoints, predicate count, `searchrank` | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), `L2-I6` |
+| Query rules | a query cannot be built with a result count or page below 1, a filter not accepted by its endpoint, or a `searchrank` sort without a search filter; the upper limits are settings checked by `VndbApi` | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), `L2-I6` |
+| Settings | `VndbClientSettings` holds the fourteen values of the table Parameters, with minimums and no upper bound; `vndbClientModule` binds the defaults until T5 | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), [behaviour](behaviour.md#parameters) |
+| Reified generics | `VndbApi` has `query<T>`, `pages<T>`, `get<T>` and `decode<T>` beside the forms that take a serializer | [contracts](contracts.md#4-vndb-protocol-supportvndbclient) |
+| Models and mapping | models in `<module>.model`, DTOs `internal` in `<module>.remote`, ten mapping rules, no transformation beyond them | [contracts](contracts.md#56-models-mapping-and-repositories), `L2-I16` |
+| `/ulist` Repository | a new `VnListRemoteRepository` beside the unchanged `VnListRepository`; L3 decides whether to merge them | [contracts](contracts.md#53-datavnlist-existing-module-remote-part-added) |
+| Module visibility | data modules: `api` on `:support:vndbmodel` and on coroutines, `implementation` on `:support:vndbclient`, serialization and Koin | [contracts](contracts.md#5-data-modules) |
 | Filters | only the filters that 5.0.0 uses; no negation helper | [contracts](contracts.md#4-vndb-protocol-supportvndbclient) |
 | Pagination | `more` is the only stop signal; at most 500 pages | [behaviour](behaviour.md#pagination), `L2-I11` |
 | Field sets | one constant per set in the `:data` module that makes the query; none is shared | [contracts](contracts.md#field-sets) |
@@ -95,11 +103,13 @@ The owner validates these by merging the pull request that holds this specificat
 - A recorded fixture can differ from the live API on a type that the samples did not show: the contract tests fail. The reaction is to record the new response, add an `edge-*` case, fix the DTO and write the change in [errata](errata.md).
 - `/ulist` may reject `"filters":[]`: `VnListContractTest` fails with a `400`. The reaction is the second `Confirm at implementation` point below.
 - The VNDB limit of one second of execution time per minute can answer `429` to a heavy query before the 200-request limit is reached: `HttpCaller` retries it like any `429`, and the lot that sends the heavy query decides whether to split it.
+- A remote capacity above 13 can exceed 200 requests in 300 s, because a window holds at most the capacity plus 187 refills. There is no upper bound (Q5), so the API answers `429` and `HttpCaller` retries it. The telemetry lots decide whether to add a bound.
+- A `:data` module that declares `:support:vndbmodel` with `implementation` instead of `api` hides the vocabulary from the features: the feature lots then fail to compile and must not add a declared edge (stop condition below).
 - R8 can remove a class that a serializer needs: the contract tests do not run on the release build, so step 8 runs one decoding on the emulator with the release build before the pull request is opened.
 
 ## Stop conditions
 Stop and ask the owner if:
-- an edge of the module graph is rejected by `checkModuleGraph`;
+- an edge of the module graph is rejected by `checkModuleGraph`, in particular a declared edge to a `:support` module from `:app`, `:feature` or `:domain`;
 - a library other than those of step 2 is needed, or a version cannot be resolved;
 - a rule ID has to be created, or a rule has to change in a way that [steps](steps.md) step 1 does not list;
 - R8 asks for a `-keep` rule, a package wildcard `-dontwarn`, or a rule on a DTO;
@@ -109,7 +119,8 @@ Stop and ask the owner if:
 - two documents of the repository disagree on a value that this specification writes (write the question, do not choose).
 
 ## Open points
-- Deferred to T5: how the cached value of `vndb_bucket_capacity` reaches the token bucket without blocking startup and without `:support:vndbclient` depending on `:data:config`. Until then: the constant `VndbClientDefaults.BUCKET_CAPACITY` is 10 and nothing reads a remote value.
+- Deferred to T5: how the cached values of the fourteen flags (`vndb_bucket_capacity` and the thirteen others of the table [Parameters](behaviour.md#parameters)) reach the binding of `VndbClientSettings` without blocking startup and without `:support:vndbclient` depending on `:data:config`. Until then: `vndbClientModule` binds `VndbClientSettings()` with the defaults and nothing reads a remote value.
+- Deferred to T5: whether a remote value has an upper bound. Until then: none, and a capacity above 13 can exceed the limit of the API (see the known risks).
 - Deferred to L8: whether `VN_SUMMARY` keeps the deprecated `popularity`. Until then: `VN_SUMMARY` does not select it and `VnSummaryDto` has no member for it.
 - Deferred to L9: which fields the Characters, Releases and Staff tabs show. Until then: `CHARACTER_DETAILS`, `RELEASE_DETAILS` and `VN_STAFF` select the full documented sets.
 - Deferred to L12: whether `newlyReleased` receives a date computed by the client or the value `"today"`. Until then: `VnCardsRemoteDataSource.newlyReleased` takes a `ReleasedFilterValue` and L2 computes no date.
