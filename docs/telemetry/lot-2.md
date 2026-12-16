@@ -2,6 +2,7 @@
 
 Purpose: specify the persisted consent, the use case that dispatches it, the `ErrorReporter` contract, the welcome screen that asks for the consent at first launch, and the switch in Preferences.
 Status: draft for 5.0.0, last reviewed 2026-12-14
+Amended 2026-12-16 (owner, lot LA pull request 2, [ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md)): lot LA creates `:core:logging` and `ErrorReporter` (with `capture` only) and binds `AppErrorReporter` of `:app`, the one `ErrorReporter` of the app. This lot adds `reload()`, which `AppErrorReporter` implements by dispatching to its backends. `NoOpErrorReporter` is not delivered by LA and the mentions of it below are to settle when this lot is specified (open point). The reaction of `AppViewModel` uses `onEachReporting`: the effect of the consent completes before the value goes downstream.
 
 ## Identification
 - Needs: LA (the `AppViewModel` and the startup reactions), L1 and L6 (the Preferences screen that holds the switch), LL (the privacy policy page whose URL the welcome screen links to). Base: `v5`. It does not depend on T1.
@@ -24,7 +25,7 @@ Out: any PostHog code (lot 3), the stop of the SDK (lot 4), the remote configura
 | Module | New or changed | Content |
 |---|---|---|
 | `:data:consent` | new | `Consent`, `ConsentRepository`, `ConsentDataSource` (DataStore) |
-| `:core:logging` | new | `ErrorReporter`, `NoOpErrorReporter` |
+| `:core:logging` | created by lot LA | `ErrorReporter` (`capture` in LA, `reload()` added here); `NoOpErrorReporter`: see the amendment above |
 | `:domain:telemetry` | new | `UpdateTrackingWithConsentUseCase` |
 | `:feature:welcome` | new | `WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel` |
 | `:feature:preferences` | changed | the consent row |
@@ -65,7 +66,7 @@ class UpdateTrackingWithConsentUseCase(errorReporter: ErrorReporter) {
 }
 ```
 
-Binding: `PostHogErrorReporter` replaces the `NoOpErrorReporter` in lot 3. This lot binds only the `NoOpErrorReporter`.
+Binding: `AppErrorReporter` is bound by lot LA and stays the only `ErrorReporter`. `PostHogErrorReporter` (lot 3) is a backend that it dispatches to; it does not implement `ErrorReporter`.
 
 ## Specification
 
@@ -148,3 +149,4 @@ Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeView
 - The final texts and the visuals of the welcome screen, and the "Learn more" form: to write in the specification of T2.
 - The sentence about the IP address depends on the server setting "Discard client IP data", confirmed in lot 6.
 - Whether T2 waits for L6 or the row is delivered by L6: see the needs above.
+- Does T2 still need a `NoOpErrorReporter` (tests use a fake `ErrorReporter`, and `AppErrorReporter` is always bound)? To settle when T2 is specified.
