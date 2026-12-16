@@ -77,7 +77,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Settings | `VndbClientSettings` holds the fourteen values of the table Parameters, with minimums and no upper bound; `vndbClientModule` binds the defaults until T5 | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), [behaviour](behaviour.md#parameters) |
 | Reified generics | `VndbApi` has `query<T>`, `pages<T>`, `get<T>` and `decode<T>` beside the forms that take a serializer | [contracts](contracts.md#4-vndb-protocol-supportvndbclient) |
 | Models and mapping | models in `<module>.model`, DTOs `internal` in `<module>.remote`, ten mapping rules, no transformation beyond them | [contracts](contracts.md#56-models-mapping-and-repositories), `L2-I16` |
-| `/ulist` Repository | a new `VnListRemoteRepository` beside the unchanged `VnListRepository`; L3 decides whether to merge them | [contracts](contracts.md#53-datavnlist-existing-module-remote-part-added) |
+| `/ulist` Repository | the placeholder `VnListRepository` is replaced by the remote one (same name); the Room placeholder classes stay for L3 | [contracts](contracts.md#53-datavnlist-existing-module-remote-part-added) |
 | Module visibility | data modules: `api` on `:support:vndbmodel` and on coroutines, `implementation` on `:support:vndbclient`, serialization and Koin | [contracts](contracts.md#5-data-modules) |
 | Filters | only the filters that 5.0.0 uses; no negation helper | [contracts](contracts.md#4-vndb-protocol-supportvndbclient) |
 | Pagination | `more` is the only stop signal; at most 500 pages | [behaviour](behaviour.md#pagination), `L2-I11` |
@@ -134,4 +134,5 @@ Stop and ask the owner if:
 - Confirm at implementation: the name of the member of the Ktor OkHttp engine configuration that takes an existing `OkHttpClient` (read the 3.6.2 sources). Rule: use the member that the sources name. Fallback: `preconfigured`.
 - Confirm at implementation: the versions of Ktor and OkHttp on the day of pull request 2 (`DEPS-6`). Rule: the latest stable version on Maven Central whose release-notes URL answers 200. Fallback: Ktor 3.6.2 and OkHttp 5.5.1.
 - Confirm at implementation: the `Missing class` warnings of R8 on `assembleRelease`. Rule: one `-dontwarn` per reported class, commented, never a wildcard. Fallback: stop and ask.
+- Confirm at implementation: whether `module { single<VnListRepository> { error("never built") } }` fails `verify()` in `AppModuleTest.negativeControlAModuleWithoutItsIncludesFailsToVerify`. Rule: if it fails, keep the control. Fallback: delete that control, keep the resolve control, and write it in errata.
 - Confirm at implementation: the extra types that `Module.verify()` reports for the new modules. Rule: add exactly the reported generic types (for example `HttpCaller`, `Json`, `Duration`, `TimeSource`). Fallback: stop and ask when the report names a DTO or a Repository.

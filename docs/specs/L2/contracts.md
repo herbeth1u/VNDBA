@@ -465,34 +465,25 @@ class VndbApi(
     private val errorReporter: ErrorReporter,
     private val json: Json = NetworkJson,
 ) {
-    suspend fun <T> query(
-        query: VndbQuery, itemSerializer: KSerializer<T>, auth: VndbAuth = VndbAuth.Anonymous,
-    ): VndbPage<T>
-
-    fun <T> pages(
-        query: VndbQuery, itemSerializer: KSerializer<T>, auth: VndbAuth = VndbAuth.Anonymous,
-    ): Flow<VndbPage<T>>
-
-    suspend fun <T> get(
-        path: String, serializer: KSerializer<T>,
-        parameters: Map<String, String> = emptyMap(), auth: VndbAuth = VndbAuth.Anonymous,
-    ): T
-
-    suspend fun <T> decode(element: JsonElement, serializer: KSerializer<T>, endpoint: VndbEndpoint): T
-
-    // The same four functions with the serializer taken from the type argument: `api.pages<UlistEntryDto>(query, auth)`.
+    // The four generic entry points take the type argument, never a serializer: `api.pages<UlistEntryDto>(query, auth)`.
     suspend inline fun <reified T> query(query: VndbQuery, auth: VndbAuth = VndbAuth.Anonymous): VndbPage<T> =
-        query(query, serializer<T>(), auth)
+        queryWith(query, serializer<T>(), auth)
 
     inline fun <reified T> pages(query: VndbQuery, auth: VndbAuth = VndbAuth.Anonymous): Flow<VndbPage<T>> =
-        pages(query, serializer<T>(), auth)
+        pagesWith(query, serializer<T>(), auth)
 
     suspend inline fun <reified T> get(
         path: String, parameters: Map<String, String> = emptyMap(), auth: VndbAuth = VndbAuth.Anonymous,
-    ): T = get(path, serializer<T>(), parameters, auth)
+    ): T = getWith(path, serializer<T>(), parameters, auth)
 
     suspend inline fun <reified T> decode(element: JsonElement, endpoint: VndbEndpoint): T =
-        decode(element, serializer<T>(), endpoint)
+        decodeWith(element, serializer<T>(), endpoint)
+
+    // The bodies. Not callable from another module: they exist only for the inline functions above.
+    @PublishedApi internal suspend fun <T> queryWith(query: VndbQuery, itemSerializer: KSerializer<T>, auth: VndbAuth): VndbPage<T>
+    @PublishedApi internal fun <T> pagesWith(query: VndbQuery, itemSerializer: KSerializer<T>, auth: VndbAuth): Flow<VndbPage<T>>
+    @PublishedApi internal suspend fun <T> getWith(path: String, serializer: KSerializer<T>, parameters: Map<String, String>, auth: VndbAuth): T
+    @PublishedApi internal suspend fun <T> decodeWith(element: JsonElement, serializer: KSerializer<T>, endpoint: VndbEndpoint): T
 }
 
 fun createVndbApi(
@@ -510,7 +501,7 @@ Guarantees:
 4. A failure is reported to `ErrorReporter` only when it is `Malformed` or `Unknown`, once per failed call, and is then rethrown unchanged (`L2-I14`).
 5. `VndbApi` never switches dispatcher: the caller runs it on the IO dispatcher (`ARCH-STATE-18`).
 6. `createVndbApi` builds `HttpCaller(createHttpClient(okHttpClient), TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource), RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter), settings.maxErrorBodyChars)`.
-7. The four inline functions are the only generic entry points that a DataSource calls. The four functions with a `KSerializer` stay public for a type that has no reified form. An inline function calls only public members, so the class has no `@PublishedApi` member.
+7. The four inline functions are the only generic entry points, and a DataSource always has a concrete type to give. No public function takes a `KSerializer`. The four `*With` members are `@PublishedApi internal`, so no other module can call them.
 8. `VndbClientSettings` is a plain Kotlin object: it holds no Android type and is read once when `createVndbApi` is called. Changing a value takes a new `VndbApi`, hence a new process start with the Koin binding of [Parameters](behaviour.md#parameters).
 
 File `VndbClientModule.kt`.
@@ -545,7 +536,7 @@ Telemetry lot T5 replaces the binding `single { VndbClientSettings() }` by one t
 The `User-Agent` is `VNDBA/` followed by `versionName` and nothing else (`API-OVR-8`), for example `VNDBA/5.0.0`.
 
 ### 5. Data modules
-Each module is a pure JVM module (`vndba.jvm.library`) with the plugin `kotlin.serialization` and these dependencies: `api(projects.support.vndbmodel)` (its types are in the public signatures, and a consumer of the module reaches it through this `api`, the only way an `:app`, `:feature` or `:domain` module reaches a `:support` module: `ARCH-DEP-10` as amended by step 1), `api(libs.kotlinx.coroutines.core)` (`Flow` is in public signatures), `implementation(projects.support.vndbclient)` (never `api`: no consumer sees `VndbApi`, a filter or a query), `implementation(libs.kotlinx.serialization.json)` and `implementation(libs.koin.core)`. Each Koin module is public, declares `singleOf` for its RemoteDataSource and Repository (and `VnListRemoteRepository` for `:data:vnlist`), and `includes(vndbClientModule)`.
+Each module is a pure JVM module (`vndba.jvm.library`) with the plugin `kotlin.serialization` and these dependencies: `api(projects.support.vndbmodel)` (its types are in the public signatures, and a consumer of the module reaches it through this `api`, the only way an `:app`, `:feature` or `:domain` module reaches a `:support` module: `ARCH-DEP-10` as amended by step 1), `api(libs.kotlinx.coroutines.core)` (`Flow` is in public signatures), `implementation(projects.support.vndbclient)` (never `api`: no consumer sees `VndbApi`, a filter or a query), `implementation(libs.kotlinx.serialization.json)` and `implementation(libs.koin.core)`. Each Koin module is public, declares `singleOf` for its RemoteDataSource and Repository (for `:data:vnlist`, `singleOf(::VnListRepository)` already exists and its constructor changes), and `includes(vndbClientModule)`.
 
 Visibility and packages, valid for the whole of section 5 although the code blocks omit the keyword:
 - Every `*Dto` class, every field-set constant, every mapping function and every `*RemoteDataSource` is `internal`, in the directory `remote/` and the package `<module package>.remote`. A DTO never leaves its module.
@@ -601,7 +592,7 @@ val statsDataModule: Module
 ```
 
 #### 5.3 `:data:vnlist` (existing module, remote part added)
-Package `org.vndba.data.vnlist.remote`, directory `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/remote/`. The existing classes (`VnListRepository`, `VnListDataSource`, `VnListDao`, the sample entities) are not changed, except that `vnListDataModule` gains `singleOf(::VnListRemoteDataSource)`, `singleOf(::VnListRemoteRepository)` and `includes(vndbClientModule)`. The Room code of L3 and the synchronisation of L5 are not part of L2; L3 decides whether `VnListRemoteRepository` stays beside `VnListRepository` or is merged into it.
+Package `org.vndba.data.vnlist.remote`, directory `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/remote/`. `VnListRepository.kt` is rewritten: the placeholder (`observeTitles`, `add`, and its constructor on `VnListDataSource`) is deleted, and the class below takes its place under the same name. The placeholder Room classes (`VnListDataSource`, `VnListDao`, the sample entities) are not changed: lot L3 replaces them, and `VnListDataSource` keeps the module valid for `ARCH-MOD-4` until then. `vnListDataModule` keeps its lines for `VnListDataSource` and `VnListRepository` and gains `singleOf(::VnListRemoteDataSource)` and `includes(vndbClientModule)`. The Room code of L3 and the synchronisation of L5 are not part of L2; L3 gives `VnListRepository` its local source.
 ```kotlin
 // remote/UlistFieldSets.kt
 val LIST_CARD: FieldSet    // value in the table of field sets below
@@ -668,8 +659,8 @@ class VnListRemoteDataSource(private val api: VndbApi) {
 }
 ```
 ```kotlin
-// VnListRemoteRepository.kt (package org.vndba.data.vnlist)
-class VnListRemoteRepository internal constructor(private val remote: VnListRemoteDataSource) {
+// VnListRepository.kt (package org.vndba.data.vnlist), replaces the whole file of the placeholder
+class VnListRepository internal constructor(private val remote: VnListRemoteDataSource) {
     suspend fun fetchLabels(token: String): List<UlistLabel>
     fun entryPages(token: String): Flow<Page<UlistEntry>>
     fun recentEntryPages(token: String): Flow<Page<UlistEntry>>
