@@ -113,4 +113,24 @@ class ArchitectureTest {
         assertFound(":data module", ArchitectureRules.dataModulesOf(scope).size)
         assertNone(ArchitectureRules.dataModulesHaveARepositoryAndADataSource(scope))
     }
+
+    // Test 13
+    @Test
+    fun theIoDispatcherObjectIsUsedOnlyByAppDispatchers() {
+        assertTrue(
+            "No file defines AppDispatchers with Dispatchers.IO, so the rule has nothing to allow",
+            ArchitectureRules.productionFiles(scope).any { it.name == "AppDispatchers" && "Dispatchers.IO" in it.text },
+        )
+        assertNone(ArchitectureRules.noDirectIoDispatcher(scope))
+    }
+
+    // Test 14
+    @Test
+    fun viewModelScopeAlwaysHasAnExceptionHandler() {
+        assertTrue(
+            "No ViewModel uses viewModelScope, so the rule looks at nothing",
+            ArchitectureRules.classesOf(scope).any { it.name.endsWith("ViewModel") && "viewModelScope" in it.text },
+        )
+        assertNone(ArchitectureRules.viewModelScopeAlwaysHasAHandler(scope))
+    }
 }

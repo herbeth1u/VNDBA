@@ -59,4 +59,4 @@ Date: 2026-12-14
 ## Open points
 - Acceptance of the core alone by the F-Droid reviewers, and any anti-feature: lot T6.
 - Whether PostHog can deobfuscate Android traces with an uploaded mapping, and at what dependency cost: lot T6.
-- Whether a debug build still sends non-fatal errors given to `capture`: lot T3.
+- Whether a debug build still sends non-fatal errors given to `capture`: answered by the owner on 2026-12-16 (lot LA, [ADR 0020](0020-startup-reactions-in-the-app-view-model.md)): no. `AppErrorReporter` logs locally in a debug build and gives the error to no `Analytics` backend, so that debugging does not spend the PostHog quota. T3 aligns `TEL-1` and `TEL-I9` (a debug build then sends nothing, and `autoCapture = false` stays).

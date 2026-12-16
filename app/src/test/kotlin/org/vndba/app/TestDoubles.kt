@@ -8,7 +8,7 @@ import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
 
-/** A release build: `AppErrorReporter` then touches no `android.util.Log`, which does not exist on the JVM. */
+/** A fake [AppInfo]: a release build unless a test asks for a debug build. */
 class FakeAppInfo(
     override val isDebug: Boolean = false,
 ) : AppInfo

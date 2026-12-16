@@ -37,7 +37,7 @@ The code is not written yet. The work is split into the lots T1 to T6 of the [ro
 | `ConsentRepository` | In `:data:consent`. Persists the consent in DataStore, exposes `consent: Flow<Consent>` and the `suspend` read `isGranted()`. |
 | `TelemetryIdRepository` | In `:data:telemetry`. Generates once and stores in DataStore the random anonymous identifier given to PostHog. It is not tied to the consent and is never erased by it. |
 | `UpdateTrackingWithConsentUseCase` | In `:domain:telemetry`. Dispatches the consent to every telemetry SDK. |
-| `ErrorReporter` | Generic interface of `:core:logging`, created by lot LA: `suspend capture(throwable)`, and `suspend reload()` added by the telemetry lot that needs it. Every class of the app uses it. `AppErrorReporter` of `:app` is its one implementation: it logs locally in a debug build and dispatches to every `Analytics` backend ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md)). There is no no-op implementation: tests use a fake. |
+| `ErrorReporter` | Generic interface of `:core:logging`, created by lot LA: `suspend capture(throwable)`, and `suspend reload()` added by the telemetry lot that needs it. Every class of the app uses it. `AppErrorReporter` of `:app` is its one implementation: in a debug build it logs locally and gives the error to no backend, otherwise it dispatches to every `Analytics` backend ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md)). There is no no-op implementation: tests use a fake. |
 | `Analytics` | Generic interface of `:core:logging`, created by lot LA: one backend that receives the reported errors, with the same `capture`, and `reload()` added by the telemetry lot that needs it. Backends are bound with `bind Analytics::class` and gathered by `AppErrorReporter`. |
 | `PostHogAnalytics` | The PostHog backend, in `:core:logging-posthog`; it implements `Analytics`, not `ErrorReporter`. Reads its parameters from `TelemetrySettings`; has no consent of its own. |
 | `PhScrub`, `PhHttp`, `PhThrottle` | Masking of messages, normalised HTTP error message, volume guard. Lot 1. |
@@ -203,6 +203,6 @@ Measured on prototypes (JVM with a local relay and a PostHog test project, proce
 ## Open points
 - Behaviour at the quota limits of the free plan: to read on the billing page (lot 6).
 - Whether F-Droid accepts the core alone, and with which anti-features: to ask F-Droid (lot 6).
-- Whether a debug build still captures non-fatal errors by hand (`capture`) while the crash autocapture is off: lot 3.
+- Whether a debug build still captures non-fatal errors by hand (`capture`) while the crash autocapture is off: answered by the owner on 2026-12-16 (lot LA): no, `AppErrorReporter` gives nothing to the `Analytics` backends in a debug build. `TEL-1` and `TEL-I9` say that the debug build uses the production project: lot 3 aligns them.
 - Local release builds report to the production project, like the tagged release: how to tell their events apart: lot 6.
 
