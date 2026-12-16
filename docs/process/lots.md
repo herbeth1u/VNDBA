@@ -79,14 +79,14 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 **Scope.** The `AppViewModel` of `:app`, which owns the state of the whole app and the reactions that must run at every app start. It delivers:
 - the root state (`AppUiState`, a single `uiState` built with `combine` and `stateIn`, `ARCH-STATE-5`, `ARCH-STATE-6`): a loading state while the startup snapshot is read, then the ready state that the shell shows;
 - the loading gate: the splash screen (`core-splashscreen`) stays until the first emission of every flow the root state needs, so no screen flashes (`PREF-2`, `PROD-7`); with nothing to wait for yet, the gate is empty;
-- the mechanism of reactions: a flow of a `:data` module collected sequentially in `viewModelScope`, each emission calling a use case or changing the root state. A reaction runs at every app start, because the flow emits at start, and again at every change;
-- the rules for adding a reaction (one private function per reaction, never a UI side effect, failures logged locally and never crashing the app, no blocking work on the main thread).
+- the mechanism of reactions: a flow of a `:data` module, built with one helper of `:app` and combined into `uiState`, each value emitted first and then its effect run in order by a use case. A reaction runs at every collection, because the flow emits its current value at start, and again at every change; it stops 5 seconds after the UI stops collecting, so every effect is idempotent ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md));
+- the rules for adding a reaction (`ARCH-STATE-17`: one small flow per reaction, never a UI side effect, failures logged locally and never crashing the app, no blocking work on the main thread).
 
 The first reactions come from other lots: the telemetry consent (T2, `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences snapshot (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
 **Modules touched.** `:app`.
 **Needs.** L1.
 
-**To specify before starting.**
+**To specify before starting.** All four are answered in [LA](../specs/LA.md) ("Questions answered") and [ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md).
 - Whether reactions are constructor parameters of `AppViewModel` or a set of `AppReaction` objects collected by Koin (`ARCH-MOD-9`).
 - How the root state tells the shell to show a full-screen state outside the four back stacks (the welcome screen of T2), compatibly with `ARCH-NAV-1`.
 - Whether `AppViewModel` is shared with `MainActivity` through the activity scope or created in the root composable, and how the splash condition reads it.

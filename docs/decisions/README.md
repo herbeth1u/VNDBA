@@ -53,3 +53,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0017](0017-gradle-plugin-portal-allowed-for-build-logic.md) | The Gradle Plugin Portal is allowed for plugin resolution, restricted to `org.gradle` | Superseded by 0018 | 2026-12-15 |
 | [0018](0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md) | `build-logic` does not apply `kotlin-dsl`, so no build resolves anything from the Gradle Plugin Portal | Accepted | 2026-12-15 |
 | [0019](0019-one-shot-message-text-and-the-message-helper.md) | A one-shot message carries a `UiText`, and one helper shows it | Accepted | 2026-12-15 |
+| [0020](0020-startup-reactions-in-the-app-view-model.md) | Startup reactions are repository flows combined into the `uiState` of `AppViewModel` | Proposed | 2026-12-16 |
