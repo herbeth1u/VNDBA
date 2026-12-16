@@ -20,12 +20,12 @@ val databaseModule =
         single<VnListDao> { get<AppDatabase>().vnListDao() }
     }
 
-/** The state of the whole app, its dispatchers, its `AppInfo` and the one [ErrorReporter] of the app (ADR 0020, 0021). */
+/** The state of the whole app, its dispatchers, its `AppInfo` and the one [ErrorReporter] (ADR 0020, ADR 0021). */
 val appStateModule =
     module {
         single<AppDispatchers> { DefaultAppDispatchers }
         single<AppInfo> { AndroidAppInfo(androidContext()) }
-        // Koin does not inject a `List` by itself: `getAll()` gathers every `Analytics` backend that is bound (none yet).
+        // Koin does not inject a `List` by itself: `getAll()` gathers every bound `Analytics` backend (none yet).
         single<ErrorReporter> { AppErrorReporter(appInfo = get(), analytics = getAll()) }
         viewModelOf(::AppViewModel)
     }
