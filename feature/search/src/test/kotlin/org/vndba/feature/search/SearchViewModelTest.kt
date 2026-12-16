@@ -29,4 +29,34 @@ class SearchViewModelTest {
 
             assertEquals(SearchUiState.Empty, viewModel.uiState.value)
         }
+
+    @Test
+    fun theQueryStartsEmpty() {
+        assertEquals("", SearchViewModel().query.value)
+    }
+
+    @Test
+    fun aQueryChangeIsVisibleAtOnceWithoutAnyCoroutine() {
+        val viewModel = SearchViewModel()
+
+        viewModel.onQueryChange("steins")
+        assertEquals("steins", viewModel.query.value)
+
+        viewModel.onQueryChange("steins;gate")
+        assertEquals("steins;gate", viewModel.query.value)
+
+        viewModel.onQueryChange("")
+        assertEquals("", viewModel.query.value)
+    }
+
+    @Test
+    fun theQueryDoesNotChangeTheUiState() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = SearchViewModel()
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.onQueryChange("novel 2")
+
+            assertEquals(SearchUiState.Empty, viewModel.uiState.value)
+        }
 }
