@@ -77,7 +77,7 @@ Under a lock, if not already set up: build the configuration of the foundation, 
 `config.httpClient` receives the named `OkHttpClient` of PostHog, defined in the Koin module of `:core:logging-posthog` and built with the factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). It carries no `Authorization` header and no VNDB logic. The SDK adds its own `Authorization: Bearer <token>` to its own requests.
 
 ### Token and debug builds (`TEL-1`, `TEL-10`, `TEL-I9`)
-`POSTHOG_TOKEN` is one constant, the same in debug and release. A debug build sets `autoCapture = false`: the SDK installs no crash handler. A release build enables everything. The token is public.
+`POSTHOG_TOKEN` is one constant, the same in debug and release. A debug build sets `autoCapture = false`: the SDK installs no crash handler, and `AppErrorReporter` gives no error to `PostHogAnalytics`, so a debug build sends nothing. A release build enables everything. The token is public.
 
 ### `PhContext`
 Four properties and nothing more: `$app_version` (versionName), `$os_version`, `$device_model` (static) and `$locale` (dynamic, re-read at every event). `getSdkInfo` returns the default `$lib` and `$lib_version` of the core. No advertising identifier, no network, no screen.
@@ -151,5 +151,5 @@ JVM tests with `mockwebserver3` 5.5.1 as the relay (`QUAL-8`). Robolectric only 
 - The exact names of the 7.4.4 API and the signature of `captureException`: read at compilation (step 3).
 - The exact option of the 7.4.4 API that supplies the anonymous identifier (`getAnonymousId`, `reuseAnonymousId`): read at compilation.
 - Which thread runs `PhBeforeSend`, and therefore its `runBlocking`: the SDK executor, or the thread that raises the event (for a fatal event, possibly the crashing thread). To read in the 7.4.4 core at compilation. If it can be the main thread, the three values are read at `capture` time and attached to the event instead.
-- Whether a debug build still sends non-fatal errors given to `capture` while the crash autocapture is off: answered by the owner on 2026-12-16 (lot LA): no, `AppErrorReporter` does not give them to `PostHogAnalytics` in a debug build. This lot aligns `TEL-1`, `TEL-I9` and the section "Token and debug builds" with that answer.
+- Whether a debug build still sends non-fatal errors given to `capture` while the crash autocapture is off: answered by the owner on 2026-12-16 (lot LA): no, `AppErrorReporter` does not give them to `PostHogAnalytics` in a debug build. `TEL-1`, `TEL-I9` and the section "Token and debug builds" are aligned with that answer.
 - Who calls `ErrorReporter.capture` for non-fatal errors (the VNDB client error mapping, `API-CLI-13`): to specify when the first caller exists.

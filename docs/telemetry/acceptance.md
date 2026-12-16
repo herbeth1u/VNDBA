@@ -33,7 +33,7 @@ The recipe is run just before L16. It redefines nothing: each case names the lot
 | R15 | "Exception autocapture" disabled in the test project (shell app) | no more crashes received after the reload of `/config`; re-enabling restores them | 6 | `TEL-11` |
 | R16 | Toggle the switch in Preferences, relaunch | the switch follows the stored consent; the SDK follows the switch | 2, 3, 4 | `TEL-I1`, `TEL-I2` |
 | R17 | Grant, relaunch twice | the same anonymous identifier is sent, also after a decline and a new grant | 3, 4 | `TEL-15` |
-| R18 | Debug build | no SDK crash handler is installed; same token as release | 3 | `TEL-I9` |
+| R18 | Debug build | no SDK crash handler is installed and no error reaches a backend; same token as release | 3 | `TEL-I9` |
 | R19 | Accept, relaunch (flags fetched), then decline in Preferences and relaunch offline | the cached values are still used, and no `/flags` request is sent | 4, 5 | `TEL-I13`, `TEL-I1` |
 | R20 | Tap the privacy policy link on the welcome screen | the browser opens the `https` URL (cached or default); the welcome screen stays | 2, 5 | - |
 
