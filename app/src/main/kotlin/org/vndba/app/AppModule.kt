@@ -1,10 +1,11 @@
 package org.vndba.app
 
-import android.content.pm.ApplicationInfo
-import android.util.Log
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
+import org.vndba.core.common.AppDispatchers
+import org.vndba.core.common.DefaultAppDispatchers
+import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.data.vnlist.VnListDao
 import org.vndba.feature.explore.exploreFeatureModule
@@ -19,17 +20,13 @@ val databaseModule =
         single<VnListDao> { get<AppDatabase>().vnListDao() }
     }
 
-private const val LOG_TAG = "VNDBA"
-
-/** The state of the whole app and the one [ErrorReporter] of the app (ADR 0020). */
+/** The state of the whole app, its dispatchers, its `AppInfo` and the one [ErrorReporter] of the app (ADR 0020, 0021). */
 val appStateModule =
     module {
-        single<ErrorReporter> {
-            AppErrorReporter(
-                isDebug = (androidContext().applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
-                logLocally = { Log.e(LOG_TAG, "Reported error", it) },
-            )
-        }
+        single<AppDispatchers> { DefaultAppDispatchers }
+        single<AppInfo> { AndroidAppInfo(androidContext()) }
+        // Koin does not inject a `List` by itself: `getAll()` gathers every `Analytics` backend that is bound (none yet).
+        single<ErrorReporter> { AppErrorReporter(appInfo = get(), analytics = getAll()) }
         viewModelOf(::AppViewModel)
     }
 

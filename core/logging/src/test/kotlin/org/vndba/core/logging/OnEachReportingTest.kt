@@ -1,4 +1,4 @@
-package org.vndba.app
+package org.vndba.core.logging
 
 import app.cash.turbine.test
 import kotlinx.coroutines.CancellationException

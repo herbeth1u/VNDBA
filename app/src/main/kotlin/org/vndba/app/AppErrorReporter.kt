@@ -1,19 +1,26 @@
 package org.vndba.app
 
+import android.util.Log
+import org.vndba.core.info.AppInfo
+import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
 
+private const val LOG_TAG = "VNDBA"
+
 /**
- * The one [ErrorReporter] that `:app` binds. Every class of the app reports through the interface; the backends that
- * receive an error are chosen here, so that adding one (the telemetry SDK, behind the consent) changes only this class.
+ * The one [ErrorReporter] of the app. Every class reports through the interface; the backends that receive an error
+ * are chosen here, so that adding one changes no caller.
  *
- * Today the only backend is the local log of a debug build, which is not telemetry and does not depend on the consent.
- * [logLocally] is a parameter because `android.util.Log` is not available on the JVM.
+ * A debug build logs the error locally with `Log.e`: it is not telemetry and does not depend on the consent. Every
+ * [Analytics] backend that is bound then receives the error, and reads the consent itself. With no backend bound
+ * (before T3) nothing else happens.
  */
 class AppErrorReporter(
-    private val isDebug: Boolean,
-    private val logLocally: (Throwable) -> Unit,
+    private val appInfo: AppInfo,
+    private val analytics: List<Analytics>,
 ) : ErrorReporter {
     override suspend fun capture(throwable: Throwable) {
-        if (isDebug) logLocally(throwable)
+        if (appInfo.isDebug) Log.e(LOG_TAG, "Reported error", throwable)
+        analytics.forEach { it.capture(throwable) }
     }
 }
