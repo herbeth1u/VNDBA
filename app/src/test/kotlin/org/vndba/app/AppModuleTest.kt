@@ -17,6 +17,7 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
+import org.vndba.core.logging.ErrorReporter
 import org.vndba.data.vnlist.SampleLabelEntity
 import org.vndba.data.vnlist.SampleVnEntity
 import org.vndba.data.vnlist.SampleVnLabelEntity
@@ -53,7 +54,14 @@ class AppModuleTest {
             override suspend fun vnsWithLabel(labelId: Int): List<SampleVnEntity> = emptyList()
         }
 
-    private val testOverrides = module { single<VnListDao> { fakeDao } }
+    private val fakeErrorReporter = FakeErrorReporter()
+
+    /** The real [ErrorReporter] needs an Android `Context` for the debuggable flag, so the tests replace it too. */
+    private val testOverrides =
+        module {
+            single<VnListDao> { fakeDao }
+            single<ErrorReporter> { fakeErrorReporter }
+        }
 
     @Test
     fun everythingThatTheAppModuleDeclaresResolves() {
@@ -65,6 +73,8 @@ class AppModuleTest {
             }.koin
 
         assertSame(fakeDao, koin.get<VnListDao>())
+        assertSame(fakeErrorReporter, koin.get<ErrorReporter>())
+        koin.get<AppViewModel>()
         // One ViewModel for each destination of the shell.
         koin.get<VnListViewModel>()
         koin.get<SearchViewModel>()

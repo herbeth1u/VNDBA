@@ -30,6 +30,7 @@ dependencies {
     implementation(projects.domain.designsystem)
     implementation(projects.data.vnlist)
     implementation(projects.core.common)
+    implementation(projects.core.logging)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)
@@ -42,6 +43,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.koin.android)
     implementation(libs.koin.core)
+    implementation(libs.koin.core.viewmodel)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.room3.runtime)
     implementation(libs.sqlite.bundled)
     ksp(libs.room3.compiler)
@@ -49,8 +53,6 @@ dependencies {
     testImplementation(libs.konsist)
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)
-    // The Koin tests build a ViewModel module of their own, so the test classpath needs these two.
-    testImplementation(libs.koin.core.viewmodel)
-    testImplementation(libs.androidx.lifecycle.viewmodel.compose)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
 }
