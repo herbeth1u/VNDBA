@@ -81,6 +81,7 @@ The class and its mechanism (loading gate, root state, registration of reactions
 - `UNKNOWN`: the app shows the welcome screen instead of the four destinations. The use case is not called.
 - `GRANTED` or `DENIED`: the app shows the destinations, and the use case is called with `enabled = (consent == GRANTED)`. At every cold start with a stored choice it is therefore called once, which is what starts the SDK in lot 3.
 - If the use case throws, the error is logged locally and the consent stays as stored. Nothing is sent.
+- The reaction follows the rules of lot LA ([specification](../specs/LA.md)): it runs again at every foreground return after 5 seconds without a collector (`WhileSubscribed(5_000)`), so the use case is idempotent; and it can be cancelled when the collection stops or the ViewModel is cleared, so a critical effect protects itself with `withContext(NonCancellable)` (for the stop, see [lot 4](lot-4.md#cancellation-of-the-stop-risk-identified-in-lot-la)).
 
 ### Welcome screen
 Status: Decided (existence, own module, content blocks, buttons); Open (final texts and visuals).
