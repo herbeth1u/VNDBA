@@ -39,7 +39,7 @@ Written in lot L0. See [quality gates](../architecture/quality-gates.md) for wha
 
 | Workflow | Trigger | Does | Secrets |
 |---|---|---|---|
-| `checks` | Pull request, push | Spotless, Detekt, the Compose stability task with `--no-build-cache`, architecture tests alone, all unit tests | None |
+| `checks` | Pull request, push | Job `checks`: Spotless, Detekt, the Compose stability task with `--no-build-cache`, architecture tests alone, all unit tests. Job `specs` (Python 3 only, no JDK, no Gradle): `config/specs/lint_specs.py` on the specification folders that changed, always green when none changed ([writing specs](writing-specs.md#checking-determinism)) | None |
 | `release-build` | Pull request, push | Unsigned `assembleRelease --no-build-cache`, the APK as an artifact, the scanner in APK mode and `checkScannerOutput` on its exit code, JSON and log | None |
 | `release` | Tag `vX.Y.Z`, and `workflow_dispatch` for rehearsals | Five jobs, below | The release secrets, in the job `build` only |
 
