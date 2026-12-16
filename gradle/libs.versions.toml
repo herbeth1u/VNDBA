@@ -52,6 +52,8 @@ koin = "4.2.2"
 junit = "4.13.2"
 # https://github.com/LemonAppDev/konsist/releases/tag/v0.18.1
 konsist = "0.18.1"
+# https://github.com/cashapp/turbine/releases/tag/1.2.1
+turbine = "1.2.1"
 
 [libraries]
 # Gradle plugins used by build-logic (compileOnly there)
@@ -110,6 +112,7 @@ koin-test-junit4 = { module = "io.insert-koin:koin-test-junit4", version.ref = "
 # Tests
 junit = { module = "junit:junit", version.ref = "junit" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
