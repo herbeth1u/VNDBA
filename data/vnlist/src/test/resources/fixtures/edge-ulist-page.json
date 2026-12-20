@@ -1,0 +1,7 @@
+{"results":[
+{"id":"v1","added":1700000000,"lastmod":1700000100,"voted":1700000050,"vote":85,"notes":"note","labels":[{"id":1,"label":"Playing"},{"id":7,"label":"Voted"}],"vn":{"title":"Card One","alttitle":null,"titles":[{"lang":"ja","title":"x","latin":"y","official":true,"main":true}],"olang":"ja","image":{"thumbnail":"https://example.org/t1.jpg","sexual":0,"violence":0.5,"dims":[100,150]},"released":"2020-05-17","length":3,"length_minutes":600,"length_votes":4,"rating":71.5,"votecount":10}},
+{"id":"v2","added":1700000200,"lastmod":1700000300,"voted":null,"vote":null,"notes":null,"labels":[],"vn":{"title":"Card Two","olang":"en","image":null,"released":"TBA"}},
+{"id":"v3","added":1,"lastmod":2,"labels":[],"vn":{"title":"Card Three","released":"2020"}},
+{"id":"v4","added":1,"lastmod":2,"labels":[],"vn":{"title":"Card Four","released":"2020-05"}},
+{"id":"v5","added":1,"lastmod":2,"labels":[],"vn":{"title":"Card Five","released":null}}
+],"more":true}
