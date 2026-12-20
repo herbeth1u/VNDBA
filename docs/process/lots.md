@@ -104,28 +104,20 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 ## L2 - VNDB API client
 **Specification.** [docs/specs/L2/](../specs/L2/README.md).
 **Scope.** `:core:network` (generic) and the VNDB module or modules chosen under `ARCH-MOD-6`: typed requests, one DTO per field set, filters, the error types `Offline`, `Unauthorized`, `RateLimited`, `Server`, `Malformed` and `Unknown`, the multi-state `released` field, and the title rule (romanized is `title`, original is `alttitle ?: title`, 0 violation on 47 VN). See [API overview](../api/overview.md), [client rules](../api/client-rules.md), [field sets](../api/field-sets.md), [filters and sorting](../api/filters-and-sorting.md), [pitfalls](../api/pitfalls.md).
-**Modules touched.** `:core:network`, one or more `:data` modules, possibly a `:support` module.
-**Needs.** L0.
+**Modules touched.** `:core:network` (new), `:core:info`, `:support:vndbmodel` (new), `:support:vndbclient` (new), `:data:session`, `:data:stats`, `:data:vncards` and `:data:vndetails` (new), `:data:vnlist` (the remote part), `:app` (wiring and guards) and `build-logic` (the `contractTest` task and the exposure exception of the module graph rules). See [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md).
+**Needs.** L0, LA.
 
-**To specify before starting.**
-- Capacity of the token bucket, how the screens share it, and whether the first synchronisation may go faster than one request every 1.5 seconds (`API-CLI-2`).
-- Backoff values, exact timeout values (`API-CLI-3`, `API-CLI-4`).
-- Which layer decompresses gzip, OkHttp or Ktor, checked on the wire (`API-CLI-6`).
-- The parameters of the `OkHttpClient` factory, and which logic is common to the three libraries (ADR 0016).
-- The exact `User-Agent` string (`API-OVR-8`).
-- Which concerns become `:support` modules: client configuration (base URL, token header, the `results` / `more` envelope, error mapping), `VnId`, image and title DTOs (`ARCH-MOD-6`).
-- Where field-set constants live when several `:data` modules need the same one (`API-FLD-1`).
-- Which fake HTTP layer each kind of test uses, where public fixtures live and how they are refreshed, how contract tests are selected so that CI never runs them ([fixtures and tests](../api/fixtures-and-tests.md)).
+**To specify before starting.** Answered in the specification of the lot ([questions Q1 to Q6](../specs/L2/README.md#questions-answered) and the architect decisions below them): the module map, the token bucket and how the screens share it, the backoff and the timeouts, the layer that decompresses gzip, the parameters of the `OkHttpClient` factory, the `User-Agent` string, the `:support` modules, where field-set constants live, which fake HTTP layer each kind of test uses, where fixtures live and how contract tests are selected. Two points are confirmed at implementation, with a fallback each: the gzip check on the wire and whether `POST /ulist` accepts an empty `filters`.
 
 **Acceptance criteria.**
 - `:core:network` exposes the factory of `OkHttpClient` of [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md); the Ktor client is built with it and Coil and PostHog will build theirs the same way (`DEPS-7`).
-- `dependencyInsight` and the dex after R8 show whether `kaml` and `snakeyaml-engine-kmp` enter through `ktor-serialization-kotlinx-json`, and they are excluded if possible.
+- The release dex holds no class of `org.yaml`, `com.charleskorn.kaml` or `org.snakeyaml`: the app uses no `ContentNegotiation` and no `ktor-serialization-kotlinx-json` (`apkanalyzer dex packages --defined-only`).
 - A simulated heavy session stays under 200 requests per 5 minutes.
 - Every field set has a decoding test on a public fixture, and every pitfall of [pitfalls](../api/pitfalls.md) has a test (`API-TEST-6`).
 
-**Tests required.** `MockEngine` or `mockwebserver3` tests; decoding tests on public fixtures only; filter builder tests that compare JSON (`API-TEST-7`); contract tests against the real API with `VNDB_TOKEN`, outside CI and read-only (`API-TEST-3`, `API-TEST-4`).
+**Tests required.** `MockEngine` tests above the wire and `mockwebserver3` tests of the OkHttp stack (`API-TEST-1`); decoding tests on public fixtures only; filter builder tests that compare JSON (`API-TEST-7`); contract tests against the real API with `VNDB_TOKEN`, run by `./gradlew contractTest`, outside CI and read-only (`API-TEST-3`, `API-TEST-4`).
 **Gates.** None.
-**Known risks.** Possible YAML transitive dependency. The token bucket and backoff values are not measured. The rate limits are 200 requests per 5 minutes and 1 second of execution time per minute.
+**Known risks.** The token bucket is proved on a virtual clock, not live. A remote capacity above 13 can exceed 200 requests in 300 seconds (no upper bound, telemetry lot T5). The rate limits are 200 requests per 5 minutes and 1 second of execution time per minute.
 
 ## L3 - Local database
 **Scope.** In each `:data` module that needs it: entities and DAOs. The `@Database` in `:app`. Detail blobs. The list SQL builder. `withoutRowId` on junction tables. Reactivity. The equivalence on 72 states. `MigrationTestHelper`. See [data layer](../architecture/data-layer.md).

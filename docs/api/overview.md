@@ -18,7 +18,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | API-OVR-5 | The app asks for the permissions `listread` and `listwrite`, reads the real permissions with `GET /authinfo`, and switches to read-only mode when `listwrite` is missing (`SEC-5`). | Decided (permissions); Recommended (read-only mode) |
 | API-OVR-6 | Every request lists its `fields` explicitly. There is no wildcard. See [field sets](field-sets.md). | VNDB docs; Live |
 | API-OVR-7 | Lists are paged with `page` and the `more` flag of the response. `count` is not used on `/ulist`, where it is broken (see [pitfalls](pitfalls.md)). | Measured; Recommended |
-| API-OVR-8 | Every request sends an explicit `User-Agent`. It contains the application name and version and nothing else: no token, no user name, no personal data. The exact string is to specify in lot L2. | Recommended |
+| API-OVR-8 | Every request sends an explicit `User-Agent`. It contains the application name and version and nothing else: no token, no user name, no personal data. The exact string is `VNDBA/<versionName>`, for example `VNDBA/5.0.0`, and nothing else. | Decided |
 | API-OVR-9 | Client behaviour (rate limit, timeouts, retries, compression, caches) is in [client rules](client-rules.md). | - |
 
 ## Usage terms (VNDB docs)
@@ -110,7 +110,7 @@ Successful responses are `200 OK` with a JSON body, or `204 No Content` for `PAT
 | 500 | Server error, usually a bug if it persists | No |
 | 502 | Server down, should be temporary | No |
 
-Recommended mapping to the client error types of lot L2 (`Offline`, `Unauthorized`, `RateLimited`, `Server`, `Malformed`, `Unknown`): no network gives `Offline`; `401` gives `Unauthorized`; `429` gives `RateLimited`; `500` and `502` give `Server`; a body that cannot be decoded gives `Malformed`. How `400` and `404` are mapped, and how the error body is kept, is to specify in lot L2. A `400` is a client bug, not a user error.
+Mapping to the six client error types (`Offline`, `Unauthorized`, `RateLimited`, `Server`, `Malformed`, `Unknown`), Decided in lot L2: any `IOException` (no network, timeout, TLS) gives `Offline`; `401` gives `Unauthorized`; `429` gives `RateLimited` after the retries of `API-CLI-4`; every `5xx` gives `Server`; a `2xx` body that cannot be decoded gives `Malformed`, which carries no part of the body. Every other status, `400` and `404` included, gives `Unknown` with the status and the first 200 characters of the body, because the API explains a rejected query in the body. A `400` is a client bug, not a user error. See [client rules](client-rules.md) (`API-CLI-13`).
 
 ## Response headers and compression (Live)
 - The only headers returned are `Date`, `Server: nginx`, `Content-Type` and `Vary: accept-encoding`. There is no `Cache-Control`, no `ETag`, no `X-RateLimit-*` and no `Retry-After`. `Retry-After` was never seen because no `429` occurred, so it is unknown whether it is sent. The app therefore throttles itself and implements its own staleness policy ([client rules](client-rules.md)).
@@ -123,7 +123,5 @@ Recommended mapping to the client error types of lot L2 (`Offline`, `Unauthorize
 - The cache policy of the app is in [data layer](../architecture/data-layer.md) (`ARCH-DATA-14`).
 
 ## Open points
-- The exact `User-Agent` string: lot L2.
 - Whether the app needs enumerations from `GET /schema` (platform, language and medium names, staff roles, the list of external links): to decide in the lot that displays them (lot L8). The schema is about 17 KB and carries no sort or filter information.
-- Mapping of `400` and `404`, and what is kept of an error body: lot L2.
 - Behaviour on a mobile network and on a phone: not measured.

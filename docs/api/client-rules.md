@@ -9,18 +9,25 @@ Evidence: see "How to read the evidence" in [overview](overview.md). API timings
 | ID | Rule | Status |
 |---|---|---|
 | API-CLI-1 | One HTTP stack: Ktor with the OkHttp engine, with its own `OkHttpClient` built by the factory of `:core:network`; Coil and PostHog have their own clients, built the same way. See [dependencies](../architecture/dependencies.md) (`DEPS-7`) and [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md). | Decided; Measured |
-| API-CLI-2 | The client throttles itself with a token bucket that sustains about 1 request every 1.5 seconds (200 requests per 5 minutes). The bucket capacity and the way the bucket is shared by the screens are to specify in lot L2. | Recommended |
-| API-CLI-3 | The request timeout is at least 10 seconds. | Recommended |
-| API-CLI-4 | On `429`, the client waits and retries with a backoff, honours `Retry-After` when the header is present, and reports `RateLimited` when it gives up. The backoff values are to specify in lot L2. | Recommended |
+| API-CLI-2 | The client throttles itself with a token bucket of capacity 10 that regains one token every 1,600 ms: in any window of 300 seconds at most 10 plus 187 refills, that is 197 requests, under the limit of 200. The bucket is a Koin `single`, so every screen shares it. A retry takes a token like any request, and every `429` drains the bucket. The capacity and the refill interval are members of `VndbClientSettings` (see below). | Decided |
+| API-CLI-3 | The connect, read and write timeouts are 10 seconds and the timeout of a whole call is 15 seconds, all set on the `OkHttpClient` (the Ktor client has no timeout plugin). Each attempt of a retry has its own call timeout. | Decided |
+| API-CLI-4 | On `429`, the client retries at most 3 times, after 2, 4 and 8 seconds, or after the `Retry-After` header when it is a whole number of seconds up to 30. A `Retry-After` above 30 seconds, or a fourth `429`, ends the call with `RateLimited`. Nothing else is retried: a `5xx` is final. | Decided |
 | API-CLI-5 | The tabs of the VN details page load one after the other, lazily (when the tab is opened), and each result is cached. Two details requests are never in flight together. | Recommended |
-| API-CLI-6 | Responses are compressed with gzip. Exactly one layer negotiates and decodes the compression: either OkHttp or the Ktor `ContentEncoding` plugin, never both. Brotli is not needed. Lot L2 checks the bytes on the wire. | Recommended |
+| API-CLI-6 | Responses are compressed with gzip. Exactly one layer negotiates and decodes the compression, and it is OkHttp: the Ktor client installs no plugin (no `ContentEncoding`, no `ContentNegotiation`), and responses are decoded by hand, so no YAML library enters the app. Brotli is not needed. The test `GzipOnTheWireTest` of lot L2 reads the bytes on the wire; if the Ktor engine does not keep OkHttp's gzip, the fallback is the `ContentEncoding` plugin as the one layer. | Decided (OkHttp); Open (the wire check) |
 | API-CLI-7 | A query never selects the `vns` or `tags` of related entities, and never nests entity fields deeper than the sets of [field sets](field-sets.md). | Measured |
 | API-CLI-8 | List queries ask for at most 100 results and use the small field sets. A details request asks for one VN. | Measured |
 | API-CLI-9 | A list of identifiers is fetched with one filter of at most 100 `or` predicates, never with the same list and increasing `page` values. | VNDB docs |
 | API-CLI-10 | Every screen backed by a cache has a pull-to-refresh that forces the refresh of its own data. | Decided |
 | API-CLI-11 | Offline, a screen shows its cached copy. A screen without a cached copy shows the offline state. Edits are disabled (`PROD-3`). | Decided |
 | API-CLI-12 | Request headers, and especially the token, are never written to a log (`SEC-2`). No logging plugin that prints headers is installed. | Decided |
-| API-CLI-13 | The client maps failures to the error types `Offline`, `Unauthorized`, `RateLimited`, `Server`, `Malformed` and `Unknown`, see [overview](overview.md). | Recommended |
+| API-CLI-13 | The client maps failures to the six error types `Offline`, `Unauthorized`, `RateLimited`, `Server`, `Malformed` and `Unknown`, see [overview](overview.md), and nothing else, except that a `CancellationException` is never wrapped. `Malformed` carries no part of the body, and `Unknown` keeps the first 200 characters. Only `Malformed` and `Unknown` are reported to `ErrorReporter`, once per failed call, by `VndbApi`; the four others are expected conditions. | Decided |
+
+## Client settings
+Status: Decided (the values, the members and the absence of an upper bound), Open (how the flags reach the binding, see the open points).
+
+`VndbClientSettings` of `:support:vndbclient` holds fourteen values: the bucket capacity (10) and refill interval (1,600 ms), the retries (3), the backoff (2, 4 and 8 seconds), the longest `Retry-After` waited (30 seconds), the most pages of one `pages` flow (500), the most results per page (100), the most predicates of a filter (1000), the most identifiers of an `or` (100), the connect, read and write timeouts (10 seconds each), the call timeout (15 seconds) and the longest error body kept (200 characters). Each has a minimum and **no upper bound**, and becomes a remote flag read by the VNDB client from telemetry lot T5 (`vndb_bucket_capacity` and the thirteen others, listed in [preferences](../product/preferences.md#remote-configuration)). Until then `vndbClientModule` binds the defaults. The base URL and the `User-Agent` stay constants.
+
+Because nothing bounds a remote value, a capacity above 13 can exceed 200 requests in 300 seconds (a window holds at most the capacity plus 187 refills). The API then answers `429` and the client retries it. Whether the telemetry lots add a bound is open. See [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md).
 
 ## The limits of the API
 | Limit | Value | Evidence |
@@ -82,7 +89,7 @@ Status: Decided. The same table is in [data layer](../architecture/data-layer.md
 Why the app keeps its own lifetimes: the API sends no cache headers. Why the lifetimes were chosen: an early proposal was 6 to 12 hours for rankings and 24 hours for `/stats`; the project owner decided 72 hours for both and a pull-to-refresh everywhere.
 
 ## Open points
-- Token bucket capacity and sharing, backoff values, exact timeout values: lot L2.
-- Which layer decompresses (OkHttp or Ktor): lot L2.
-- A simulated heavy session against the limit of 200 requests per 5 minutes: to measure in lot L2.
+- The check on the wire that OkHttp is the one layer that decodes gzip (`API-CLI-6`): `GzipOnTheWireTest`, lot L2.
+- How the cached values of the fourteen flags reach the binding of `VndbClientSettings` without blocking startup and without `:support:vndbclient` depending on `:data:config`, and whether a remote value has an upper bound: telemetry lot T5.
+- A simulated heavy session against the limit of 200 requests per 5 minutes: `HeavySessionTest`, lot L2 (virtual time).
 - Behaviour of the limits on a mobile network: not measured.
