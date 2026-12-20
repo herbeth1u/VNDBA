@@ -17,6 +17,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 | TEST-7 | Agent journeys are local checks, not blocking CI tests (`QUAL-10`). | Measured |
 | TEST-8 | A measurement reports its unit, the warm-up, the number of runs, the median and the p95, cold or warm, the device, and "emulator, indicative" on an emulator. | Decided |
 | TEST-9 | Contract tests against the real API run outside continuous integration and respect the rate policy (`API-TEST-3`, `API-TEST-8`). | Decided |
+| TEST-10 | A test that builds a Koin application from a top-level `val ... : Module` closes it after the test, and closes the first before it builds a second: the `Module` is one shared object and its `single` instances live until the application is closed (see [Koin tests](#koin-tests)). | Decided |
 
 ## Test pyramid
 From the base up. The base is large and fast; the top is small and slow.
@@ -89,7 +90,7 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - `verify()` needs `extraTypes` for runtime parameters such as `SavedStateHandle` and `Context`. Each module must `includes` what it needs.
 - A ViewModel created with `koinViewModel { parametersOf(key) }` is tested with the key given to Koin. Koin injects `SavedStateHandle` and combines it with the parameters; a JVM test proved it.
 - `KoinTestRule` is `org.koin.test.KoinTestRule`.
-- A test that builds a `koinApplication` from a top-level `val ... : Module` closes it after the test (`KoinApplication.close()`), and closes the first before it builds a second. A top-level `Module` is one object shared by every application that loads it, and its `single` definitions keep their instance until the application is closed (errata E6 of lot L2).
+- A test that builds a `koinApplication` from a top-level `val ... : Module` closes it after the test (`KoinApplication.close()`), and closes the first before it builds a second (`TEST-10`). A top-level `Module` is one object shared by every application that loads it, and its `single` definitions keep their instance until the application is closed (errata E6 of lot L2).
 
 ## Robolectric policy
 - The default is no Robolectric. A test that can use a fake or the JVM driver does.
@@ -125,4 +126,3 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - The Gradle task names and test filters (lot L0).
 - Whether instrumented tests run in CI, and in a blocking job (not decided).
 - What justifies a Robolectric test, beyond the recommendation above.
-- Should the Koin rule on closing the application get a rule ID (`TEST-10`), and in which document does the rule list it? Asked by errata E6 of lot L2; the owner decides.
