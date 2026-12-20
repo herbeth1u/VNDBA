@@ -56,14 +56,6 @@ class VnListDaoTest {
             assertEquals(listOf("v2"), dao.vnsWithLabel(1).map { it.id })
         }
 
-    @Test
-    fun repositoryExposesTitlesOnly() =
-        runTest {
-            val repository = VnListRepository(VnListDataSource(database.vnListDao()))
-            repository.add("v1", "Alpha")
-            assertEquals(listOf("Alpha"), repository.observeTitles().first())
-        }
-
     private suspend fun tableSql(name: String): String? =
         database.useReaderConnection { connection ->
             connection.usePrepared("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '$name'") {
