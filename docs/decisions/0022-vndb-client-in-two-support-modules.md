@@ -12,7 +12,7 @@ This record specifies the module map that [ADR 0002](0002-core-generic-support-r
 - The API allows 200 requests per 5 minutes and 1 second of execution time per minute ([client rules](../api/client-rules.md)). A 527-entry synchronisation costs 8 requests and a heavy session about 150.
 - A `Repository` must expose models that do not depend on the wire format, so that a change of a DTO does not reach a screen. The owner decided this on 2026-12-16.
 - Features need to name `VnId`, `Page` and `ReleasedFilterValue`, but `ARCH-DEP-10` forbids a dependency of `:app`, `:feature` and `:domain` on a `:support` module.
-- Ktor `ContentNegotiation` brings a YAML stack (`kaml`, `snakeyaml-engine-kmp`) through `ktor-serialization-kotlinx-json` ([dependencies](../architecture/dependencies.md), open point).
+- Ktor `ContentNegotiation` and `ktor-serialization-kotlinx-json` bring a YAML stack (`kaml`, `snakeyaml-engine-kmp`) in the dependency tree. A test on 2026-12-20 shows that R8 removes it from the release dex (see Evidence), so it does not decide the choice.
 
 ## Decision
 Status: Decided (the owner, 2026-12-16, in the questions Q1 to Q6 of the L2 specification), except where a line says Recommended.
@@ -36,8 +36,8 @@ Status: Decided (the owner, 2026-12-16, in the questions Q1 to Q6 of the L2 spec
 - `Malformed` carries no part of the body. No error holds a header value or the request body.
 - Reporting: only `Malformed` and `Unknown` are reported to `ErrorReporter`, once per failed call, by `VndbApi`, which rethrows the same instance. `Offline`, `Unauthorized`, `RateLimited` and `Server` are expected conditions.
 
-### One layer for gzip, no YAML
-- OkHttp is the only layer that negotiates and decodes gzip (`API-CLI-6`). The Ktor client installs no plugin: no `ContentEncoding`, no `HttpTimeout`, no `Logging` and no `ContentNegotiation`. Ktor returns the response body as a `String`, and the DataSource decodes it with `NetworkJson.decodeFromString(serializer, body)`, a standard kotlinx.serialization `Json` instance (no custom parser). DTOs keep the usual `@Serializable` and `@SerialName` annotations. The Ktor `ContentNegotiation` plugin, which would do this decoding inside Ktor, is not used, so the artifact `ktor-serialization-kotlinx-json` is not a dependency. The `VndbApi` members `query<T>`, `get<T>`, `pages<T>` and `decode<T>` take the serializer from the reified type, so a DataSource names the DTO once. No YAML library enters the app.
+### One layer for gzip, standard JSON decoding
+- OkHttp is the only layer that negotiates and decodes gzip (`API-CLI-6`). The Ktor client installs one plugin, the standard `ContentNegotiation` with `json(NetworkJson)` (artifacts `ktor-client-content-negotiation` and `ktor-serialization-kotlinx-json`), and no `ContentEncoding`, no `HttpTimeout` and no `Logging`. DTOs keep the usual `@Serializable` and `@SerialName` annotations. The `VndbApi` members `query<T>`, `get<T>` and `pages<T>` call `body<T>()` and name the DTO once. A successful response whose body cannot be decoded, or whose content type is not JSON, makes the plugin throw; `VndbApi` maps that exception to `Malformed` with no part of the body, and every other failure keeps its own error. Owner decision of 2026-12-20: the standard Ktor behaviour is kept.
 - `NetworkJson` uses `ignoreUnknownKeys`, `explicitNulls = false`, `coerceInputValues` and `encodeDefaults = false` (`API-FLD-2`).
 - The `OkHttpClient` of the Ktor client is registered by `:support:vndbclient` under the name `vndb`, built by the factory of `:core:network` ([ADR 0016](0016-one-okhttpclient-per-library.md)).
 
@@ -75,7 +75,7 @@ Status: Decided (the owner, 2026-12-16, in the questions Q1 to Q6 of the L2 spec
 | Features declare `:support:vndbclient` | It exposes `VndbApi`, the filters and the queries to the screens and breaks `ARCH-DEP-10` for the whole module |
 | Plain `String` and `Int` at the Repository boundary | Every consumer would parse the date and the identifier again, and the title and release rules would not be shared types |
 | Repositories that return DTOs | A Repository must expose models; the serializer types stay in the module (owner, Q4) |
-| Ktor `ContentNegotiation` with `kotlinx.serialization` | It pulls a YAML stack, and L2 needs one decoding place that can report `Malformed` with no body |
+| Read the body as text and call `NetworkJson.decodeFromString` in `VndbApi`, with no Ktor plugin | Considered first and rejected by the owner on 2026-12-20 in favour of the standard behaviour. It saves about 41 KB of APK (scratch project, R8, indicative) and one dependency, and costs an explicit decode that the plugin does by itself |
 | Ktor `ContentEncoding` next to OkHttp's gzip | Two layers would both try to decode (`API-CLI-6`). It stays as the fallback if the wire test fails |
 | The Ktor `HttpTimeout` plugin | OkHttp has the four timeouts; the plugin would be a second source of the same value |
 | A coroutine `Mutex` around the bucket | A mutex held during `delay` makes a cancelled waiter block the next one |
@@ -95,10 +95,12 @@ Status: Decided (the owner, 2026-12-16, in the questions Q1 to Q6 of the L2 spec
 - Arithmetic: 300 s divided by 1.6 s is 187.5, so 187 whole refills and at most 197 requests in a window. A capacity of 13 gives exactly 200. 150 concurrent requests finish at 224 s and the 17th sequential request at 11.2 s. A first synchronisation of 527 entries is 8 requests with no wait.
 - The live JSON types of the public endpoints were read on 2026-12-16 (PC to API, one run each, no token): decimals for `image.sexual`, `image.violence`, `rating` and `average`, a string for `extlinks.id` in every sample, `[int, int]` for `resolution` in the sample, and nullable members for `staff.eid`, `va.note`, `cup`, `age` and `catalog`. This is why `extlinks.id` is `JsonPrimitive?` and `resolution` is `JsonElement?`.
 - Ktor 3.6.2 and OkHttp 5.5.1 are the latest stable versions on Maven Central (2026-12-16), and their release-notes URLs answer 200.
-- Not verified: that Ktor's OkHttp engine keeps OkHttp's transparent gzip (the test `GzipOnTheWireTest` decides in lot L2); that `POST /ulist` accepts `"filters":[]`; that no YAML class survives in the release dex.
+- Scratch project, 2026-12-20 (outside the repository, release build with R8, Ktor 3.6.2, OkHttp 5.5.1, kotlinx.serialization 1.13.0, one endpoint, one DTO; indicative): the APK is 400,278 bytes without the plugin and 441,316 bytes with `ContentNegotiation` and `ktor-serialization-kotlinx-json`, so 41,038 bytes more (10.3 %), 139 more classes (40 in `io.ktor`, 79 in `kotlinx.serialization`). The release dex holds 0 class of `org.yaml`, `it.krzeminski` or `com.charleskorn` in both builds: R8 removes the YAML stack. Before R8 the JARs are `kaml` 198,522 bytes and `snakeyaml-engine-kmp` 444,908 bytes, both Apache-2.0 according to their POM. The F-Droid scanner was not run on these APKs.
+- Not verified: that Ktor's OkHttp engine keeps OkHttp's transparent gzip (the test `GzipOnTheWireTest` decides in lot L2); that `POST /ulist` accepts `"filters":[]`; that a decoding failure thrown by the plugin is mapped to `Malformed` in every case (a wrong content type, a malformed body, a missing required member).
 
 ## Open points
 - Whether the Ktor OkHttp engine keeps OkHttp's gzip. If not, install the `ContentEncoding` plugin and make the factory send no `Accept-Encoding`, so that one layer decodes: lot L2, step 3.
+- How the plugin's decoding exceptions map to `Malformed` (a `2xx` with a wrong content type, a malformed body, a missing required member), without keeping the body: lot L2, step 3.
 - Whether `POST /ulist` accepts `"filters":[]`. If not, `VndbQuery.toJson()` omits `filters` for that endpoint when the filter is null: lot L2, step 8.
 - How the cached values of the fourteen flags reach the binding of `VndbClientSettings` without blocking startup and without `:support:vndbclient` depending on `:data:config`: telemetry lot T5.
 - Whether a remote value has an upper bound: telemetry lot T5.

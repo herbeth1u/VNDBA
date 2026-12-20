@@ -111,7 +111,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 
 **Acceptance criteria.**
 - `:core:network` exposes the factory of `OkHttpClient` of [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md); the Ktor client is built with it and Coil and PostHog will build theirs the same way (`DEPS-7`).
-- The release dex holds no class of `org.yaml`, `com.charleskorn.kaml` or `org.snakeyaml`: the app uses no `ContentNegotiation` and no `ktor-serialization-kotlinx-json` (`apkanalyzer dex packages --defined-only`).
+- The Ktor client installs `ContentNegotiation` with `json(NetworkJson)` and no other plugin (no `ContentEncoding`, `HttpTimeout` or `Logging`). A body that cannot be decoded is a `Malformed` error.
 - A simulated heavy session stays under 200 requests per 5 minutes.
 - Every field set has a decoding test on a public fixture, and every pitfall of [pitfalls](../api/pitfalls.md) has a test (`API-TEST-6`).
 

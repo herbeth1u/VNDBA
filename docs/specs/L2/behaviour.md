@@ -13,7 +13,7 @@ A call goes through the same layers in the same order, whatever the endpoint:
 4. `HttpCaller` takes a token from the `TokenBucket`, then sends the request through the Ktor client, which runs on the one `OkHttpClient`.
 5. `OkHttpClient` adds the `User-Agent` header, asks for `gzip`, sends the request over HTTPS and decodes the gzip body.
 6. `HttpCaller` maps the status to a result or a `NetworkException` ([Error mapping](#error-mapping)) and retries a `429` ([Retry on 429](#retry-on-429)).
-7. `VndbApi` decodes the body with `NetworkJson`. A decoding failure is a `Malformed` error. It reports `Malformed` and `Unknown` errors ([Reporting](#reporting)) and rethrows every error unchanged.
+7. `VndbApi` gets the typed body from the `ContentNegotiation` plugin, which uses `NetworkJson` (errata E1). A decoding failure thrown by the plugin is a `Malformed` error. It reports `Malformed` and `Unknown` errors ([Reporting](#reporting)) and rethrows every error unchanged.
 8. The DataSource returns the DTOs and the Repository returns the models. Nothing is cached or stored in L2 (the caches are lots L3, L5, L8, L9, L12).
 
 The caller owns the dispatcher: a DataSource function never calls `withContext`, and no code of L2 names a dispatcher (`ARCH-STATE-18`).
