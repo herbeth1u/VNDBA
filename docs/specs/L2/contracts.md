@@ -463,7 +463,7 @@ class VndbApi(
     private val config: VndbConfig,
     val settings: VndbClientSettings,
     private val errorReporter: ErrorReporter,
-    private val json: Json = NetworkJson,
+    private val json: Json = NetworkJson, // used by `decode`; the bodies are decoded by the `ContentNegotiation` plugin (errata E1)
 ) {
     // The four generic entry points take the type argument, never a serializer: `api.pages<UlistEntryDto>(query, auth)`.
     suspend inline fun <reified T> query(query: VndbQuery, auth: VndbAuth = VndbAuth.Anonymous): VndbPage<T> =
