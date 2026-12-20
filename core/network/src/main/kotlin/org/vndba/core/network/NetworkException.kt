@@ -1,0 +1,53 @@
+package org.vndba.core.network
+
+import kotlin.time.Duration
+
+/**
+ * The six failures of a call (`API-CLI-13`). [endpoint] is the HTTP method, one space and the path without its query,
+ * for example `POST /things`. No message, property or `toString` holds a request header or the token (`L2-I1`).
+ */
+sealed class NetworkException(
+    val endpoint: String,
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause) {
+    class Offline(
+        endpoint: String,
+        cause: Throwable,
+    ) : NetworkException(endpoint, "No connection for $endpoint", cause)
+
+    class Unauthorized(
+        endpoint: String,
+    ) : NetworkException(endpoint, "Unauthorized (401) for $endpoint")
+
+    class RateLimited(
+        endpoint: String,
+        val retryAfter: Duration?,
+    ) : NetworkException(endpoint, "Rate limited (429) for $endpoint")
+
+    class Server(
+        endpoint: String,
+        val status: Int,
+    ) : NetworkException(endpoint, "Server error ($status) for $endpoint")
+
+    /** [reason] is the simple class name of the decoding exception, never a part of the response body (`L2-I12`). */
+    class Malformed(
+        endpoint: String,
+        val reason: String,
+    ) : NetworkException(endpoint, "Malformed response from $endpoint: $reason")
+
+    class Unknown(
+        endpoint: String,
+        val status: Int?,
+        val body: String?,
+        cause: Throwable? = null,
+    ) : NetworkException(
+            endpoint,
+            if (status == null) {
+                "Unexpected failure for $endpoint"
+            } else {
+                "Unexpected status $status for $endpoint: ${body.orEmpty()}"
+            },
+            cause,
+        )
+}
