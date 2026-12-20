@@ -80,6 +80,10 @@ gradlePlugin {
             id = "vndba.jvm.library"
             implementationClass = "JvmLibraryConventionPlugin"
         }
+        register("contractTest") {
+            id = "vndba.contract.test"
+            implementationClass = "ContractTestConventionPlugin"
+        }
         register("compose") {
             id = "vndba.compose"
             implementationClass = "ComposeConventionPlugin"

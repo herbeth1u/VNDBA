@@ -74,6 +74,43 @@ class ModuleGraphRulesTest {
     }
 
     @Test
+    fun anExposedEdgeToTheVocabularyModuleIsAllowedFromAppFeatureAndDomain() {
+        val edges =
+            listOf(":app", ":feature:a", ":domain:a").map {
+                ModuleEdge(it, ModuleGraphRules.EXPOSED_VOCABULARY_MODULE, ModuleEdge.Kind.EXPOSED)
+            }
+        assertEquals(emptyList<String>(), ModuleGraphRules.checkEdges(edges))
+    }
+
+    @Test
+    fun aDeclaredEdgeToTheVocabularyModuleIsStillForbidden() {
+        listOf(":app", ":feature:a", ":domain:a").forEach { from ->
+            val violation = ModuleGraphRules.checkEdges(listOf(declared(from, ":support:vndbmodel"))).single()
+            assertTrue(violation, "ARCH-DEP-10" in violation)
+            assertTrue(violation, "$from -> :support:vndbmodel is forbidden" in violation)
+        }
+    }
+
+    @Test
+    fun anExposedEdgeToAnotherSupportModuleIsStillForbidden() {
+        listOf(":app", ":feature:a", ":domain:a").forEach { from ->
+            val edge = ModuleEdge(from, ":support:vndbclient", ModuleEdge.Kind.EXPOSED)
+            val violation = ModuleGraphRules.checkEdges(listOf(edge)).single()
+            assertTrue(violation, "ARCH-DEP-10" in violation)
+        }
+    }
+
+    @Test
+    fun aDataModuleMayStillDeclareTheVocabularyModule() {
+        val edges =
+            listOf(
+                declared(":data:a", ":support:vndbmodel"),
+                declared(":support:vndbclient", ":support:vndbmodel"),
+            )
+        assertEquals(emptyList<String>(), ModuleGraphRules.checkEdges(edges))
+    }
+
+    @Test
     fun aCycleBetweenDataModulesFails() {
         val edges = listOf(declared(":data:a", ":data:b"), declared(":data:b", ":data:c"), declared(":data:c", ":data:a"))
         val violation = ModuleGraphRules.checkEdges(edges).single()

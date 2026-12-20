@@ -14,6 +14,14 @@ data class ModuleEdge(
  * roots whose row says so, and never for a module towards itself.
  */
 object ModuleGraphRules {
+    /**
+     * The one `:support` module that `:app`, `:feature` and `:domain` may reach, and only through the `api` of another
+     * module (ARCH-DEP-10, ADR 0022).
+     */
+    const val EXPOSED_VOCABULARY_MODULE: String = ":support:vndbmodel"
+
+    private val vocabularyRoots = setOf("app", "feature", "domain")
+
     private val allowedTargets: Map<String, Set<String>> =
         mapOf(
             "app" to setOf("feature", "domain", "data", "core"),
@@ -45,17 +53,27 @@ object ModuleGraphRules {
             val toRoot = rootOf(edge.to)
             if (fromRoot == null || toRoot == null || toRoot in allowedTargets.getValue(fromRoot)) {
                 null
+            } else if (isExposedVocabulary(edge, fromRoot)) {
+                null
             } else {
                 "${edge.from} -> ${edge.to} is forbidden: ${explain(fromRoot, toRoot)}${how(edge)}"
             }
         }
+
+    private fun isExposedVocabulary(
+        edge: ModuleEdge,
+        fromRoot: String,
+    ): Boolean =
+        edge.kind == ModuleEdge.Kind.EXPOSED && edge.to == EXPOSED_VOCABULARY_MODULE && fromRoot in vocabularyRoots
 
     private fun explain(
         fromRoot: String,
         toRoot: String,
     ): String =
         when {
-            toRoot == "support" -> "only :data and :support modules may depend on :support (ARCH-DEP-10)"
+            toRoot == "support" ->
+                "only :data and :support modules may depend on :support, and :app, :feature and :domain reach " +
+                    "$EXPOSED_VOCABULARY_MODULE only through the api of a :data module (ARCH-DEP-10)"
             fromRoot == "data" && toRoot in setOf("domain", "feature", "app") ->
                 ":data never depends on :$toRoot (ARCH-DEP-5)"
             fromRoot == "feature" && toRoot == "feature" -> "features never depend on each other (ARCH-MOD-8)"
