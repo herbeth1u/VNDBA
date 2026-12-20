@@ -90,7 +90,7 @@ Status: Decided (the owner, 2026-12-16, in the questions Q1 to Q6 of the L2 spec
 ## Consequences
 - Later lots call a Repository and make no HTTP, JSON or rate-limit decision. The DTOs and field sets are invisible outside their module.
 - A change of the common HTTP logic is made once, in the factory. Coil and PostHog build their own clients with it in their own lots.
-- Eight modules are added or changed. `:app` includes the four new data modules in its Koin module until the feature lots include them.
+- Eight modules are added or changed. `:app` neither depends on the four new data modules nor includes them: each feature lot depends on the data modules it needs and includes their Koin modules (errata E14 of lot L2).
 - A remote capacity above 13 can exceed 200 requests in 300 seconds, because a window holds at most the capacity plus 187 refills. There is no upper bound, so the API answers `429` and the client retries it. The telemetry lots decide whether to add a bound.
 - The one exception to `ARCH-DEP-10` needs code in the graph task and tests that prove both directions.
 - Documents changed with this record: [dependency rules](../architecture/dependency-rules.md), [modules](../architecture/modules.md), [data layer](../architecture/data-layer.md), [dependencies](../architecture/dependencies.md), [client rules](../api/client-rules.md), [API overview](../api/overview.md), [field sets](../api/field-sets.md), [filters and sorting](../api/filters-and-sorting.md), [fixtures and tests](../api/fixtures-and-tests.md), [rankings and stats](../api/rankings-and-stats.md), [testing](../process/testing.md), [lots](../process/lots.md), the [roadmap](../roadmap.md), [preferences](../product/preferences.md) and [telemetry lot 5](../telemetry/lot-5.md).

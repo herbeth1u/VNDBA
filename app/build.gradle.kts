@@ -34,10 +34,6 @@ dependencies {
     implementation(projects.feature.settings)
     implementation(projects.domain.designsystem)
     implementation(projects.data.vnlist)
-    implementation(projects.data.session)
-    implementation(projects.data.stats)
-    implementation(projects.data.vncards)
-    implementation(projects.data.vndetails)
     implementation(projects.core.common)
     // `HttpLogSink` is bound in `AppModule` (it is read in debug builds only); `NetworkException` is used by tests.
     implementation(projects.core.network)
