@@ -11,7 +11,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-MOD-3 | `:core` holds generic code only. See [dependency rules](dependency-rules.md), `ARCH-DEP-3`. | Decided |
 | ARCH-MOD-4 | Every `:data` module contains a Repository and a DataSource. | Decided |
 | ARCH-MOD-5 | `/authinfo` (profile, login, permissions) lives in `:data:session`. `/stats` lives in `:data:stats`. There is no catch-all `:data:vndb` module. | Decided |
-| ARCH-MOD-6 | A `:support` module is created only when two or more `:data` modules need the same VNDB-specific logic. Until then, a simple `:data -> :data` dependency is used. One concern per `:support` module (no catch-all), never a Repository, never Room. A `:support` module depends only on `:core` and other `:support` modules, and only `:data` modules and other `:support` modules may depend on it (`:app`, `:feature` and `:domain` never do; see `ARCH-DEP-10`). | Decided |
+| ARCH-MOD-6 | A `:support` module is created only when two or more `:data` modules need the same VNDB-specific logic. Until then, a simple `:data -> :data` dependency is used. One concern per `:support` module (no catch-all), never a Repository, never Room. A `:support` module depends only on `:core` and other `:support` modules, and only `:data` modules and other `:support` modules may depend on it (`:app`, `:feature` and `:domain` never declare a dependency on one; see `ARCH-DEP-10`). The one exception: a `:data` module exposes `:support:vndbmodel` with `api`, so the modules above it see that vocabulary module transitively and only it ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). | Decided |
 | ARCH-MOD-7 | The design system (theme, components, fast scroller, empty / error / loading states, Explore previews) is `:domain:designsystem`. The BBCode description parser is `:domain:descriptionparser`, pure JVM. | Decided |
 | ARCH-MOD-8 | Features never depend on each other. A feature exposes its navigation entries and receives navigation callbacks. `:app` wires them. | Decided |
 | ARCH-MOD-9 | Koin: one Koin module per Gradle module, built with `module { includes(...) }` for what it needs, ViewModels with `viewModelOf(::X)`. `:app` includes only the top-level modules. No Koin annotations, no `koin-compose-navigation3`. | Decided |
@@ -34,10 +34,13 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs)
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
-:data:vnlist  :data:vndetails  :data:rankings  :data:preferences  :data:config  :data:consent  :data:telemetry ...
+:data:vncards                Search and the four rankings (one card set, one DTO)
+:data:vnlist  :data:vndetails  :data:preferences  :data:config  :data:consent  :data:telemetry ...
                              each = Repository + DataSource (+ the Room entities and DAOs it owns)
-:support:...                 on demand, see ARCH-MOD-6
-:core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, generic HTTP errors, JSON
+:support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models
+:support:vndbclient          VNDB protocol: VndbApi, settings, queries, typed filters, pagination, authentication, reporting, Koin module
+:support:...                 other modules on demand, see ARCH-MOD-6
+:core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, retry policy, generic HTTP errors, JSON
 :core:media                  image loading (Coil), with its own OkHttpClient
 :core:common                 combineMore, AppDispatchers (injected dispatchers), generic utilities
 :core:info                   AppInfo (isDebug), implemented in :app
@@ -47,6 +50,8 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 
 Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARCH-MOD-5`); the feature module is `:feature:statistics`.
 
+Note on the VNDB client (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)): `:data:session` also holds the remote `/authinfo` call, and `:data:vnlist` gains the remote part of `/ulist` and `/ulist_labels`. Each data module keeps its field sets and DTOs `internal` in its `remote` package, its models in `model`, and returns models only. `:data:vncards` replaces the indicative `:data:rankings`.
+
 ## What each root contains
 | Root | Contains | Does not contain |
 |---|---|---|
@@ -54,7 +59,7 @@ Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARC
 | `:feature:x` | `XRoute`, `XScreen`, `XViewModel`, `XUiState`, entries extension, the feature's Koin module, previews | A Repository, Room, Android-wide shared components |
 | `:domain:x` | Design system, use cases, parsers | Room, network calls |
 | `:data:x` | `XRepository`, `XDataSource`, the DTOs and field sets of its queries, its Room entities and DAOs, its DataStore | The `@Database` class, anything of another `:data` module's tables, a UI type |
-| `:support:x` | One VNDB-specific concern shared by several `:data` (for example client configuration, shared identifiers) | A Repository, Room, UI |
+| `:support:x` | One VNDB-specific concern shared by several `:data` (for example the protocol, the shared identifiers) | A Repository, Room, UI |
 | `:core:x` | Generic network client, utilities, logging | Any type or package named after VNDB, VNDBA or VN |
 
 ## What every `:data` module must have
@@ -63,7 +68,7 @@ Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARC
 - Its Koin module, including the modules it depends on.
 
 ## When to create a `:support` module
-Candidates to examine at lot L2: the VNDB client configuration (base URL, token header, the `results` / `more` envelope, error mapping) and the VN identifier and shared image or title DTOs, if several `:data` modules use them. Field sets and filters specific to one query stay in the `:data` module that makes the query. Alternative root names that were considered: `:datacommon`, `:foundation`.
+Lot L2 created two: `:support:vndbclient` (the protocol: client configuration, token header, the `results` / `more` envelope, typed filters, error reporting) and `:support:vndbmodel` (the vocabulary: `VnId`, `Released`, `DisplayTitles`, `Page` and the shared image and title DTOs), because five `:data` modules use them. Field sets stay in the `:data` module that makes the query. Alternative root names that were considered: `:datacommon`, `:foundation`.
 
 ## Telemetry modules
 `:core:logging` holds the generic contracts and the masking bricks, `:core:logging-posthog` the PostHog adapter; both stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:consent`, the anonymous identifier in `:data:telemetry`, the remote configuration and its DataStore cache in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).

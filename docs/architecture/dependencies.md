@@ -43,9 +43,9 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | `core-splashscreen` | 1.2.0 | Apache-2.0 (POM, 2026-12-15) | Splash screen at startup | Latest stable (the POM on Google Maven is dated 2025-11-05). In the catalog since lot L1; the scanner run in APK mode is done when a module first uses it |
 | Koin (`koin-core`, `-android`, `-compose`, `-compose-viewmodel`, `-core-viewmodel`) | 4.2.2 | Apache-2.0 | Dependency injection | No annotations, no `koin-compose-navigation3` |
 | `koin-test`, `koin-test-junit4` | 4.2.2 | Apache-2.0 | Tests | `verify()` is experimental, tests only |
-| Ktor (`client-core`, `client-okhttp`, `client-content-negotiation`, `serialization-kotlinx-json`) | 3.6.2 | Apache-2.0 | HTTP client | Engine OkHttp. `ktor-client-mock` for tests |
-| OkHttp | 5.5.1 | Apache-2.0 | HTTP stack | Chosen by conflict resolution over PostHog's 4.12.1 |
-| `mockwebserver3` | 5.5.1 | Apache-2.0 | Tests | |
+| Ktor (`ktor-client-core`, `ktor-client-okhttp`; `ktor-client-mock` for tests) | 3.6.2 | Apache-2.0 | HTTP client | Engine OkHttp. No plugin: `client-content-negotiation` and `serialization-kotlinx-json` are not used ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). In the catalog from lot L2, step 2 |
+| OkHttp (`com.squareup.okhttp3:okhttp`) | 5.5.1 | Apache-2.0 | HTTP stack | Chosen by conflict resolution over PostHog's 4.12.1. A direct dependency of `:core:network` from lot L2 |
+| `mockwebserver3` | 5.5.1 | Apache-2.0 | Tests | In the catalog from lot L2, step 2 |
 | `kotlinx-serialization-json` and plugin | 1.13.0 and 2.5.0 | Apache-2.0 | JSON | In the catalog since lot L1 pull request 3, for the `@Serializable` navigation keys. Already in this table, so no new proposal |
 | `kotlinx-coroutines` (`core`, `test`) | 1.11.0 | Apache-2.0 | Coroutines | |
 | `kotlinx-collections-immutable` | 0.5.2 | Apache-2.0 | Stable collections for UiState | |
@@ -79,7 +79,7 @@ AGP 9.6.0-alpha09, Navigation 3 1.3.0-alpha06, adaptive 1.4.0-alpha03, lifecycle
 The Konsist and Detekt configurations are not changed to accommodate a library.
 
 ## Open points
-- Transitive YAML stack: `ktor-serialization-kotlinx-json` brings `kaml` and `snakeyaml-engine-kmp` through `ktor-openapi-schema`. At lot L2, examine `dependencyInsight` and what survives R8 in the dex, and exclude it if possible. Not measured.
+- Transitive YAML stack: closed by decision. The app does not use `ktor-serialization-kotlinx-json` or `ContentNegotiation`, so `kaml` and `snakeyaml-engine-kmp` are not pulled in. Lot L2 verifies it: the release dex holds no class of `org.yaml`, `com.charleskorn.kaml` or `org.snakeyaml` (criterion 7 of the L2 specification).
 - The F-Droid scanner in APK mode on the libraries that lot L1 added to the catalog (step 4 of "Adding a library"): the source scan does not read the catalog, and the APK has nothing to scan until a module uses them. Not done in the pull request of lot L1 that first uses them (the shell): `fdroidserver` is not installed on the machine used, so the scan is left to the `release-build` job of continuous integration. Still open.
 - Licences of `androidx.test` libraries and fdroidserver.
 - Reuse of image ids (decides whether `coil-network-cache-control` is needed).
