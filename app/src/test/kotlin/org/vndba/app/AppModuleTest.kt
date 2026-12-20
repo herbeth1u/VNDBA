@@ -15,7 +15,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
-import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
@@ -109,18 +108,13 @@ class AppModuleTest {
         appModule.verify()
     }
 
-    @OptIn(KoinExperimentalAPI::class)
-    @Test
-    fun negativeControlAModuleWithoutItsIncludesFailsToVerify() {
-        // The repository needs its DataSource, which only the data module defines: here nothing includes it.
-        val withoutIncludes = module { singleOf(::VnListRepository) }
-        val failure = runCatching { withoutIncludes.verify() }.exceptionOrNull()
-        assertTrue("verify() must fail without the includes, got $failure", failure != null)
-    }
+    // There is no verify() negative control any more: the constructor of `VnListRepository` is internal (`L2-I16`), so
+    // the control is a definition that never runs, and `verify()` does not fail on it (errata E9).
 
     @Test
     fun negativeControlAModuleWithoutItsIncludesFailsToResolve() {
-        val withoutIncludes = module { singleOf(::VnListRepository) }
+        // The repository needs its DataSource, which only the data module defines: here nothing includes it.
+        val withoutIncludes = module { single<VnListRepository> { error("never built") } }
         val koin = koinApplication { modules(withoutIncludes) }.koin
         val failure = runCatching { koin.get<VnListRepository>() }.exceptionOrNull()
         assertTrue("get() must fail without the includes, got $failure", failure != null)
