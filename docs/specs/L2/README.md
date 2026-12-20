@@ -39,7 +39,7 @@ Out:
 | `:data:vncards` (new) | Search and ranking cards | the same |
 | `:data:vndetails` (new) | VN details, characters, releases | the same |
 | `:data:vnlist` | remote DataSource of `/ulist` and `/ulist_labels` | adds the same two edges to its existing `:core:common` |
-| `:app` | includes the five data modules; three guards; R8 rules | adds `:data:session`, `:data:stats`, `:data:vncards`, `:data:vndetails` (`:app -> :data`) and `:core:network` for tests (`:app -> :core`). It declares no dependency on a `:support` module; it reaches `:support:vndbmodel` only through the `api` of the data modules (`ARCH-DEP-10` as amended in step 1) |
+| `:app` | single report, `HttpLogSink` binding, three guards, R8 rules | adds `:core:network` (`:app -> :core`, for `HttpLogSink`). It declares no dependency on `:data:session`, `:data:stats`, `:data:vncards`, `:data:vndetails` and includes none of the five data modules: the feature lots bring them (errata E14). It declares no dependency on a `:support` module; it reaches `:support:vndbmodel` only through the `api` of the data modules (`ARCH-DEP-10` as amended in step 1) |
 | `build-logic` | `contractTest` task; `ModuleGraphRules` accepts an exposed edge to `:support:vndbmodel` | none |
 
 Any other module or library: stop.
@@ -83,7 +83,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Pagination | `more` is the only stop signal; at most 500 pages | [behaviour](behaviour.md#pagination), `L2-I11` |
 | Field sets | one constant per set in the `:data` module that makes the query; none is shared | [contracts](contracts.md#field-sets) |
 | Decimal and mixed types | `Double?` for ratings and image scores; `JsonPrimitive?` for `extlinks.id`; `JsonElement?` for `resolution` | [contracts](contracts.md#5-data-modules) |
-| Koin | `vndbClientModule` is included by each data module; `:app` includes the data modules until the feature lots do | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), [steps](steps.md) |
+| Koin | `vndbClientModule` is included by each data module; `:app` includes none of the data modules, each feature lot includes the ones it needs (errata E14) | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), [steps](steps.md) |
 | Contract tests | the task `contractTest`, never part of `check`, skipped without `VNDB_TOKEN` | [contracts](contracts.md#6-contract-test-task-build-logic), `L2-I13` |
 | Fixtures | `real-*` recorded from the public API, `edge-*` and invented files written by hand, in the module that owns them | [behaviour](behaviour.md#fixtures) |
 
@@ -104,7 +104,7 @@ The owner validates these by merging the pull request that holds this specificat
 - The VNDB limit of one second of execution time per minute can answer `429` to a heavy query before the 200-request limit is reached: `HttpCaller` retries it like any `429`, and the lot that sends the heavy query decides whether to split it.
 - A remote capacity above 13 can exceed 200 requests in 300 s, because a window holds at most the capacity plus 187 refills. There is no upper bound (Q5), so the API answers `429` and `HttpCaller` retries it. The telemetry lots decide whether to add a bound.
 - A `:data` module that declares `:support:vndbmodel` with `implementation` instead of `api` hides the vocabulary from the features: the feature lots then fail to compile and must not add a declared edge (stop condition below).
-- R8 can remove a class that a serializer needs: the contract tests do not run on the release build, so step 8 runs one decoding on the emulator with the release build before the pull request is opened.
+- R8 can remove a class that a serializer needs: the contract tests do not run on the release build, so step 8 runs one decoding on the emulator with the release build before the pull request is opened. With no data module included in `:app` (errata E14) the client is unreachable from the app and R8 removes it: the check is meaningful again in the first lot that includes a data module.
 
 ## Stop conditions
 Stop and ask the owner if:
@@ -123,14 +123,14 @@ Stop and ask the owner if:
 - Deferred to L8: whether `VN_SUMMARY` keeps the deprecated `popularity`. Until then: `VN_SUMMARY` does not select it and `VnSummaryDto` has no member for it.
 - Deferred to L9: which fields the Characters, Releases and Staff tabs show. Until then: `CHARACTER_DETAILS`, `RELEASE_DETAILS` and `VN_STAFF` select the full documented sets.
 - Deferred to L12: whether `newlyReleased` receives a date computed by the client or the value `"today"`. Until then: `VnCardsRemoteDataSource.newlyReleased` takes a `ReleasedFilterValue` and L2 computes no date.
-- Deferred to L4: which module includes `sessionDataModule`. Until then: `appModule` includes it.
-- Deferred to L5: which module includes `vnListDataModule` for the remote part. Until then: `appModule` includes it.
-- Deferred to L8: which module includes `vnDetailsDataModule`. Until then: `appModule` includes it.
-- Deferred to L11: which module includes `vnCardsDataModule`. Until then: `appModule` includes it.
-- Deferred to L13: which module includes `statsDataModule`, and the `/user` play-time request. Until then: `appModule` includes it and no function reads `/user`.
+- Deferred to L4: which module includes `sessionDataModule`. Until then: no module includes it (errata E14).
+- Deferred to L5: which module includes `vnListDataModule` for the remote part. Until then: no module includes it (errata E14).
+- Deferred to L8: which module includes `vnDetailsDataModule`. Until then: no module includes it (errata E14).
+- Deferred to L11: which module includes `vnCardsDataModule`. Until then: no module includes it (errata E14).
+- Deferred to L13: which module includes `statsDataModule`, and the `/user` play-time request. Until then: no module includes it (errata E14) and no function reads `/user`.
 - Confirm at implementation: whether `POST /ulist` accepts `"filters":[]` (read the status of `VnListContractTest.firstPageOfEntriesStillDecodes`). Rule: status 200 keeps the design. Fallback: `VndbQuery.toJson()` omits `filters` when the filter is null and the endpoint is `/ulist`, and the change is written in errata.
 - Confirm at implementation: the name of the member of the Ktor OkHttp engine configuration that takes an existing `OkHttpClient` (read the 3.6.2 sources). Rule: use the member that the sources name. Fallback: `preconfigured`.
 - Confirm at implementation: the versions of Ktor and OkHttp on the day of pull request 2 (`DEPS-6`). Rule: the latest stable version on Maven Central whose release-notes URL answers 200. Fallback: Ktor 3.6.2 and OkHttp 5.5.1.
 - Confirm at implementation: the `Missing class` warnings of R8 on `assembleRelease`. Rule: one `-dontwarn` per reported class, commented, never a wildcard. Fallback: stop and ask.
 - Confirm at implementation: whether `module { single<VnListRepository> { error("never built") } }` fails `verify()` in `AppModuleTest.negativeControlAModuleWithoutItsIncludesFailsToVerify`. Rule: if it fails, keep the control. Fallback: delete that control, keep the resolve control, and write it in errata.
-- Confirm at implementation: the extra types that `Module.verify()` reports for the new modules. Rule: add exactly the reported generic types (for example `HttpCaller`, `Json`, `Duration`, `TimeSource`). Fallback: stop and ask when the report names a DTO or a Repository.
+- Confirm at implementation: the extra types that `Module.verify()` reports for the new modules. Rule: add exactly the reported generic types (for example `HttpCaller`, `Json`, `Duration`, `TimeSource`). Fallback: stop and ask when the report names a DTO or a Repository. Result: `:app` includes no data module (errata E14), so `appModule.verify()` needs no extra type in L2; on the earlier commit that included them it reported `HttpCaller` only. The first lot that includes a data module adds it.

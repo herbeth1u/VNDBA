@@ -9,12 +9,7 @@ import org.vndba.core.common.DefaultAppDispatchers
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpLogSink
-import org.vndba.data.session.sessionDataModule
-import org.vndba.data.stats.statsDataModule
-import org.vndba.data.vncards.vnCardsDataModule
-import org.vndba.data.vndetails.vnDetailsDataModule
 import org.vndba.data.vnlist.VnListDao
-import org.vndba.data.vnlist.vnListDataModule
 import org.vndba.feature.explore.exploreFeatureModule
 import org.vndba.feature.search.searchFeatureModule
 import org.vndba.feature.settings.settingsFeatureModule
@@ -45,20 +40,12 @@ val appStateModule =
 /**
  * The root Koin module. `:app` includes only the top-level modules of the others (ARCH-MOD-9); each Gradle module
  * owns one Koin module and `includes` what it needs.
- *
- * The five data modules are included here until the feature lots include them (session: L4, vn list: L5, vn details:
- * L8, vn cards: L11, stats: L13). None of them makes a request when it is created (`PROD-7`).
  */
 val appModule =
     module {
         includes(
             appStateModule,
             databaseModule,
-            sessionDataModule,
-            statsDataModule,
-            vnCardsDataModule,
-            vnDetailsDataModule,
-            vnListDataModule,
             vnListFeatureModule,
             searchFeatureModule,
             exploreFeatureModule,
