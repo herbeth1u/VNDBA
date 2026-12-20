@@ -108,7 +108,7 @@ The two rows that are not settings:
 | `/release` | POST | no | `ReleaseDto` | [field sets](../../api/field-sets.md) |
 
 ### Decoding rules (`API-FLD-2`)
-- Every DTO is decoded with `NetworkJson`: an unknown key is ignored, an absent nullable member is null, an explicit `null` is accepted, and a value of the wrong type for a member that has a default falls back to the default (`coerceInputValues`). A required member (no default) that is absent or null is a decoding failure, hence `Malformed`.
+- Every DTO is decoded with `NetworkJson`: an unknown key is ignored, an absent nullable member is null, an explicit `null` is accepted, and an explicit `null` for a non-null member that has a default falls back to the default (`coerceInputValues`, which also maps an unknown enum value to the default). A string where a number is expected is not coerced: it is a decoding failure, hence `Malformed` (errata E3). A required member (no default) that is absent or null is a decoding failure, hence `Malformed`.
 - The members of every DTO are those of [contracts](contracts.md#5-data-modules): a member that the field set does not select is not in the DTO.
 - Decimal members (`rating`, `average`, `sexual`, `violence`, `tags.rating`) are `Double?`. Counters are `Int?`. `extlinks.id` is `JsonPrimitive?` and `resolution` is `JsonElement?` because the API gives either a number or a string (the measured values are in [references](references.md#prototypes-and-measurements)).
 - `relation` is a plain `String` (`API-PIT-9`): a value outside the five known ones decodes. `sex` and `gender` of a character are lists of strings (`API-PIT-2`), `birthday` is a list of two integers.
