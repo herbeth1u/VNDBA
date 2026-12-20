@@ -10,7 +10,7 @@ Status: draft, last reviewed 2026-12-16
 
 ## Scope
 In, in order:
-1. Documents: ADR 0022, the amended rules (among them `ARCH-DEP-10`) and the fourteen remote-config flags of the client settings (step 1).
+1. Documents: ADR 0022, the amended rules (among them `ARCH-DEP-10`) and the thirteen remote-config flags of the client settings (step 1).
 2. The catalog entries of Ktor, OkHttp and `mockwebserver3`, the `contractTest` task and the exposure exception of the module graph rules (step 2).
 3. `:core:network`: OkHttp factory, token bucket, retry policy, error types, HTTP caller, `NetworkJson` (step 3).
 4. `AppInfo.versionName`, for the `User-Agent` (step 4).
@@ -24,7 +24,7 @@ Out:
 - The `/user` play-time statistics request: lot L13.
 - `PATCH` and `DELETE` on `/ulist`: lot L10. L2 sends no write request.
 - The Coil client and the PostHog client: they call the same `createOkHttpClient` in their own lots (ADR 0016).
-- Reading the fourteen remote flags of the client settings: telemetry lot T5. L2 only records them in the documents; the settings are `VndbClientSettings` with the defaults of the table [Parameters](behaviour.md#parameters).
+- Reading the thirteen remote flags of the client settings: telemetry lot T5. L2 only records them in the documents; the settings are `VndbClientSettings` with the defaults of the table [Parameters](behaviour.md#parameters).
 - The `producer`, `staff`, `tag` and `trait` endpoints and the filters of `developer`, `staff`, `release`, `character`, `has_anime` and `anime_id`: no consumer in 5.0.0.
 
 ## Modules touched
@@ -65,7 +65,7 @@ Any other module or library: stop.
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
 | Decision | Value | Where |
 |---|---|---|
-| Compression | OkHttp is the only gzip layer; the only Ktor plugin is the standard `ContentNegotiation` with `json(NetworkJson)` (errata E1) | [contracts](contracts.md#1-generic-http-client-corenetwork), `L2-I3` |
+| Compression | the Ktor `ContentEncoding` plugin is the only gzip layer; `ContentNegotiation`, `ContentEncoding` and `HttpTimeout` are always installed by the VNDB client, `Logging` in debug builds only (errata E1, E2) | [contracts](contracts.md#1-generic-http-client-corenetwork), `L2-I3` |
 | JSON settings | `ignoreUnknownKeys`, `explicitNulls = false`, `coerceInputValues`, `encodeDefaults = false` | [contracts](contracts.md#1-generic-http-client-corenetwork) |
 | Timeouts | connect, read, write 10 s; call 15 s | [behaviour](behaviour.md#parameters) |
 | `User-Agent` | `VNDBA/<versionName>` and nothing else | [contracts](contracts.md#4-vndb-protocol-supportvndbclient) |
@@ -74,7 +74,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Reporting | only `Malformed` and `Unknown`, once per failed call, by `VndbApi` | [behaviour](behaviour.md#reporting), `L2-I14` |
 | Token bucket algorithm | credit and debt under `synchronized`, no mutex held while waiting, cancelled waiters give their slot back | [behaviour](behaviour.md#token-bucket) |
 | Query rules | a query cannot be built with a result count or page below 1, a filter not accepted by its endpoint, or a `searchrank` sort without a search filter; the upper limits are settings checked by `VndbApi` | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), `L2-I6` |
-| Settings | `VndbClientSettings` holds the fourteen values of the table Parameters, with minimums and no upper bound; `vndbClientModule` binds the defaults until T5 | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), [behaviour](behaviour.md#parameters) |
+| Settings | `VndbClientSettings` holds the thirteen values of the table Parameters, with minimums and no upper bound; `vndbClientModule` binds the defaults until T5 | [contracts](contracts.md#4-vndb-protocol-supportvndbclient), [behaviour](behaviour.md#parameters) |
 | Reified generics | `VndbApi` has `query<T>`, `pages<T>`, `get<T>` and `decode<T>` beside the forms that take a serializer | [contracts](contracts.md#4-vndb-protocol-supportvndbclient) |
 | Models and mapping | models in `<module>.model`, DTOs `internal` in `<module>.remote`, ten mapping rules, no transformation beyond them | [contracts](contracts.md#56-models-mapping-and-repositories), `L2-I16` |
 | `/ulist` Repository | the placeholder `VnListRepository` is replaced by the remote one (same name); the Room placeholder classes stay for L3 | [contracts](contracts.md#53-datavnlist-existing-module-remote-part-added) |
@@ -99,7 +99,6 @@ The owner validates these by merging the pull request that holds this specificat
 | 7 | [errata.md](errata.md) | before correcting a document, and at the end of the lot |
 
 ## Known risks
-- Ktor's OkHttp engine might not keep OkHttp's transparent gzip: `GzipOnTheWireTest` fails. The reaction is the first `Confirm at implementation` point below.
 - A recorded fixture can differ from the live API on a type that the samples did not show: the contract tests fail. The reaction is to record the new response, add an `edge-*` case, fix the DTO and write the change in [errata](errata.md).
 - `/ulist` may reject `"filters":[]`: `VnListContractTest` fails with a `400`. The reaction is the second `Confirm at implementation` point below.
 - The VNDB limit of one second of execution time per minute can answer `429` to a heavy query before the 200-request limit is reached: `HttpCaller` retries it like any `429`, and the lot that sends the heavy query decides whether to split it.
@@ -119,7 +118,7 @@ Stop and ask the owner if:
 - two documents of the repository disagree on a value that this specification writes (write the question, do not choose).
 
 ## Open points
-- Deferred to T5: how the cached values of the fourteen flags (`vndb_bucket_capacity` and the thirteen others of the table [Parameters](behaviour.md#parameters)) reach the binding of `VndbClientSettings` without blocking startup and without `:support:vndbclient` depending on `:data:config`. Until then: `vndbClientModule` binds `VndbClientSettings()` with the defaults and nothing reads a remote value.
+- Deferred to T5: how the cached values of the thirteen flags (`vndb_bucket_capacity` and the twelve others of the table [Parameters](behaviour.md#parameters)) reach the binding of `VndbClientSettings` without blocking startup and without `:support:vndbclient` depending on `:data:config`. Until then: `vndbClientModule` binds `VndbClientSettings()` with the defaults and nothing reads a remote value.
 - Deferred to T5: whether a remote value has an upper bound. Until then: none, and a capacity above 13 can exceed the limit of the API (see the known risks).
 - Deferred to L8: whether `VN_SUMMARY` keeps the deprecated `popularity`. Until then: `VN_SUMMARY` does not select it and `VnSummaryDto` has no member for it.
 - Deferred to L9: which fields the Characters, Releases and Staff tabs show. Until then: `CHARACTER_DETAILS`, `RELEASE_DETAILS` and `VN_STAFF` select the full documented sets.
@@ -129,7 +128,6 @@ Stop and ask the owner if:
 - Deferred to L8: which module includes `vnDetailsDataModule`. Until then: `appModule` includes it.
 - Deferred to L11: which module includes `vnCardsDataModule`. Until then: `appModule` includes it.
 - Deferred to L13: which module includes `statsDataModule`, and the `/user` play-time request. Until then: `appModule` includes it and no function reads `/user`.
-- Confirm at implementation: the result of `GzipOnTheWireTest` with Ktor 3.6.2 on OkHttp 5.5.1. Rule: if the recorded request has `Accept-Encoding: gzip` and the body is decoded, keep the design. Fallback: install the Ktor `ContentEncoding` plugin with `gzip()` in `createHttpClient` and make the factory send no `Accept-Encoding`, so that exactly one layer decodes, and write it in errata.
 - Confirm at implementation: whether `POST /ulist` accepts `"filters":[]` (read the status of `VnListContractTest.firstPageOfEntriesStillDecodes`). Rule: status 200 keeps the design. Fallback: `VndbQuery.toJson()` omits `filters` when the filter is null and the endpoint is `/ulist`, and the change is written in errata.
 - Confirm at implementation: the name of the member of the Ktor OkHttp engine configuration that takes an existing `OkHttpClient` (read the 3.6.2 sources). Rule: use the member that the sources name. Fallback: `preconfigured`.
 - Confirm at implementation: the versions of Ktor and OkHttp on the day of pull request 2 (`DEPS-6`). Rule: the latest stable version on Maven Central whose release-notes URL answers 200. Fallback: Ktor 3.6.2 and OkHttp 5.5.1.

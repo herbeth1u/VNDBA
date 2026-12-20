@@ -10,8 +10,8 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 - Risk: medium. PostHog 7.4.4 has no `getFeatureFlagPayload`: the flags are read through `getFeatureFlagResult`. Every value is public for anyone who extracts the token from the APK: no secret inside (`TEL-I12`).
 
 ## Scope
-In: the nineteen flags below (the five of the telemetry and of the application, and the fourteen `vndb_*` flags of the VNDB client), their decoding, the DataStore cache and its data source, the repository and its Koin module, the generic flag reader (interface in `:core:logging`, PostHog implementation in `:core:logging-posthog`), the refresh after the SDK is enabled, and the switch of `AppTelemetrySettings` from constants to the cached values.
-How the fourteen `vndb_*` values reach `VndbClientSettings` is an open point of this lot (see the last section): lot L2 binds the defaults and reads nothing.
+In: the eighteen flags below (the five of the telemetry and of the application, and the thirteen `vndb_*` flags of the VNDB client), their decoding, the DataStore cache and its data source, the repository and its Koin module, the generic flag reader (interface in `:core:logging`, PostHog implementation in `:core:logging-posthog`), the refresh after the SDK is enabled, and the switch of `AppTelemetrySettings` from constants to the cached values.
+How the thirteen `vndb_*` values reach `VndbClientSettings` is an open point of this lot (see the last section): lot L2 binds the defaults and reads nothing.
 Out: any screen that uses `min_supported_app_version` (no consumer yet), the page behind `privacy_policy_url` (lot LL), the creation of the flags in PostHog (done by the owner, see lot 6).
 
 ## Modules touched
@@ -44,7 +44,7 @@ data class RemoteConfig(
     val minSupportedAppVersion: String? = null,  // "major.minor.patch" or null
     val genres: List<String> = DEFAULT_GENRES,   // see preferences
     val privacyPolicyUrl: String = DEFAULT_PRIVACY_POLICY_URL,   // https URL, fixed by lot LL
-    // The fourteen members of VndbClientSettings (lot L2), no upper bound
+    // The thirteen members of VndbClientSettings (lot L2), no upper bound
     val vndbBucketCapacity: Int = 10,            // at least 1
     val vndbBucketRefillMs: Int = 1600,          // at least 1
     val vndbMaxRetries: Int = 3,                 // at least 0
@@ -55,8 +55,7 @@ data class RemoteConfig(
     val vndbMaxFilterPredicates: Int = 1000,     // at least 1
     val vndbMaxIdsInOr: Int = 100,               // at least 1
     val vndbConnectTimeoutSeconds: Double = 10.0, // above 0
-    val vndbReadTimeoutSeconds: Double = 10.0,   // above 0
-    val vndbWriteTimeoutSeconds: Double = 10.0,  // above 0
+    val vndbSocketTimeoutSeconds: Double = 10.0, // above 0
     val vndbCallTimeoutSeconds: Double = 15.0,   // at least 0, 0 means none
     val vndbMaxErrorBodyChars: Int = 200,        // at least 0
 )
@@ -100,8 +99,7 @@ A flag is one property. Its payload is a single JSON value whose format never ch
 | `vndb_max_filter_predicates` | number | 1000 | truncated to an integer, below 1 is invalid, no upper bound |
 | `vndb_max_ids_in_or` | number | 100 | truncated to an integer, below 1 is invalid, no upper bound |
 | `vndb_connect_timeout_seconds` | number | 10 | not above 0 is invalid, no upper bound |
-| `vndb_read_timeout_seconds` | number | 10 | not above 0 is invalid, no upper bound |
-| `vndb_write_timeout_seconds` | number | 10 | not above 0 is invalid, no upper bound |
+| `vndb_socket_timeout_seconds` | number | 10 | not above 0 is invalid, no upper bound |
 | `vndb_call_timeout_seconds` | number | 15 | below 0 is invalid, 0 means no call timeout, no upper bound |
 | `vndb_max_error_body_chars` | number | 200 | truncated to an integer, below 0 is invalid, no upper bound |
 
@@ -133,7 +131,7 @@ A failed reload (no network, error status, unreadable response) writes nothing. 
 
 ### Lifecycle (`TEL-13`)
 1. After a successful enable, `UpdateTrackingWithConsentUseCase` calls `RemoteConfigRepository.refresh()` (Decided: the use case is where consent-gated behaviours start). Since the use case runs at every cold start with a stored `GRANTED`, the configuration is fetched once per cold start.
-2. `refresh()` calls `FeatureFlagReader.reload()`: one request `POST /flags/?v=2` for all the flags. If it returns `false`, nothing else happens. Otherwise it reads the nineteen payloads, decodes them and writes the cache as in the table above.
+2. `refresh()` calls `FeatureFlagReader.reload()`: one request `POST /flags/?v=2` for all the flags. If it returns `false`, nothing else happens. Otherwise it reads the eighteen payloads, decodes them and writes the cache as in the table above.
 3. Network failure, missing flag, unreadable payload: the cache does not change for that case. No retry, no error raised to the reporter.
 4. No periodic refresh. A change takes effect at the next cold start (the server serves it in about one minute, measured on the prototype), and is stored for the starts after it.
 5. Without consent, nothing is fetched. The cached values, or the defaults if there are none, apply.
@@ -175,7 +173,7 @@ Decoder tests are pure JUnit. Integration tests use `mockwebserver3` with a `/fl
 | Integration case | Expected | Invariant |
 |---|---|---|
 | Cold start with consent | exactly one `POST /flags/?v=2`; its body holds only the SDK identifiers, `geoip_disable`, `api_key`, `groups` and `timezone` | `TEL-I4` |
-| Response with the nineteen flags | the cache holds the nineteen values; `AppTelemetrySettings` and the sampling and length of `PhBeforeSend` follow | - |
+| Response with the eighteen flags | the cache holds the eighteen values; `AppTelemetrySettings` and the sampling and length of `PhBeforeSend` follow | - |
 | Restart without network after a fetch | the cached values are read, with no request | `TEL-I8`, `TEL-16` |
 | Refusal after a fetch (`reload()` with a refused consent, stop of lot 4) | the cache is intact and still read; zero `/flags` request | `TEL-I13`, `TEL-I1` |
 | Consent never granted, empty cache | the defaults; zero `/flags` request | `TEL-I1`, `TEL-I8` |
@@ -197,7 +195,7 @@ Property `P3` of the [acceptance recipe](acceptance.md): random payloads never m
 - Measurement with the independent shell app against the test project, once the owner has created the flags there: the values are read; the owner changes one value in the interface, the app is relaunched, and the new value is read (reference: about one minute, JVM prototype). This step needs an action of the owner; without it the lot is accepted on the first part and the second is moved to lot 6.
 
 ## Open points
-- How the cached values of the fourteen `vndb_*` flags reach the binding of `VndbClientSettings` in `:support:vndbclient` without blocking startup (`PROD-7`) and without `:support:vndbclient` depending on `:data:config` (a `:support` module depends only on `:core` and other `:support` modules, `ARCH-MOD-6`). Until this lot answers it, `vndbClientModule` binds `VndbClientSettings()` with the defaults and nothing reads a remote value.
+- How the cached values of the thirteen `vndb_*` flags reach the binding of `VndbClientSettings` in `:support:vndbclient` without blocking startup (`PROD-7`) and without `:support:vndbclient` depending on `:data:config` (a `:support` module depends only on `:core` and other `:support` modules, `ARCH-MOD-6`). Until this lot answers it, `vndbClientModule` binds `VndbClientSettings()` with the defaults and nothing reads a remote value.
 - Whether a `vndb_*` value has an upper bound: the owner chose none, and a capacity above 13 can exceed the API limit.
 - Whether the 7.4.4 core returns the payload of a flag whose `enabled` is `false`, and in which shape: to read at compilation and to check with the shell app. If it does not, a disabled flag reads as absent and the default applies.
 - The shape of the result of `getFeatureFlagResult` and the real type of the payload: read at compilation (step 1).

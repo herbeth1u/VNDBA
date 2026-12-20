@@ -50,12 +50,11 @@ Status: Decided (mechanism, cache and keys), Open (the key of the genres flag).
 | `vndb_max_filter_predicates` | integer, at least 1 | 1000 | Upper bound of a filter (`API-FLT-4`) |
 | `vndb_max_ids_in_or` | integer, at least 1 | 100 | Upper bound of identifiers in one `or` (`API-CLI-9`) |
 | `vndb_connect_timeout_seconds` | number above 0 | 10 | Connect timeout (`API-CLI-3`) |
-| `vndb_read_timeout_seconds` | number above 0 | 10 | Read timeout |
-| `vndb_write_timeout_seconds` | number above 0 | 10 | Write timeout |
-| `vndb_call_timeout_seconds` | number at least 0 (0 means none) | 15 | Timeout of a whole call |
+| `vndb_socket_timeout_seconds` | number above 0 | 10 | Socket timeout: the wait for the next bytes, reading or writing |
+| `vndb_call_timeout_seconds` | number at least 0 (0 means none) | 15 | Timeout of a whole request (0 means none) |
 | `vndb_max_error_body_chars` | integer, at least 0 | 200 | Longest error body kept |
 
-The fourteen `vndb_*` flags are the members of `VndbClientSettings`, used by the VNDB client from [telemetry lot T5](../telemetry/lot-5.md) (until then the client uses these defaults and reads no flag). A `vndb_*` flag has **no upper bound**, and a value below its minimum is invalid, so its default applies. A capacity above 13 can exceed the API limit of 200 requests per 5 minutes ([client rules](../api/client-rules.md#client-settings), [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).
+The thirteen `vndb_*` flags are the members of `VndbClientSettings`, used by the VNDB client from [telemetry lot T5](../telemetry/lot-5.md) (until then the client uses these defaults and reads no flag). A `vndb_*` flag has **no upper bound**, and a value below its minimum is invalid, so its default applies. A capacity above 13 can exceed the API limit of 200 requests per 5 minutes ([client rules](../api/client-rules.md#client-settings), [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).
 
 Default genres list (also the fallback when the remote value is absent):
 `Action, Adventure, Cars, Comedy, Dementia, Demons, Drama, Ecchi, Fantasy, Game, Harem, Hentai, Historical, Horror, Josei, Kids, Magic, Martial Arts, Mecha, Military, Music, Mystery, Parody, Police, Psychological, Romance, Samurai, School, Sci-Fi, Seinen, Shoujo, Shoujo Ai, Shounen, Shounen Ai, Slice of Life, Space, Sports, Super Power, Supernatural, Thriller, Vampire, Yaoi, Yuri`
