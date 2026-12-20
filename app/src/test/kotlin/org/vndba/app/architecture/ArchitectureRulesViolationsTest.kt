@@ -321,4 +321,93 @@ class ArchitectureRulesViolationsTest {
             )
         assertEquals(emptyList<String>(), ArchitectureRules.viewModelScopeAlwaysHasAHandler(good))
     }
+
+    // Test 15
+    @Test
+    fun authorizationHeaderGuardFailsOnAFileThatWritesTheHeader() {
+        val bad =
+            sample(
+                "core/network/src/main/kotlin/A.kt" to "fun f() { header(\"Authorization\", x) }",
+                "$data/B.kt" to "fun g() { headers.append(HttpHeaders.Authorization, x) }",
+            )
+        assertViolations(ArchitectureRules.authorizationHeaderWrittenOutsideTheVndbClient(bad), 2, "SEC-2")
+    }
+
+    @Test
+    fun authorizationHeaderGuardPassesInTheVndbClientAndOnCommentLines() {
+        val good =
+            sample(
+                "support/vndbclient/src/main/kotlin/A.kt" to "fun f() { header(\"Authorization\", x) }",
+                "core/network/src/main/kotlin/B.kt" to "// header(\"Authorization\", x)\n/*\n * HttpHeaders.Authorization\n */\nclass B",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.authorizationHeaderWrittenOutsideTheVndbClient(good))
+    }
+
+    // Test 16
+    @Test
+    fun httpLoggingGuardFailsOnALoggingImport() {
+        val bad =
+            sample(
+                "core/network/src/main/kotlin/A.kt" to "fun f() { level = LogLevel.BODY }",
+                "core/network/src/main/kotlin/B.kt" to "import okhttp3.logging.HttpLoggingInterceptor\nclass B",
+                "core/network/src/main/kotlin/C.kt" to "fun f() { level = LogLevel.ALL }",
+            )
+        assertViolations(ArchitectureRules.httpBodyLoggingUses(bad), 3, "API-CLI-12")
+    }
+
+    @Test
+    fun httpLoggingGuardPassesOnTheHeadersLevelAndOnComments() {
+        val good =
+            sample(
+                "core/network/src/main/kotlin/A.kt" to "fun f() { level = LogLevel.HEADERS }",
+                "core/network/src/main/kotlin/B.kt" to "// LogLevel.BODY is rejected\nclass B",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.httpBodyLoggingUses(good))
+    }
+
+    // Test 17
+    @Test
+    fun dtoGuardFailsOnADtoOutsideTheRemotePackage() {
+        val bad =
+            sample(
+                "data/a/src/main/kotlin/A.kt" to "fun f(): SessionDto = TODO()",
+                "data/a/src/main/kotlin/B.kt" to "import kotlinx.serialization.Serializable\nclass B",
+                "feature/a/src/main/kotlin/C.kt" to "@Serializable class C",
+            )
+        assertViolations(ArchitectureRules.dtoOutsideTheRemotePackage(bad), 3, "L2-I16")
+    }
+
+    @Test
+    fun dtoGuardPassesInTheRemotePackageInSupportAndOnComments() {
+        val good =
+            sample(
+                "data/a/src/main/kotlin/remote/A.kt" to "@Serializable class SessionDto",
+                "data/a/src/main/kotlin/B.kt" to "// The Dtos are in the remote package\nclass B",
+                "support/vndbmodel/src/main/kotlin/C.kt" to "@Serializable class ImageDto",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.dtoOutsideTheRemotePackage(good))
+    }
+
+    @Test
+    fun dtoGuardPassesForANavigationKey() {
+        val good =
+            sample(
+                "$feature/K.kt" to
+                    "import androidx.navigation3.runtime.NavKey\nimport kotlinx.serialization.Serializable\n\n@Serializable\ndata object K : NavKey",
+                "$feature/D.kt" to
+                    "import kotlinx.serialization.Serializable\n\n@Serializable\ndata class D(val id: String) : NavKey",
+                "$feature/S.kt" to "@Serializable\nsealed interface S : NavKey",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.dtoOutsideTheRemotePackage(good))
+    }
+
+    @Test
+    fun dtoGuardStillFailsOnANonKeyAndOnADtoWordInAKeyFile() {
+        val bad =
+            sample(
+                "$feature/C.kt" to "import kotlinx.serialization.Serializable\n\n@Serializable\nclass C",
+                "$feature/K.kt" to "@Serializable\ndata class K(val dto: SessionDto) : NavKey",
+            )
+        assertViolations(ArchitectureRules.dtoOutsideTheRemotePackage(bad), 2, "L2-I16")
+    }
 }
