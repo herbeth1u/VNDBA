@@ -35,7 +35,7 @@ The date of an ADR is the day it was recorded in the repository.
 | Number | Title | Status | Date |
 |---|---|---|---|
 | [0001](0001-module-roots-and-dependency-order.md) | Module roots and dependency order | Accepted | 2026-12-14 |
-| [0002](0002-core-generic-support-root-session-and-stats.md) | `:core` is generic only; the `:support` root; `:data:session` and `:data:stats` | Accepted | 2026-12-14 |
+| [0002](0002-core-generic-support-root-session-and-stats.md) | `:core` is generic only; the `:support` root; `:data:session` and `:data:stats` | Accepted. Amended by 0022 (`ARCH-DEP-10`) | 2026-12-14 |
 | [0003](0003-room-split-across-data-modules.md) | Room split: entities and DAOs in `:data`, `@Database` in `:app`, no `:core:database` | Accepted | 2026-12-14 |
 | [0004](0004-room-3-with-the-bundled-sqlite-driver.md) | Room 3 with the bundled SQLite driver instead of the framework SQLite | Accepted | 2026-12-14 |
 | [0005](0005-one-jdk-21-one-source-of-truth.md) | One JDK (21), one source of truth, no Foojay | Accepted | 2026-12-14 |
@@ -49,9 +49,10 @@ The date of an ADR is the day it was recorded in the repository.
 | [0013](0013-quality-gates.md) | Quality gates: Konsist, Detekt, Spotless and ktlint, strict Compose stability, Koin verification | Accepted | 2026-12-14 |
 | [0014](0014-telemetry.md) | Telemetry: PostHog Cloud EU through the core artifact behind a wrapper, opt-in only | Accepted | 2026-12-14 |
 | [0015](0015-consent-flow-and-welcome-screen.md) | Consent flow: a repository, a use case and a welcome screen | Accepted | 2026-12-14 |
-| [0016](0016-one-okhttpclient-per-library.md) | One HTTP stack on OkHttp, one OkHttpClient per library built by a factory of `:core:network` | Accepted | 2026-12-14 |
+| [0016](0016-one-okhttpclient-per-library.md) | One HTTP stack on OkHttp, one OkHttpClient per library built by a factory of `:core:network` | Accepted. Amended by 0022 | 2026-12-14 |
 | [0017](0017-gradle-plugin-portal-allowed-for-build-logic.md) | The Gradle Plugin Portal is allowed for plugin resolution, restricted to `org.gradle` | Superseded by 0018 | 2026-12-15 |
 | [0018](0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md) | `build-logic` does not apply `kotlin-dsl`, so no build resolves anything from the Gradle Plugin Portal | Accepted | 2026-12-15 |
 | [0019](0019-one-shot-message-text-and-the-message-helper.md) | A one-shot message carries a `UiText`, and one helper shows it | Accepted | 2026-12-15 |
 | [0020](0020-startup-reactions-in-the-app-view-model.md) | Startup reactions are repository flows combined into the `uiState` of `AppViewModel` | Proposed | 2026-12-16 |
 | [0021](0021-flows-run-on-io-and-uncaught-exceptions-are-reported.md) | Flows and coroutines run on the IO dispatcher by default, and an uncaught exception is reported | Accepted | 2026-12-16 |
+| [0022](0022-vndb-client-in-two-support-modules.md) | The VNDB client is split into a generic `:core:network`, two `:support` modules and one `:data` module per consumer | Proposed | 2026-12-20 |

@@ -1,10 +1,12 @@
 # ADR 0016: One HTTP stack on OkHttp, one OkHttpClient per library built by a factory of `:core:network`
 
 Purpose: record the HTTP stack (Ktor with the OkHttp engine, Coil and PostHog on OkHttp) and that each library has its own `OkHttpClient`, built by one factory of `:core:network`.
-Status: Accepted
+Status: Accepted. Amended by 0022
 Date: 2026-12-14
 
 This record supersedes [ADR 0008](0008-one-http-stack.md): it keeps its stack and replaces the single shared `OkHttpClient` instance.
+
+Amended by [ADR 0022](0022-vndb-client-in-two-support-modules.md): the `OkHttpClient` of the Ktor client is registered by `:support:vndbclient` under the name `vndb`, built by the factory of `:core:network`.
 
 ## Context
 - Three components make HTTP calls: the VNDB client (Ktor), image loading (Coil 3) and telemetry (PostHog core, which ships OkHttp 4.12.1). Gradle resolves OkHttp to one version, 5.5.1, for the whole build.
