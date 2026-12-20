@@ -80,8 +80,11 @@ Facts:
 |---|---|---|
 | `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` are in the same module |
 | `:data:vndetails` | serialised blobs per section with `fetchedAt` and a format version | Only VNs not in the list; evicted by LRU; the ceiling is to fix at lot L3 |
-| `:data:rankings` | ranking pages | |
-| `:data:preferences`, `:data:session`, `:data:config`, `:data:consent`, `:data:telemetry` | preferences, token, remote configuration (cache of the fetched flags), consent, anonymous telemetry identifier in DataStore | Token encryption in [security](security-and-privacy.md) |
+| `:data:vncards` | ranking pages (Search results are not persisted) | Replaces the indicative `:data:rankings`. In lot L2 it has no table: the remote DataSource and the Repository only |
+| `:data:session` | The remote `/authinfo` call (lot L2), and the token in DataStore | Token encryption in [security](security-and-privacy.md) |
+| `:data:stats` | The remote `/stats` call (lot L2). Its cache is a question of the lot that builds the Statistics screen | |
+| `:data:preferences`, `:data:config`, `:data:consent`, `:data:telemetry` | preferences, remote configuration (cache of the fetched flags), consent, anonymous telemetry identifier in DataStore | |
+A Repository returns models, never a DTO: the DTOs and field sets of the remote part are `internal` in the `remote` package of their module ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).
 Status: Recommended. Open at lot L3: blobs against normalised tables for the details (size and read time on VN v4 and v97), and the cache ceiling.
 
 ## Synchronisation

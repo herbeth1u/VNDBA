@@ -15,7 +15,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-DEP-7 | `@Entity` and `@Dao` appear only in `:data` modules. `@Database` appears only in `:app`. Every `@Entity` is listed in the `entities` of the `@Database`. No `@Entity` or `@Dao` is `internal`. | Decided (placement), Recommended (the two checks) |
 | ARCH-DEP-8 | Architecture rules are enforced by tests: Konsist rules for source rules, and a Gradle task that reads the real module graph for module edges. | Decided (tools), Recommended (the graph task, to prototype in L0) |
 | ARCH-DEP-9 | Reusable generic building blocks of these checks (for example the graph task) go to `build-logic`. The rules specific to VNDBA stay in the tests of `:app`. | Recommended |
-| ARCH-DEP-10 | `:support` modules are used only by `:data` modules and by other `:support` modules. `:app`, `:feature` and `:domain` never depend on a `:support` module. | Decided |
+| ARCH-DEP-10 | `:support` modules are used only by `:data` modules and by other `:support` modules. `:app`, `:feature` and `:domain` never declare a dependency on a `:support` module. The one exception: a `:data` module exposes `:support:vndbmodel` with `api`, and the modules above it then see it transitively. `:support:vndbclient` stays reachable only from `:data` and `:support` modules, and a `:data` module declares it with `implementation` ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). | Decided |
 
 ## Edge matrix
 Rows are the module that depends, columns the module depended on. "yes" means allowed.
@@ -29,7 +29,7 @@ Rows are the module that depends, columns the module depended on. "yes" means al
 | `:support` | no | no | no | no | yes (other `:support`) | yes |
 | `:core` | no | no | no | no | no | yes (other `:core`) |
 
-The previous rule "`:feature` must not depend on `:data`" is abandoned: it contradicts the matrix above. `:support` is reachable only from `:data` and from other `:support` modules. `:app`, `:feature` and `:domain` never depend on it (`ARCH-DEP-10`).
+The previous rule "`:feature` must not depend on `:data`" is abandoned: it contradicts the matrix above. `:support` is reachable only from `:data` and from other `:support` modules. `:app`, `:feature` and `:domain` never declare a dependency on it (`ARCH-DEP-10`). The one exception is the vocabulary module `:support:vndbmodel`: a `:data` module exposes it with `api`, so that a feature can name `VnId`, `Page` or `ReleasedFilterValue` without a declared edge. The column "`:support`" of the matrix therefore stays "no" for these three rows; only an exposed edge to `:support:vndbmodel` is accepted.
 
 ## Room placement
 Why: measured on a spike of two pure-JVM `:data` modules and one `:app`. See [data layer](data-layer.md) for the Gradle shape.
@@ -42,6 +42,7 @@ A Konsist rule makes `ARCH-DEP-3` checkable by names only: no type name or packa
 ## Enforcement
 - Konsist 0.18.1 rules run as JUnit tests in `src/test` of `:app`. In continuous integration they run alone through a test filter, so that an architecture failure is visible without the rest of the tests.
 - Konsist reads sources, not the Gradle dependency graph. Module-edge rules based on the text of `build.gradle.kts` can be bypassed by a version catalog bundle or an `api` re-export. Therefore the module edges are checked by a Gradle task that reads the resolved project dependencies. It is Recommended and to prototype in lot L0 (gate G5 requires that each guard fails on a faulty sample).
+- The exception of `ARCH-DEP-10` is enforced by the same task: an edge is accepted, whatever the matrix says, when it is an exposed edge (an `api` re-export seen from the module above) to `:support:vndbmodel` from `:app`, `:feature` or `:domain`. A declared edge to that module from these roots, and an exposed edge to any other `:support` module, are still rejected. The code change is lot L2, step 2.
 - Konsist paths: file scopes resolve from the Gradle project root; use the external-directory scope to test violating samples.
 
 ## Architecture tests to write at lot L0
