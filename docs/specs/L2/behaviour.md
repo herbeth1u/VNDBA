@@ -11,7 +11,7 @@ A call goes through the same layers in the same order, whatever the endpoint:
 2. The `*RemoteDataSource` builds a `VndbQuery` (or a path for a `GET`) from its field set constant and calls `VndbApi`.
 3. `VndbApi` encodes the body, adds the `Authorization` header when `auth` is a `VndbAuth.Token`, and calls `HttpCaller.execute`.
 4. `HttpCaller` takes a token from the `TokenBucket`, then sends the request through the Ktor client, which runs on the one `OkHttpClient`.
-5. `OkHttpClient` adds the `User-Agent` header, asks for `gzip`, sends the request over HTTPS and decodes the gzip body.
+5. The Ktor plugins run in the client: `ContentEncoding` has added `Accept-Encoding: gzip` and `HttpTimeout` applies the three timeouts. `OkHttpClient` adds the `User-Agent` header and sends the request over HTTPS; the plugin decodes the gzip body.
 6. `HttpCaller` maps the status to a result or a `NetworkException` ([Error mapping](#error-mapping)) and retries a `429` ([Retry on 429](#retry-on-429)).
 7. `VndbApi` reads the typed body with `response.body<T>(type)`: the `ContentNegotiation` plugin decodes it with `NetworkJson` (errata E1). A failure of that read is mapped by the `Malformed` rule of [Error mapping](#error-mapping). It reports `Malformed` and `Unknown` errors ([Reporting](#reporting)) and rethrows every error unchanged.
 8. The DataSource returns the DTOs and the Repository returns the models. Nothing is cached or stored in L2 (the caches are lots L3, L5, L8, L9, L12).
@@ -74,10 +74,9 @@ Every row down to `maxErrorBodyChars` is a member of `VndbClientSettings`, whose
 | `MAX_RESULTS_PER_PAGE` | 100 | entries | Upper bound of `results`, checked by `VndbApi` (`API-CLI-8`) | `maxResultsPerPage`, `vndb_max_results_per_page` (integer, at least 1) |
 | `MAX_FILTER_PREDICATES` | 1000 | predicates | Upper bound of a filter, checked by `VndbApi` (`API-FLT-4`) | `maxFilterPredicates`, `vndb_max_filter_predicates` (integer, at least 1) |
 | `MAX_IDS_IN_OR` | 100 | identifiers | Upper bound of `anyOfIds`, passed by its caller (`API-CLI-9`) | `maxIdsInOr`, `vndb_max_ids_in_or` (integer, at least 1) |
-| `CONNECT_TIMEOUT` | 10 | seconds | TCP and TLS connect (`API-CLI-3`) | `connectTimeout`, `vndb_connect_timeout_seconds` (number above 0) |
-| `READ_TIMEOUT` | 10 | seconds | Wait for the next bytes of a response | `readTimeout`, `vndb_read_timeout_seconds` (number above 0) |
-| `WRITE_TIMEOUT` | 10 | seconds | Wait to send the next bytes of a request | `writeTimeout`, `vndb_write_timeout_seconds` (number above 0) |
-| `CALL_TIMEOUT` | 15 | seconds | The whole call of OkHttp; each attempt of `HttpCaller` has its own | `callTimeout`, `vndb_call_timeout_seconds` (number at least 0; 0 means none) |
+| `CONNECT_TIMEOUT` | 10 | seconds | TCP and TLS connect (Ktor `connectTimeoutMillis`, `API-CLI-3`) | `connectTimeout`, `vndb_connect_timeout_seconds` (number above 0) |
+| `SOCKET_TIMEOUT` | 10 | seconds | Wait for the next bytes of a response, or to send the next bytes of a request (Ktor `socketTimeoutMillis`) | `socketTimeout`, `vndb_socket_timeout_seconds` (number above 0) |
+| `CALL_TIMEOUT` | 15 | seconds | The whole request of one attempt (Ktor `requestTimeoutMillis`); each attempt of `HttpCaller` is a new request with its own. 0 means none | `callTimeout`, `vndb_call_timeout_seconds` (number at least 0; 0 means none) |
 | `MAX_ERROR_BODY_CHARS` | 200 | characters | Longest `Unknown.body` | `maxErrorBodyChars`, `vndb_max_error_body_chars` (integer, at least 0) |
 
 The two rows that are not settings:
@@ -271,7 +270,7 @@ execute(endpoint, block):
 6. The delay of step `delay(...)` is a coroutine `delay`: it is cancellable, and cancellation is never wrapped.
 
 ### OkHttp factory
-1. The client is built from `OkHttpClient.Builder()` with: the four timeouts of [Parameters](#parameters), `connectionSpecs` as given, `followRedirects(false)`, `followSslRedirects(false)`, `cache` as given when not null, then the `User-Agent` interceptor when `userAgent` is not null, then `interceptors` in order.
+1. The client is built from `OkHttpClient.Builder()` with: the timeouts given to the factory (10 seconds each and a 15-second call by default; the `vndb` client is built with a call timeout of zero, and the Ktor `HttpTimeout` plugin carries the three values of [Parameters](#parameters)), `connectionSpecs` as given, `followRedirects(false)`, `followSslRedirects(false)`, `cache` as given when not null, then the `User-Agent` interceptor when `userAgent` is not null, then `interceptors` in order.
 2. The `User-Agent` interceptor replaces the header: `request.newBuilder().header("User-Agent", userAgent)` (`header` replaces, `addHeader` would append).
 3. The factory does not call `addNetworkInterceptor`, `eventListener`, `dns`, `proxy`, `sslSocketFactory`, `certificatePinner` or `hostnameVerifier`: the platform defaults apply (`SEC-3`).
 4. Tests that talk to `mockwebserver3` pass `connectionSpecs = listOf(ConnectionSpec.CLEARTEXT)`; production code never does.

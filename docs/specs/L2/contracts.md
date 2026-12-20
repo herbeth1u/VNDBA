@@ -36,7 +36,7 @@ Guarantees:
 3. When `userAgent` is not null, every request carries the header `User-Agent` with that value, and any value set earlier is replaced. When it is null the factory sets nothing.
 4. No redirect is followed: `followRedirects(false)` and `followSslRedirects(false)`.
 5. No logging interceptor and no `Authorization` header is ever added (`API-CLI-12`, `SEC-2`).
-6. The factory sets no `Accept-Encoding` header and installs no compression interceptor: OkHttp's own transparent gzip stays active (`API-CLI-6`).
+6. The factory sets no `Accept-Encoding` header and installs no compression interceptor. A client without the `ContentEncoding` plugin (Coil, PostHog) keeps the transparent gzip of OkHttp; a client with the plugin gets `Accept-Encoding: gzip` from it first, which turns the gzip of OkHttp off, so exactly one layer decodes (`API-CLI-6`).
 7. The user-agent interceptor runs first, then `interceptors` in list order, all as application interceptors. `retryOnConnectionFailure` keeps its default `true`.
 
 File `TokenBucket.kt`.
@@ -112,11 +112,34 @@ Guarantees:
 4. `Unknown.body` is at most `maxErrorBodyChars` characters of `HttpCaller` (200 by default, `MAX_ERROR_BODY_CHARS`), cut from the start of the text of the response.
 5. No message, property or `toString` holds a request header or the token (`L2-I1`).
 
+File `HttpClientOptions.kt`.
+```kotlin
+/** `request` is the timeout of one whole request; `Duration.ZERO` means none. `connect` and `socket` are above zero. */
+class HttpTimeouts(val connect: Duration, val socket: Duration, val request: Duration)
+
+enum class HttpContentEncoding { Gzip }
+
+/** No `Body` and no `All`: a body is never logged. */
+enum class HttpLogLevel { Info, Headers }
+
+fun interface HttpLogSink { fun log(message: String) }
+
+class HttpLogging(val level: HttpLogLevel, val sanitizedHeaders: Set<String>, val sink: HttpLogSink)
+```
+Guarantees:
+1. `HttpTimeouts` throws `IllegalArgumentException` when `connect` or `socket` is not above `Duration.ZERO`, or `request` is below `Duration.ZERO`.
+2. The types name no VNDB word (`ARCH-DEP-3`). `HttpLogLevel` has two values so that no code of the app can ask for a body log (`API-CLI-12`).
+
 File `HttpCaller.kt`.
 ```kotlin
 const val MAX_ERROR_BODY_CHARS: Int = 200
 
-fun createHttpClient(okHttpClient: OkHttpClient): HttpClient
+fun createHttpClient(
+    okHttpClient: OkHttpClient,
+    timeouts: HttpTimeouts? = null,
+    encodings: Set<HttpContentEncoding> = emptySet(),
+    logging: HttpLogging? = null,
+): HttpClient
 
 class HttpCaller(
     private val client: HttpClient,
@@ -128,7 +151,7 @@ class HttpCaller(
 }
 ```
 Guarantees:
-1. `createHttpClient` returns `HttpClient(OkHttp)` with `engine { preconfigured = okHttpClient }`, `expectSuccess = false` and `followRedirects = false`, and installs one Ktor plugin, `ContentNegotiation` with `json(NetworkJson)` (errata E1), and no other (no content encoding, no timeout, no logging).
+1. `createHttpClient` returns `HttpClient(OkHttp)` with `engine { preconfigured = okHttpClient }`, `expectSuccess = false` and `followRedirects = false`, and always installs `ContentNegotiation` with `json(NetworkJson)` (errata E1). It installs `HttpTimeout` when `timeouts` is not null (`connectTimeoutMillis = connect`, `socketTimeoutMillis = socket`, `requestTimeoutMillis = request`, or no request timeout when `request` is zero), `ContentEncoding` with `gzip()` when `encodings` holds `Gzip`, and `Logging` when `logging` is not null (the level `INFO` or `HEADERS`, `sanitizeHeader` for every name of `sanitizedHeaders` compared without case, and a `Logger` that calls the sink). It installs nothing else. A timeout error is an `IOException`.
 2. `execute` returns the response only for a status from 200 to 299. Every other outcome is a `NetworkException` of the table in [behaviour](behaviour.md#error-mapping).
 3. Every attempt, including a retry, takes one token from the bucket before it is sent.
 
@@ -420,8 +443,7 @@ object VndbClientDefaults {
     const val MAX_FILTER_PREDICATES: Int = 1000
     const val MAX_IDS_IN_OR: Int = 100
     val CONNECT_TIMEOUT: Duration = 10.seconds
-    val READ_TIMEOUT: Duration = 10.seconds
-    val WRITE_TIMEOUT: Duration = 10.seconds
+    val SOCKET_TIMEOUT: Duration = 10.seconds
     val CALL_TIMEOUT: Duration = 15.seconds
 }
 
@@ -440,8 +462,7 @@ data class VndbClientSettings(
     val maxFilterPredicates: Int = VndbClientDefaults.MAX_FILTER_PREDICATES,
     val maxIdsInOr: Int = VndbClientDefaults.MAX_IDS_IN_OR,
     val connectTimeout: Duration = VndbClientDefaults.CONNECT_TIMEOUT,
-    val readTimeout: Duration = VndbClientDefaults.READ_TIMEOUT,
-    val writeTimeout: Duration = VndbClientDefaults.WRITE_TIMEOUT,
+    val socketTimeout: Duration = VndbClientDefaults.SOCKET_TIMEOUT,
     val callTimeout: Duration = VndbClientDefaults.CALL_TIMEOUT,
     val maxErrorBodyChars: Int = MAX_ERROR_BODY_CHARS,
 ) {
@@ -452,7 +473,7 @@ data class VndbClientSettings(
         require(backoff.size >= maxRetries && backoff.all { it > Duration.ZERO })
         require(maxRetryAfter >= Duration.ZERO)
         require(maxPages >= 1 && maxResultsPerPage >= 1 && maxFilterPredicates >= 1 && maxIdsInOr >= 1)
-        require(connectTimeout > Duration.ZERO && readTimeout > Duration.ZERO && writeTimeout > Duration.ZERO)
+        require(connectTimeout > Duration.ZERO && socketTimeout > Duration.ZERO)
         require(callTimeout >= Duration.ZERO)
         require(maxErrorBodyChars >= 0)
     }
@@ -493,6 +514,7 @@ fun createVndbApi(
     errorReporter: ErrorReporter,
     config: VndbConfig = VndbConfig(),
     settings: VndbClientSettings = VndbClientSettings(),
+    logging: HttpLogging? = null,
     timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ): VndbApi
 ```
@@ -502,7 +524,7 @@ Guarantees:
 3. `pages` emits the first page of the query, then the next page while the last one has `more == true`, and stops after `settings.maxPages` pages with a `Malformed` error (`L2-I11`).
 4. A failure is reported to `ErrorReporter` only when it is `Malformed` or `Unknown`, once per failed call, and is then rethrown unchanged (`L2-I14`).
 5. `VndbApi` never switches dispatcher: the caller runs it on the IO dispatcher (`ARCH-STATE-18`).
-6. `createVndbApi` builds `HttpCaller(createHttpClient(okHttpClient), TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource), RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter), settings.maxErrorBodyChars)`.
+6. `createVndbApi` builds `HttpCaller(createHttpClient(okHttpClient, HttpTimeouts(settings.connectTimeout, settings.socketTimeout, settings.callTimeout), setOf(HttpContentEncoding.Gzip), logging), TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource), RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter), settings.maxErrorBodyChars)`.
 7. The four inline functions are the only generic entry points, and a DataSource always has a concrete type to give. No public function takes a `KSerializer` or a `TypeInfo`. The four `*With` members are `@PublishedApi internal`, so no other module can call them. `queryWith`, `pagesWith` and `getWith` read the body with `response.body<T>(type)`, which makes the plugin decode it with `NetworkJson`; `decodeWith` calls `json.decodeFromJsonElement(serializer, element)`.
 8. `VndbClientSettings` is a plain Kotlin object: it holds no Android type and is read once when `createVndbApi` is called. Changing a value takes a new `VndbApi`, hence a new process start with the Koin binding of [Parameters](behaviour.md#parameters).
 9. The `Malformed` rule of [behaviour](behaviour.md#error-mapping) applies to the three body reads and to `decodeWith`: the `reason` is a class name, never a message.
@@ -517,12 +539,10 @@ val vndbClientModule: Module =
         single { VndbClientSettings() }
         single(named(VNDB_OKHTTP_CLIENT)) {
             val settings = get<VndbClientSettings>()
+            // The timeouts of `settings` are carried by the Ktor plugin; the call timeout of the client is zero (none).
             createOkHttpClient(
                 userAgent = "VNDBA/${get<AppInfo>().versionName}",
-                connectTimeout = settings.connectTimeout,
-                readTimeout = settings.readTimeout,
-                writeTimeout = settings.writeTimeout,
-                callTimeout = settings.callTimeout,
+                callTimeout = Duration.ZERO,
             )
         }
         single {
@@ -531,6 +551,9 @@ val vndbClientModule: Module =
                 errorReporter = get(),
                 config = get(),
                 settings = get(),
+                logging = get<AppInfo>().takeIf { it.isDebug }?.let {
+                    HttpLogging(HttpLogLevel.Headers, setOf("Authorization"), get<HttpLogSink>())
+                },
             )
         }
     }
@@ -1032,7 +1055,7 @@ An edge is allowed, whatever the matrix says, when all of these hold: `edge.kind
 |---|---|---|
 | L2-I1 | The token appears in no log, no exception message, no `toString` and no report: `VndbAuth.Token.toString()` is masked and no `NetworkException` holds a header value | `VndbAuthTest.tokenToStringIsMasked`, `VndbApiTest.noErrorTextContainsTheToken` in [tests](tests.md#tests) |
 | L2-I2 | In any window of 300 seconds, the client sends at most `bucketCapacity` plus the number of whole refills of that window: 197 requests with the defaults (capacity 10 plus 187 refills of 1,600 ms). A retry takes a token like any request | `TokenBucketTest.neverExceedsTheLimitInAnyWindow`, `HeavySessionTest.fourHundredRequestsStayUnderTheLimit` in [tests](tests.md#tests) |
-| L2-I3 | Exactly one layer negotiates and decodes gzip: OkHttp asks for `gzip`, decodes the body, and Ktor receives plain text | `GzipOnTheWireTest.okHttpAsksForGzipAndDecodesTheBody` in [tests](tests.md#tests) |
+| L2-I3 | Exactly one layer negotiates and decodes gzip: the Ktor `ContentEncoding` plugin asks for `gzip` once, OkHttp does not decode, and `HttpCaller` receives plain text | `GzipOnTheWireTest.ktorAsksForGzipAndDecodesTheBody` in [tests](tests.md#tests) |
 | L2-I4 | Every failure of a call is one of the six `NetworkException` types and nothing else, except a `CancellationException`, which is never wrapped | `HttpCallerTest.everyFailureIsOneOfTheSixTypes`, `VndbApiTest.cancellationIsNotWrapped` in [tests](tests.md#tests) |
 | L2-I5 | The `Authorization` header is sent only with a `VndbAuth.Token`, only to the host of `VndbConfig.baseUrl`, never after a redirect, and only `:support:vndbclient` writes it | `AuthorizationWireTest.tokenGoesOnlyToTheConfiguredHost`, `ArchitectureTest.authorizationHeaderIsWrittenOnlyByTheVndbClient` in [tests](tests.md#tests) |
 | L2-I6 | A query that the API rejects cannot be built or sent: wrong operator, value out of range, filter on the wrong endpoint, `searchrank` without a search filter, `results` or `page` out of range, too many predicates or identifiers | `VndbFilterRulesTest`, `VndbQueryRulesTest` in [tests](tests.md#tests) |

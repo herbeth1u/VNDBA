@@ -7,7 +7,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ID | Rule | Status |
 |---|---|---|
 | SEC-1 | The VNDB token is encrypted with AES-GCM using a key held by the Android Keystore (platform API, written by hand) and stored in DataStore. | Decided |
-| SEC-2 | The token is never written to a log, a file in the repository, a document, a chat message or a pull request. No logging plugin that prints request headers is used. | Decided |
+| SEC-2 | The token is never written to a log, a file in the repository, a document, a chat message or a pull request. The Ktor `Logging` plugin is installed in debug builds only, never at the level `BODY` or `ALL`, and the header `Authorization` is sanitized (`API-CLI-12`). | Decided |
 | SEC-3 | Cleartext traffic is forbidden. | Decided |
 | SEC-4 | The manifest sets `android:allowBackup="false"` with extraction rules. | Recommended |
 | SEC-5 | The app requests the permissions `listread` and `listwrite`, reads the actual permissions from `/authinfo`, and switches to read-only mode when `listwrite` is missing. | Decided (permissions); Recommended (read-only mode) |

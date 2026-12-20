@@ -7,7 +7,7 @@ Status: draft, last reviewed 2026-12-16
 |---|---|---|---|
 | H1 | A token bucket of the default capacity 10 and one token per 1,600 ms never lets more than 197 requests through in any 300 s window | The arithmetic holds (10 plus 187 whole refills in 300 s) and `HeavySessionTest` finds a maximum of 197 on 400 sequential requests | Decided (arithmetic, replayed by the test in step 6) |
 | H2 | A first synchronisation of 527 entries costs 8 requests and needs no wait | 1 `/authinfo`, 1 `/ulist_labels` and 6 pages of 100 entries are at most 10 requests | Decided (arithmetic, replayed by the test in step 6) |
-| H3 | Ktor on OkHttp keeps OkHttp's transparent gzip, so no `ContentEncoding` plugin is needed | `GzipOnTheWireTest` sees `Accept-Encoding: gzip` on the wire and a decoded body | Open (README, first `Confirm at implementation` point) |
+| H3 | With the Ktor `ContentEncoding` plugin on OkHttp, the request carries one `Accept-Encoding: gzip` and the body is decoded once | `GzipOnTheWireTest` records the request and reads the decoded body | Measured (JVM, `mockwebserver3`, 2026-12-20); replayed by the test |
 | H4 | With `ContentNegotiation`, R8 still leaves no YAML class (`kaml`, `snakeyaml`) in the release dex (measured on a scratch project, 2026-12-20) | `apkanalyzer dex packages --defined-only` lists no class of `org.yaml`, `com.charleskorn.kaml` or `org.snakeyaml` | Open (acceptance criterion 7) |
 | H5 | `POST /ulist` accepts `"filters":[]` like the other endpoints | `VnListContractTest.firstPageOfEntriesStillDecodes` gets a `200` | Open (README, second `Confirm at implementation` point). `[]` is the documented default of `filters` in [overview](../../api/overview.md) |
 | H6 | The recorded JSON types of the public endpoints are the ones the DTOs use | Every `real-*` fixture decodes and the live shapes listed below match | Measured (2026-12-16, PC to API) |
@@ -59,8 +59,8 @@ Requests: `POST /vn` for v4 with the six detail sets, `POST /character` and `POS
 - A `:support` module that holds every DTO and field set: rejected, because a change to one screen's set would rebuild every consumer, and `API-FLD-1` puts a constant next to its DTO.
 - One `:data:vncards`-style module per ranking: rejected, because Search and the four rankings use the same `RANK_CARD` set and one DTO.
 - Decoding the response text by hand without a Ktor plugin: considered first, rejected by the owner on 2026-12-20 in favour of the standard `ContentNegotiation` (errata E1, [ADR 0022](../../decisions/0022-vndb-client-in-two-support-modules.md)).
-- Ktor `ContentEncoding` next to OkHttp's gzip: rejected, because two layers would both try to decode (`API-CLI-6`). It stays as the fallback of H3.
-- The Ktor `HttpTimeout` plugin: rejected, because OkHttp has the four timeouts and the plugin would be a second source of the same value.
+- OkHttp's transparent gzip as the one layer: rejected by the owner on 2026-12-20, the Ktor plugin carries the same features and is configured by the VNDB module (errata E2).
+- The four timeouts on the OkHttp client: rejected by the owner on 2026-12-20, the Ktor `HttpTimeout` plugin matches connect, read and call (errata E2).
 - A coroutine `Mutex` around the token bucket: rejected, because a mutex held during `delay` makes a cancelled waiter block the next one, and the credit and debt model needs no lock while waiting.
 - A remote capacity bounded to 1 to 10 (the first design): rejected by the owner (Q5), who wants no upper limit on any remote value. A bound can be added in the telemetry lots.
 - Repositories that return the DTOs, with the mapping left to the consumers (the first design): rejected by the owner (Q4), because a Repository must expose agnostic business models and keep the serializer types in its module.
