@@ -1,0 +1,6 @@
+{"results":[
+{"id":"c1","name":"Char One","original":null,"aliases":[],"description":null,"image":{"url":"https://example.org/c1.jpg","dims":[100,200],"sexual":0,"violence":0},"sex":["f","f"],"gender":["f","f"],"age":null,"birthday":[3,14],"blood_type":"a","height":150,"weight":40,"bust":80,"waist":55,"hips":82,"cup":null,
+"traits":[{"id":"i1","name":"Trait","group_id":"i2","group_name":"Group","spoiler":0,"lie":false}],
+"vns":[{"id":"v1","role":"main","spoiler":0,"release":null},{"id":"v2","role":"side","spoiler":1,"release":{"id":"r1"}}]},
+{"id":"c2","name":"Char Two","image":null,"sex":[],"gender":[],"birthday":null,"traits":[],"vns":[]}
+],"more":false}

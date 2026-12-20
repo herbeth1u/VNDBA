@@ -1,0 +1,7 @@
+{"results":[{"id":"v1","title":"Fixture","alttitle":null,"titles":[{"lang":"ja","title":"x","latin":"","official":true,"main":true}],"olang":"ja","image":null,"released":"TBA","devstatus":0,
+"extlinks":[{"url":"https://example.org/a","label":"A","name":"a","id":5},{"url":"https://example.org/b","label":"B","name":"b","id":"b1"},{"url":"https://example.org/c","label":"C","name":"c","id":null}],
+"editions":[{"eid":1,"lang":null,"name":"E","official":true}],
+"relations":[{"id":"v2","title":"R","alttitle":null,"relation":"zzz","relation_official":false,"released":null,"rating":null,"olang":"ja","devstatus":0,"image":null}],
+"staff":[{"id":"s1","aid":1,"eid":null,"name":"N","original":null,"role":"scenario","note":null}],
+"va":[{"note":null,"character":{"id":"c1","name":"C","original":null,"image":null},"staff":{"id":"s2","aid":2,"name":"V","original":null}}],
+"tags":[{"id":"g1","name":"T","rating":2.5,"spoiler":1,"lie":true,"category":"cont"}],"screenshots":[],"zzz":1}],"more":false}
