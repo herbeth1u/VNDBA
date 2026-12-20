@@ -165,6 +165,52 @@ class ModuleGraphTaskTest {
     }
 
     @Test
+    fun featureReachingTheVocabularyModuleThroughDataApiPasses() {
+        val root =
+            project(
+                mapOf(
+                    ":feature:a" to "implementation(project(\":data:b\"))",
+                    ":data:b" to "api(project(\":support:vndbmodel\"))",
+                ),
+                extraModules = listOf(":support:vndbmodel"),
+            )
+        val result = run(root).build()
+        assertTrue(result.output, "BUILD SUCCESSFUL" in result.output)
+        assertTrue(
+            "exposed edge",
+            ":feature:a EXPOSED :support:vndbmodel" in File(root, "feature/a/build/module-graph/edges.txt").readText(),
+        )
+    }
+
+    @Test
+    fun featureReachingTheVocabularyModuleThroughDataImplementationHasNoEdge() {
+        val root =
+            project(
+                mapOf(
+                    ":feature:a" to "implementation(project(\":data:b\"))",
+                    ":data:b" to "implementation(project(\":support:vndbmodel\"))",
+                ),
+                extraModules = listOf(":support:vndbmodel"),
+            )
+        val result = run(root).build()
+        assertTrue(result.output, "BUILD SUCCESSFUL" in result.output)
+        assertTrue(
+            "no edge to the vocabulary module",
+            ":support:vndbmodel" !in File(root, "feature/a/build/module-graph/edges.txt").readText(),
+        )
+    }
+
+    @Test
+    fun featureDeclaringTheVocabularyModuleFails() {
+        val root =
+            project(
+                mapOf(":feature:a" to "implementation(project(\":support:vndbmodel\"))"),
+                extraModules = listOf(":support:vndbmodel"),
+            )
+        assertFails(root, ":feature:a -> :support:vndbmodel is forbidden", "ARCH-DEP-10")
+    }
+
+    @Test
     fun aModuleOutsideTheRootsFails() {
         val root = project(emptyMap(), extraModules = listOf(":misc:x"))
         assertFails(root, ":misc:x is not under one of the roots")

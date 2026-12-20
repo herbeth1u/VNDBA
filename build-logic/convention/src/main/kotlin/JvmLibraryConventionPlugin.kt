@@ -10,6 +10,7 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply("org.jetbrains.kotlin.jvm")
             pluginManager.apply("vndba.quality")
+            pluginManager.apply("vndba.contract.test")
 
             extensions.configure<KotlinJvmProjectExtension> {
                 // The toolchain also gives `jvmTarget`. No vendor is set (BUILD-5).
