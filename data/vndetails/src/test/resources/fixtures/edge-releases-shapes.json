@@ -1,0 +1,5 @@
+{"results":[
+{"id":"r1","title":"Rel One","alttitle":null,"languages":[{"lang":"en","title":"Rel One","latin":null,"mtl":false,"main":true}],"platforms":["win"],"media":[{"medium":"dvd","qty":2}],"released":"2020-05-17","minage":18,"patch":false,"freeware":false,"uncensored":null,"official":true,"has_ero":true,"voiced":1,"resolution":[1280,720],"engine":null,"gtin":null,"catalog":null,"notes":null,
+"vns":[{"id":"v1","rtype":"complete"}],"producers":[{"id":"p1","name":"Prod","original":null,"developer":true,"publisher":false}],"extlinks":[{"url":"https://example.org/r1","label":"R","name":"r","id":"x1"}]},
+{"id":"r2","title":"Rel Two","languages":[],"platforms":[],"media":[],"released":"TBA","resolution":"non-standard","vns":[],"producers":[],"extlinks":[]}
+],"more":false}
