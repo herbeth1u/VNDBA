@@ -6,7 +6,7 @@ Status: draft, last reviewed 2026-12-16
 | Source lot | Contract used | Where it is defined |
 |---|---|---|
 | L0 | The convention plugins `vndba.jvm.library` and `vndba.quality`, the version catalog, the task `checkModuleGraph`, the Konsist rules of `:app` | [L0](../L0.md) |
-| LA | `ErrorReporter` of `:core:logging`: `suspend fun capture(throwable: Throwable)`, never throws | [LA](../LA.md) |
+| LA | `ErrorReporter` of `:core:logging`: `suspend fun capture(throwable: Throwable)`, never throws. L2 adds the marker `ExpectedFailure` (block 8) | [LA](../LA.md) |
 | LA | `AppInfo` of `:core:info`: L2 adds `versionName` (block 2 below) | [LA](../LA.md) |
 | LA | `AppDispatchers` of `:core:common`: not used by L2; the caller of a suspend function owns the dispatcher | [ADR 0021](../../decisions/0021-flows-run-on-io-and-uncaught-exceptions-are-reported.md) |
 | ADR 0016 | One `OkHttpClient` per library, built by one factory of `:core:network` | [ADR 0016](../../decisions/0016-one-okhttpclient-per-library.md) |
@@ -83,16 +83,16 @@ sealed class NetworkException(
     cause: Throwable? = null,
 ) : Exception(message, cause) {
     class Offline(endpoint: String, cause: Throwable) :
-        NetworkException(endpoint, "No connection for $endpoint", cause)
+        NetworkException(endpoint, "No connection for $endpoint", cause), ExpectedFailure
 
     class Unauthorized(endpoint: String) :
-        NetworkException(endpoint, "Unauthorized (401) for $endpoint")
+        NetworkException(endpoint, "Unauthorized (401) for $endpoint"), ExpectedFailure
 
     class RateLimited(endpoint: String, val retryAfter: Duration?) :
-        NetworkException(endpoint, "Rate limited (429) for $endpoint")
+        NetworkException(endpoint, "Rate limited (429) for $endpoint"), ExpectedFailure
 
     class Server(endpoint: String, val status: Int) :
-        NetworkException(endpoint, "Server error ($status) for $endpoint")
+        NetworkException(endpoint, "Server error ($status) for $endpoint"), ExpectedFailure
 
     class Malformed(endpoint: String, val reason: String) :
         NetworkException(endpoint, "Malformed response from $endpoint: $reason")
@@ -111,6 +111,7 @@ Guarantees:
 3. `Malformed` has no `cause`: its `reason` is the simple class name of the decoding exception and never a part of the response body (`L2-I12`).
 4. `Unknown.body` is at most `maxErrorBodyChars` characters of `HttpCaller` (200 by default, `MAX_ERROR_BODY_CHARS`), cut from the start of the text of the response.
 5. No message, property or `toString` holds a request header or the token (`L2-I1`).
+6. `Offline`, `Unauthorized`, `RateLimited` and `Server` implement `ExpectedFailure` of `:core:logging`; `Malformed` and `Unknown` do not (`L2-I17`). `:core:network` declares `api(projects.core.logging)` for it (errata E8).
 
 File `HttpClientOptions.kt`.
 ```kotlin
@@ -522,7 +523,7 @@ Guarantees:
 1. `query` sends `POST <baseUrl><endpoint.path>` with the body `query.toJson()`; `get` sends `GET <baseUrl><path>` with the query parameters in `parameters`; `decode` decodes one element of a page that `query` returned with `JsonObject.serializer()`.
 2. The header `Authorization: Token <value>` is sent if and only if `auth` is a `VndbAuth.Token`. No other module writes that header (`L2-I5`).
 3. `pages` emits the first page of the query, then the next page while the last one has `more == true`, and stops after `settings.maxPages` pages with a `Malformed` error (`L2-I11`).
-4. A failure is reported to `ErrorReporter` only when it is `Malformed` or `Unknown`, once per failed call, and is then rethrown unchanged (`L2-I14`).
+4. A failure is reported to `ErrorReporter` only when it is not an `ExpectedFailure` (today `Malformed` or `Unknown`), once per failed call, and is then rethrown unchanged (`L2-I14`).
 5. `VndbApi` never switches dispatcher: the caller runs it on the IO dispatcher (`ARCH-STATE-18`).
 6. `createVndbApi` builds `HttpCaller(createHttpClient(okHttpClient, HttpTimeouts(settings.connectTimeout, settings.socketTimeout, settings.callTimeout), setOf(HttpContentEncoding.Gzip), logging), TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource), RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter), settings.maxErrorBodyChars)`.
 7. The four inline functions are the only generic entry points, and a DataSource always has a concrete type to give. No public function takes a `KSerializer` or a `TypeInfo`. The four `*With` members are `@PublishedApi internal`, so no other module can call them. `queryWith`, `pagesWith` and `getWith` read the body with `response.body<T>(type)`, which makes the plugin decode it with `NetworkJson`; `decodeWith` calls `json.decodeFromJsonElement(serializer, element)`.
@@ -1050,6 +1051,35 @@ const val EXPOSED_VOCABULARY_MODULE: String = ":support:vndbmodel"
 ```
 An edge is allowed, whatever the matrix says, when all of these hold: `edge.kind == ModuleEdge.Kind.EXPOSED`, `edge.to == EXPOSED_VOCABULARY_MODULE`, and the root of `edge.from` is `app`, `feature` or `domain`. Every other edge is judged by the matrix as before: a `DECLARED` edge to `:support:vndbmodel` from these roots is still forbidden, and an `EXPOSED` edge to any other `:support` module is still forbidden. The message of a forbidden edge to a `:support` module becomes `only :data and :support modules may depend on :support, and :app, :feature and :domain reach :support:vndbmodel only through the api of a :data module (ARCH-DEP-10)`.
 
+### 8. Expected failures and the single report: `:core:logging`, `:core:network` and `:app`
+Pull request 5. Rule `ARCH-STATE-20`, [ADR 0023](../../decisions/0023-expected-failures-are-never-reported-unexpected-ones-once.md).
+
+File `core/logging/src/main/kotlin/org/vndba/core/logging/ExpectedFailure.kt` (package `org.vndba.core.logging`).
+```kotlin
+/**
+ * Marks a failure that is a normal outcome of an operation (no connection, an expired token, a rate limit, a server
+ * error). An [ErrorReporter] implementation never reports it (`ARCH-STATE-20`).
+ */
+interface ExpectedFailure
+```
+
+File `app/src/main/kotlin/org/vndba/app/AppErrorReporter.kt` (changed).
+```kotlin
+private val captured: MutableSet<Throwable> = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
+
+override suspend fun capture(throwable: Throwable) {
+    if (throwable is ExpectedFailure || !captured.add(throwable)) return
+    // the existing debug and release branches, unchanged
+}
+```
+File `support/vndbclient/src/main/kotlin/org/vndba/support/vndbclient/VndbApi.kt` (changed): `reported` calls `errorReporter.capture(failure)` when `failure !is ExpectedFailure`. It is the same set of types as before.
+
+Guarantees:
+1. An `ExpectedFailure` handed to `capture` reaches no backend and no `Log.e`, whatever the build and whoever calls (`VndbApi`, `onEachReporting`, the exception handler). `L2-I18`.
+2. The same instance handed twice reaches the backends once; two instances of the same class are two reports. `L2-I19`.
+3. The first `capture` of an instance is decided by `captured.add`, so two coroutines that report the same instance at once give one report.
+4. `ErrorReporter` itself does not change: the filter is the behaviour of the implementation that `:app` binds. A fake `ErrorReporter` in a test records everything it receives.
+5. No exception type of the app overrides `equals` or `hashCode`: the set would count two failures as one.
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
@@ -1066,6 +1096,9 @@ An edge is allowed, whatever the matrix says, when all of these hold: `edge.kind
 | L2-I11 | `pages` follows `more` until it is false, emits every page in order, and stops with `Malformed` after 500 pages | `VndbApiTest.pagesFollowMoreAndStopAtTheEnd`, `VndbApiTest.pagesStopWithMalformedAfterTheCap` in [tests](tests.md#tests) |
 | L2-I12 | A `Malformed` error holds no part of the response body, and `Unknown.body` holds at most 200 characters | `VndbApiTest.malformedCarriesNoPartOfTheBody`, `HttpCallerTest.unknownBodyIsCutAt200Characters` in [tests](tests.md#tests) |
 | L2-I13 | The task `test` never runs a `*ContractTest`, and `check` never runs `contractTest` | `ContractTestTaskTest` in [tests](tests.md#tests) |
-| L2-I14 | Only `Malformed` and `Unknown` are reported to `ErrorReporter`, once per failed call, and the error is rethrown unchanged | `VndbApiTest.onlyMalformedAndUnknownAreReported`, `VndbApiTest.aFailedCallIsReportedOnce` in [tests](tests.md#tests) |
+| L2-I14 | `VndbApi` reports a failure only when it is not an `ExpectedFailure` (today `Malformed` and `Unknown`), once per failed call, and rethrows the same instance | `VndbApiTest.onlyMalformedAndUnknownAreReported`, `VndbApiTest.aFailedCallIsReportedOnce` in [tests](tests.md#tests) |
 | L2-I15 | `:core:network` is generic, the new module edges follow the matrix, no `:app`, `:feature` or `:domain` module declares a dependency on a `:support` module, and the only `:support` module they reach is `:support:vndbmodel`, through the `api` of a `:data` module | `ArchitectureTest.coreContainsNothingNamedAfterVndb`, `ModuleGraphRulesTest`, `ModuleGraphTaskTest`, `checkModuleGraph` in [tests](tests.md#tests) |
 | L2-I16 | No DTO, serializer annotation or `kotlinx.serialization` type is visible outside the `remote` package of a `:data` module: a Repository takes plain types and returns models and `Page` only, and a model is built from its DTO by the mapping rule of 5.6 without an exception | `*MappingTest` and `*RepositoryTest` of each data module, `VnModelMappingTest`, `ArchitectureTest.dtoStaysInTheRemotePackage` in [tests](tests.md#tests) |
+| L2-I17 | The four expected `NetworkException` types implement `ExpectedFailure` and the two unexpected ones do not | `NetworkExceptionTest.onlyTheFourExpectedTypesAreExpectedFailures` in [tests](tests.md#tests) |
+| L2-I18 | An expected failure is never reported, on any path: `AppErrorReporter` ignores an `ExpectedFailure` handed to `capture`, in a debug build and in any other | `AppErrorReporterTest.anExpectedFailureIsNeverReported`, `VndbApiTest.onlyUnexpectedFailuresAreReported` in [tests](tests.md#tests) |
+| L2-I19 | An unexpected failure is reported once, on any path: `AppErrorReporter` ignores an instance that it already captured | `AppErrorReporterTest.anUnexpectedFailureIsReportedOnce`, `AppErrorReporterTest.twoInstancesAreTwoReports` in [tests](tests.md#tests) |

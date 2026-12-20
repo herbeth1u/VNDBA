@@ -56,3 +56,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0020](0020-startup-reactions-in-the-app-view-model.md) | Startup reactions are repository flows combined into the `uiState` of `AppViewModel` | Proposed | 2026-12-16 |
 | [0021](0021-flows-run-on-io-and-uncaught-exceptions-are-reported.md) | Flows and coroutines run on the IO dispatcher by default, and an uncaught exception is reported | Accepted | 2026-12-16 |
 | [0022](0022-vndb-client-in-two-support-modules.md) | The VNDB client is split into a generic `:core:network`, two `:support` modules and one `:data` module per consumer | Accepted | 2026-12-20 |
+| [0023](0023-expected-failures-are-never-reported-unexpected-ones-once.md) | Expected failures are never reported, and an unexpected failure is reported once, through the `ExpectedFailure` marker | Accepted | 2026-12-20 |
