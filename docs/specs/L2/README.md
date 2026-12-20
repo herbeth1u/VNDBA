@@ -65,7 +65,7 @@ Any other module or library: stop.
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
 | Decision | Value | Where |
 |---|---|---|
-| Compression | OkHttp is the only layer; Ktor has no plugin; responses are decoded by hand with `NetworkJson`, so no YAML library enters the app | [contracts](contracts.md#1-generic-http-client-corenetwork), `L2-I3` |
+| Compression | OkHttp is the only gzip layer; the only Ktor plugin is the standard `ContentNegotiation` with `json(NetworkJson)` (errata E1) | [contracts](contracts.md#1-generic-http-client-corenetwork), `L2-I3` |
 | JSON settings | `ignoreUnknownKeys`, `explicitNulls = false`, `coerceInputValues`, `encodeDefaults = false` | [contracts](contracts.md#1-generic-http-client-corenetwork) |
 | Timeouts | connect, read, write 10 s; call 15 s | [behaviour](behaviour.md#parameters) |
 | `User-Agent` | `VNDBA/<versionName>` and nothing else | [contracts](contracts.md#4-vndb-protocol-supportvndbclient) |

@@ -8,7 +8,7 @@ Status: draft, last reviewed 2026-12-16
 | H1 | A token bucket of the default capacity 10 and one token per 1,600 ms never lets more than 197 requests through in any 300 s window | The arithmetic holds (10 plus 187 whole refills in 300 s) and `HeavySessionTest` finds a maximum of 197 on 400 sequential requests | Decided (arithmetic, replayed by the test in step 6) |
 | H2 | A first synchronisation of 527 entries costs 8 requests and needs no wait | 1 `/authinfo`, 1 `/ulist_labels` and 6 pages of 100 entries are at most 10 requests | Decided (arithmetic, replayed by the test in step 6) |
 | H3 | Ktor on OkHttp keeps OkHttp's transparent gzip, so no Ktor plugin is needed | `GzipOnTheWireTest` sees `Accept-Encoding: gzip` on the wire and a decoded body | Open (README, first `Confirm at implementation` point) |
-| H4 | Without `ContentNegotiation`, no YAML library (`kaml`, `snakeyaml`) enters the release dex | `apkanalyzer dex packages --defined-only` lists no class of `org.yaml`, `com.charleskorn.kaml` or `org.snakeyaml` | Open (acceptance criterion 7) |
+| H4 | With `ContentNegotiation`, R8 still leaves no YAML class (`kaml`, `snakeyaml`) in the release dex (measured on a scratch project, 2026-12-20) | `apkanalyzer dex packages --defined-only` lists no class of `org.yaml`, `com.charleskorn.kaml` or `org.snakeyaml` | Open (acceptance criterion 7) |
 | H5 | `POST /ulist` accepts `"filters":[]` like the other endpoints | `VnListContractTest.firstPageOfEntriesStillDecodes` gets a `200` | Open (README, second `Confirm at implementation` point). `[]` is the documented default of `filters` in [overview](../../api/overview.md) |
 | H6 | The recorded JSON types of the public endpoints are the ones the DTOs use | Every `real-*` fixture decodes and the live shapes listed below match | Measured (2026-12-16, PC to API) |
 | H7 | Ktor 3.6.2 and OkHttp 5.5.1 are the latest stable versions and exist as the artifacts of step 2 | The Maven metadata lists them and their release-notes URLs answer 200 | Measured (2026-12-16) |
@@ -50,7 +50,7 @@ Requests: `POST /vn` for v4 with the six detail sets, `POST /character` and `POS
 - 400 sequential requests: the 400th is the 390th refill: 390 x 1.6 s = 624 s.
 
 ### Maven Central and release notes (2026-12-16)
-- `io.ktor:ktor-client-core`, `ktor-client-okhttp` and `ktor-client-mock` list 3.6.2 as the latest stable version.
+- `io.ktor:ktor-client-core`, `ktor-client-okhttp`, `ktor-client-content-negotiation`, `ktor-serialization-kotlinx-json` and `ktor-client-mock` list 3.6.2 as the latest stable version.
 - `com.squareup.okhttp3:okhttp` and `mockwebserver3` list 5.5.1 as the latest stable version.
 - The two release-notes URLs of the Sources answered HTTP 200. The page `https://square.github.io/okhttp/changelogs/changelog/` answered 404 and is not used.
 
@@ -58,7 +58,7 @@ Requests: `POST /vn` for v4 with the six detail sets, `POST /character` and `POS
 - A single `:support:vndbclient` that also holds `VnId`, `Released` and the shared DTOs: rejected, because every `:data` module would see the whole protocol to read a vocabulary type, and the vocabulary has a different rate of change from the protocol.
 - A `:support` module that holds every DTO and field set: rejected, because a change to one screen's set would rebuild every consumer, and `API-FLD-1` puts a constant next to its DTO.
 - One `:data:vncards`-style module per ranking: rejected, because Search and the four rankings use the same `RANK_CARD` set and one DTO.
-- Ktor `ContentNegotiation` with `kotlinx.serialization`: rejected, because it pulls a YAML dependency (the open point of `DEPS-*` in [dependencies](../../architecture/dependencies.md)) and L2 needs one decoding place that can report `Malformed` with no body.
+- Decoding the response text by hand without a Ktor plugin: considered first, rejected by the owner on 2026-12-20 in favour of the standard `ContentNegotiation` (errata E1, [ADR 0022](../../decisions/0022-vndb-client-in-two-support-modules.md)).
 - Ktor `ContentEncoding` next to OkHttp's gzip: rejected, because two layers would both try to decode (`API-CLI-6`). It stays as the fallback of H3.
 - The Ktor `HttpTimeout` plugin: rejected, because OkHttp has the four timeouts and the plugin would be a second source of the same value.
 - A coroutine `Mutex` around the token bucket: rejected, because a mutex held during `delay` makes a cancelled waiter block the next one, and the credit and debt model needs no lock while waiting.

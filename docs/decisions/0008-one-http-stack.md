@@ -46,6 +46,6 @@ Status: Open (unverified).
 
 ## Open points
 - PostHog upload under OkHttp 5.5.1 (gate G4, lot T1). If it fails: pin OkHttp 4.12.1 and record a new ADR.
-- The `kaml` and `snakeyaml-engine-kmp` transitive dependencies: `dependencyInsight` and R8 at lot L2.
+- The `kaml` and `snakeyaml-engine-kmp` transitive dependencies: closed on 2026-12-20, R8 leaves no class of them in the release dex ([ADR 0022](0022-vndb-client-in-two-support-modules.md)).
 - Reuse of image ids: decides whether `coil-network-cache-control` is needed.
 - Retry, backoff and the User-Agent string: see [client rules](../api/client-rules.md).

@@ -128,7 +128,7 @@ class HttpCaller(
 }
 ```
 Guarantees:
-1. `createHttpClient` returns `HttpClient(OkHttp)` with `engine { preconfigured = okHttpClient }`, `expectSuccess = false` and `followRedirects = false`, and installs no Ktor plugin (no content negotiation, no content encoding, no timeout, no logging).
+1. `createHttpClient` returns `HttpClient(OkHttp)` with `engine { preconfigured = okHttpClient }`, `expectSuccess = false` and `followRedirects = false`, and installs one Ktor plugin, `ContentNegotiation` with `json(NetworkJson)` (errata E1), and no other (no content encoding, no timeout, no logging).
 2. `execute` returns the response only for a status from 200 to 299. Every other outcome is a `NetworkException` of the table in [behaviour](behaviour.md#error-mapping).
 3. Every attempt, including a retry, takes one token from the bucket before it is sent.
 
