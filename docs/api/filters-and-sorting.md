@@ -8,7 +8,7 @@ Evidence: see "How to read the evidence" in [overview](overview.md). `Live` mean
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| API-FLT-1 | Filters are built by a typed builder written by hand, in the `:data` module that makes the query. A filter is never assembled by string concatenation: the builder produces a JSON array through the JSON serialiser. | Measured (the limits below); Recommended (the builder) |
+| API-FLT-1 | Filters are built by a typed builder written by hand, in `:support:vndbclient` (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)), so that every `:data` module uses the same one. A filter is never assembled by string concatenation: the builder produces a JSON array through the JSON serialiser. | Measured (the limits below); Recommended (the builder) |
 | API-FLT-2 | The builder makes a combination that the API rejects impossible to express, or fails at construction. The combinations are listed in "Typed builder requirements". | Recommended |
 | API-FLT-3 | The server sorts only for Search (`searchrank`), the rankings, the Releases tab and the synchronisation. Sorting and filtering of My VN list are local (`PROD-1`, [data layer](../architecture/data-layer.md)). | Recommended |
 | API-FLT-4 | A request never has more than 1000 predicates in its filter, and an `or` of identifiers never more than 100. | VNDB docs |

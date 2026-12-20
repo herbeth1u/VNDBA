@@ -40,7 +40,7 @@ From the base up. The base is large and fast; the top is small and slow.
 | Before the pull request | All tests and all guards, including the Compose stability task with `--no-build-cache` and the scanner in APK mode |
 | Pull request CI (`checks`, `release-build`) | Spotless, Detekt, the architecture tests alone, all unit tests, the stability task, the specification check (job `specs`, `python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>`), the unsigned release build and the scanner |
 | Tag CI (`release`) | The signed release build, the release asset, the reproducibility job |
-| On request | Contract tests, instrumented tests, journeys |
+| On request | Contract tests (`./gradlew contractTest`, never part of `check`), instrumented tests, journeys |
 The Gradle task names are fixed in lot L0.
 ## Commands
 Status: lot L0, last pull request. Only the commands that exist are listed. The signed release build and the reproducibility job run in the `release` workflow only (`BUILD-10`); they have no local command.
@@ -54,6 +54,7 @@ Run from the repository root, with the wrapper (`./gradlew` on Linux and macOS, 
 | Static analysis | `./gradlew detekt` |
 | All unit tests (pure JVM modules, Android unit tests, and the `build-logic` tests of the guards) | `./gradlew test` |
 | Unit tests of one module | `./gradlew :core:common:test` |
+| Contract tests against the real VNDB API (from lot L2). Read-only. The authenticated classes need `VNDB_TOKEN` in the environment of the shell and are skipped without it; never type the token in a command line that is logged | `./gradlew contractTest` |
 | Architecture tests (Konsist, `:app`) | `./gradlew :app:testDebugUnitTest --tests "*architecture*"` |
 | Module graph (`ARCH-DEP-8`) | `./gradlew checkModuleGraph` |
 | Compose stability (`ARCH-STATE-12`) | `./gradlew checkComposeStability` (add `--strict` for the failing mode of CI, `QUAL-6`) |
@@ -123,4 +124,3 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - The Gradle task names and test filters (lot L0).
 - Whether instrumented tests run in CI, and in a blocking job (not decided).
 - What justifies a Robolectric test, beyond the recommendation above.
-- How contract tests are selected so that CI never runs them (lot L2).

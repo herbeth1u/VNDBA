@@ -46,7 +46,7 @@ Each ranking page was 6.2 to 6.9 KB (Top 6.9, Most voted 6.8, Newly added 6.8, N
 ## Cache
 | What | Lifetime | Notes |
 |---|---|---|
-| A ranking page | 72 hours | Owned by a `:data` module for rankings (indicative name `:data:rankings`) |
+| A ranking page | 72 hours | Owned by `:data:vncards`, which also serves Search (the module was named `:data:rankings` before lot L2) |
 | `/stats` | 72 hours | Owned by `:data:stats` |
 - Pull-to-refresh on a ranking or on the statistics forces the refresh of that screen's own data (`API-CLI-10`).
 - Offline, the cached copy is shown and the last ranking page stays available (see [data layer](../architecture/data-layer.md)).

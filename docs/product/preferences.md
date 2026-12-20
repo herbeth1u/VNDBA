@@ -40,6 +40,22 @@ Status: Decided (mechanism, cache and keys), Open (the key of the genres flag).
 | `telemetry.max_message_chars` | number, integer from 50 to 1000 | 300 | Length of a masked error message, [telemetry lot 5](../telemetry/lot-5.md) |
 | `min_supported_app_version` | text `major.minor.patch`, or none | none | No consumer yet, [telemetry lot 5](../telemetry/lot-5.md). Concerns the whole application, hence no `telemetry.` prefix. |
 | `privacy_policy_url` | text, an absolute `https` URL | the URL fixed by lot LL, compiled into the app | Link of the welcome screen and of the Preferences row, opened in the browser. [telemetry lot 5](../telemetry/lot-5.md), [lot LL](../process/lots.md#ll---privacy-policy) |
+| `vndb_bucket_capacity` | integer, at least 1 | 10 | Requests of the burst of the token bucket of the VNDB client (`API-CLI-2`) |
+| `vndb_bucket_refill_ms` | integer, at least 1 | 1600 | Milliseconds to regain one token |
+| `vndb_max_retries` | integer, at least 0 | 3 | Retries after a `429` (`API-CLI-4`) |
+| `vndb_backoff_seconds` | list of numbers above 0, at least as long as `vndb_max_retries` | `[2, 4, 8]` | Seconds waited before retry 1, 2, 3 when `Retry-After` is absent |
+| `vndb_max_retry_after_seconds` | integer, at least 0 | 30 | A `Retry-After` above this ends the call with `RateLimited` |
+| `vndb_max_pages` | integer, at least 1 | 500 | Most pages one paged request emits |
+| `vndb_max_results_per_page` | integer, at least 1 | 100 | Upper bound of `results`, checked before a request (`API-CLI-8`) |
+| `vndb_max_filter_predicates` | integer, at least 1 | 1000 | Upper bound of a filter (`API-FLT-4`) |
+| `vndb_max_ids_in_or` | integer, at least 1 | 100 | Upper bound of identifiers in one `or` (`API-CLI-9`) |
+| `vndb_connect_timeout_seconds` | number above 0 | 10 | Connect timeout (`API-CLI-3`) |
+| `vndb_read_timeout_seconds` | number above 0 | 10 | Read timeout |
+| `vndb_write_timeout_seconds` | number above 0 | 10 | Write timeout |
+| `vndb_call_timeout_seconds` | number at least 0 (0 means none) | 15 | Timeout of a whole call |
+| `vndb_max_error_body_chars` | integer, at least 0 | 200 | Longest error body kept |
+
+The fourteen `vndb_*` flags are the members of `VndbClientSettings`, used by the VNDB client from [telemetry lot T5](../telemetry/lot-5.md) (until then the client uses these defaults and reads no flag). A `vndb_*` flag has **no upper bound**, and a value below its minimum is invalid, so its default applies. A capacity above 13 can exceed the API limit of 200 requests per 5 minutes ([client rules](../api/client-rules.md#client-settings), [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).
 
 Default genres list (also the fallback when the remote value is absent):
 `Action, Adventure, Cars, Comedy, Dementia, Demons, Drama, Ecchi, Fantasy, Game, Harem, Hentai, Historical, Horror, Josei, Kids, Magic, Martial Arts, Mecha, Military, Music, Mystery, Parody, Police, Psychological, Romance, Samurai, School, Sci-Fi, Seinen, Shoujo, Shoujo Ai, Shounen, Shounen Ai, Slice of Life, Space, Sports, Super Power, Supernatural, Thriller, Vampire, Yaoi, Yuri`
