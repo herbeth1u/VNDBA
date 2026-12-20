@@ -49,7 +49,7 @@ Any other module or library: stop.
 - Libraries and build: `DEPS-1`, `DEPS-3`, `DEPS-6`, `DEPS-10`, `BUILD-6`. Owners: [dependencies](../../architecture/dependencies.md), [build and toolchain](../../architecture/build-and-toolchain.md).
 - API: `API-OVR-1`, `API-OVR-2`, `API-OVR-3`, `API-OVR-8`, `API-CLI-2`, `API-CLI-3`, `API-CLI-4`, `API-CLI-6`, `API-CLI-7`, `API-CLI-8`, `API-CLI-9`, `API-CLI-12`, `API-CLI-13`, `API-FLD-1`, `API-FLD-2`, `API-FLD-3`, `API-FLD-7`, `API-FLT-1`, `API-FLT-2`, `API-FLT-4`, `API-RNK-1`, `API-RNK-2`, `API-RNK-3`, `API-TEST-1`, `API-TEST-2`, `API-TEST-3`, `API-TEST-4`, `API-TEST-6`, `API-TEST-7`, and the pitfalls `API-PIT-2`, `API-PIT-3`, `API-PIT-5`, `API-PIT-9`, `API-PIT-17`, `API-PIT-20`, `API-PIT-22`. Owners: [API overview](../../api/overview.md), [client rules](../../api/client-rules.md), [field sets](../../api/field-sets.md), [filters and sorting](../../api/filters-and-sorting.md), [rankings and stats](../../api/rankings-and-stats.md), [pitfalls](../../api/pitfalls.md), [fixtures and tests](../../api/fixtures-and-tests.md).
 - Security and product: `SEC-2`, `SEC-3`, `PROD-7`. Owners: [security and privacy](../../architecture/security-and-privacy.md), [overview](../../product/overview.md).
-- Quality: `QUAL-1`, `QUAL-2`, `QUAL-7`, `TEST-2`, `TEST-4`, `TEST-5`, `TEST-8`, `TEST-9`. Owners: [quality gates](../../architecture/quality-gates.md), [testing](../../process/testing.md).
+- Quality: `QUAL-1`, `QUAL-2`, `QUAL-7`, `TEST-2`, `TEST-4`, `TEST-5`, `TEST-8`, `TEST-9`, `TEST-10`. Owners: [quality gates](../../architecture/quality-gates.md), [testing](../../process/testing.md).
 
 ## Questions answered
 | ID | Question | Answer (final) | Decided by |
