@@ -26,7 +26,7 @@ class ArchitectureTest {
         assertFound("production file", files.size)
         assertEquals(emptyList<String>(), files.map { it.path }.filter { "/src/test/" in it.replace('\\', '/') })
         assertEquals(
-            setOf("app", "core", "data", "domain", "feature"),
+            setOf("app", "core", "data", "domain", "feature", "support"),
             files.mapNotNull { ArchitectureRules.rootOf(it.path) }.toSet(),
         )
     }
