@@ -375,7 +375,7 @@ class VndbApiTest {
         }
 
     @Test
-    fun onlyMalformedAndUnknownAreReported() =
+    fun onlyUnexpectedFailuresAreReported() =
         runTest {
             val offline = api { throw IOException("down") }
             val unauthorized = api { respond("", HttpStatusCode.Unauthorized) }
