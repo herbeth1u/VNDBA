@@ -34,7 +34,7 @@ Status: Decided (the owner, 2026-12-16, in the questions Q1 to Q6 of the L2 spec
 - A `429` is retried at most 3 times, after 2, 4 and 8 seconds, or after `Retry-After` when it is a whole number of seconds up to 30. A larger value ends the call with `RateLimited`. Nothing else is retried: a `5xx` is final (`API-CLI-4`).
 - There are six error types: `Offline` (any `IOException`), `Unauthorized` (401), `RateLimited`, `Server` (5xx), `Malformed` (a 2xx body that cannot be decoded) and `Unknown` (every other status, with the first 200 characters of the body). `400` and `404` are `Unknown`, because the API explains a rejected query in the body. A `CancellationException` is never wrapped (`API-CLI-13`).
 - `Malformed` carries no part of the body. No error holds a header value or the request body.
-- Reporting: only `Malformed` and `Unknown` are reported to `ErrorReporter`, once per failed call, by `VndbApi`, which rethrows the same instance. `Offline`, `Unauthorized`, `RateLimited` and `Server` are expected conditions.
+- Reporting: only `Malformed` and `Unknown` are reported to `ErrorReporter`, once per failed call, by `VndbApi`, which rethrows the same instance. `Offline`, `Unauthorized`, `RateLimited` and `Server` are expected conditions, marked by `ExpectedFailure` ([ADR 0023](0023-expected-failures-are-never-reported-unexpected-ones-once.md)).
 
 ### Ktor plugins: one gzip layer, JSON, timeouts and debug logging
 - `:core:network` stays generic: `createHttpClient(okHttpClient, timeouts, encodings, logging)` installs the Ktor plugins that its arguments ask for, and `:support:vndbclient` gives the VNDB values (owner decision, 2026-12-20).

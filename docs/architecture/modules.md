@@ -44,7 +44,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :core:media                  image loading (Coil), with its own OkHttpClient
 :core:common                 combineMore, AppDispatchers (injected dispatchers), generic utilities
 :core:info                   AppInfo (isDebug), implemented in :app
-:core:logging                ErrorReporter and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
+:core:logging                ErrorReporter, ExpectedFailure and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
 :core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
 ```
 

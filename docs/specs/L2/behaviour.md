@@ -351,11 +351,13 @@ pages(query, serializer, auth) = flow {
 5. With 100 results per page, `more` is the only stop signal. A page with fewer results than asked and `more == true` is followed (no inference from the size).
 
 ### Reporting
-1. `VndbApi` reports an error with `errorReporter.capture(error)` only when it is `Malformed` or `Unknown`, once per failed call, then rethrows the same instance.
-2. `Offline`, `Unauthorized`, `RateLimited` and `Server` are expected conditions: they are not reported (`L2-I14`).
+1. `VndbApi` reports an error with `errorReporter.capture(error)` only when it is not an `ExpectedFailure` (today `Malformed` or `Unknown`), once per failed call, then rethrows the same instance.
+2. `Offline`, `Unauthorized`, `RateLimited` and `Server` are expected conditions: they implement `ExpectedFailure` and are not reported (`L2-I14`, `L2-I17`).
 3. A `pages` flow that fails on page 3 reports one error, for that page. The error of the 500-page limit is reported once too.
 4. `capture` is a suspend function that never throws. If the coroutine is cancelled during `capture`, the cancellation is rethrown instead of the error.
 5. A `CancellationException` is never reported.
+6. An `ExpectedFailure` is never reported by any path: `AppErrorReporter` ignores it, so it stays silent when it escapes to `onEachReporting` or to the exception handler (`ARCH-STATE-20`, `L2-I18`).
+7. An unexpected failure is reported once: `VndbApi` reports it, and `AppErrorReporter` ignores the same instance when the last net hands it over again. A wrapper that holds it as a cause is another instance and is reported on its own (`L2-I19`).
 
 ### Released parsing
 `Released.parse(raw)`:
