@@ -1,0 +1,104 @@
+# ADR 0022: The VNDB client is split into a generic `:core:network`, two `:support` modules and one `:data` module per consumer
+
+Purpose: record where the VNDB client lives, how it limits and retries requests, how it maps errors and reports them, which models the Repositories return, and the one exception to `ARCH-DEP-10` that lets features name the shared VNDB vocabulary.
+Status: Proposed
+Date: 2026-12-20
+
+This record specifies the module map that [ADR 0002](0002-core-generic-support-root-session-and-stats.md) left open ("which concerns are extracted into `:support` modules: lot L2") and the factory that [ADR 0016](0016-one-okhttpclient-per-library.md) left open. It amends `ARCH-DEP-10` of ADR 0002. The full contracts are in the [specification of lot L2](../specs/L2/README.md).
+
+## Context
+- Lot L2 builds the one HTTP client of VNDBA and the typed code of every endpoint that 5.0.0 reads. `:core` is generic (`ARCH-DEP-3`), so the VNDB protocol cannot live there. A `:support` module exists for VNDB logic shared by two or more `:data` modules (`ARCH-MOD-6`), and there is no catch-all module.
+- Five consumers need the client: `/authinfo`, `/stats`, Search and rankings, VN details, and `/ulist`. They share the protocol (query body, filters, pagination, authentication, error reporting) and a small vocabulary (`VnId`, `Released`, `DisplayTitles`, the image and title DTOs, `Page`). They share no field set (`API-FLD-1`).
+- The API allows 200 requests per 5 minutes and 1 second of execution time per minute ([client rules](../api/client-rules.md)). A 527-entry synchronisation costs 8 requests and a heavy session about 150.
+- A `Repository` must expose models that do not depend on the wire format, so that a change of a DTO does not reach a screen. The owner decided this on 2026-12-16.
+- Features need to name `VnId`, `Page` and `ReleasedFilterValue`, but `ARCH-DEP-10` forbids a dependency of `:app`, `:feature` and `:domain` on a `:support` module.
+- Ktor `ContentNegotiation` brings a YAML stack (`kaml`, `snakeyaml-engine-kmp`) through `ktor-serialization-kotlinx-json` ([dependencies](../architecture/dependencies.md), open point).
+
+## Decision
+Status: Decided (the owner, 2026-12-16, in the questions Q1 to Q6 of the L2 specification), except where a line says Recommended.
+
+### Module map
+- `:core:network` is generic: the `OkHttpClient` factory, the token bucket, the retry policy, the six error types, the HTTP caller and the JSON configuration. It holds no VNDB word (`ARCH-DEP-3`).
+- `:support:vndbmodel` holds the vocabulary: `VnId`, `Released`, `DisplayTitles`, `ReleasedFilterValue`, `Page` and the image and title DTOs and models. It depends on no project module.
+- `:support:vndbclient` holds the protocol: `VndbApi`, `VndbClientSettings`, queries, typed filters and sorts, pagination, authentication, reporting and the Koin module. It depends on `:core:network`, `:core:logging`, `:core:info` and `:support:vndbmodel`.
+- Each consumer has its own `:data` module with its field sets, internal DTOs, remote DataSource, models, mappers and Repository: `:data:session`, `:data:stats`, `:data:vncards` (Search and the four rankings), `:data:vndetails`, and the existing `:data:vnlist`, which gains the remote part of `/ulist` and `/ulist_labels`.
+- A field set is one constant in the `:data` module that makes the query; none is shared (`API-FLD-1`).
+
+### Token bucket and settings
+- One `TokenBucket` per `VndbApi`, a Koin `single`, so every screen shares it (`API-CLI-2`). Capacity 10, one token per 1,600 ms: at most 10 plus 187 refills, that is 197 requests, in any window of 300 seconds, under the limit of 200. A retry takes a token like any request, and every `429` drains the bucket.
+- The algorithm keeps a credit and a debt under `synchronized`, holds no coroutine mutex while waiting, and gives the slot back when a waiter is cancelled.
+- `VndbClientSettings` holds fourteen values with minimums and no upper bound: the bucket capacity and refill interval, the retries, the backoff list, the longest `Retry-After`, the page, result, predicate and identifier limits, the four timeouts and the length of an error body. Each becomes a remote flag in telemetry lot T5. In L2 nothing reads a flag: `vndbClientModule` binds the defaults. `baseUrl` and the `User-Agent` stay constants.
+- Timeouts: connect, read and write 10 seconds, call 15 seconds (`API-CLI-3`).
+
+### Retry and errors
+- A `429` is retried at most 3 times, after 2, 4 and 8 seconds, or after `Retry-After` when it is a whole number of seconds up to 30. A larger value ends the call with `RateLimited`. Nothing else is retried: a `5xx` is final (`API-CLI-4`).
+- There are six error types: `Offline` (any `IOException`), `Unauthorized` (401), `RateLimited`, `Server` (5xx), `Malformed` (a 2xx body that cannot be decoded) and `Unknown` (every other status, with the first 200 characters of the body). `400` and `404` are `Unknown`, because the API explains a rejected query in the body. A `CancellationException` is never wrapped (`API-CLI-13`).
+- `Malformed` carries no part of the body. No error holds a header value or the request body.
+- Reporting: only `Malformed` and `Unknown` are reported to `ErrorReporter`, once per failed call, by `VndbApi`, which rethrows the same instance. `Offline`, `Unauthorized`, `RateLimited` and `Server` are expected conditions.
+
+### One layer for gzip, no YAML
+- OkHttp is the only layer that negotiates and decodes gzip (`API-CLI-6`). The Ktor client installs no plugin: no `ContentEncoding`, no `HttpTimeout`, no `Logging` and no `ContentNegotiation`. Responses are read as text and decoded by hand with `NetworkJson`, so `ktor-serialization-kotlinx-json` is not a dependency and no YAML library enters the app.
+- `NetworkJson` uses `ignoreUnknownKeys`, `explicitNulls = false`, `coerceInputValues` and `encodeDefaults = false` (`API-FLD-2`).
+- The `OkHttpClient` of the Ktor client is registered by `:support:vndbclient` under the name `vndb`, built by the factory of `:core:network` ([ADR 0016](0016-one-okhttpclient-per-library.md)).
+
+### Authentication
+- `Authorization: Token <value>` is written only by `:support:vndbclient`, only for a `VndbAuth.Token`, only to the host of `VndbConfig.baseUrl`. No redirect is followed, so a `3xx` is an `Unknown` error and the header cannot reach another host. `VndbAuth.Token` is not a data class and its `toString` is masked (`SEC-2`, `API-OVR-3`).
+- The `User-Agent` is `VNDBA/<versionName>` and nothing else (`API-OVR-8`).
+- Recommended: a Konsist guard fails when a file outside `support/vndbclient/src/main` writes the header, and another fails on a logging plugin (`API-CLI-12`).
+
+### Typed requests
+- A query is built from a typed filter, a sort per endpoint and a field set. It cannot be built with a result count or a page below 1, with a filter that its endpoint does not accept, or with the sort `searchrank` and no search filter. The upper limits (100 results, 1,000 predicates) are settings that `VndbApi` checks before any request.
+- Only the filters that 5.0.0 uses exist. There is no negation helper.
+- `VndbApi` has the reified members `query<T>`, `pages<T>`, `get<T>` and `decode<T>` beside the forms that take a serializer, so that a DataSource names the DTO once.
+- `pages` follows `more` and nothing else, and stops with `Malformed` after 500 pages.
+
+### Models and mapping
+- A Repository takes models from its DataSource and returns models and `Page` only. A DTO and a field set are `internal` in the package `remote` of their module; a model is a plain data class in the package `model`, with no Room or serialization annotation. The mapping follows ten rules and makes no other transformation: no trimming, sorting or filtering, no invented default. A mapping never throws.
+- The placeholder `VnListRepository` is replaced by the remote one under the same name. The Room placeholder classes stay for lot L3.
+- Recommended: a Konsist guard fails on a DTO, a `@Serializable` or a `kotlinx.serialization` import outside the `remote` package of `app`, `feature`, `domain` and `data` modules.
+
+### Amendment of `ARCH-DEP-10`
+`:app`, `:feature` and `:domain` never declare a dependency on a `:support` module. The one exception: a `:data` module exposes `:support:vndbmodel` with `api`, and the modules above it then name its types transitively. `:support:vndbclient` stays reachable only from `:data` and `:support` modules, and a `:data` module declares it with `implementation`. The graph task `checkModuleGraph` accepts an exposed edge to `:support:vndbmodel` from `:app`, `:feature` and `:domain`, and rejects every declared edge and every exposed edge to another `:support` module.
+
+### Tests
+- `MockEngine` proves everything above the wire; `mockwebserver3` proves the OkHttp stack. Fixtures are `real-*` (recorded from the public API without a token), `edge-*` and invented files, in `src/test/resources/fixtures/` of the module that owns them.
+- Contract tests are classes named `*ContractTest`, run by the task `contractTest`, which `test` and `check` never run. They need `VNDB_TOKEN` only for authenticated endpoints, are read-only, and send at most 20 requests per class.
+
+## Alternatives considered
+| Alternative | Why it was not retained |
+|---|---|
+| One `:support` module for the vocabulary and the protocol | Every `:data` module would see the whole protocol to read a vocabulary type, and the two change at different rates |
+| A `:support` module that holds every DTO and field set | A change to one screen's field set would rebuild every consumer, and `API-FLD-1` puts a constant next to its DTO |
+| A catch-all `:data:vndb` module | Forbidden by the owner ([ADR 0002](0002-core-generic-support-root-session-and-stats.md)) |
+| One `:data` module per ranking | Search and the four rankings use the same `RANK_CARD` set and one DTO |
+| A `:data` module that holds the shared vocabulary | It needs an exception to `ARCH-MOD-4` (a Repository and a DataSource in every `:data` module), and the name of a model-only module is misleading |
+| Features declare `:support:vndbclient` | It exposes `VndbApi`, the filters and the queries to the screens and breaks `ARCH-DEP-10` for the whole module |
+| Plain `String` and `Int` at the Repository boundary | Every consumer would parse the date and the identifier again, and the title and release rules would not be shared types |
+| Repositories that return DTOs | A Repository must expose models; the serializer types stay in the module (owner, Q4) |
+| Ktor `ContentNegotiation` with `kotlinx.serialization` | It pulls a YAML stack, and L2 needs one decoding place that can report `Malformed` with no body |
+| Ktor `ContentEncoding` next to OkHttp's gzip | Two layers would both try to decode (`API-CLI-6`). It stays as the fallback if the wire test fails |
+| The Ktor `HttpTimeout` plugin | OkHttp has the four timeouts; the plugin would be a second source of the same value |
+| A coroutine `Mutex` around the bucket | A mutex held during `delay` makes a cancelled waiter block the next one |
+| A remote capacity bounded to 1 to 10 | Rejected by the owner (Q5): no upper limit on a remote value. A bound can be added in the telemetry lots |
+| Retry a `5xx` | `API-CLI-4` retries `429` only, and a retry of a server error can repeat a heavy query |
+| `VndbAuth.Token` as a data class | `toString`, `copy` and `component1` would expose the token |
+
+## Consequences
+- Later lots call a Repository and make no HTTP, JSON or rate-limit decision. The DTOs and field sets are invisible outside their module.
+- A change of the common HTTP logic is made once, in the factory. Coil and PostHog build their own clients with it in their own lots.
+- Eight modules are added or changed. `:app` includes the four new data modules in its Koin module until the feature lots include them.
+- A remote capacity above 13 can exceed 200 requests in 300 seconds, because a window holds at most the capacity plus 187 refills. There is no upper bound, so the API answers `429` and the client retries it. The telemetry lots decide whether to add a bound.
+- The one exception to `ARCH-DEP-10` needs code in the graph task and tests that prove both directions.
+- Documents changed with this record: [dependency rules](../architecture/dependency-rules.md), [modules](../architecture/modules.md), [data layer](../architecture/data-layer.md), [dependencies](../architecture/dependencies.md), [client rules](../api/client-rules.md), [API overview](../api/overview.md), [field sets](../api/field-sets.md), [filters and sorting](../api/filters-and-sorting.md), [fixtures and tests](../api/fixtures-and-tests.md), [rankings and stats](../api/rankings-and-stats.md), [testing](../process/testing.md), [lots](../process/lots.md), the [roadmap](../roadmap.md), [preferences](../product/preferences.md) and [telemetry lot 5](../telemetry/lot-5.md).
+
+## Evidence summary
+- Arithmetic: 300 s divided by 1.6 s is 187.5, so 187 whole refills and at most 197 requests in a window. A capacity of 13 gives exactly 200. 150 concurrent requests finish at 224 s and the 17th sequential request at 11.2 s. A first synchronisation of 527 entries is 8 requests with no wait.
+- The live JSON types of the public endpoints were read on 2026-12-16 (PC to API, one run each, no token): decimals for `image.sexual`, `image.violence`, `rating` and `average`, a string for `extlinks.id` in every sample, `[int, int]` for `resolution` in the sample, and nullable members for `staff.eid`, `va.note`, `cup`, `age` and `catalog`. This is why `extlinks.id` is `JsonPrimitive?` and `resolution` is `JsonElement?`.
+- Ktor 3.6.2 and OkHttp 5.5.1 are the latest stable versions on Maven Central (2026-12-16), and their release-notes URLs answer 200.
+- Not verified: that Ktor's OkHttp engine keeps OkHttp's transparent gzip (the test `GzipOnTheWireTest` decides in lot L2); that `POST /ulist` accepts `"filters":[]`; that no YAML class survives in the release dex.
+
+## Open points
+- Whether the Ktor OkHttp engine keeps OkHttp's gzip. If not, install the `ContentEncoding` plugin and make the factory send no `Accept-Encoding`, so that one layer decodes: lot L2, step 3.
+- Whether `POST /ulist` accepts `"filters":[]`. If not, `VndbQuery.toJson()` omits `filters` for that endpoint when the filter is null: lot L2, step 8.
+- How the cached values of the fourteen flags reach the binding of `VndbClientSettings` without blocking startup and without `:support:vndbclient` depending on `:data:config`: telemetry lot T5.
+- Whether a remote value has an upper bound: telemetry lot T5.

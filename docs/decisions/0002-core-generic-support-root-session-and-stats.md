@@ -1,7 +1,7 @@
 # ADR 0002: `:core` is generic only; the `:support` root; `:data:session` and `:data:stats`
 
 Purpose: record where VNDB-specific code lives, what `:core` may contain, and when a `:support` module is created.
-Status: Accepted
+Status: Accepted. Amended by 0022 (`ARCH-DEP-10`)
 Date: 2026-12-14
 
 ## Context
