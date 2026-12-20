@@ -133,4 +133,36 @@ class ArchitectureTest {
         )
         assertNone(ArchitectureRules.viewModelScopeAlwaysHasAHandler(scope))
     }
+
+    // Test 15 (L2-I5)
+    @Test
+    fun authorizationHeaderIsWrittenOnlyByTheVndbClient() {
+        assertTrue(
+            "The VNDB client does not write the header, so the rule has nothing to allow",
+            ArchitectureRules.productionFiles(scope).any {
+                ArchitectureRules.moduleOf(it.path) == "support/vndbclient" && "HttpHeaders.Authorization" in it.text
+            },
+        )
+        assertNone(ArchitectureRules.authorizationHeaderWrittenOutsideTheVndbClient(scope))
+    }
+
+    // Test 16 (API-CLI-12)
+    @Test
+    fun noHttpBodyLogging() {
+        assertTrue(
+            "No file configures the HTTP log, so the rule looks at nothing",
+            ArchitectureRules.productionFiles(scope).any { "HttpLogLevel" in it.text },
+        )
+        assertNone(ArchitectureRules.httpBodyLoggingUses(scope))
+    }
+
+    // Test 17 (L2-I16)
+    @Test
+    fun dtoStaysInTheRemotePackage() {
+        assertTrue(
+            "No :data module has a DTO in its remote package, so the rule looks at nothing",
+            ArchitectureRules.classesOf(scope).any { it.name.endsWith("Dto") && "/remote/" in it.path.replace('\\', '/') },
+        )
+        assertNone(ArchitectureRules.dtoOutsideTheRemotePackage(scope))
+    }
 }

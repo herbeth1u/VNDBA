@@ -253,6 +253,61 @@ object ArchitectureRules {
             }
         }
 
+    // The lines of a file that are not comment lines: after trimming, they do not start with a slash-slash, a
+    // slash-star or a star.
+    private fun KoFileDeclaration.codeLines(): List<String> =
+        text.lines().filterNot { line ->
+            val trimmed = line.trim()
+            trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")
+        }
+
+    private fun String.hasSegment(segment: String): Boolean = replace('\\', '/').contains("/$segment/")
+
+    // Test 15 (SEC-2, L2-I5): only `:support:vndbclient` writes the `Authorization` header.
+    private val authorizationHeaderToken = Regex(""""Authorization"|HttpHeaders\.Authorization""")
+
+    fun authorizationHeaderWrittenOutsideTheVndbClient(scope: KoScope): List<String> =
+        productionFiles(scope)
+            .filter { moduleOf(it.path) != "support/vndbclient" }
+            .filter { file -> file.codeLines().any { authorizationHeaderToken.containsMatchIn(it) } }
+            .map { "${it.path}: only :support:vndbclient writes the Authorization header (SEC-2)" }
+
+    // Test 16 (API-CLI-12): no HTTP body logging.
+    private val httpBodyLogging = Regex("""LogLevel\.BODY|LogLevel\.ALL|HttpLoggingInterceptor""")
+
+    fun httpBodyLoggingUses(scope: KoScope): List<String> =
+        productionFiles(scope)
+            .filter { file ->
+                file.codeLines().any { line ->
+                    httpBodyLogging.containsMatchIn(line) || line.trim().startsWith("import okhttp3.logging")
+                }
+            }.map { "${it.path}: an HTTP body must never be logged (API-CLI-12)" }
+
+    // Test 17 (L2-I16): a DTO and its serialization annotations stay in the `remote` package of a `:data` module.
+    private val dtoWord = Regex("""\b[A-Z][A-Za-z0-9]*Dto\b""")
+
+    // A file that declares a `NavKey` may use kotlinx.serialization: `rememberNavBackStack` saves the keys with their
+    // serializers (ARCH-NAV-1, ARCH-NAV-13, errata E12). The DTO word stays forbidden there.
+    private fun KoFileDeclaration.declaresANavKey(): Boolean =
+        allClasses().any { it.hasParentWithName("NavKey") } ||
+            objects(includeNested = true).any { it.hasParentWithName("NavKey") } ||
+            interfaces(includeNested = true).any { it.hasParentWithName("NavKey") }
+
+    fun dtoOutsideTheRemotePackage(scope: KoScope): List<String> =
+        productionFiles(scope)
+            .filter { it.root() in setOf("app", "feature", "domain", "data") }
+            .filterNot { it.path.hasSegment("remote") }
+            .filter { file ->
+                val serializationAllowed = file.declaresANavKey()
+                file.codeLines().any { line ->
+                    (
+                        !serializationAllowed &&
+                            (line.trim().startsWith("import kotlinx.serialization") || "@Serializable" in line)
+                    ) ||
+                        dtoWord.containsMatchIn(line)
+                }
+            }.map { "${it.path}: a DTO and its serialization stay in the remote package (L2-I16)" }
+
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
 
