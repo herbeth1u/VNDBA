@@ -11,6 +11,7 @@ import org.vndba.core.logging.ErrorReporter
 /** A fake [AppInfo]: a release build unless a test asks for a debug build. */
 class FakeAppInfo(
     override val isDebug: Boolean = false,
+    override val versionName: String = "5.0.0",
 ) : AppInfo
 
 /** Keeps what was reported. */

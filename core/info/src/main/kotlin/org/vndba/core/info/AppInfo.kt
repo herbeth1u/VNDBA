@@ -4,4 +4,7 @@ package org.vndba.core.info
 interface AppInfo {
     /** True in a debuggable build (the debug variant), false in a release build. */
     val isDebug: Boolean
+
+    /** The `versionName` of the running application, for example `5.0.0`. Never blank. */
+    val versionName: String
 }
