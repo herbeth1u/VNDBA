@@ -18,7 +18,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-15
 | ARCH-NAV-10 | Every screen is edge-to-edge and handles the insets itself. The manifest sets `enableOnBackInvokedCallback="true"` and `resizeableActivity="true"`. | Decided; Measured |
 | ARCH-NAV-11 | A feature exposes its navigation entries as an extension function of `EntryProviderScope<NavKey>` that takes navigation callbacks. `:app` aggregates the entries and implements the callbacks with the navigator. | Decided |
 | ARCH-NAV-12 | Text screens cap their content width and centre it. | Measured |
-| ARCH-NAV-13 | Process-death restoration relies on `@Serializable` keys and the saved back stack, with no R8 keep rule. | Measured |
+| ARCH-NAV-13 | Process-death restoration relies on `@Serializable` keys and the saved back stack, with no R8 keep rule. `@Serializable` is the `kotlinx.serialization` annotation: `NavKey` is only a marker, and `rememberNavBackStack` saves the keys with their generated serializers (official guide "Save and manage navigation state"). So `:app` and the `:feature` modules may depend on `kotlinx.serialization` for their keys; the Konsist guard `dtoStaysInTheRemotePackage` exempts a file that declares a `NavKey` from the import and annotation check, and keeps forbidding a DTO there (lot L2, errata E12). | Measured |
 
 ## Setup
 - Libraries (all stable): Navigation 3 1.2.2, `lifecycle-viewmodel-navigation3` 2.11.1, `material3-adaptive-navigation-suite` 1.5.0, `adaptive` 1.3.0, `adaptive-navigation3` 1.3.0, `androidx.window` 1.5.1, `savedstate-compose` 1.5.0. See [dependencies](dependencies.md).
