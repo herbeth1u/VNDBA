@@ -1,7 +1,7 @@
 # ADR 0022: The VNDB client is split into a generic `:core:network`, two `:support` modules and one `:data` module per consumer
 
 Purpose: record where the VNDB client lives, how it limits and retries requests, how it maps errors and reports them, which models the Repositories return, and the one exception to `ARCH-DEP-10` that lets features name the shared VNDB vocabulary.
-Status: Proposed
+Status: Accepted
 Date: 2026-12-20
 
 This record specifies the module map that [ADR 0002](0002-core-generic-support-root-session-and-stats.md) left open ("which concerns are extracted into `:support` modules: lot L2") and the factory that [ADR 0016](0016-one-okhttpclient-per-library.md) left open. It amends `ARCH-DEP-10` of ADR 0002. The full contracts are in the [specification of lot L2](../specs/L2/README.md).
