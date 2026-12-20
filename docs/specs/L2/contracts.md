@@ -463,26 +463,28 @@ class VndbApi(
     private val config: VndbConfig,
     val settings: VndbClientSettings,
     private val errorReporter: ErrorReporter,
-    private val json: Json = NetworkJson, // used by `decode`; the bodies are decoded by the `ContentNegotiation` plugin (errata E1)
+    private val json: Json = NetworkJson, // used by `decode` only (errata E1)
 ) {
-    // The four generic entry points take the type argument, never a serializer: `api.pages<UlistEntryDto>(query, auth)`.
+    // The four generic entry points take the type argument: `api.pages<UlistEntryDto>(query, auth)`.
+    // The three that read a body give its `TypeInfo` to the `ContentNegotiation` plugin, which decodes it.
     suspend inline fun <reified T> query(query: VndbQuery, auth: VndbAuth = VndbAuth.Anonymous): VndbPage<T> =
-        queryWith(query, serializer<T>(), auth)
+        queryWith(query, typeInfo<VndbPage<T>>(), auth)
 
     inline fun <reified T> pages(query: VndbQuery, auth: VndbAuth = VndbAuth.Anonymous): Flow<VndbPage<T>> =
-        pagesWith(query, serializer<T>(), auth)
+        pagesWith(query, typeInfo<VndbPage<T>>(), auth)
 
     suspend inline fun <reified T> get(
         path: String, parameters: Map<String, String> = emptyMap(), auth: VndbAuth = VndbAuth.Anonymous,
-    ): T = getWith(path, serializer<T>(), parameters, auth)
+    ): T = getWith(path, typeInfo<T>(), parameters, auth)
 
     suspend inline fun <reified T> decode(element: JsonElement, endpoint: VndbEndpoint): T =
         decodeWith(element, serializer<T>(), endpoint)
 
     // The bodies. Not callable from another module: they exist only for the inline functions above.
-    @PublishedApi internal suspend fun <T> queryWith(query: VndbQuery, itemSerializer: KSerializer<T>, auth: VndbAuth): VndbPage<T>
-    @PublishedApi internal fun <T> pagesWith(query: VndbQuery, itemSerializer: KSerializer<T>, auth: VndbAuth): Flow<VndbPage<T>>
-    @PublishedApi internal suspend fun <T> getWith(path: String, serializer: KSerializer<T>, parameters: Map<String, String>, auth: VndbAuth): T
+    // `TypeInfo` is `io.ktor.util.reflect.TypeInfo`, reachable through `api(projects.core.network)`.
+    @PublishedApi internal suspend fun <T> queryWith(query: VndbQuery, pageType: TypeInfo, auth: VndbAuth): VndbPage<T>
+    @PublishedApi internal fun <T> pagesWith(query: VndbQuery, pageType: TypeInfo, auth: VndbAuth): Flow<VndbPage<T>>
+    @PublishedApi internal suspend fun <T> getWith(path: String, type: TypeInfo, parameters: Map<String, String>, auth: VndbAuth): T
     @PublishedApi internal suspend fun <T> decodeWith(element: JsonElement, serializer: KSerializer<T>, endpoint: VndbEndpoint): T
 }
 
@@ -501,8 +503,9 @@ Guarantees:
 4. A failure is reported to `ErrorReporter` only when it is `Malformed` or `Unknown`, once per failed call, and is then rethrown unchanged (`L2-I14`).
 5. `VndbApi` never switches dispatcher: the caller runs it on the IO dispatcher (`ARCH-STATE-18`).
 6. `createVndbApi` builds `HttpCaller(createHttpClient(okHttpClient), TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource), RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter), settings.maxErrorBodyChars)`.
-7. The four inline functions are the only generic entry points, and a DataSource always has a concrete type to give. No public function takes a `KSerializer`. The four `*With` members are `@PublishedApi internal`, so no other module can call them.
+7. The four inline functions are the only generic entry points, and a DataSource always has a concrete type to give. No public function takes a `KSerializer` or a `TypeInfo`. The four `*With` members are `@PublishedApi internal`, so no other module can call them. `queryWith`, `pagesWith` and `getWith` read the body with `response.body<T>(type)`, which makes the plugin decode it with `NetworkJson`; `decodeWith` calls `json.decodeFromJsonElement(serializer, element)`.
 8. `VndbClientSettings` is a plain Kotlin object: it holds no Android type and is read once when `createVndbApi` is called. Changing a value takes a new `VndbApi`, hence a new process start with the Koin binding of [Parameters](behaviour.md#parameters).
+9. The `Malformed` rule of [behaviour](behaviour.md#error-mapping) applies to the three body reads and to `decodeWith`: the `reason` is a class name, never a message.
 
 File `VndbClientModule.kt`.
 ```kotlin
