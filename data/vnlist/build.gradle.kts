@@ -27,5 +27,7 @@ dependencies {
     testImplementation(libs.ktor.serialization.kotlinx.json)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlinx.coroutines.test)
+    // `Module.verify()` for the negative controls of the includes (QUAL-2, errata E9).
+    testImplementation(libs.koin.test)
     kspTest(libs.room3.compiler)
 }

@@ -25,7 +25,6 @@ import org.vndba.data.vnlist.SampleLabelEntity
 import org.vndba.data.vnlist.SampleVnEntity
 import org.vndba.data.vnlist.SampleVnLabelEntity
 import org.vndba.data.vnlist.VnListDao
-import org.vndba.data.vnlist.VnListRepository
 import org.vndba.feature.explore.ExploreViewModel
 import org.vndba.feature.search.SearchViewModel
 import org.vndba.feature.settings.SettingsViewModel
@@ -108,16 +107,6 @@ class AppModuleTest {
         appModule.verify()
     }
 
-    // There is no verify() negative control any more: the constructor of `VnListRepository` is internal (`L2-I16`), so
-    // the control is a definition that never runs, and `verify()` does not fail on it (errata E9).
-
-    @Test
-    fun negativeControlAModuleWithoutItsIncludesFailsToResolve() {
-        // The repository needs its DataSource, which only the data module defines: here nothing includes it.
-        val withoutIncludes = module { single<VnListRepository> { error("never built") } }
-        val koin = koinApplication { modules(withoutIncludes) }.koin
-        val failure = runCatching { koin.get<VnListRepository>() }.exceptionOrNull()
-        assertTrue("get() must fail without the includes, got $failure", failure != null)
-        koin.close()
-    }
+    // The negative controls of the includes live in `:data:vnlist` (`VnListKoinControlTest`): the constructor of
+    // `VnListRepository` is internal (`L2-I16`), so only that module can name it (errata E9).
 }
