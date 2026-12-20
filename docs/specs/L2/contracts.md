@@ -1037,7 +1037,7 @@ Each value is the exact `fields` string, one line, no space. The constants are w
 `VN_SUMMARY` has no `popularity`: the question is deferred to lot L8 (see the open points of the [README](README.md#open-points)).
 
 ### 6. Contract-test task: `build-logic`
-File `build-logic/convention/src/main/kotlin/JvmLibraryConventionPlugin.kt`, changed. Every module that applies `vndba.jvm.library` gets:
+File `build-logic/convention/src/main/kotlin/ContractTestConventionPlugin.kt`, created, registered as the plugin `vndba.contract.test` in `build-logic/convention/build.gradle.kts` and applied by `JvmLibraryConventionPlugin` (errata E3). Every module that applies `vndba.jvm.library` gets:
 - the task `test` excludes every test class whose name ends with `ContractTest`;
 - a task `contractTest` of type `Test`, group `verification`, that runs only the test classes whose name ends with `ContractTest`, with the classes and classpath of the `test` source set, and that no other task depends on (`check` does not run it).
 `./gradlew contractTest` runs the contract tests of every module that has a `*ContractTest` class. A contract test that needs the token reads the environment variable `VNDB_TOKEN` and, when it is missing, is skipped by `Assume.assumeTrue` with the message `VNDB_TOKEN is not set` (`API-TEST-4`).
