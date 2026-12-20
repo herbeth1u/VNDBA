@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import okhttp3.Interceptor
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -15,16 +16,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.network.HttpCaller
+import org.vndba.core.network.createOkHttpClient
+import org.vndba.data.session.SessionRepository
+import org.vndba.data.stats.StatsRepository
+import org.vndba.data.vncards.VnCardsRepository
+import org.vndba.data.vndetails.VnDetailsRepository
 import org.vndba.data.vnlist.SampleLabelEntity
 import org.vndba.data.vnlist.SampleVnEntity
 import org.vndba.data.vnlist.SampleVnLabelEntity
 import org.vndba.data.vnlist.VnListDao
+import org.vndba.data.vnlist.VnListRepository
 import org.vndba.feature.explore.ExploreViewModel
 import org.vndba.feature.search.SearchViewModel
 import org.vndba.feature.settings.SettingsViewModel
@@ -101,10 +110,67 @@ class AppModuleTest {
         koin.close()
     }
 
+    /**
+     * `Module.verify()` ignores a class whose constructor is internal (every Repository, `L2-I16`), so this test is the
+     * one that proves that the Repositories of the five data modules resolve with everything they need.
+     */
+    @Test
+    fun resolvesEveryNewRepository() {
+        val koin =
+            koinApplication {
+                allowOverride(true)
+                modules(appModule)
+                modules(testOverrides)
+            }.koin
+
+        koin.get<SessionRepository>()
+        koin.get<StatsRepository>()
+        koin.get<VnCardsRepository>()
+        koin.get<VnDetailsRepository>()
+        koin.get<VnListRepository>()
+        koin.close()
+    }
+
+    /** `PROD-7`: the client is built and nothing is sent. The named client of the VNDB client is replaced by a counter. */
+    @Test
+    fun noRequestIsMadeWhenTheModulesAreResolved() {
+        var requests = 0
+        val counting =
+            createOkHttpClient(
+                interceptors =
+                    listOf(
+                        Interceptor { chain ->
+                            requests += 1
+                            chain.proceed(chain.request())
+                        },
+                    ),
+            )
+        val koin =
+            koinApplication {
+                allowOverride(true)
+                modules(appModule)
+                modules(testOverrides)
+                modules(module { single(named("vndb")) { counting } })
+            }.koin
+
+        koin.get<SessionRepository>()
+        koin.get<StatsRepository>()
+        koin.get<VnCardsRepository>()
+        koin.get<VnDetailsRepository>()
+        koin.get<VnListRepository>()
+        koin.close()
+
+        assertEquals(0, requests)
+    }
+
+    /**
+     * The extra types are the generic ones that `verify()` finds in a public constructor and cannot see a definition
+     * for: `VndbApi` takes an `HttpCaller` and a `Json`, which `createVndbApi` builds. Never a DTO or a Repository.
+     */
     @OptIn(KoinExperimentalAPI::class)
     @Test
-    fun theAppModuleVerifies() {
-        appModule.verify()
+    fun verifyPassesWithTheExtraTypesOfTheNewModules() {
+        appModule.verify(extraTypes = listOf(HttpCaller::class))
     }
 
     // The negative controls of the includes live in `:data:vnlist` (`VnListKoinControlTest`): the constructor of
