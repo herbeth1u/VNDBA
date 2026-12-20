@@ -1,0 +1,7 @@
+{"results":[
+{"id":"v1","title":"Card One","alttitle":null,"olang":"ja","image":{"thumbnail":"https://example.org/t1.jpg","sexual":0,"violence":0.5},"released":"2020-05-17","rating":71.5,"votecount":10,"length_minutes":600,"length":3,"zzz":1},
+{"id":"v2","title":"Card Two","alttitle":"  ","olang":"en","image":{"thumbnail":"https://example.org/t2.jpg","sexual":1,"violence":0},"released":"2020-05","rating":null,"votecount":0},
+{"id":"v3","title":"Card Three","alttitle":"Three","olang":"ja","image":null,"released":"2020"},
+{"id":"v4","title":"Card Four","olang":"ko","image":{"thumbnail":null,"sexual":null,"violence":null},"released":"TBA"},
+{"id":"v5","title":"Card Five","olang":"en","released":null}
+],"more":false}
