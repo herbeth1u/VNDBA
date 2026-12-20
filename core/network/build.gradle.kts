@@ -13,6 +13,8 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
     // `api`: `NetworkJson` is a `Json`.
     api(libs.kotlinx.serialization.json)
+    // `api`: `NetworkException` has the supertype `ExpectedFailure`.
+    api(projects.core.logging)
 
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)

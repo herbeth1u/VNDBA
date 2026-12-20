@@ -24,6 +24,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import okhttp3.OkHttpClient
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.ExpectedFailure
 import org.vndba.core.network.HttpCaller
 import org.vndba.core.network.HttpContentEncoding
 import org.vndba.core.network.HttpLogging
@@ -261,7 +262,7 @@ class VndbApi(
             throw malformed(endpoint, reasonOf(failure))
         }
 
-    /** Reports `Malformed` and `Unknown` once, then rethrows the same instance. Everything else passes through. */
+    /** Reports a failure that is not an [ExpectedFailure] once, then rethrows the same instance (`ARCH-STATE-20`). */
     private suspend fun <R> reporting(block: suspend () -> R): R =
         try {
             block()
@@ -270,7 +271,7 @@ class VndbApi(
         }
 
     private suspend fun reported(failure: NetworkException): NetworkException {
-        if (failure is NetworkException.Malformed || failure is NetworkException.Unknown) {
+        if (failure !is ExpectedFailure) {
             errorReporter.capture(failure)
         }
         return failure
