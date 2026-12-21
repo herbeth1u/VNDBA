@@ -293,12 +293,17 @@ object ArchitectureRules {
             objects(includeNested = true).any { it.hasParentWithName("NavKey") } ||
             interfaces(includeNested = true).any { it.hasParentWithName("NavKey") }
 
+    // The records of a details cache are `@Serializable` and live in the `database` package of a `:data` module, next to
+    // the DatabaseDataSource that encodes them (ARCH-DATA-16, errata E4 of lot L3). Only the serialization is allowed
+    // there: the DTO word stays forbidden outside `remote`.
+    private fun KoFileDeclaration.isADatabaseRecordFile(): Boolean = root() == "data" && path.hasSegment("database")
+
     fun dtoOutsideTheRemotePackage(scope: KoScope): List<String> =
         productionFiles(scope)
             .filter { it.root() in setOf("app", "feature", "domain", "data") }
             .filterNot { it.path.hasSegment("remote") }
             .filter { file ->
-                val serializationAllowed = file.declaresANavKey()
+                val serializationAllowed = file.declaresANavKey() || file.isADatabaseRecordFile()
                 file.codeLines().any { line ->
                     (
                         !serializationAllowed &&

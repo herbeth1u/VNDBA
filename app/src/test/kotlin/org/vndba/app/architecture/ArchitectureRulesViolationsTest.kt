@@ -411,6 +411,26 @@ class ArchitectureRulesViolationsTest {
         assertViolations(ArchitectureRules.dtoOutsideTheRemotePackage(bad), 2, "L2-I16")
     }
 
+    @Test
+    fun dtoGuardPassesForTheRecordsOfADatabasePackageOfADataModule() {
+        val good =
+            sample(
+                "data/a/src/main/kotlin/database/R.kt" to "import kotlinx.serialization.Serializable\n\n@Serializable\ninternal data class R(val id: Int)",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.dtoOutsideTheRemotePackage(good))
+    }
+
+    @Test
+    fun dtoGuardStillFailsOnADtoWordOrAFeatureInADatabasePackage() {
+        val bad =
+            sample(
+                "data/a/src/main/kotlin/database/R.kt" to "@Serializable\ninternal data class R(val dto: SessionDto)",
+                "feature/a/src/main/kotlin/database/S.kt" to "@Serializable\nclass S",
+                "data/a/src/main/kotlin/databases/T.kt" to "@Serializable\nclass T",
+            )
+        assertViolations(ArchitectureRules.dtoOutsideTheRemotePackage(bad), 3, "L2-I16")
+    }
+
     // Test 18
     @Test
     fun aSelectStarQueryFails() {
