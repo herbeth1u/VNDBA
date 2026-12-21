@@ -42,6 +42,7 @@ Conventions used in all documents:
 | [api/field-sets.md](api/field-sets.md) | Exact field strings per screen, title rule, response sizes |
 | [api/filters-and-sorting.md](api/filters-and-sorting.md) | Filter syntax, verified filters and sort keys, local sorts |
 | [api/pitfalls.md](api/pitfalls.md) | Every verified trap of the API, with evidence and the required client behaviour |
+| [api/dto-nullability.md](api/dto-nullability.md) | For every DTO property, what the official documentation says about null and what the class declares |
 | [api/rankings-and-stats.md](api/rankings-and-stats.md) | The four rankings, `/stats` counters, caches |
 | [api/sync.md](api/sync.md) | First sync, incremental sync, deletion sweep, edge cases, costs |
 | [api/list-editing.md](api/list-editing.md) | `PATCH` and `DELETE` semantics, panel-to-API mapping, read-only mode, test policy |

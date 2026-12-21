@@ -16,11 +16,12 @@ The test stack is in [quality gates](../architecture/quality-gates.md) (`QUAL-8`
 | API-TEST-6 | Every field set has a decoding test on a public fixture, and every pitfall of [pitfalls](pitfalls.md) that concerns decoding has a test on a fixture that contains it. | Recommended |
 | API-TEST-7 | The typed filter builder is tested by comparing the produced JSON with an expected JSON document, and by tests that show that a rejected combination cannot be built ([filters and sorting](filters-and-sorting.md)). | Recommended |
 | API-TEST-8 | Contract tests respect the rate policy of [client rules](client-rules.md). They are few and use small field sets. | Recommended |
+| API-TEST-9 | Every property of every DTO has a row in [DTO nullability](dto-nullability.md) with the verdict `ok`, and `DtoNullabilityDocumentTest` fails on a missing row, a row of nothing, a duplicate or a `mismatch`. Each module that owns a DTO has a `DtoNullabilityTest` that decodes a fixture (`edge-*-nulls.json`) in which every nullable value and every nullable element is `null`, and asserts that it decodes as `null`: `NetworkJson` coerces a `null` of a property that has a default, so a decode that does not fail proves nothing. A change of a DTO updates the table in the same pull request. | Decided |
 
 ## What to cover with fakes
 | Area | Cases |
 |---|---|
-| Decoding | Each set of [field sets](field-sets.md) on a fixture. A fixture with `released` as `TBA`, as `YYYY`, as `YYYY-MM` and as null. A blank `latin` and a null `alttitle`. A character with `sex` and `gender` arrays. An entry with a null image and no length. A relation with an unknown `relation` value. A response with an unknown extra key |
+| Decoding | Each set of [field sets](field-sets.md) on a fixture. A fixture with `released` as `TBA`, as `YYYY`, as `YYYY-MM` and as null. A blank `latin` and a null `alttitle`. A character with `sex` and `gender` arrays, and one whose elements are `null` (`[null,"b"]`). An entry with a null image and no length. A relation with an unknown `relation` value. A response with an unknown extra key |
 | Envelope | `more` true and false, an empty `results`, a missing `count` |
 | Errors | `400` with a text body, `401`, `404`, `429` with and without `Retry-After`, `500`, `502`, a timeout, a body that is not JSON, no network. Each maps to the client error types of [overview](overview.md) |
 | Throttling | The token bucket spaces requests, a `429` backs off, the timeout is at least 10 seconds. Use a test clock, not a real wait |
