@@ -63,7 +63,7 @@ interface VnDetailsDao {
     @Query("DELETE FROM vn_details_access")
     suspend fun deleteAllAccess()
 
-    /** Writes the blob, marks the VN as accessed at [now], then evicts the least recently accessed VNs above [ceiling]. */
+    /** Writes the blob, marks the VN as accessed at [now], then evicts the least recently used VNs above [ceiling]. */
     @Transaction
     suspend fun store(
         blob: VnDetailsBlobEntity,

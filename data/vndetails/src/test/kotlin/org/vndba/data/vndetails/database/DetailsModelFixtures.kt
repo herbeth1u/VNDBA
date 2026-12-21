@@ -59,30 +59,32 @@ internal fun fullImage(seed: Int = 1) =
 private val FULL_LINK = ExtLink("https://example.invalid/l", "Label", "name", "123")
 private val NULL_LINK = ExtLink("https://example.invalid/l", null, null, null)
 
+private fun fullSummary(released: Released?) =
+    VnSummary(
+        id = VnId(4),
+        title = "CLANNAD",
+        alttitle = "クラナド",
+        titles = listOf(VnTitle("ja", "クラナド", "Clannad", official = true, main = true)),
+        olang = "ja",
+        aliases = listOf("a", "b"),
+        description = "A description with \"quotes\", a newline\nand emoji 😀.",
+        image = fullImage(),
+        released = released,
+        languages = listOf("ja", "en"),
+        platforms = listOf("win"),
+        devstatus = 0,
+        length = 5,
+        lengthMinutes = 3600,
+        lengthVotes = 10,
+        rating = 85.5,
+        votecount = 100,
+        average = 86.25,
+        developers = listOf(Developer("p1", "Key", "キー", "co")),
+    )
+
 internal fun fullDetails(released: Released? = Released.FullDate(2004, 6, 25)) =
     VnDetails(
-        summary =
-            VnSummary(
-                id = VnId(4),
-                title = "CLANNAD",
-                alttitle = "クラナド",
-                titles = listOf(VnTitle("ja", "クラナド", "Clannad", official = true, main = true)),
-                olang = "ja",
-                aliases = listOf("a", "b"),
-                description = "A description with \"quotes\", a newline\nand emoji 😀.",
-                image = fullImage(),
-                released = released,
-                languages = listOf("ja", "en"),
-                platforms = listOf("win"),
-                devstatus = 0,
-                length = 5,
-                lengthMinutes = 3600,
-                lengthVotes = 10,
-                rating = 85.5,
-                votecount = 100,
-                average = 86.25,
-                developers = listOf(Developer("p1", "Key", "キー", "co")),
-            ),
+        summary = fullSummary(released),
         tags = listOf(VnTag("g1", "Drama", 2.5, 1, lie = false, category = "cont")),
         screenshots =
             listOf(
@@ -273,5 +275,4 @@ internal fun nullRelease() =
         extlinks = listOf(NULL_LINK),
     )
 
-internal fun emptyRelease() =
-    nullRelease().copy(languages = emptyList(), media = emptyList(), vns = emptyList(), producers = emptyList(), extlinks = emptyList())
+internal fun emptyRelease() = nullRelease().copy(languages = emptyList(), media = emptyList(), vns = emptyList(), producers = emptyList(), extlinks = emptyList())

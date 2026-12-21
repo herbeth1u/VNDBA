@@ -24,8 +24,7 @@ class VnDetailsRepositoryTest {
     }
 
     /** The Repository over an in-memory database, a fixed clock, the counting dispatcher and a recording reporter. */
-    private fun repository(respond: MockRequestHandler): VnDetailsRepository =
-        DetailsHarness(CountingDispatcher(), respond).also { opened = it }.repository
+    private fun repository(respond: MockRequestHandler): VnDetailsRepository = DetailsHarness(CountingDispatcher(), respond).also { opened = it }.repository
 
     @Test
     fun fetchDetailsReturnsTheModel() =

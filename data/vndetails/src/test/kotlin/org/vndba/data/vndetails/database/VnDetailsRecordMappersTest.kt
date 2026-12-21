@@ -27,14 +27,11 @@ class VnDetailsRecordMappersTest {
         return toModel(Json.decodeFromString(serializer, text))
     }
 
-    private fun details(model: VnDetails) =
-        roundTrip(model, VnDetailsRecord.serializer(), { it.toRecord() }, { it.toModel() })
+    private fun details(model: VnDetails) = roundTrip(model, VnDetailsRecord.serializer(), { it.toRecord() }, { it.toModel() })
 
-    private fun characters(model: List<VnCharacter>) =
-        roundTrip(model, ListSerializer(VnCharacterRecord.serializer()), { list -> list.map { it.toRecord() } }, { list -> list.map { it.toModel() } })
+    private fun characters(model: List<VnCharacter>) = roundTrip(model, ListSerializer(VnCharacterRecord.serializer()), { list -> list.map { it.toRecord() } }, { list -> list.map { it.toModel() } })
 
-    private fun releases(model: List<VnRelease>) =
-        roundTrip(model, ListSerializer(VnReleaseRecord.serializer()), { list -> list.map { it.toRecord() } }, { list -> list.map { it.toModel() } })
+    private fun releases(model: List<VnRelease>) = roundTrip(model, ListSerializer(VnReleaseRecord.serializer()), { list -> list.map { it.toRecord() } }, { list -> list.map { it.toModel() } })
 
     @Test
     fun aFilledDetailsModelRoundTrips() {
@@ -93,7 +90,11 @@ class VnDetailsRecordMappersTest {
 
     @Test
     fun aRecordHoldsTheNumberOfTheVnAndTheCanonicalTextOfTheDate() {
-        val record = fullDetails(org.vndba.support.vndbmodel.Released.YearOnly(999)).toRecord()
+        val record =
+            fullDetails(
+                org.vndba.support.vndbmodel.Released
+                    .YearOnly(999),
+            ).toRecord()
 
         assertEquals(4, record.summary.id)
         assertEquals("0999", record.summary.released)

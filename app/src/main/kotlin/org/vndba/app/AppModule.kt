@@ -9,6 +9,7 @@ import org.vndba.core.common.DefaultAppDispatchers
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpLogSink
+import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.VnListDao
 import org.vndba.feature.explore.exploreFeatureModule
 import org.vndba.feature.search.searchFeatureModule
@@ -23,6 +24,7 @@ val databaseModule =
             buildAppDatabase(androidContext(), get<AppInfo>().isDebug, get<AppDispatchers>().io)
         }
         single<VnListDao> { get<AppDatabase>().vnListDao() }
+        single<VnDetailsDao> { get<AppDatabase>().vnDetailsDao() }
     }
 
 /**
