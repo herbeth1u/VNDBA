@@ -1,7 +1,7 @@
 # Testing
 
 Purpose: define the test pyramid of the project, which tests run when, the Koin and Robolectric policies, emulator tests, journeys, and the rules for measurements.
-Status: draft for 5.0.0, last reviewed 2026-12-16
+Status: draft for 5.0.0, last reviewed 2026-12-21
 
 The test stack and the checks are defined in [quality gates](../architecture/quality-gates.md). This document says how they are used. Build and test commands do not exist until lot L0 delivers them; commands written below as "Gradle task" are names to confirm in L0.
 
@@ -17,6 +17,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 | TEST-7 | Agent journeys are local checks, not blocking CI tests (`QUAL-10`). | Measured |
 | TEST-8 | A measurement reports its unit, the warm-up, the number of runs, the median and the p95, cold or warm, the device, and "emulator, indicative" on an emulator. | Decided |
 | TEST-9 | Contract tests against the real API run outside continuous integration and respect the rate policy (`API-TEST-3`, `API-TEST-8`). | Decided |
+| TEST-11 | No automated test asserts on elapsed time. A unit test is reserved for deterministic behaviour, and a time measured on a shared machine or a JVM is neither deterministic nor the need (the need is a real device, or at worst an emulator). A performance claim is checked by replaying its measurement by hand on an emulator each time the targeted function or algorithm changes, and the figures go in the pull request ([Measurement rules](#measurement-rules)). | Decided |
 | TEST-10 | A test that builds a Koin application from a top-level `val ... : Module` closes it after the test, and closes the first before it builds a second: the `Module` is one shared object and its `single` instances live until the application is closed (see [Koin tests](#koin-tests)). | Decided |
 
 ## Test pyramid
@@ -116,6 +117,9 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - Whether "Run Journey with Agent" is offered in Studio for Claude Agent is not verified.
 
 ## Measurement rules
+- A measurement is never an assertion of a test (`TEST-11`). A p95 describes a distribution: one run in twenty is above it by definition, so it cannot be a pass or fail threshold. A JVM figure is a prototype figure only.
+- Replay the measurement by hand on an emulator each time the function or the algorithm that it targets changes, with the same method as the previous replay so that the figures compare, and put the result in the pull request. The code that runs the measurement is a throwaway and is not committed, unless the owner asks for it.
+- A threshold can be written as an alert level for the replay: a figure above it is reported to the owner, it does not fail a build.
 - Warm up first, then at least 5 runs; report the median and the p95; say cold or warm.
 - Name the device. On the emulator write "emulator, indicative" next to the figure. Never present an emulator figure as a phone benchmark.
 - Measure the app, not a build with a debugger or tracing attached, unless that is the thing measured.

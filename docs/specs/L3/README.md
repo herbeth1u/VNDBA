@@ -20,7 +20,7 @@ In, in order:
 8. `:app`: the details entities in the `@Database`, still at version 1 (step 8).
 9. The test of the migration mechanism with `MigrationTestHelper` (step 9).
 10. The audit of the nullability of every DTO (step 10).
-11. The replay of the measurements and the closing of the lot (step 11).
+11. The closing of the lot (step 11).
 
 Out:
 - Synchronisation: when entries are fetched, the stop on `lastmod`, the deletion sweep and the resume after an interruption: lot L5. L3 gives it `refreshLabels`, `refreshAllEntries`, `saveEntries`, `deleteEntries`, `entryIds`, `highestLastmod` and `clearList`.
@@ -91,7 +91,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Test library | `room3-testing`, the version of `room3`, test scope, validated by merging this specification (`DEPS-5`) | [steps](steps.md#steps) |
 | Clock | `java.time.Clock`, bound to `Clock.systemUTC()` in `appStateModule` | [contracts](contracts.md#1-the-database-in-app) |
 | Nullability rule | a property is as nullable as the official documentation says; when the documentation is silent, the property is nullable with a default of `null` | [steps](steps.md#steps), `L3-I21` |
-| Measurements | thresholds on the JVM, at least five times the measured p95 | [tests](tests.md#measurements) |
+| Measurements | replayed by hand on the emulator when the measured code changes, never asserted in a test (`TEST-11`) | [tests](tests.md#measurements) |
 
 ## Reading order
 | Order | File | Read when |
@@ -107,15 +107,15 @@ The owner validates these by merging the pull request that holds this specificat
 ## Known risks
 - A SQL or entity error surfaces only when `:app` is compiled, because the annotation processing of `:data` generates nothing in the main source set: steps 5 and 8 build `:app`, and the fix goes in the DAO or the entity, never in the test.
 - The length band thresholds are project constants and the documents of VNDB give no hour ranges: the line "Confirm at implementation" below fixes the rule.
-- The measurements were taken on a JVM and not on an emulator: each threshold keeps a margin of at least five times, and the emulator replay is Deferred below.
+- The figures of the prototypes were taken on a JVM and not on an emulator: the emulator replay is Deferred below, and no test asserts on elapsed time (errata E3).
 - A details blob cannot be queried across VNs: a feature that needs a cross-VN query on the details (the recommendations of lot L15) stores its own data and changes nothing in L3.
 - A change of a record layout turns every old row into a miss, because the layout hash changes: nothing is reported and the next refresh replaces the row. A change of the stored text that keeps the layout (another encoding or compression) raises `DETAILS_BLOB_FORMAT` in the same pull request.
 - A debug database of version 1 whose layout differs from the entities makes Room throw `IllegalStateException` at the first open, because the version did not change: clear the application data of the emulator with `adb -s emulator-5554 shell pm clear org.vndba.app`, never on the physical phone.
-- The measurement M5 of the prototype was taken on the raw JSON of the API, and the stored text is the JSON of the records: the test of M5 goes through `VnDetailsDatabaseDataSource`, and a p95 above the threshold is a stop condition.
+- The measurement M5 of the prototype was taken on the raw JSON of the API, and the stored text is the JSON of the records: the replay of M5 goes through `VnDetailsDatabaseDataSource`, and a p95 above the alert level is a stop condition.
 - `MigrationMechanismTest` proves the tooling, not the migrations of the real `AppDatabase`: the first schema change after 5.0.0 adds a test on the real database, see the open points.
 
 ## Stop conditions
-Stop and ask the owner if: a step needs a library other than `room3-testing`; the schema of `AppDatabase` has to gain or lose a table or a column that this specification does not list; a measurement exceeds its threshold; the official documentation of the API contradicts a nullability that this specification states; `MigrationTestHelper` cannot run in `:data:vnlist`; a rule of `AGENTS.md` blocks a step; a physical phone is the only device attached for the check of the acceptance criterion 10.
+Stop and ask the owner if: a step needs a library other than `room3-testing`; the schema of `AppDatabase` has to gain or lose a table or a column that this specification does not list; a replayed measurement exceeds its alert level; the official documentation of the API contradicts a nullability that this specification states; `MigrationTestHelper` cannot run in `:data:vnlist`; a rule of `AGENTS.md` blocks a step; a physical phone is the only device attached for the check of the acceptance criterion 10.
 
 ## Open points
 - Deferred to L7: the default sort of My VN list and which of the two title sorts a screen uses (the preference "Titles language"). Until then: `VnListCriteria()` sorts by id ascending, and both title sorts exist.
@@ -123,8 +123,8 @@ Stop and ask the owner if: a step needs a library other than `room3-testing`; th
 - Deferred to L7: the mapping of the vote chips 1 to 10 to ranges of the raw vote, and the scope of the text search (notes, titles other than `title` and `alttitle`). Until then: the criteria carry explicit `VoteSelection.Range` values, and `filterByText` reads `title` and `alttitle` only.
 - Deferred to L7: the count shown for the virtual labels 0 and 7. Until then: the count of a label is the number of `ulist_label` rows that carry its id, whatever the id.
 - Deferred to L4: whether logout also clears the details cache. Until then: logout calls `clearList()` only, and `clearDetailsCache()` exists.
-- Deferred to L7: the replay of the measurements M1 to M4 on the emulator, API 26 and API 36, pinned with `-s emulator-5554`. Until then: the JVM thresholds of the tests are the only guard.
-- Deferred to L8: the replay of the measurement M5 on the emulator. Until then: the JVM threshold of the test is the only guard.
+- Deferred to L7: the replay of the measurements M1 to M4 on the emulator, API 26 and API 36, pinned with `-s emulator-5554`. Until then: no check guards the time of these functions, and the figures of the prototypes are the reference.
+- Deferred to L8: the replay of the measurement M5 on the emulator. Until then: no check guards the time of this function, and the figure of the prototype is the reference.
 - Deferred to L15: where the tags of the VNs of the list are stored. Until then: no table or column of L3 holds them.
 - Deferred to L16: a migration test on the real `AppDatabase`, at the first schema change after 5.0.0. Until then: the mechanism is tested on the test database of `:data:vnlist`.
 - Confirm at implementation: whether the documents of VNDB give hour ranges for the length categories 1 to 5 (the API documentation and the help pages of VNDB). Rule: if they give ranges, the four constants `LENGTH_BAND_*_MINUTES` take their bounds and the owner is told in the pull request; if they give none, the constants stay. Fallback: 120, 600, 1800 and 3000 minutes.
