@@ -97,6 +97,8 @@ androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", versi
 # Room 3 with the bundled SQLite driver
 room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
 room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
+# Test scope only: MigrationTestHelper reads the exported schema files (lot L3, step 9, DEPS-5 validated by the specification)
+room3-testing = { module = "androidx.room3:room3-testing", version.ref = "room3" }
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqliteBundled" }
 
 # Kotlin libraries
