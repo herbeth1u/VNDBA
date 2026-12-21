@@ -308,6 +308,66 @@ object ArchitectureRules {
                 }
             }.map { "${it.path}: a DTO and its serialization stay in the remote package (L2-I16)" }
 
+    // Test 18 (ARCH-DATA-15, L3-I22): no `@Query` of a `:data` module reads with `SELECT *`. The pattern is the one of
+    // the specification; `COUNT(*)` does not match it.
+    private val selectStar = Regex("""(?i)select\s+\*""")
+
+    private fun KoFileDeclaration.queryAnnotations() =
+        (allClasses().flatMap { it.functions() } + interfaces(includeNested = true).flatMap { it.functions() })
+            .flatMap { function -> function.annotations.filter { it.name == "Query" }.map { function to it } }
+
+    fun noReadQueryUsesSelectStar(scope: KoScope): List<String> =
+        productionFiles(scope).filter { it.root() == "data" }.flatMap { file ->
+            file.queryAnnotations().filter { (_, query) -> selectStar.containsMatchIn(query.text) }.map { (function, _) ->
+                "${file.path}: the @Query of ${function.name} reads with SELECT *, list the columns (ARCH-DATA-15)"
+            }
+        }
+
+    // Test 19 (ARCH-MOD-12, L3-I23): a DataSource is `internal` and named `<Module><Source>DataSource`.
+    private val dataSourceName = Regex(""".+(Remote|Database|DataStore)DataSource""")
+
+    fun dataSourcesAreInternalAndNamedAfterTheirSource(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            file.allClasses().filter { it.name.endsWith("DataSource") }.mapNotNull { type ->
+                val reasons =
+                    listOfNotNull(
+                        "it is not internal".takeUnless { type.hasInternalModifier },
+                        "its name does not end with RemoteDataSource, DatabaseDataSource or DataStoreDataSource after a prefix"
+                            .takeUnless { dataSourceName.matches(type.name) },
+                    )
+                "${file.path}: ${type.name} breaks the rule of DataSources: ${reasons.joinToString(" and ")} (ARCH-MOD-12)"
+                    .takeIf { reasons.isNotEmpty() }
+            }
+        }
+
+    // Test 20 (ARCH-DATA-16, L3-I24): a DatabaseDataSource never sees a DTO and a RemoteDataSource never sees a row.
+    private fun KoFileDeclaration.importedNames(): List<String> = imports.map { it.name }
+
+    private fun KoFileDeclaration.declaresAClassNamed(suffix: String): Boolean = allClasses().any { it.name.endsWith(suffix) }
+
+    fun dataSourcesDoNotShareFormats(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            val databaseViolations =
+                if (file.declaresAClassNamed("DatabaseDataSource")) {
+                    file
+                        .importedNames()
+                        .filter { ".remote." in it || it.substringAfterLast('.').endsWith("Dto") }
+                        .map { "${file.path}: a DatabaseDataSource imports the DTO '$it' (ARCH-DATA-16)" }
+                } else {
+                    emptyList()
+                }
+            val remoteViolations =
+                if (file.declaresAClassNamed("RemoteDataSource")) {
+                    file
+                        .importedNames()
+                        .filter { name -> listOf("Entity", "Row", "Record").any { name.substringAfterLast('.').endsWith(it) } }
+                        .map { "${file.path}: a RemoteDataSource imports the database model '$it' (ARCH-DATA-16)" }
+                } else {
+                    emptyList()
+                }
+            databaseViolations + remoteViolations
+        }
+
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
 

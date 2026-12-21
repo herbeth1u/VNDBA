@@ -14,22 +14,26 @@ import org.vndba.feature.explore.exploreFeatureModule
 import org.vndba.feature.search.searchFeatureModule
 import org.vndba.feature.settings.settingsFeatureModule
 import org.vndba.feature.vnlist.vnListFeatureModule
+import java.time.Clock
 
 /** Provides the database and its DAOs. `:app` owns the database, so the DAOs are provided here (ARCH-DATA-4). */
 val databaseModule =
     module {
-        single<AppDatabase> { buildAppDatabase(androidContext()) }
+        single<AppDatabase> {
+            buildAppDatabase(androidContext(), get<AppInfo>().isDebug, get<AppDispatchers>().io)
+        }
         single<VnListDao> { get<AppDatabase>().vnListDao() }
     }
 
 /**
- * The state of the whole app, its dispatchers, its `AppInfo`, the one [ErrorReporter] (ADR 0020, ADR 0021) and the sink
+ * The state of the whole app, its dispatchers, its clock, its `AppInfo`, the one [ErrorReporter] (ADR 0020, ADR 0021) and the sink
  * of the HTTP log. `vndbClientModule` reads the sink in debug builds only, at the level `Headers` at most, with the
  * `Authorization` header sanitized (`API-CLI-12`).
  */
 val appStateModule =
     module {
         single<AppDispatchers> { DefaultAppDispatchers }
+        single<Clock> { Clock.systemUTC() }
         single<AppInfo> { AndroidAppInfo(androidContext()) }
         // Koin does not inject a `List` by itself: `getAll()` gathers every bound `Analytics` backend (none yet).
         single<ErrorReporter> { AppErrorReporter(appInfo = get(), analytics = getAll()) }

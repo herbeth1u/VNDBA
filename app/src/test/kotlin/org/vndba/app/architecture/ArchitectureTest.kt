@@ -165,4 +165,29 @@ class ArchitectureTest {
         )
         assertNone(ArchitectureRules.dtoOutsideTheRemotePackage(scope))
     }
+
+    // Test 18 (ARCH-DATA-15, L3-I22)
+    @Test
+    fun noReadQueryUsesSelectStar() {
+        assertTrue(
+            "No :data module has a @Query, so the rule looks at nothing",
+            ArchitectureRules.interfacesOf(scope).any { dao -> dao.hasAnnotationWithName("Dao") && dao.functions().any { it.hasAnnotationWithName("Query") } },
+        )
+        assertNone(ArchitectureRules.noReadQueryUsesSelectStar(scope))
+    }
+
+    // Test 19 (ARCH-MOD-12, L3-I23)
+    @Test
+    fun dataSourcesAreInternalAndNamedAfterTheirSource() {
+        assertFound("*DataSource class", ArchitectureRules.classesOf(scope).count { it.name.endsWith("DataSource") })
+        assertNone(ArchitectureRules.dataSourcesAreInternalAndNamedAfterTheirSource(scope))
+    }
+
+    // Test 20 (ARCH-DATA-16, L3-I24)
+    @Test
+    fun dataSourcesDoNotShareFormats() {
+        assertFound("*DatabaseDataSource class", ArchitectureRules.classesOf(scope).count { it.name.endsWith("DatabaseDataSource") })
+        assertFound("*RemoteDataSource class", ArchitectureRules.classesOf(scope).count { it.name.endsWith("RemoteDataSource") })
+        assertNone(ArchitectureRules.dataSourcesDoNotShareFormats(scope))
+    }
 }
