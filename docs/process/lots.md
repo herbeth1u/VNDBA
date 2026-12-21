@@ -120,6 +120,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Known risks.** The token bucket is proved on a virtual clock, not live. A remote capacity above 13 can exceed 200 requests in 300 seconds (no upper bound, telemetry lot T5). The rate limits are 200 requests per 5 minutes and 1 second of execution time per minute.
 
 ## L3 - Local database
+**Specification.** [docs/specs/L3/](../specs/L3/README.md).
 **Scope.** In each `:data` module that needs it: entities and DAOs. The `@Database` in `:app`. Detail blobs. The list SQL builder. `withoutRowId` on junction tables. Reactivity. The equivalence on 72 states. `MigrationTestHelper`. See [data layer](../architecture/data-layer.md).
 **Modules touched.** `:app`, `:data:vnlist`, `:data:vndetails`, and the other `:data` modules that persist data.
 **Needs.** L0.
