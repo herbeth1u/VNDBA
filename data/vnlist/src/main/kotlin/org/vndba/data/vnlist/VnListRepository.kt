@@ -19,9 +19,14 @@ import java.time.Instant
 
 /**
  * What a feature sees of the VNDB list: models and [Page] only, never a DTO or an entity (`L2-I16`, ARCH-MOD-4). The
- * three page flows read every page until the API has no more and never stop early: stopping at a `lastmod` already
- * known is the work of lot L5. The Repository is the only orchestrator of the two sources (ARCH-DATA-16): it converts
- * the DTOs of the remote source to models, and hands the models to the database source.
+ * page flows read every page until the API has no more and never stop early: stopping at a `lastmod` already known is
+ * the work of lot L5. The Repository is the only orchestrator of the two sources (ARCH-DATA-16): it converts the DTOs
+ * of the remote source to models, and hands the models to the database source.
+ *
+ * Two functions fetch and save in one call, because nothing happens between the two: [refreshLabels] and
+ * [refreshAllEntries]. Every other fetch is followed by a decision (the stop on `lastmod`, the deletion sweep), so
+ * [recentEntryPages] and [sweepPages] stay apart from [saveEntries] and [deleteEntries], which an edit uses too.
+ * Lot L5 decides whether the visibility of these primitives can be narrowed and the surface simplified further.
  *
  * Every `suspend` function runs on the injected IO dispatcher, and so do the two flows (ARCH-STATE-18).
  */
@@ -31,10 +36,25 @@ class VnListRepository internal constructor(
     private val local: VnListDatabaseDataSource,
     private val dispatchers: AppDispatchers,
 ) {
-    suspend fun fetchLabels(token: String): List<UlistLabel> = remote.fetchLabels(token).labels.map { it.toModel() }
+    /**
+     * Reads the labels of the account and replaces the local ones with them (labels are read at every synchronisation,
+     * `API-SYNC-2`). On an error nothing is saved and the error is rethrown unchanged.
+     */
+    suspend fun refreshLabels(token: String) = withContext(dispatchers.io) { local.saveLabels(fetchLabels(token)) }
 
-    /** Every entry, sorted by `id` ascending (first synchronisation). A cold flow. */
-    fun entryPages(token: String): Flow<Page<UlistEntry>> =
+    /**
+     * Reads every entry, sorted by `id` ascending, and saves each page as it arrives, one transaction per page (first
+     * synchronisation, `API-SYNC-2`). On an error the pages already saved stay: marking a partial mirror and resuming
+     * are the work of lot L5.
+     */
+    suspend fun refreshAllEntries(token: String) =
+        withContext(dispatchers.io) { entryPages(token).collect { page -> local.saveEntries(page.items) } }
+
+    internal suspend fun fetchLabels(token: String): List<UlistLabel> =
+        remote.fetchLabels(token).labels.map { it.toModel() }
+
+    /** Every entry, sorted by `id` ascending. A cold flow. */
+    internal fun entryPages(token: String): Flow<Page<UlistEntry>> =
         remote.entryPages(token).map { page -> page.toPage { it.toModel() } }
 
     /** Every entry, sorted by `lastmod` descending (incremental synchronisation). A cold flow. */
@@ -51,11 +71,11 @@ class VnListRepository internal constructor(
     /** Every label with its local count, ordered by id ascending. */
     fun observeLabels(): Flow<List<VnLabel>> = local.observeLabels().flowOn(dispatchers.io)
 
-    /** Writes the entries and replaces the label links of each of them. One transaction per call. */
+    /** Writes the entries and replaces the label links of each of them. One transaction per call. Edits use it too. */
     suspend fun saveEntries(entries: List<UlistEntry>) = withContext(dispatchers.io) { local.saveEntries(entries) }
 
     /** Replaces the whole set of labels. `UlistLabel.count` is ignored. */
-    suspend fun saveLabels(labels: List<UlistLabel>) = withContext(dispatchers.io) { local.saveLabels(labels) }
+    internal suspend fun saveLabels(labels: List<UlistLabel>) = withContext(dispatchers.io) { local.saveLabels(labels) }
 
     /** Removes the entries, their VN rows and their label links. An id that is not in the list is ignored. */
     suspend fun deleteEntries(ids: Set<VnId>) = withContext(dispatchers.io) { local.deleteEntries(ids) }

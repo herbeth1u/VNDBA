@@ -23,7 +23,7 @@ In, in order:
 11. The replay of the measurements and the closing of the lot (step 11).
 
 Out:
-- Synchronisation: when entries are fetched, the stop on `lastmod`, the deletion sweep and the resume after an interruption: lot L5. L3 gives it `saveEntries`, `saveLabels`, `deleteEntries`, `entryIds`, `highestLastmod` and `clearList`.
+- Synchronisation: when entries are fetched, the stop on `lastmod`, the deletion sweep and the resume after an interruption: lot L5. L3 gives it `refreshLabels`, `refreshAllEntries`, `saveEntries`, `deleteEntries`, `entryIds`, `highestLastmod` and `clearList`.
 - Screens and their ViewModels, the Time To Live checks and the pull-to-refresh: lots L7, L8 and L9.
 - The cache of the rankings (lot L12, in `:data:vncards`), of the statistics (lot L13, in `:data:stats`) and of the session (lot L4, in `:data:session`). Search results are not cached.
 - Tables or columns for the tags of the VNs of the list: lot L15.
