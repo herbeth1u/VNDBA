@@ -4,6 +4,7 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.int
@@ -35,7 +36,13 @@ class VnListRepositoryTest {
         return jsonResponse(if (page == 1) first else lastPage)
     }
 
-    private fun repository(test: TestApi) = VnListRepository(VnListRemoteDataSource(test.api))
+    // The remote tests never touch the database: an in-memory one is enough to build the Repository.
+    private fun repository(test: TestApi) =
+        VnListRepository(
+            VnListRemoteDataSource(test.api),
+            VnListDatabaseDataSource(inMemoryListDatabase().vnListDao()),
+            TestAppDispatchers(Dispatchers.Unconfined),
+        )
 
     @Test
     fun entryPagesMapEveryPageInOrderAndKeepMore() =
