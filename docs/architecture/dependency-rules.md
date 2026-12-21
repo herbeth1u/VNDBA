@@ -66,7 +66,7 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 14 | Every ViewModel that uses `viewModelScope` has a coroutine exception handler | `ARCH-STATE-19` |
 | 15 | The `Authorization` header is written only by the VNDB client (`:support:vndbclient`) | `L2-I5` |
 | 16 | No HTTP body logging: no `HttpLogLevel` that logs bodies | `API-CLI-12` |
-| 17 | A class named `*Dto` is in the `remote` package of its module | `L2-I16` |
+| 17 | A class named `*Dto` is in the `remote` package of its module; `kotlinx.serialization` stays in `remote`, except the `@Serializable` records of a `database` package of a `:data` module and a `NavKey` | `L2-I16` |
 | 18 | No `@Query` of a `:data` module reads with `SELECT *` | `ARCH-DATA-15` |
 | 19 | Every DataSource is `internal` and named `<Module><Source>DataSource` | `ARCH-MOD-12` |
 | 20 | A `*DatabaseDataSource` imports no DTO and a `*RemoteDataSource` imports no entity, row or record | `ARCH-DATA-16` |
