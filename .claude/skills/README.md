@@ -4,7 +4,8 @@ Purpose: explain what the project skills in this folder are, how they are kept i
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## What these files are
-- Six project skills for work on VNDBA: [new-module](new-module/SKILL.md), [new-screen](new-screen/SKILL.md), [vndb-api](vndb-api/SKILL.md), [add-dependency](add-dependency/SKILL.md), [lot-workflow](lot-workflow/SKILL.md) and [review-against-rules](review-against-rules/SKILL.md).
+- Seven project skills for work on VNDBA: [new-module](new-module/SKILL.md), [new-screen](new-screen/SKILL.md), [vndb-api](vndb-api/SKILL.md), [add-dependency](add-dependency/SKILL.md), [lot-workflow](lot-workflow/SKILL.md), [review-against-rules](review-against-rules/SKILL.md) and [resolve-review-threads](resolve-review-threads/SKILL.md).
+- `resolve-review-threads` starts by itself when the owner says that a pull request has been reviewed. `review-against-rules` writes a review; `resolve-review-threads` answers one.
 - Claude loads project skills from `.claude/skills/<name>/SKILL.md`. This folder is that location.
 - Writing under `.claude` is rejected for agents. Changes to a skill are made by the owner by hand, after a pull request or a review in the architect chat proposes the new text.
 

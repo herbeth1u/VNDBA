@@ -28,7 +28,7 @@ Read first: `AGENTS.md`, `docs/roadmap.md`, `docs/process/workflow.md`, and the 
 2. Check the acceptance criteria of the lot one by one, and the gates listed for it.
 3. Review the diff against the rules with the skill `review-against-rules`.
 4. Check the definition of done in `docs/process/workflow.md`: previews, insets, no new library without a validated proposal, documents updated, English only, no secret.
-5. Open the pull request against `v5`, with the body described in `docs/process/workflow.md`. If `gh` is unavailable, push and give the compare URL. Then stop.
+5. Open the pull request against `v5`, with the body described in `docs/process/workflow.md`. If `gh` is unavailable, push and give the compare URL. Then stop. When the owner later says the pull request has been reviewed, use the skill `resolve-review-threads`.
 
 ## Never
 - Merge a pull request, unless the owner explicitly tells you to. The owner merges, always by rebase.
