@@ -64,6 +64,9 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 12 | Every `:data` module has a Repository and a DataSource | `ARCH-MOD-4` |
 | 13 | Koin: every module resolves (manual test) and `Module.verify()` | [quality gates](quality-gates.md) |
 | 14 | Per `:data` module: a DAO test on a small test database asserts `WITHOUT ROWID` on pure junction tables | `ARCH-DATA-6` |
+| 15 | The `Authorization` header is written only by the VNDB client (`:support:vndbclient`) | `L2-I5` |
+| 16 | No HTTP body logging: no `HttpLogLevel` that logs bodies | `API-CLI-12` |
+| 17 | A class named `*Dto` is in the `remote` package of its module | `L2-I16` |
 | 18 | No `@Query` of a `:data` module reads with `SELECT *` | `ARCH-DATA-15` |
 | 19 | Every DataSource is `internal` and named `<Module><Source>DataSource` | `ARCH-MOD-12` |
 | 20 | A `*DatabaseDataSource` imports no DTO and a `*RemoteDataSource` imports no entity, row or record | `ARCH-DATA-16` |
