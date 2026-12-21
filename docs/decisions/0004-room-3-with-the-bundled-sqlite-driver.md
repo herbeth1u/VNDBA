@@ -1,7 +1,7 @@
 # ADR 0004: Room 3 with the bundled SQLite driver instead of the framework SQLite
 
 Purpose: record why the database uses Room 3 with a bundled SQLite and not the SQLite of the Android framework.
-Status: Accepted
+Status: Accepted. Amended by 0024
 Date: 2026-12-14
 
 ## Context
@@ -29,6 +29,7 @@ Status: Recommended.
 - Cost in size: 4.67 MiB more in the universal release APK (four `libsqliteJni.so` files, 1.14 to 1.28 MB each; 1.28 MB for arm64 alone). The universal APK is a decision of `BUILD-11`.
 - The F-Droid scanner does not inspect `.so` files, so it cannot flag these libraries, and it also cannot confirm them. The licence of the SQLite source compiled inside was not read. This is an open point.
 - Room 3 callbacks and migrations are suspend and take a `SQLiteConnection`.
+- Amended by [0024](0024-local-sorting-and-filtering-and-the-details-cache.md): the list query is a fixed `@Query` and FTS5 is not used.
 
 ## Evidence summary
 Measured on emulators (emulator, indicative), with a 3,000-entry synchronisation benchmark.
