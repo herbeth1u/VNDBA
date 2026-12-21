@@ -41,10 +41,10 @@ class AppDatabaseSchemaTest {
     }
 
     @Test
-    fun theExportedSchemaIsVersionOneWithTheListTables() {
+    fun theExportedSchemaIsVersionOneWithTheSixTables() {
         assertEquals(APP_DATABASE_VERSION, database().getValue("version").jsonPrimitive.int)
         assertEquals(
-            setOf("vn", "ulist", "label", "ulist_label"),
+            setOf("vn", "ulist", "label", "ulist_label", "vn_details_blob", "vn_details_access"),
             entities()
                 .map {
                     it.jsonObject
@@ -52,6 +52,25 @@ class AppDatabaseSchemaTest {
                         .jsonPrimitive.content
                 }.toSet(),
         )
+    }
+
+    @Test
+    fun theDetailsTablesKeepTheirRowid() {
+        val details =
+            entities()
+                .map { it.jsonObject }
+                .filter {
+                    it
+                        .getValue("tableName")
+                        .jsonPrimitive.content
+                        .startsWith("vn_details_")
+                }
+
+        assertEquals(2, details.size)
+        details.forEach {
+            val sql = it.getValue("createSql").jsonPrimitive.content
+            assertTrue("no WITHOUT ROWID expected in: $sql", !sql.contains("WITHOUT ROWID", ignoreCase = true))
+        }
     }
 
     @Test

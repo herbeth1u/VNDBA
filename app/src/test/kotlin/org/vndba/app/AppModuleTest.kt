@@ -20,6 +20,9 @@ import org.koin.test.verify.verify
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.data.vndetails.VnDetailsAccessEntity
+import org.vndba.data.vndetails.VnDetailsBlobEntity
+import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.LabelEntity
 import org.vndba.data.vnlist.LabelRow
 import org.vndba.data.vnlist.UlistEntity
@@ -86,10 +89,52 @@ class AppModuleTest {
             override fun observeLabels(): Flow<List<LabelRow>> = unsupported()
         }
 
+    private val fakeDetailsDao =
+        object : VnDetailsDao {
+            override suspend fun blob(
+                vnId: Int,
+                section: Int,
+            ): VnDetailsBlobEntity? = unsupported()
+
+            override suspend fun upsertBlob(blob: VnDetailsBlobEntity) = unsupported()
+
+            override suspend fun upsertAccess(access: VnDetailsAccessEntity) = unsupported()
+
+            override suspend fun touch(
+                vnId: Int,
+                now: Long,
+            ) = unsupported()
+
+            override suspend fun deleteBlob(
+                vnId: Int,
+                section: Int,
+            ) = unsupported()
+
+            override suspend fun blobCount(vnId: Int): Int = unsupported()
+
+            override suspend fun accessCount(): Int = unsupported()
+
+            override suspend fun oldestAccessed(
+                keepVnId: Int,
+                limit: Int,
+            ): List<Int> = unsupported()
+
+            override suspend fun deleteBlobsOf(vnIds: List<Int>) = unsupported()
+
+            override suspend fun deleteAccessOf(vnIds: List<Int>) = unsupported()
+
+            override suspend fun deleteAccess(vnId: Int) = unsupported()
+
+            override suspend fun deleteAllBlobs() = unsupported()
+
+            override suspend fun deleteAllAccess() = unsupported()
+        }
+
     /** The real [AppInfo] needs an Android `Context` for the debuggable flag, so the tests replace it too. */
     private val testOverrides =
         module {
             single<VnListDao> { fakeDao }
+            single<VnDetailsDao> { fakeDetailsDao }
             single<AppInfo> { FakeAppInfo() }
         }
 
@@ -103,6 +148,7 @@ class AppModuleTest {
             }.koin
 
         assertSame(fakeDao, koin.get<VnListDao>())
+        assertSame(fakeDetailsDao, koin.get<VnDetailsDao>())
         assertSame(Clock.systemUTC().zone, koin.get<Clock>().zone)
         assertTrue(koin.get<ErrorReporter>() is AppErrorReporter)
         koin.get<AppViewModel>()

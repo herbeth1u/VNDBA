@@ -46,7 +46,11 @@ class VnDetailsRepositoryCacheTest {
         var characterCalls = 0
         var releaseCalls = 0
         return { request ->
-            when (request.url.encodedPath.trimEnd('/').substringAfterLast('/')) {
+            when (
+                request.url.encodedPath
+                    .trimEnd('/')
+                    .substringAfterLast('/')
+            ) {
                 "vn" -> jsonResponse(fixture("real-vn-v4-details.json"))
                 "character" -> jsonResponse(fixture(if (characterCalls++ == 0) "real-characters-v4.json" else "edge-characters-shapes.json"))
                 "release" -> jsonResponse(fixture(if (releaseCalls++ == 0) "real-releases-v4.json" else "edge-releases-shapes.json"))

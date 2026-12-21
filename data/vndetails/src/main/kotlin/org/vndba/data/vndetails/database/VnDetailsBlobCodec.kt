@@ -24,7 +24,8 @@ internal object VnDetailsBlobCodec {
     }
 
     /** The inverse of [encode]. Throws an `IOException` when [body] is not a complete gzip stream. */
-    fun decode(body: ByteArray): String = GZIPInputStream(body.inputStream()).use { String(it.readBytes(), Charsets.UTF_8) }
+    fun decode(body: ByteArray): String =
+        GZIPInputStream(body.inputStream()).use { String(it.readBytes(), Charsets.UTF_8) }
 
     /** The hash of the layout of the records of [section], computed once (`LAYOUT_HASH_LENGTH` characters). */
     fun layoutHash(section: DetailsSection): String = hashes.getValue(section)

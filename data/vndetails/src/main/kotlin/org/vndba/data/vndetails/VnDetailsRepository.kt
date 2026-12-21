@@ -47,7 +47,8 @@ class VnDetailsRepository internal constructor(
         remote.releasePages(id).map { page -> page.toPage { it.toModel() } }
 
     /** The cached details, or null on a miss: no row, a `format` or `layout_hash` that differs, or a corrupt row. */
-    suspend fun cachedDetails(id: VnId): Cached<VnDetails>? = cached(id, DetailsSection.Details) { local.readDetails(id) }
+    suspend fun cachedDetails(id: VnId): Cached<VnDetails>? =
+        cached(id, DetailsSection.Details) { local.readDetails(id) }
 
     suspend fun cachedCharacters(id: VnId): Cached<List<VnCharacter>>? =
         cached(id, DetailsSection.Characters) { local.readCharacters(id) }

@@ -89,21 +89,31 @@ internal class VnDetailsDatabaseDataSource(
         serializer: KSerializer<R>,
         toModel: (R) -> T,
     ): Cached<T>? {
-        val row = dao.blob(id.number, section.code) ?: return null
-        if (row.format != DETAILS_BLOB_FORMAT || row.layoutHash != VnDetailsBlobCodec.layoutHash(section)) return null
-        // `SerializationException` and the check of `VnId` are `IllegalArgumentException`s; a gunzip error is an
-        // `IOException`. The cause and the body stay out of the exception (`SEC-6`).
-        @Suppress("SwallowedException")
-        val value =
-            try {
-                toModel(Json.decodeFromString(serializer, VnDetailsBlobCodec.decode(row.body)))
-            } catch (_: IOException) {
-                throw CorruptDetailsCacheException(id, section)
-            } catch (_: IllegalArgumentException) {
-                throw CorruptDetailsCacheException(id, section)
-            }
-        return Cached(value, Instant.ofEpochSecond(row.fetchedAt))
+        val layoutHash = VnDetailsBlobCodec.layoutHash(section)
+        // A row of another format or layout is a miss, and stays until the next refresh replaces it.
+        return dao
+            .blob(id.number, section.code)
+            ?.takeIf { it.format == DETAILS_BLOB_FORMAT && it.layoutHash == layoutHash }
+            ?.let { Cached(decode(id, section, it, serializer, toModel), Instant.ofEpochSecond(it.fetchedAt)) }
     }
+
+    // `SerializationException` and the check of `VnId` are `IllegalArgumentException`s; a gunzip error is an
+    // `IOException`. The cause and the body stay out of the exception (`SEC-6`).
+    @Suppress("SwallowedException")
+    private fun <R, T> decode(
+        id: VnId,
+        section: DetailsSection,
+        row: VnDetailsBlobEntity,
+        serializer: KSerializer<R>,
+        toModel: (R) -> T,
+    ): T =
+        try {
+            toModel(Json.decodeFromString(serializer, VnDetailsBlobCodec.decode(row.body)))
+        } catch (_: IOException) {
+            throw CorruptDetailsCacheException(id, section)
+        } catch (_: IllegalArgumentException) {
+            throw CorruptDetailsCacheException(id, section)
+        }
 
     private suspend fun <R> write(
         id: VnId,

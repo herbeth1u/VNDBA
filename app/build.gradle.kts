@@ -34,6 +34,8 @@ dependencies {
     implementation(projects.feature.settings)
     implementation(projects.domain.designsystem)
     implementation(projects.data.vnlist)
+    // The entities of `:data:vndetails` are listed in `@Database` (ARCH-DEP-7). No Koin module of it is included yet.
+    implementation(projects.data.vndetails)
     implementation(projects.core.common)
     // `HttpLogSink` is bound in `AppModule` (it is read in debug builds only); `NetworkException` is used by tests.
     implementation(projects.core.network)

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // Two conversions for each of the 27 records: the list is the contract.
+
 package org.vndba.data.vndetails.database
 
 import org.vndba.data.vndetails.model.Birthday

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "33993e1e1a8200a7e19340c19bae04b2",
+    "identityHash": "9687173dfcfa2d549e381c647077c8ac",
     "entities": [
       {
         "tableName": "vn",
@@ -204,11 +204,84 @@
           }
         ],
         "withoutRowId": true
+      },
+      {
+        "tableName": "vn_details_blob",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`vn_id` INTEGER NOT NULL, `section` INTEGER NOT NULL, `format` INTEGER NOT NULL, `layout_hash` TEXT NOT NULL, `fetched_at` INTEGER NOT NULL, `body` BLOB NOT NULL, PRIMARY KEY(`vn_id`, `section`))",
+        "fields": [
+          {
+            "fieldPath": "vnId",
+            "columnName": "vn_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "section",
+            "columnName": "section",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "format",
+            "columnName": "format",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "layoutHash",
+            "columnName": "layout_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fetchedAt",
+            "columnName": "fetched_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "body",
+            "columnName": "body",
+            "affinity": "BLOB",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "vn_id",
+            "section"
+          ]
+        }
+      },
+      {
+        "tableName": "vn_details_access",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`vn_id` INTEGER NOT NULL, `last_accessed_at` INTEGER NOT NULL, PRIMARY KEY(`vn_id`))",
+        "fields": [
+          {
+            "fieldPath": "vnId",
+            "columnName": "vn_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastAccessedAt",
+            "columnName": "last_accessed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "vn_id"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '33993e1e1a8200a7e19340c19bae04b2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9687173dfcfa2d549e381c647077c8ac')"
     ]
   }
 }
