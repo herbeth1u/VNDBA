@@ -37,7 +37,7 @@ The date of an ADR is the day it was recorded in the repository.
 | [0001](0001-module-roots-and-dependency-order.md) | Module roots and dependency order | Accepted | 2026-12-14 |
 | [0002](0002-core-generic-support-root-session-and-stats.md) | `:core` is generic only; the `:support` root; `:data:session` and `:data:stats` | Accepted. Amended by 0022 (`ARCH-DEP-10`) | 2026-12-14 |
 | [0003](0003-room-split-across-data-modules.md) | Room split: entities and DAOs in `:data`, `@Database` in `:app`, no `:core:database` | Accepted | 2026-12-14 |
-| [0004](0004-room-3-with-the-bundled-sqlite-driver.md) | Room 3 with the bundled SQLite driver instead of the framework SQLite | Accepted | 2026-12-14 |
+| [0004](0004-room-3-with-the-bundled-sqlite-driver.md) | Room 3 with the bundled SQLite driver instead of the framework SQLite | Accepted. Amended by 0024 | 2026-12-14 |
 | [0005](0005-one-jdk-21-one-source-of-truth.md) | One JDK (21), one source of truth, no Foojay | Accepted | 2026-12-14 |
 | [0006](0006-state-management.md) | State management: single source of truth, unidirectional flow, text field variant V2 | Accepted | 2026-12-14 |
 | [0007](0007-viewmodel-creation-with-koin-and-parametersof.md) | ViewModel creation with `koinViewModel` and `parametersOf` | Accepted | 2026-12-14 |
@@ -57,3 +57,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0021](0021-flows-run-on-io-and-uncaught-exceptions-are-reported.md) | Flows and coroutines run on the IO dispatcher by default, and an uncaught exception is reported | Accepted | 2026-12-16 |
 | [0022](0022-vndb-client-in-two-support-modules.md) | The VNDB client is split into a generic `:core:network`, two `:support` modules and one `:data` module per consumer | Accepted | 2026-12-20 |
 | [0023](0023-expected-failures-are-never-reported-unexpected-ones-once.md) | Expected failures are never reported, and an unexpected failure is reported once, through the `ExpectedFailure` marker | Accepted | 2026-12-20 |
+| [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) | The list is sorted and filtered in memory, and the details are cached as gzip blobs of database records | Accepted. Amends 0004 | 2026-12-21 |
