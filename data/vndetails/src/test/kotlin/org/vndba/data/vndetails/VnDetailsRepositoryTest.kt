@@ -1,28 +1,38 @@
 package org.vndba.data.vndetails
 
+import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.network.NetworkException
-import org.vndba.data.vndetails.remote.VnDetailsRemoteDataSource
 import org.vndba.support.vndbmodel.VnId
 
+/** The functions of lot L2 behave as before, with the Repository of lot L3 (`L2-I16`). */
 class VnDetailsRepositoryTest {
     private val v4 = VnId(4)
+    private var opened: DetailsHarness? = null
 
-    private fun repository(test: TestApi) = VnDetailsRepository(VnDetailsRemoteDataSource(test.api))
+    @After
+    fun tearDown() {
+        opened?.close()
+    }
+
+    /** The Repository over an in-memory database, a fixed clock, the counting dispatcher and a recording reporter. */
+    private fun repository(respond: MockRequestHandler): VnDetailsRepository =
+        DetailsHarness(CountingDispatcher(), respond).also { opened = it }.repository
 
     @Test
     fun fetchDetailsReturnsTheModel() =
         runTest {
-            val test = testApi { jsonResponse(fixture("real-vn-v4-details.json")) }
+            val repository = repository { jsonResponse(fixture("real-vn-v4-details.json")) }
 
-            val details = repository(test).fetchDetails(v4)
+            val details = repository.fetchDetails(v4)
 
             assertNotNull(details)
             assertEquals(v4, details!!.summary.id)
@@ -34,22 +44,22 @@ class VnDetailsRepositoryTest {
     @Test
     fun fetchDetailsReturnsNullForAnEmptyResult() =
         runTest {
-            val test = testApi { jsonResponse("""{"results":[],"more":false}""") }
+            val repository = repository { jsonResponse("""{"results":[],"more":false}""") }
 
-            assertNull(repository(test).fetchDetails(VnId(999_999_999)))
+            assertNull(repository.fetchDetails(VnId(999_999_999)))
         }
 
     @Test
     fun characterPagesMapEveryPage() =
         runTest {
             var calls = 0
-            val test =
-                testApi {
+            val repository =
+                repository {
                     calls++
                     jsonResponse(fixture(if (calls == 1) "real-characters-v4.json" else "edge-characters-shapes.json"))
                 }
 
-            val pages = repository(test).characterPages(v4).toList()
+            val pages = repository.characterPages(v4).toList()
 
             assertEquals(listOf(3, 2), pages.map { it.items.size })
             assertEquals(listOf(true, false), pages.map { it.hasMore })
@@ -60,13 +70,13 @@ class VnDetailsRepositoryTest {
     fun releasePagesMapEveryPage() =
         runTest {
             var calls = 0
-            val test =
-                testApi {
+            val repository =
+                repository {
                     calls++
                     jsonResponse(fixture(if (calls == 1) "real-releases-v4.json" else "edge-releases-shapes.json"))
                 }
 
-            val pages = repository(test).releasePages(v4).toList()
+            val pages = repository.releasePages(v4).toList()
 
             assertEquals(listOf(3, 2), pages.map { it.items.size })
             assertEquals(listOf(true, false), pages.map { it.hasMore })
@@ -76,8 +86,7 @@ class VnDetailsRepositoryTest {
     @Test
     fun anErrorOfTheDataSourceIsRethrownUnchanged() =
         runTest {
-            val test = testApi { jsonResponse("{}", HttpStatusCode.InternalServerError) }
-            val repository = repository(test)
+            val repository = repository { jsonResponse("{}", HttpStatusCode.InternalServerError) }
 
             val details = runCatching { repository.fetchDetails(v4) }.exceptionOrNull()
             val characters = runCatching { repository.characterPages(v4).toList() }.exceptionOrNull()
