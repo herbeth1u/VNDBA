@@ -6,12 +6,6 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// ARCH-DATA-3: the one exception to "KSP in `:app` only": the schema location of the migration test database
-// (`MigrationTestDatabase`), which `MigrationTestHelper` reads. The real schema stays in `:app`.
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
-}
-
 dependencies {
     implementation(projects.core.common)
     // `api`: `VnId`, `Page` and the other shared types are in the public signatures, and a feature reaches them
@@ -28,8 +22,6 @@ dependencies {
     implementation(libs.koin.core)
 
     testImplementation(libs.sqlite.bundled)
-    // `MigrationTestHelper` for the test of the migration mechanism (L3-I20); it does not run in `:app` (H5).
-    testImplementation(libs.room3.testing)
     // A `MockEngine` client of the tests installs the same `ContentNegotiation` as `createHttpClient` (errata E5).
     testImplementation(libs.ktor.client.content.negotiation)
     testImplementation(libs.ktor.serialization.kotlinx.json)

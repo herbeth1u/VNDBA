@@ -32,7 +32,7 @@ Status: Decided by the project owner on 2026-12-21 (questions Q1 to Q12 of lot L
 - Length: by band first (1 to 5, from the minutes when known, otherwise from the category), then by known minutes, then by id. An entry with no band is last. The band thresholds are project constants (120, 600, 1800 and 3000 minutes), because the documents of VNDB give no hour ranges.
 - Filters: the groups Status, Wishlist, Vote and custom labels combine with AND. Inside Vote and inside the custom labels the values combine with OR. Status and Wishlist hold one value at a time.
 
-**The schema version.** It stays 1 until the release 5.0.0. Before 5.0.0 the schema changes by destructive recreation on version 1 only, with no `Migration`, no `2.json` and no `3.json`; the developer clears the application data of the emulator when the layout changes. From 5.0.0 every schema change ships a `Migration` with a test, and a destructive recreation is allowed in debug only (`ARCH-DATA-10`). The migration mechanism is tested in `:data:vnlist` with `MigrationTestHelper`.
+**The schema version.** It stays 1 until the release 5.0.0. Before 5.0.0 the schema changes by destructive recreation on version 1 only, with no `Migration`, no `2.json` and no `3.json`; the developer clears the application data of the emulator when the layout changes. From 5.0.0 every schema change ships a `Migration` with a test, and a destructive recreation is allowed in debug only (`ARCH-DATA-10`). A migration is tested on the real database, never on a test database made for the test (amended on 2026-12-21, review of the pull request 178).
 
 **The structure of the data modules.**
 - A read query lists its columns and never uses `SELECT *` (`ARCH-DATA-15`).
@@ -40,7 +40,7 @@ Status: Decided by the project owner on 2026-12-21 (questions Q1 to Q12 of lot L
 - A DataSource is `internal` and is named `<Module><Source>DataSource` (`ARCH-MOD-12`). The placeholder `VnListDataSource` is replaced by `VnListDatabaseDataSource`.
 - Three architecture tests make these rules checkable (tests 18 to 20 of [dependency rules](../architecture/dependency-rules.md#architecture-tests-to-write-at-lot-l0)).
 
-**The test library.** `room3-testing`, at the version of `room3` (3.0.3), in test scope, is added to the catalog (`DEPS-5`). The owner validated this proposal by merging the specification of lot L3.
+**The test library.** `room3-testing` (`MigrationTestHelper`) is allowed, in test scope, to test the migrations of the real database after 5.0.0 (`DEPS-5`). It is not in the catalog now: the first lot that ships a `Migration` adds it, at the version of `room3`. The pull request 4 of lot L3 added it with a test database and removed both on the review of the owner (2026-12-21): Room has its own tests of its migration mechanism, so a test database proves nothing about the application.
 
 **The nullability of the DTOs.** A property is as nullable as the official documentation says, including the type of the elements inside a generic. When the documentation is silent, the property is nullable with a default of `null`. Lot L3 audits every DTO against this rule, and `CharacterDto.sex` and `gender` become `List<String?>`.
 
@@ -63,6 +63,7 @@ Status: Decided by the project owner on 2026-12-21 (questions Q1 to Q12 of lot L
 | Public DataSource classes, so that `Module.verify()` sees their constructor | The Koin controls resolve the class with `get()`, and `verify()` of the whole graph stays in `AppModuleTest` |
 | A DataSource named after its module only | The name must carry the type of the source |
 | `MigrationTestHelper` in a JVM test of `:app` | It does not run there (measured) |
+| A test database and tests of the migration mechanism in `:data:vnlist`, before the first real migration | Owner, review of the pull request 178: it tests Room, not the application, and it costs a dependency, a `room.schemaLocation` argument and three schema files |
 | Foreign keys with `ON DELETE CASCADE` | The deletes are explicit and transactional in chunks of 500 ids, and a cascade would hide a missing delete from the tests |
 
 ## Consequences
@@ -91,5 +92,5 @@ Every figure was taken on a JVM on the development PC (bundled SQLite 3.50.x), o
 - The default sort of My VN list, which title sort a screen uses, the precedence of the status sort when an entry has more than one of the labels 1 to 4, the mapping of the vote chips to ranges of the raw vote, the scope of the text search and the count shown for the virtual labels 0 and 7: lot L7.
 - Whether logout also clears the details cache: lot L4.
 - Where the tags of the VNs of the list are stored: lot L15.
-- A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16.
+- A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16. Which module runs it (`MigrationTestHelper` does not run in a JVM test of `:app`) is decided then.
 - The replay of the measurements on the emulator: lots L7 and L8.
