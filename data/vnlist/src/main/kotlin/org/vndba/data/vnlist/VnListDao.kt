@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 internal const val DELETE_CHUNK_SIZE: Int = 500
 
 /** The DAO references only the tables of its own module (ARCH-DEP-6). No read query uses `SELECT *` (ARCH-DATA-15). */
+@Suppress("TooManyFunctions") // The contract of lot L3 lists every statement: one function per query.
 @Dao
 interface VnListDao {
     @Upsert

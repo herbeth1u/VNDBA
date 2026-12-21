@@ -25,6 +25,7 @@ import java.time.Instant
  *
  * Every `suspend` function runs on the injected IO dispatcher, and so do the two flows (ARCH-STATE-18).
  */
+@Suppress("TooManyFunctions") // The remote functions of lot L2 and the local ones of lot L3 are one contract.
 class VnListRepository internal constructor(
     private val remote: VnListRemoteDataSource,
     private val local: VnListDatabaseDataSource,
@@ -33,13 +34,16 @@ class VnListRepository internal constructor(
     suspend fun fetchLabels(token: String): List<UlistLabel> = remote.fetchLabels(token).labels.map { it.toModel() }
 
     /** Every entry, sorted by `id` ascending (first synchronisation). A cold flow. */
-    fun entryPages(token: String): Flow<Page<UlistEntry>> = remote.entryPages(token).map { page -> page.toPage { it.toModel() } }
+    fun entryPages(token: String): Flow<Page<UlistEntry>> =
+        remote.entryPages(token).map { page -> page.toPage { it.toModel() } }
 
     /** Every entry, sorted by `lastmod` descending (incremental synchronisation). A cold flow. */
-    fun recentEntryPages(token: String): Flow<Page<UlistEntry>> = remote.recentEntryPages(token).map { page -> page.toPage { it.toModel() } }
+    fun recentEntryPages(token: String): Flow<Page<UlistEntry>> =
+        remote.recentEntryPages(token).map { page -> page.toPage { it.toModel() } }
 
     /** The identifier and the last modification of every entry (deletion sweep). A cold flow. */
-    fun sweepPages(token: String): Flow<Page<UlistSweepEntry>> = remote.sweepPages(token).map { page -> page.toPage { it.toModel() } }
+    fun sweepPages(token: String): Flow<Page<UlistSweepEntry>> =
+        remote.sweepPages(token).map { page -> page.toPage { it.toModel() } }
 
     /** Every entry as a card, ordered by id ascending. A cold flow that emits again after every change. */
     fun observeCards(): Flow<List<VnListCard>> = local.observeCards().flowOn(dispatchers.io)

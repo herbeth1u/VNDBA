@@ -23,7 +23,7 @@ internal class VnListDatabaseDataSource(
     /** Every label with its local count, ordered by id ascending. */
     fun observeLabels(): Flow<List<VnLabel>> = dao.observeLabels().map { rows -> rows.map { it.toModel() } }
 
-    /** Writes the entries and replaces the label links of each of them. When an id is repeated, the later entry wins. */
+    /** Writes the entries and replaces the label links of each. When an id is repeated, the later entry wins. */
     suspend fun saveEntries(entries: List<UlistEntry>) {
         if (entries.isEmpty()) return
         val rows = entries.map { it.toEntities() }.associateBy { it.entry.vnId }.values
