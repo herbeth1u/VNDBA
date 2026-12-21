@@ -9,7 +9,7 @@ Status: draft, last reviewed 2026-12-21
 | LA | `ErrorReporter` of `:core:logging`: `suspend fun capture(throwable: Throwable)`, never throws. `AppInfo.isDebug` of `:core:info`. `AppDispatchers` of `:core:common`: `io` and `default` | [LA](../LA.md) |
 | L2 | `VnId`, `Released` (`Tba`, `YearOnly`, `YearAndMonth`, `FullDate`, `Unrecognised`, `Released.parse`), `VnImage`, `ImageSize`, `DisplayTitles`, `Page` and `nullIfBlank` of `:support:vndbmodel` | [L2 contracts](../L2/contracts.md#exposes) |
 | L2 | `UlistEntry`, `UlistEntryLabel`, `UlistVn`, `UlistLabel`, `UlistSweepEntry` of `:data:vnlist`, and the remote functions of `VnListRepository` (`fetchLabels`, `entryPages`, `recentEntryPages`, `sweepPages`); L3 keeps `recentEntryPages` and `sweepPages` unchanged, and makes `fetchLabels` and `entryPages` internal behind `refreshLabels` and `refreshAllEntries` (errata E2) | [L2 contracts](../L2/contracts.md#exposes) |
-| L2 | `VnDetailsRepository.fetchDetails`, `characterPages` and `releasePages`, which L3 keeps unchanged and calls; the models of `model/VnDetailsModels.kt` (`VnDetails` and its parts, `VnCharacter` and its parts, `VnRelease` and its parts); `VnImage`, `ImageSize`, `VnTitle` and `Page(items, hasMore)` of `:support:vndbmodel`. The internal `VnDetailsRemoteDataSource`, the DTOs and the field sets are not touched | [L2 contracts](../L2/contracts.md#exposes) |
+| L2 | `VnDetailsRepository.fetchDetails`, `characterPages` and `releasePages`, which L3 calls and makes `internal` (errata E5); the models of `model/VnDetailsModels.kt` (`VnDetails` and its parts, `VnCharacter` and its parts, `VnRelease` and its parts); `VnImage`, `ImageSize`, `VnTitle` and `Page(items, hasMore)` of `:support:vndbmodel`. The internal `VnDetailsRemoteDataSource`, the DTOs and the field sets are not touched | [L2 contracts](../L2/contracts.md#exposes) |
 | ADR 0003, ADR 0004 | Entities and DAOs in the `:data` modules, the one `@Database` in `:app`; Room 3 with the bundled SQLite driver | [ADR 0003](../../decisions/0003-room-split-across-data-modules.md), [ADR 0004](../../decisions/0004-room-3-with-the-bundled-sqlite-driver.md) |
 
 ## Exposes
@@ -564,10 +564,13 @@ internal class VnDetailsDatabaseDataSource(private val dao: VnDetailsDao, privat
     suspend fun clearAll()
 }
 
-/** The codec of the stored bytes. */
+/**
+ * What this module decides about the stored bytes: the container (a gzip of the JSON text) and the layout hash of each
+ * section. The compression and the hash are generic and live in `:core:common` (block 8, errata E6).
+ */
 internal object VnDetailsBlobCodec {
-    fun encode(json: String): ByteArray
-    fun decode(body: ByteArray): String
+    fun encode(json: String): ByteArray // gzipText(json)
+    fun decode(body: ByteArray): String // gunzipText(body)
     fun layoutHash(section: DetailsSection): String
 }
 
@@ -586,7 +589,11 @@ class VnDetailsRepository internal constructor(
     private val dispatchers: AppDispatchers,
     private val errorReporter: ErrorReporter,
 ) {
-    // fetchDetails, characterPages and releasePages of lot L2 are unchanged.
+    // fetchDetails, characterPages and releasePages of lot L2 are `internal` (errata E5): nothing happens between a
+    // fetch and its store, so a feature calls `cached*` and `refresh*` only, like `refreshLabels` and `refreshAllEntries`.
+    internal suspend fun fetchDetails(id: VnId): VnDetails?
+    internal fun characterPages(id: VnId): Flow<Page<VnCharacter>>
+    internal fun releasePages(id: VnId): Flow<Page<VnRelease>>
 
     /** The cached details, or null on a miss: no row, a `format` or `layout_hash` that differs, or a corrupt row. */
     suspend fun cachedDetails(id: VnId): Cached<VnDetails>?
@@ -610,8 +617,8 @@ The database models, called records:
 5. The JSON text is `Json.Default` (explicit nulls, no unknown key accepted) applied to `VnDetailsRecord` for the details, to `List<VnCharacterRecord>` for the characters and to `List<VnReleaseRecord>` for the releases.
 
 Guarantees:
-1. The body of a row is the UTF-8 encoding of the compact JSON text of the record (or of the list of records), compressed with `GZIPOutputStream` at its default level. `encode` and `decode` are inverse for any text.
-2. `layoutHash(section)` is the first `LAYOUT_HASH_LENGTH` characters, in lower case hexadecimal, of the SHA-256 digest of `describe(descriptor)` encoded in UTF-8, where `descriptor` is the `SerialDescriptor` of `VnDetailsRecord` for `Details`, of `List<VnCharacterRecord>` for `Characters` and of `List<VnReleaseRecord>` for `Releases`, and `describe(d)` is the text `d.serialName + "(" + (0 until d.elementsCount).joinToString(",") { d.getElementName(it) + ":" + describe(d.getElementDescriptor(it)) } + ")"`. A change to a record class changes the hash of the sections that contain it, with nothing to raise by hand.
+1. The body of a row is the UTF-8 encoding of the compact JSON text of the record (or of the list of records), compressed with `GZIPOutputStream` at its default level (`gzipText` and `gunzipText` of `:core:common`, block 8). `encode` and `decode` are inverse for any text.
+2. `layoutHash(section)` is the first `LAYOUT_HASH_LENGTH` characters, in lower case hexadecimal, of the SHA-256 digest of `describeSerialLayout(descriptor)` encoded in UTF-8 (`serialLayoutHash(descriptor, LAYOUT_HASH_LENGTH)` of `:core:common`, block 8), where `descriptor` is the `SerialDescriptor` of `VnDetailsRecord` for `Details`, of `List<VnCharacterRecord>` for `Characters` and of `List<VnReleaseRecord>` for `Releases`, and `describeSerialLayout(d)` is the text `d.serialName + "(" + (0 until d.elementsCount).joinToString(",") { d.getElementName(it) + ":" + describeSerialLayout(d.getElementDescriptor(it)) } + ")"`. A change to a record class changes the hash of the sections that contain it, with nothing to raise by hand.
 3. A row is a hit only when `format == DETAILS_BLOB_FORMAT` and `layout_hash` equals the current hash. A row that fails this test is a miss, is not deleted by the read, and is replaced by the next refresh.
 4. A hit decodes the body into the record, then into the model. An `IOException` or an `IllegalArgumentException` (the `SerializationException` of the decode is one, and so is the check of `VnId`) raised by the gunzip, the decode or the conversion makes the row corrupt: the DataSource throws `CorruptDetailsCacheException(id, section)`. A `CancellationException` is never caught. The exception is not an `ExpectedFailure`, has no cause, and its message holds no byte of the body.
 5. The Repository catches `CorruptDetailsCacheException` in each `cached*` function: it calls `errorReporter.capture(exception)` once, calls `local.discard(id, section)`, and returns null. A hit calls `local.touch(id)` once, after the read succeeded. A miss writes nothing.
@@ -631,6 +638,26 @@ Guarantees:
 1. `Tba` gives `TBA`; `YearOnly` gives the year padded with zeros to four digits; `YearAndMonth` gives `YYYY-MM`; `FullDate` gives `YYYY-MM-DD`, each number padded with zeros; `Unrecognised(raw)` gives `raw`; null gives null.
 2. `Released.parse(x.toRaw())` equals `x` for every `x` that `Released.parse` can return, and for null.
 3. Both `:data:vnlist` (the column `released`) and `:data:vndetails` (the records) use this function, so that the two modules write the same text without sharing a data format between data sources.
+
+### 8. Generic compression and layout hash in :core:common
+Package `org.vndba.core.common`. Files `core/common/src/main/kotlin/org/vndba/core/common/GzipText.kt` and `SerialLayout.kt`. Nothing here knows VNDB (`ARCH-DEP-3`). The module gains `api(libs.kotlinx.serialization.json)`, because `SerialDescriptor` is in a public signature, and the plugin `kotlin.serialization` for its tests (a library and a plugin of the catalog, `DEPS-3`).
+```kotlin
+/** The UTF-8 bytes of [text], compressed with `GZIPOutputStream` at its default level. */
+fun gzipText(text: String): ByteArray
+
+/** The inverse of [gzipText]. Throws an `IOException` when [bytes] is not a complete gzip stream. */
+fun gunzipText(bytes: ByteArray): String
+
+/** The text `serialName(name:type,...)` of a descriptor, nullability and nesting included. */
+fun describeSerialLayout(descriptor: SerialDescriptor): String
+
+/** The first [length] (1 to 64) lower case hexadecimal characters of the SHA-256 digest of [describeSerialLayout]. */
+fun serialLayoutHash(descriptor: SerialDescriptor, length: Int): String
+```
+Guarantees:
+1. `gunzipText(gzipText(x)) == x` for any text. `gunzipText` of bytes that are not a complete gzip stream throws an `IOException`.
+2. `serialLayoutHash` changes when a property is added, removed, renamed, retyped or made nullable, in the class or in a class nested in it, and a `length` outside 1 to 64 is an `IllegalArgumentException`.
+3. `VnDetailsBlobCodec` calls these functions and adds only what this module decides: the container is a gzip of the JSON text (`DETAILS_BLOB_FORMAT`), the hash has `LAYOUT_HASH_LENGTH` characters, and the three root descriptors are the ones of block 6.
 
 ## Invariants
 | ID | Invariant (always true) | Tested by |
