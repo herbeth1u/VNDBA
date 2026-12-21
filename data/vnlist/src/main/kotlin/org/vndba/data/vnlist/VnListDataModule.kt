@@ -6,12 +6,13 @@ import org.vndba.data.vnlist.remote.VnListRemoteDataSource
 import org.vndba.support.vndbclient.vndbClientModule
 
 /**
- * The Koin module of `:data:vnlist` (ARCH-MOD-9). The DAO is provided by `:app`, which owns the database. Nothing here
- * makes a request when it is created (`PROD-7`).
+ * The Koin module of `:data:vnlist` (ARCH-MOD-9). The DAO and `AppDispatchers` are provided by `:app`, which owns the
+ * database. Nothing here makes a request when it is created (`PROD-7`).
  */
 val vnListDataModule =
     module {
         includes(vndbClientModule)
+        singleOf(::VnListDatabaseDataSource)
         singleOf(::VnListRemoteDataSource)
         singleOf(::VnListRepository)
     }

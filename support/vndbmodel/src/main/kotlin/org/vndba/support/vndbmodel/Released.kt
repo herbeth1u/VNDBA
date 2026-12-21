@@ -68,3 +68,22 @@ sealed interface Released {
             }
     }
 }
+
+private const val YEAR_DIGITS = 4
+private const val TWO_DIGITS = 2
+
+private fun Int.padded(digits: Int): String = toString().padStart(digits, '0')
+
+/**
+ * The canonical text of a release date, the inverse of [Released.parse]: `TBA`, `YYYY`, `YYYY-MM` or `YYYY-MM-DD`,
+ * each number padded with zeros, and the raw text of an [Released.Unrecognised]. Null for null.
+ */
+fun Released?.toRaw(): String? =
+    when (this) {
+        null -> null
+        Released.Tba -> "TBA"
+        is Released.YearOnly -> year.padded(YEAR_DIGITS)
+        is Released.YearAndMonth -> "${year.padded(YEAR_DIGITS)}-${month.padded(TWO_DIGITS)}"
+        is Released.FullDate -> "${year.padded(YEAR_DIGITS)}-${month.padded(TWO_DIGITS)}-${day.padded(TWO_DIGITS)}"
+        is Released.Unrecognised -> raw
+    }

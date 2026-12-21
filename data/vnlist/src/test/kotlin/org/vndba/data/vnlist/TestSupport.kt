@@ -1,5 +1,7 @@
 package org.vndba.data.vnlist
 
+import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -15,17 +17,21 @@ import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Assume.assumeTrue
+import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpCaller
 import org.vndba.core.network.NetworkJson
 import org.vndba.core.network.RetryPolicy
 import org.vndba.core.network.TokenBucket
 import org.vndba.core.network.createOkHttpClient
+import org.vndba.data.vnlist.remote.VnListRemoteDataSource
 import org.vndba.support.vndbclient.VndbApi
 import org.vndba.support.vndbclient.VndbClientSettings
 import org.vndba.support.vndbclient.VndbConfig
 import org.vndba.support.vndbclient.createVndbApi
+import kotlin.coroutines.CoroutineContext
 
 /** The token of the tests. It is made up: no real token is ever written in the repository (`SEC-2`). */
 const val TEST_TOKEN: String = "test-token-value"
@@ -38,6 +44,38 @@ class RecordingErrorReporter : ErrorReporter {
         captured += throwable
     }
 }
+
+/** Both dispatchers are the one of the test. */
+class TestAppDispatchers(
+    dispatcher: CoroutineDispatcher,
+) : AppDispatchers {
+    override val io: CoroutineDispatcher = dispatcher
+    override val default: CoroutineDispatcher = dispatcher
+}
+
+/** Counts how many times a block was dispatched on it, and runs the block at once. */
+class CountingDispatcher : CoroutineDispatcher() {
+    var count = 0
+        private set
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        count++
+        block.run()
+    }
+}
+
+/** The small database of the module, in memory, with the bundled driver (ARCH-DATA-5). The caller closes it. */
+fun inMemoryListDatabase(): ListTestDatabase =
+    Room
+        .inMemoryDatabaseBuilder<ListTestDatabase>()
+        .setDriver(BundledSQLiteDriver())
+        .build()
+
+/** A `VnListRemoteDataSource` whose engine fails on any request: the local tests send none. */
+internal fun silentRemote(): VnListRemoteDataSource = VnListRemoteDataSource(testApi { error("A local test must not send a request") }.api)
 
 /** A `VndbApi` over a `MockEngine`, with the same `ContentNegotiation` as `createHttpClient`. */
 class TestApi(
