@@ -12,7 +12,6 @@ import org.vndba.support.vndbclient.vndbClientModule
 val vnListDataModule =
     module {
         includes(vndbClientModule)
-        singleOf(::VnListDataSource)
         singleOf(::VnListRemoteDataSource)
         singleOf(::VnListRepository)
     }

@@ -3,26 +3,40 @@ package org.vndba.data.vnlist
 import androidx.room3.Room
 import androidx.room3.useReaderConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
-/** Architecture test 14: the DAOs run on a small database of the module, with the bundled driver (ARCH-DATA-5). */
+/**
+ * Architecture test 14: the DAOs run on a small database of the module, with the bundled driver (ARCH-DATA-5). The
+ * reactivity tests (`ARCH-DATA-8`, `L3-I8`) collect on a real dispatcher, because Room runs its queries on its own
+ * context, and wait for the emission that they expect with a timeout.
+ */
 class VnListDaoTest {
-    private lateinit var database: SampleTestDatabase
+    private lateinit var database: ListTestDatabase
+    private lateinit var dao: VnListDao
 
     @Before
     fun setUp() {
         database =
             Room
-                .inMemoryDatabaseBuilder<SampleTestDatabase>()
+                .inMemoryDatabaseBuilder<ListTestDatabase>()
                 .setDriver(BundledSQLiteDriver())
                 .build()
+        dao = database.vnListDao()
     }
 
     @After
@@ -30,30 +44,44 @@ class VnListDaoTest {
         database.close()
     }
 
-    @Test
-    fun junctionTableIsWithoutRowId() =
-        runTest {
-            val sql = tableSql("sample_vn_label")
-            assertNotNull("sample_vn_label must exist", sql)
-            assertTrue("expected WITHOUT ROWID in: $sql", sql!!.contains("WITHOUT ROWID", ignoreCase = true))
-        }
+    private fun vn(
+        id: Int,
+        title: String = "VN $id",
+    ) = VnEntity(
+        id = id,
+        title = title,
+        alttitle = null,
+        olang = null,
+        imageThumbnail = null,
+        imageWidth = null,
+        imageHeight = null,
+        imageSexual = null,
+        imageViolence = null,
+        released = null,
+        length = null,
+        lengthMinutes = null,
+        lengthVotes = null,
+        rating = null,
+        votecount = null,
+    )
 
-    @Test
-    fun observesTheVnsSortedByTitle() =
-        runTest {
-            val dao = database.vnListDao()
-            dao.insertVns(listOf(SampleVnEntity("v2", "Beta"), SampleVnEntity("v1", "Alpha")))
-            assertEquals(listOf("v1", "v2"), dao.observeVns().first().map { it.id })
-        }
+    private fun ulist(
+        id: Int,
+        lastmod: Long = id.toLong(),
+        vote: Int? = null,
+    ) = UlistEntity(vnId = id, added = 1, lastmod = lastmod, voted = null, vote = vote, notes = null)
 
-    @Test
-    fun findsTheVnsOfALabelThroughTheJunctionTable() =
-        runTest {
-            val dao = database.vnListDao()
-            dao.insertVns(listOf(SampleVnEntity("v1", "Alpha"), SampleVnEntity("v2", "Beta")))
-            dao.insertLabels(listOf(SampleLabelEntity(1, "Playing")))
-            dao.insertLinks(listOf(SampleVnLabelEntity("v2", 1)))
-            assertEquals(listOf("v2"), dao.vnsWithLabel(1).map { it.id })
+    private suspend fun save(
+        ids: List<Int>,
+        links: List<UlistLabelEntity> = emptyList(),
+    ) = dao.saveEntries(ids.map { vn(it) }, ids.map { ulist(it) }, links)
+
+    private suspend fun scalar(sql: String): Long =
+        database.useReaderConnection { connection ->
+            connection.usePrepared(sql) {
+                it.step()
+                it.getLong(0)
+            }
         }
 
     private suspend fun tableSql(name: String): String? =
@@ -62,4 +90,157 @@ class VnListDaoTest {
                 if (it.step()) it.getText(0) else null
             }
         }
+
+    /** Collects [flow] on a real dispatcher and waits, with a timeout, for an emission that satisfies a predicate. */
+    private class Emissions<T>(
+        private val channel: Channel<T>,
+    ) {
+        suspend fun awaitMatching(predicate: (T) -> Boolean): T =
+            withContext(Dispatchers.Default) {
+                withTimeout(EMISSION_TIMEOUT) {
+                    var value = channel.receive()
+                    while (!predicate(value)) value = channel.receive()
+                    value
+                }
+            }
+    }
+
+    private fun <T> TestScope.collecting(flow: Flow<T>): Emissions<T> {
+        val channel = Channel<T>(Channel.UNLIMITED)
+        backgroundScope.launch(Dispatchers.Default) { flow.collect { channel.send(it) } }
+        return Emissions(channel)
+    }
+
+    @Test
+    fun ulistLabelIsWithoutRowId() =
+        runTest {
+            val sql = tableSql("ulist_label")
+            assertNotNull("ulist_label must exist", sql)
+            assertTrue("expected WITHOUT ROWID in: $sql", sql!!.contains("WITHOUT ROWID", ignoreCase = true))
+        }
+
+    @Test
+    fun observeCardsReEmitsAfterAWriteToEachTable() =
+        runTest {
+            val cards = collecting(dao.observeCards())
+            save(listOf(1))
+            cards.awaitMatching { rows -> rows.map { it.title } == listOf("VN 1") }
+
+            dao.upsertVns(listOf(vn(1, "Renamed")))
+            cards.awaitMatching { rows -> rows.map { it.title } == listOf("Renamed") }
+
+            dao.upsertUlist(listOf(ulist(1, vote = 90)))
+            cards.awaitMatching { rows -> rows.map { it.vote } == listOf(90) }
+
+            dao.insertUlistLabels(listOf(UlistLabelEntity(vnId = 1, labelId = 11)))
+            cards.awaitMatching { rows -> rows.map { it.labelIds } == listOf("11") }
+        }
+
+    @Test
+    fun observeLabelsReEmitsAfterAWriteToEachTable() =
+        runTest {
+            save(listOf(1))
+            val labels = collecting(dao.observeLabels())
+
+            dao.upsertLabels(listOf(LabelEntity(id = 11, isPrivate = false, label = "Custom")))
+            labels.awaitMatching { rows -> rows.map { it.id to it.entryCount } == listOf(11 to 0) }
+
+            dao.insertUlistLabels(listOf(UlistLabelEntity(vnId = 1, labelId = 11)))
+            labels.awaitMatching { rows -> rows.map { it.id to it.entryCount } == listOf(11 to 1) }
+        }
+
+    @Test
+    fun noRowIsOrphanedAfterDeleteAndClear() =
+        runTest {
+            val ids = (1..6).toList()
+            dao.upsertLabels(listOf(LabelEntity(1, isPrivate = false, label = "Playing")))
+            save(ids, ids.map { UlistLabelEntity(it, 1) })
+
+            dao.deleteEntries(listOf(2, 5))
+
+            assertEquals(0, scalar("SELECT COUNT(*) FROM vn WHERE id NOT IN (SELECT vn_id FROM ulist)"))
+            assertEquals(0, scalar("SELECT COUNT(*) FROM ulist_label WHERE vn_id NOT IN (SELECT vn_id FROM ulist)"))
+            assertEquals(listOf(1, 3, 4, 6), dao.entryIds())
+
+            dao.clearList()
+
+            for (table in listOf("vn", "ulist", "label", "ulist_label")) {
+                assertEquals("$table must be empty", 0, scalar("SELECT COUNT(*) FROM $table"))
+            }
+        }
+
+    @Test
+    fun observeCardsJoinsLabelIdsAndOrdersById() =
+        runTest {
+            dao.saveEntries(
+                vns = listOf(vn(3), vn(1), vn(2)),
+                entries = listOf(ulist(3), ulist(1), ulist(2)),
+                links = listOf(UlistLabelEntity(2, 11), UlistLabelEntity(2, 1)),
+            )
+            val cards = collecting(dao.observeCards())
+
+            val rows = cards.awaitMatching { it.size == 3 }
+
+            assertEquals(listOf(1, 2, 3), rows.map { it.id })
+            assertNull(rows[0].labelIds)
+            assertEquals(setOf("1", "11"), rows[1].labelIds!!.split(',').toSet())
+            assertNull(rows[2].labelIds)
+        }
+
+    @Test
+    fun deleteEntriesWorksAboveOneChunk() =
+        runTest {
+            val ids = (1..1_201).toList()
+            save(ids, ids.map { UlistLabelEntity(it, 10) })
+            assertEquals(1_201, dao.entryCount())
+
+            dao.deleteEntries(ids)
+
+            assertEquals(0, dao.entryCount())
+            assertEquals(0, scalar("SELECT COUNT(*) FROM vn"))
+            assertEquals(0, scalar("SELECT COUNT(*) FROM ulist_label"))
+        }
+
+    @Test
+    fun replaceLabelsKeepsExactlyTheGivenIds() =
+        runTest {
+            fun label(id: Int) = LabelEntity(id, isPrivate = false, label = "L$id")
+            suspend fun ids(): List<Long> {
+                val count = scalar("SELECT COUNT(*) FROM label")
+                return (0 until count).map { index ->
+                    scalar("SELECT id FROM label ORDER BY id LIMIT 1 OFFSET $index")
+                }
+            }
+
+            dao.replaceLabels(listOf(label(1), label(2)))
+            assertEquals(listOf(1L, 2L), ids())
+
+            dao.replaceLabels(listOf(label(2), label(3)))
+            assertEquals(listOf(2L, 3L), ids())
+
+            dao.replaceLabels(emptyList())
+            assertEquals(emptyList<Long>(), ids())
+        }
+
+    @Test
+    fun highestLastmodAndEntryCount() =
+        runTest {
+            assertNull(dao.highestLastmod())
+            assertEquals(0, dao.entryCount())
+            assertEquals(emptyList<Int>(), dao.entryIds())
+
+            dao.saveEntries(
+                vns = listOf(vn(7), vn(4)),
+                entries = listOf(ulist(7, lastmod = 50), ulist(4, lastmod = 90)),
+                links = emptyList(),
+            )
+
+            assertEquals(90L, dao.highestLastmod())
+            assertEquals(2, dao.entryCount())
+            assertEquals(listOf(4, 7), dao.entryIds())
+        }
+
+    private companion object {
+        val EMISSION_TIMEOUT = 10.seconds
+    }
 }
