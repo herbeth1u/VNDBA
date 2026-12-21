@@ -51,5 +51,5 @@ The Summary tab shows an "External links" block built from `extlinks`. AniDB app
 | Splitting the APK by ABI | One universal APK. |
 
 ## Open points
-- Where FTS5 is used and what its tables hold: FTS5 is strongly recommended for 5.0.0 (see [data layer](../architecture/data-layer.md)); to specify at lots L3 and L7.
+- FTS5 is not used in 5.0.0 ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md)): the text filter of My VN list works in memory.
 - Whether Recommendations is cut: decided after its prototype at lot L15.

@@ -1,6 +1,6 @@
 # Filters and sorting
 
-Purpose: define the filter syntax, the requirements of the typed filter builder, the sort keys of each endpoint, what is not filterable or sortable, and the eight local sorts of My VN list.
+Purpose: define the filter syntax, the requirements of the typed filter builder, the sort keys of each endpoint, what is not filterable or sortable, and the nine local sort orders of My VN list.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
 Evidence: see "How to read the evidence" in [overview](overview.md). `Live` means a call on 2026-12-10, PC to API.
@@ -97,26 +97,28 @@ Status: Recommended, derived from the measured limits.
 6. The label filter on `/ulist` takes a label id (integer). Custom label ids are per user, so a custom label is chosen by its id from the synchronised labels, not by a constant.
 7. The builder is covered by unit tests that compare the produced JSON with expected JSON documents (see [fixtures and tests](fixtures-and-tests.md)).
 
-## The eight local sorts of My VN list
-Status: Recommended. The list is sorted and filtered in SQL, ascending or descending, see [data layer](../architecture/data-layer.md) (`ARCH-DATA-8`). Ties are broken by `id`. The generic NULL rule `(expr IS NULL), expr DIR, id` puts an unknown value last in both directions.
+## The nine local sort orders of My VN list
+Status: Decided ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md), lot L3). Room reads the list with one fixed query, and the sort and the filters are Kotlin functions on that list, in memory, ascending or descending, see [data layer](../architecture/data-layer.md) (`ARCH-DATA-8`). Ties are broken by `id` ascending. A null key is last in both directions.
 
 | Sort | Source value | Notes |
 |---|---|---|
-| Id | The number of the VN id | Sort on the number: `v97` is after `v4` |
-| Title | `title` (romanized) or `alttitle ?: title` (original), according to the "Titles language" preference | The server never sorts the user's list by title |
-| Release date | `released`, as a derived sort key (`ARCH-DATA-13`) | See "Open points" |
-| Length | `length_minutes`, otherwise the category `length` | See "Open points" |
+| Id | The number of the VN id | Sort on the number: `v97` is after `v4`. No tie exists |
+| Title (romanised) | `title`, normalised | The server never sorts the user's list by title |
+| Title (original) | `alttitle`, otherwise `title`, normalised | Which of the two title sorts a screen uses depends on the "Titles language" preference (lot L7) |
+| Release date | `released`, as a sort key computed in memory (`ARCH-DATA-13`) | Ascending: the dated entries, a partial date after the complete dates of its period, then `TBA`, then the entries without a date. Descending: `TBA`, then the dated entries from the newest, then the entries without a date |
+| Length | A band from 1 to 5, then the known minutes | The band comes from `length_minutes` when known (below 120 minutes: 1; 120 to 599: 2; 600 to 1799: 3; 1800 to 2999: 4; 3000 and above: 5), otherwise from the category `length`. Within a band, the entries with known minutes come before the others, whatever the direction. An entry with no band is last. The thresholds are project constants: the documents of VNDB give no hour ranges |
 | Popularity | `votecount` | `popularity` is deprecated and equal |
 | Rating | `rating` | |
-| Status | The label of the entry among Playing, Finished, Stalled, Dropped | No server sort exists. The precedence is a lot L7 question |
+| Status | The lowest label id among Playing, Finished, Stalled, Dropped | No server sort exists. An entry with none of the four labels is last. The precedence when an entry has several of them is a lot L7 question |
 | Vote | `vote` | Unvoted entries are last in both directions, unlike the server, which puts them first when reversed |
 
-Filters of the panel: status (Playing, Finished, Stalled, Dropped), wishlist and blacklist presence, vote, and the custom labels as chips, see [navigation and screens](../product/navigation-and-screens.md).
+Strings are compared by the UTF-16 code units of a normalised key (the text without the combining marks `U+0300` to `U+036F`, in lower case with `Locale.ROOT`), never with a `Collator`, so that the order does not depend on the locale of the device.
+
+### Filters of the panel
+The groups are Status (Playing, Finished, Stalled, Dropped), Wishlist (Wishlist, Blacklist), Vote (the chips 1 to 10, Any vote, No vote) and the custom labels. The groups combine with AND. Inside Vote and inside the custom labels the values combine with OR. Status and Wishlist hold one value at a time. The text filter is separate: it matches `title` and `alttitle`, in memory, and does not use FTS5. See [navigation and screens](../product/navigation-and-screens.md).
 
 ## Open points
 - The default sort of My VN list: lot L7.
-- How a partial date (`YYYY`, `YYYY-MM`) is completed in the sort key, and where `TBA` goes relative to null: lot L3. The API orders partial dates after complete dates of the same period.
-- How to compare `length_minutes` with the 1 to 5 category in one sort (they are not on the same scale): lots L3 and L7.
 - The precedence of the status sort when an entry has several of the four status labels: lot L7. The API does not enforce the exclusivity (see [list editing](list-editing.md)).
 - The ordering key of `sort=title` on the server: not verified, not needed (the list is sorted locally).
 - The behaviour of `released <= today` with partial dates near today was not isolated.

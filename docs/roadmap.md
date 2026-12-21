@@ -24,7 +24,7 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L1 | Design system and shell | L0 | G6 | Critical |
 | LA | App state and startup reactions | L1 | - | Critical |
 | L2 | VNDB API client | L0, LA | - | Critical |
-| L3 | Local database | L0 | - | Critical |
+| L3 | Local database | L0, L2 | - | Critical |
 | L4 | Login and session | L1, L2, L3 (and L6, see open points) | - | Critical |
 | L5 | Synchronisation | L4 | - | Critical |
 | L6 | Settings and Preferences | L1 | - | Parallel |
