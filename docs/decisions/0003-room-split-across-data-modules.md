@@ -49,4 +49,4 @@ Measured on a spike with two pure-JVM `:data` modules and one Android `:app` (JD
 
 ## Open points
 - Visibility of `internal` entities and DAOs from the code generated in `:app`: tested at lot L0 (the check forbids them until then).
-- `AutoMigration` and `MigrationTestHelper`: lot L3.
+- `AutoMigration` and `MigrationTestHelper`: the first migration after 5.0.0, tested on the real database (lot L16, [0024](0024-local-sorting-and-filtering-and-the-details-cache.md)).

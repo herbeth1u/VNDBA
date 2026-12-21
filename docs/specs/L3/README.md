@@ -10,7 +10,7 @@ Status: draft, last reviewed 2026-12-21
 
 ## Scope
 In, in order:
-1. Documents: ADR 0024, the amended rules of the data layer, the proposal of `room3-testing` (step 1).
+1. Documents: ADR 0024, the amended rules of the data layer, the proposal of `room3-testing`, which stays allowed and out of the catalog (step 1, errata E8).
 2. `:data:vnlist`: the four entities, the two row types and the DAO; the placeholder DataSource is deleted (step 2).
 3. `:data:vnlist`: the models, the sort and filter functions, the text filter (step 3).
 4. `:data:vnlist`: the database source, the mappers and the local functions of the Repository; in `:support:vndbmodel`, the canonical text of a release date (step 4).
@@ -18,7 +18,7 @@ In, in order:
 6. `:data:vndetails`: the two cache tables and their DAO (step 6).
 7. `:data:vndetails`: the database source, the records, the blob codec, the refresh and cached functions (step 7).
 8. `:app`: the details entities in the `@Database`, still at version 1 (step 8).
-9. The test of the migration mechanism with `MigrationTestHelper` (step 9).
+9. Removed (errata E8): the test of the migration mechanism. The number is kept.
 10. The audit of the nullability of every DTO (step 10).
 11. The closing of the lot (step 11).
 
@@ -34,12 +34,11 @@ Out:
 | Module | Change | Edges (all checked against `ARCH-DEP-1`) |
 |---|---|---|
 | `:app` | `@Database` at version 1, `buildAppDatabase`, `databaseModule`, `Clock`, the schema file `1.json`, tests, the architecture tests 18 to 20 | adds `:data:vndetails` (`:app -> :data`), because its entities are listed in `@Database` (`ARCH-DEP-7`); keeps `:data:vnlist`, `:core:common`, `:core:info`, `:core:logging` |
-| `:data:vnlist` | entities, rows, DAO, models, sort and filter functions, `VnListDatabaseDataSource` (the placeholder `VnListDataSource` is deleted), Repository, tests, migration test | uses `:core:common`, `:support:vndbmodel` (`api`) and `:support:vndbclient` (`implementation`), all existing |
+| `:data:vnlist` | entities, rows, DAO, models, sort and filter functions, `VnListDatabaseDataSource` (the placeholder `VnListDataSource` is deleted), Repository, tests | uses `:core:common`, `:support:vndbmodel` (`api`) and `:support:vndbclient` (`implementation`), all existing |
 | `:core:common` | `gzipText`, `gunzipText`, `describeSerialLayout`, `serialLayoutHash` and their tests (errata E6); the module gains `api(libs.kotlinx.serialization.json)` | none (a library of the catalog, no new project edge) |
 | `:data:vndetails` | KSP for tests only, entities, DAO, `VnDetailsDatabaseDataSource`, records, `VnDetailsBlobCodec` (the format and the layouts of this module), Repository, tests | adds `:core:common` and `:core:logging` (`:data -> :core`) |
 | `:support:vndbmodel` | `Released.toRaw()` and its test, and the nullability corrections of its DTOs | none |
 | `:data:session`, `:data:stats`, `:data:vncards`, `:support:vndbclient` | nullability corrections of DTOs and the `DtoNullabilityTest` of each | none |
-| `gradle/libs.versions.toml` | the library `room3-testing` | none |
 
 Any other module or library: stop.
 
@@ -60,7 +59,7 @@ Any other module or library: stop.
 | Q5 | How does one sort compare `length_minutes` and the 1 to 5 category? | By band first (1 to 5, from the minutes when they are known, otherwise from the category), then by known minutes, then by id. An entry with no band is last in both directions. The band thresholds are the project constants 120, 600, 1800 and 3000 minutes | owner, 2026-12-21 |
 | Q6 | How do the filters of My VN list combine? | The groups are Status (Playing, Finished, Stalled, Dropped), Wishlist (Wishlist, Blacklist), Vote (the chips 1 to 10, Any vote, No vote) and the custom labels. The groups combine with AND. Inside Vote and inside the custom labels the values combine with OR. Status and Wishlist hold one value at a time | owner, 2026-12-21 |
 | Q7 | Where do the sort and the structured filters run? | In memory too: Room reads one fixed query that returns every entry with its label ids, and `applyCriteria` sorts and filters the result. There is no SQL builder and no derived key column | owner, 2026-12-21 |
-| Q8 | What is the schema version of the database until the release 5.0.0? | It stays 1. Before 5.0.0: destructive recreations on schema version 1 only, with no `Migration`, no `2.json` and no `3.json`. From 5.0.0: every schema change ships a `Migration` with a test; destructive recreation in debug only. The migration mechanism of step 9 stays for the first migration | owner, 2026-12-21, review of the pull request |
+| Q8 | What is the schema version of the database until the release 5.0.0? | It stays 1. Before 5.0.0: destructive recreations on schema version 1 only, with no `Migration`, no `2.json` and no `3.json`. From 5.0.0: every schema change ships a `Migration` with a test; destructive recreation in debug only. No test database tests the migration mechanism (errata E8); the first test of a migration is written on the real database, with the first migration | owner, 2026-12-21, review of the pull requests 175 and 178 |
 | Q9 | How are the DataSources named? | `<Module><Source>DataSource`, with the source type in the name: `VnListDatabaseDataSource`, `VnDetailsDatabaseDataSource`, and the existing `VnListRemoteDataSource` and `VnDetailsRemoteDataSource`. The placeholder `VnListDataSource` is deleted. ARCH-MOD-12 records it | owner, 2026-12-21, review of the pull request |
 | Q10 | Which columns does a read query select? | The columns that the use case needs, and never `SELECT *`, for performance and predictability. ARCH-DATA-15 records it | owner, 2026-12-21, review of the pull request |
 | Q11 | Which source converts which format? | The RemoteDataSource converts the response to a DTO. The Repository converts the DTO to a business model. The DatabaseDataSource converts the business model to its database model and back. The Repository is the only orchestrator of the sources. For the details cache this means that the table holds the JSON text of database records, not the JSON of the API. ARCH-DATA-16 records it | owner, 2026-12-21, review of the pull request |
@@ -88,8 +87,8 @@ The owner validates these by merging the pull request that holds this specificat
 | Cache API | `cached*` reads, `refresh*` fetches and stores; the Time To Live stays with the lot that shows the data | [contracts](contracts.md#6-datasource-codec-models-and-repository-of-datavndetails) |
 | Bookkeeping | `fetched_at` and `last_accessed_at` are cache bookkeeping and not data of the account; `ARCH-DATA-1` says so after step 1 | [steps](steps.md#steps) |
 | Schema version | 1 until the release 5.0.0, `1.json` regenerated by the build; an existing debug database whose layout differs is cleared with `adb -s emulator-5554 shell pm clear org.vndba.app` (Room throws at the open, see [references](references.md#hypotheses)) | [contracts](contracts.md#1-the-database-in-app), `L3-I19` |
-| Migration test | `MigrationTestHelper` runs in `:data:vnlist` on a test database, because it does not run in a JVM test of `:app` (measured, see [references](references.md#prototypes-and-measurements)) | [steps](steps.md#steps), `L3-I20` |
-| Test library | `room3-testing`, the version of `room3`, test scope, validated by merging this specification (`DEPS-5`) | [steps](steps.md#steps) |
+| Migration test | none in this lot: Room has its own tests of its migration mechanism, and a test database proves nothing about the application (owner, review of the pull request 178, errata E8) | none |
+| Test library | `room3-testing` is allowed in test scope for the migrations of the real database after 5.0.0, and is not in the catalog until then (`DEPS-5`, errata E8) | [dependencies](../../architecture/dependencies.md) |
 | Clock | `java.time.Clock`, bound to `Clock.systemUTC()` in `appStateModule` | [contracts](contracts.md#1-the-database-in-app) |
 | Nullability rule | a property is as nullable as the official documentation says; when the documentation is silent, the property is nullable with a default of `null` | [steps](steps.md#steps), `L3-I21` |
 | Measurements | replayed by hand on the emulator when the measured code changes, never asserted in a test (`TEST-11`) | [tests](tests.md#measurements) |
@@ -113,10 +112,9 @@ The owner validates these by merging the pull request that holds this specificat
 - A change of a record layout turns every old row into a miss, because the layout hash changes: nothing is reported and the next refresh replaces the row. A change of the stored text that keeps the layout (another encoding or compression) raises `DETAILS_BLOB_FORMAT` in the same pull request.
 - A debug database of version 1 whose layout differs from the entities makes Room throw `IllegalStateException` at the first open, because the version did not change: clear the application data of the emulator with `adb -s emulator-5554 shell pm clear org.vndba.app`, never on the physical phone.
 - The measurement M5 of the prototype was taken on the raw JSON of the API, and the stored text is the JSON of the records: the replay of M5 goes through `VnDetailsDatabaseDataSource`, and a p95 above the alert level is a stop condition.
-- `MigrationMechanismTest` proves the tooling, not the migrations of the real `AppDatabase`: the first schema change after 5.0.0 adds a test on the real database, see the open points.
 
 ## Stop conditions
-Stop and ask the owner if: a step needs a library other than `room3-testing`; the schema of `AppDatabase` has to gain or lose a table or a column that this specification does not list; a replayed measurement exceeds its alert level; the official documentation of the API contradicts a nullability that this specification states; `MigrationTestHelper` cannot run in `:data:vnlist`; a rule of `AGENTS.md` blocks a step; a physical phone is the only device attached for the check of the acceptance criterion 10.
+Stop and ask the owner if: a step needs a library that the catalog does not hold; the schema of `AppDatabase` has to gain or lose a table or a column that this specification does not list; a replayed measurement exceeds its alert level; the official documentation of the API contradicts a nullability that this specification states; a rule of `AGENTS.md` blocks a step; a physical phone is the only device attached for the check of the acceptance criterion 10.
 
 ## Open points
 - Deferred to L7: the default sort of My VN list and which of the two title sorts a screen uses (the preference "Titles language"). Until then: `VnListCriteria()` sorts by id ascending, and both title sorts exist.
@@ -127,6 +125,5 @@ Stop and ask the owner if: a step needs a library other than `room3-testing`; th
 - Deferred to L7: the replay of the measurements M1 to M4 on the emulator, API 26 and API 36, pinned with `-s emulator-5554`. Until then: no check guards the time of these functions, and the figures of the prototypes are the reference.
 - Deferred to L8: the replay of the measurement M5 on the emulator. Until then: no check guards the time of this function, and the figure of the prototype is the reference.
 - Deferred to L15: where the tags of the VNs of the list are stored. Until then: no table or column of L3 holds them.
-- Deferred to L16: a migration test on the real `AppDatabase`, at the first schema change after 5.0.0. Until then: the mechanism is tested on the test database of `:data:vnlist`.
+- Deferred to L16: a migration test on the real `AppDatabase`, at the first schema change after 5.0.0. Until then: no migration test exists (errata E8).
 - Confirm at implementation: whether the documents of VNDB give hour ranges for the length categories 1 to 5 (the API documentation and the help pages of VNDB). Rule: if they give ranges, the four constants `LENGTH_BAND_*_MINUTES` take their bounds and the owner is told in the pull request; if they give none, the constants stay. Fallback: 120, 600, 1800 and 3000 minutes.
-- Confirm at implementation: the form of the list argument of `MigrationTestHelper.runMigrationsAndValidate` in `room3-testing` 3.0.3. Rule: pass the manual `Migration` in the form that compiles, a list or a vararg. Fallback: only the `AutoMigration` case is tested, and the manual case is written in [errata](errata.md) as Deferred to L16.

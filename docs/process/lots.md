@@ -121,7 +121,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 
 ## L3 - Local database
 **Specification.** [docs/specs/L3/](../specs/L3/README.md).
-**Scope.** The list tables of `:data:vnlist` (entities, DAO, one fixed read query), the models, and the pure functions that sort and filter the list in memory. The cache of the VN details in `:data:vndetails`, as gzip blobs of database records. The `@Database` in `:app`, at schema version 1. `withoutRowId` on junction tables. Reactivity. The golden order of 72 states. The test of the migration mechanism with `MigrationTestHelper`. The audit of the nullability of every DTO. See [data layer](../architecture/data-layer.md) and [ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md).
+**Scope.** The list tables of `:data:vnlist` (entities, DAO, one fixed read query), the models, and the pure functions that sort and filter the list in memory. The cache of the VN details in `:data:vndetails`, as gzip blobs of database records. The `@Database` in `:app`, at schema version 1. `withoutRowId` on junction tables. Reactivity. The golden order of 72 states. The audit of the nullability of every DTO. See [data layer](../architecture/data-layer.md) and [ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md).
 **Modules touched.** `:app`, `:data:vnlist` and `:data:vndetails`. Smaller changes: `:support:vndbmodel`, `:support:vndbclient`, `:data:session`, `:data:stats` and `:data:vncards` (the nullability of their DTOs).
 **Needs.** L0, L2.
 
@@ -132,12 +132,12 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 - Every pure junction table is `withoutRowId = true`, with a test on `sqlite_master` (`ARCH-DATA-6`).
 - The list read is reactive: a write to each table that the query reads gives a new emission (`ARCH-DATA-8`).
 - The 72 states (nine sorts, two directions, four filter combinations) give the golden order.
-- `MigrationTestHelper` runs in `:data:vnlist` and validates an `AutoMigration` and a manual `Migration`.
+- No test database and no test of the migration mechanism: the first test of a migration is written on the real database, with the first migration after 5.0.0 (owner, review of the pull request 178).
 - No read query uses `SELECT *`, and the three new architecture tests pass (`ARCH-DATA-15`, `ARCH-DATA-16`, `ARCH-MOD-12`).
 - Every DTO property matches the official nullability, with a row in `docs/api/dto-nullability.md`.
 - The measurements M1 to M5 of the specification are replayed on the emulator by lots L7 and L8; no test asserts on elapsed time (`TEST-11`).
 
-**Tests required.** DAO tests per module on the JVM driver; `WITHOUT ROWID` tests; the reactivity tests; the test of the 72 states; the tests of the cache of the details; a test of the migration mechanism; the nullability tests.
+**Tests required.** DAO tests per module on the JVM driver; `WITHOUT ROWID` tests; the reactivity tests; the test of the 72 states; the tests of the cache of the details; the nullability tests.
 **Gates.** None.
 **Known risks.** A SQL or entity error only surfaces at the compilation of `:app`. An `@Entity` forgotten in the `@Database` fails only in the annotation processing of `:app` (test 4 of the architecture tests). The sort rules and the layout of the cache are read by L5, L7, L8 and L9.
 

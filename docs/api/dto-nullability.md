@@ -304,5 +304,5 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `ReleaseProducerDto` | `publisher` | `producers[].publisher` | Boolean | not marked | `Boolean? = null` | ok |
 
 ## Open points
-- Does a property that the documentation describes without saying that it can be null count as not nullable? This audit says yes: step 10 of lot L3 defines `doc silent` as "the documentation does not describe the property", and the documentation never writes "cannot be null". The other reading, where every property that is not explicitly non-null is nullable, would make `id`, `title` and the other keys of a row nullable and is not applied. To confirm with the owner in the review of the pull request.
+- Decided (owner, review of the pull request 178, 2026-12-21): a property that the documentation describes without saying that it can be null is not nullable (`not marked`). Only a property that the documentation does not describe at all is `doc silent`, and it is nullable with a default of `null`. The other reading would make `id`, `title` and the other keys of a row nullable.
 - The documentation of `POST /character` ends with the line "Missing: gender, instances, voice actor" although `gender` is documented above it (the change log dates it 2025-04-05). The rows follow the documented member.
