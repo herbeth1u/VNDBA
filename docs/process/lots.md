@@ -142,6 +142,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Known risks.** A SQL or entity error only surfaces at the compilation of `:app`. An `@Entity` forgotten in the `@Database` fails only in the annotation processing of `:app` (test 4 of the architecture tests). The sort rules and the layout of the cache are read by L5, L7, L8 and L9.
 
 ## L4 - Login and session
+**Specification.** [docs/specs/L4/](../specs/L4/README.md).
 **Scope.** Token entry in Settings, then Login. Validation through `/authinfo`. Permissions. Read-only mode. Keystore storage (`SEC-1`). Logout, which erases the token and the list database and keeps the preferences (`SEC-6`). A `401` during a session.
 **Modules touched.** `:feature:login`, `:data:session`, `:app`.
 **Needs.** L1, L2, L3 (and L6, see the roadmap open points).
