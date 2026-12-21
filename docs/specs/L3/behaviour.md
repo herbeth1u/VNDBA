@@ -165,9 +165,11 @@ The details cache stores records, not the JSON of the API. The 27 record classes
 
 The layout hash of a section is computed from the serial descriptor of its root record:
 ```
-describe(d) = d.serialName + "(" + join(",", for i in 0 until d.elementsCount:
-                                          d.getElementName(i) + ":" + describe(d.getElementDescriptor(i))) + ")"
-layoutHash(section) = first 16 characters, lower case hexadecimal, of SHA-256(describe(rootDescriptor(section)) in UTF-8)
+describeSerialLayout(d) = d.serialName + "(" + join(",", for i in 0 until d.elementsCount:
+                              d.getElementName(i) + ":" + describeSerialLayout(d.getElementDescriptor(i))) + ")"
+layoutHash(section) = serialLayoutHash(rootDescriptor(section), 16)
+                    = first 16 characters, lower case hexadecimal, of SHA-256(describeSerialLayout(rootDescriptor(section)) in UTF-8)
+// describeSerialLayout and serialLayoutHash are generic and live in :core:common (contracts block 8)
 rootDescriptor(Details)    = descriptor of VnDetailsRecord
 rootDescriptor(Characters) = descriptor of List<VnCharacterRecord>
 rootDescriptor(Releases)   = descriptor of List<VnReleaseRecord>

@@ -35,7 +35,8 @@ Out:
 |---|---|---|
 | `:app` | `@Database` at version 1, `buildAppDatabase`, `databaseModule`, `Clock`, the schema file `1.json`, tests, the architecture tests 18 to 20 | adds `:data:vndetails` (`:app -> :data`), because its entities are listed in `@Database` (`ARCH-DEP-7`); keeps `:data:vnlist`, `:core:common`, `:core:info`, `:core:logging` |
 | `:data:vnlist` | entities, rows, DAO, models, sort and filter functions, `VnListDatabaseDataSource` (the placeholder `VnListDataSource` is deleted), Repository, tests, migration test | uses `:core:common`, `:support:vndbmodel` (`api`) and `:support:vndbclient` (`implementation`), all existing |
-| `:data:vndetails` | KSP for tests only, entities, DAO, `VnDetailsDatabaseDataSource`, records, codec, Repository, tests | adds `:core:common` and `:core:logging` (`:data -> :core`) |
+| `:core:common` | `gzipText`, `gunzipText`, `describeSerialLayout`, `serialLayoutHash` and their tests (errata E6); the module gains `api(libs.kotlinx.serialization.json)` | none (a library of the catalog, no new project edge) |
+| `:data:vndetails` | KSP for tests only, entities, DAO, `VnDetailsDatabaseDataSource`, records, `VnDetailsBlobCodec` (the format and the layouts of this module), Repository, tests | adds `:core:common` and `:core:logging` (`:data -> :core`) |
 | `:support:vndbmodel` | `Released.toRaw()` and its test, and the nullability corrections of its DTOs | none |
 | `:data:session`, `:data:stats`, `:data:vncards`, `:support:vndbclient` | nullability corrections of DTOs and the `DtoNullabilityTest` of each | none |
 | `gradle/libs.versions.toml` | the library `room3-testing` | none |
