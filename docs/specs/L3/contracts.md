@@ -8,7 +8,7 @@ Status: draft, last reviewed 2026-12-21
 | L0 | The convention plugins `vndba.jvm.library` and `vndba.quality`, the version catalog, the task `checkModuleGraph`, the Konsist rules of `:app` (tests 3 to 5, 12 and 13 of the architecture tests) | [L0](../L0.md) |
 | LA | `ErrorReporter` of `:core:logging`: `suspend fun capture(throwable: Throwable)`, never throws. `AppInfo.isDebug` of `:core:info`. `AppDispatchers` of `:core:common`: `io` and `default` | [LA](../LA.md) |
 | L2 | `VnId`, `Released` (`Tba`, `YearOnly`, `YearAndMonth`, `FullDate`, `Unrecognised`, `Released.parse`), `VnImage`, `ImageSize`, `DisplayTitles`, `Page` and `nullIfBlank` of `:support:vndbmodel` | [L2 contracts](../L2/contracts.md#exposes) |
-| L2 | `UlistEntry`, `UlistEntryLabel`, `UlistVn`, `UlistLabel`, `UlistSweepEntry` of `:data:vnlist`, and the remote functions of `VnListRepository` (`fetchLabels`, `entryPages`, `recentEntryPages`, `sweepPages`), which L3 keeps unchanged | [L2 contracts](../L2/contracts.md#exposes) |
+| L2 | `UlistEntry`, `UlistEntryLabel`, `UlistVn`, `UlistLabel`, `UlistSweepEntry` of `:data:vnlist`, and the remote functions of `VnListRepository` (`fetchLabels`, `entryPages`, `recentEntryPages`, `sweepPages`); L3 keeps `recentEntryPages` and `sweepPages` unchanged, and makes `fetchLabels` and `entryPages` internal behind `refreshLabels` and `refreshAllEntries` (errata E2) | [L2 contracts](../L2/contracts.md#exposes) |
 | L2 | `VnDetailsRepository.fetchDetails`, `characterPages` and `releasePages`, which L3 keeps unchanged and calls; the models of `model/VnDetailsModels.kt` (`VnDetails` and its parts, `VnCharacter` and its parts, `VnRelease` and its parts); `VnImage`, `ImageSize`, `VnTitle` and `Page(items, hasMore)` of `:support:vndbmodel`. The internal `VnDetailsRemoteDataSource`, the DTOs and the field sets are not touched | [L2 contracts](../L2/contracts.md#exposes) |
 | ADR 0003, ADR 0004 | Entities and DAOs in the `:data` modules, the one `@Database` in `:app`; Room 3 with the bundled SQLite driver | [ADR 0003](../../decisions/0003-room-split-across-data-modules.md), [ADR 0004](../../decisions/0004-room-3-with-the-bundled-sqlite-driver.md) |
 
@@ -379,7 +379,13 @@ class VnListRepository internal constructor(
     private val local: VnListDatabaseDataSource,
     private val dispatchers: AppDispatchers,
 ) {
-    // The four remote functions of lot L2 are unchanged: fetchLabels, entryPages, recentEntryPages, sweepPages.
+    // recentEntryPages and sweepPages of lot L2 are unchanged. fetchLabels and entryPages are now internal (errata E2).
+
+    /** Reads the labels of the account and replaces the local ones with them. On an error nothing is saved. */
+    suspend fun refreshLabels(token: String)
+
+    /** Reads every entry, sorted by `id` ascending, and saves each page as it arrives (one transaction per page). On an error the pages already saved stay. */
+    suspend fun refreshAllEntries(token: String)
 
     /** Every entry as a card, ordered by id ascending. A cold flow that emits again after every change. */
     fun observeCards(): Flow<List<VnListCard>>
@@ -390,8 +396,8 @@ class VnListRepository internal constructor(
     /** Writes the entries and replaces the label links of each of them. One transaction per call. */
     suspend fun saveEntries(entries: List<UlistEntry>)
 
-    /** Replaces the whole set of labels. `UlistLabel.count` is ignored. */
-    suspend fun saveLabels(labels: List<UlistLabel>)
+    /** Replaces the whole set of labels. `UlistLabel.count` is ignored. `internal` since errata E2. */
+    internal suspend fun saveLabels(labels: List<UlistLabel>)
 
     /** Removes the entries, their VN rows and their label links. An id that is not in the list is ignored. */
     suspend fun deleteEntries(ids: Set<VnId>)

@@ -5,11 +5,13 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -36,13 +38,80 @@ class VnListRepositoryTest {
         return jsonResponse(if (page == 1) first else lastPage)
     }
 
-    // The remote tests never touch the database: an in-memory one is enough to build the Repository.
+    private val database = inMemoryListDatabase()
+
     private fun repository(test: TestApi) =
         VnListRepository(
             VnListRemoteDataSource(test.api),
-            VnListDatabaseDataSource(inMemoryListDatabase().vnListDao()),
+            VnListDatabaseDataSource(database.vnListDao()),
             TestAppDispatchers(Dispatchers.Unconfined),
         )
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    @Test
+    fun refreshLabelsSavesTheLabelsOfTheAccount() =
+        runTest {
+            val test = testApi { jsonResponse(fixture("edge-ulist-labels.json")) }
+            val repository = repository(test)
+
+            repository.refreshLabels(TEST_TOKEN)
+
+            assertEquals(listOf(0, 1, 10), repository.observeLabels().first().map { it.id })
+            assertEquals(1, test.requests.size)
+        }
+
+    @Test
+    fun refreshLabelsSavesNothingOnAnError() =
+        runTest {
+            val test = testApi { jsonResponse("{}", HttpStatusCode.ServiceUnavailable) }
+            val repository = repository(test)
+
+            val failure = runCatching { repository.refreshLabels(TEST_TOKEN) }.exceptionOrNull()
+
+            assertTrue("expected Server, got $failure", failure is NetworkException.Server)
+            assertTrue(repository.observeLabels().first().isEmpty())
+        }
+
+    @Test
+    fun refreshAllEntriesSavesEveryPage() =
+        runTest {
+            val test = testApi { request -> paged(request, fixture("edge-ulist-page.json")) }
+            val repository = repository(test)
+
+            repository.refreshAllEntries(TEST_TOKEN)
+
+            assertEquals(listOf(1, 2, 3, 4, 5).map { VnId(it) }, repository.entryIds().sortedBy { it.number })
+            assertEquals(2, test.requests.size)
+        }
+
+    @Test
+    fun refreshAllEntriesKeepsThePagesSavedBeforeAnError() =
+        runTest {
+            val test =
+                testApi { request ->
+                    val page =
+                        request
+                            .bodyJson()
+                            .jsonObject
+                            .getValue("page")
+                            .jsonPrimitive.int
+                    if (page == 1) {
+                        jsonResponse(fixture("edge-ulist-page.json"))
+                    } else {
+                        jsonResponse("{}", HttpStatusCode.ServiceUnavailable)
+                    }
+                }
+            val repository = repository(test)
+
+            val failure = runCatching { repository.refreshAllEntries(TEST_TOKEN) }.exceptionOrNull()
+
+            assertTrue("expected Server, got $failure", failure is NetworkException.Server)
+            assertEquals(5, repository.entryCount())
+        }
 
     @Test
     fun entryPagesMapEveryPageInOrderAndKeepMore() =

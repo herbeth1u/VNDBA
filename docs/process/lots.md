@@ -170,6 +170,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 - Whether a change of labels alone updates the `lastmod` of an entry (not verified; if not, a label change made elsewhere is missed by the incremental sync until a full read).
 - The unexplained label count difference (22 against 9) recorded in [ADR 0011](../decisions/0011-offline-first-one-way-sync.md).
 - The `SyncState` type, the distinct error states and the stale-data message.
+- The public surface of `VnListRepository` for the synchronisation. Lot L3 merged the fetch and the save only where nothing happens between them (`refreshLabels`, `refreshAllEntries`, errata E2 of L3). `recentEntryPages`, `sweepPages`, `saveEntries`, `deleteEntries`, `entryIds`, `highestLastmod`, `entryCount` and `clearList` are still public separate primitives. Decide whether L5 can narrow their visibility (for example `internal`, with one refresh and one state entry for the features) and simplify the public functions, once the place of the synchronisation is known. Check first that saving each page of the incremental read before the end cannot hide older changed entries after an interruption.
 
 **Acceptance criteria.** The prototypes are run and their results written; the first synchronisation never blocks startup (`API-SYNC-9`); no local column that VNDB does not hold (`API-SYNC-8`).
 **Tests required.** Synchronisation algorithms against a fake API; interruption and resume; deletion sweep; offline behaviour.
