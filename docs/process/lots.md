@@ -135,7 +135,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 - `MigrationTestHelper` runs in `:data:vnlist` and validates an `AutoMigration` and a manual `Migration`.
 - No read query uses `SELECT *`, and the three new architecture tests pass (`ARCH-DATA-15`, `ARCH-DATA-16`, `ARCH-MOD-12`).
 - Every DTO property matches the official nullability, with a row in `docs/api/dto-nullability.md`.
-- The measurements M1 to M5 of the specification pass their thresholds.
+- The measurements M1 to M5 of the specification are replayed on the emulator by lots L7 and L8; no test asserts on elapsed time (`TEST-11`).
 
 **Tests required.** DAO tests per module on the JVM driver; `WITHOUT ROWID` tests; the reactivity tests; the test of the 72 states; the tests of the cache of the details; a test of the migration mechanism; the nullability tests.
 **Gates.** None.
