@@ -59,23 +59,35 @@ fun fixtureCriteria(
     direction: SortDirection,
 ): VnListCriteria =
     when (filter) {
-        0 -> VnListCriteria(sort = sort, direction = direction)
-        1 -> VnListCriteria(sort = sort, direction = direction, status = VnListStatus.Finished)
-        2 ->
+        0 -> {
+            VnListCriteria(sort = sort, direction = direction)
+        }
+
+        1 -> {
+            VnListCriteria(sort = sort, direction = direction, status = VnListStatus.Finished)
+        }
+
+        2 -> {
             VnListCriteria(
                 sort = sort,
                 direction = direction,
                 wishlist = WishlistGroup.Wishlist,
                 votes = setOf(VoteSelection.AnyVote),
             )
-        3 ->
+        }
+
+        3 -> {
             VnListCriteria(
                 sort = sort,
                 direction = direction,
                 votes = setOf(VoteSelection.Range(80, 89), VoteSelection.NoVote),
                 customLabelIds = setOf(10, 11),
             )
-        else -> error("Unknown filter F$filter")
+        }
+
+        else -> {
+            error("Unknown filter F$filter")
+        }
     }
 
 /** The ids that F0 to F3 keep. */

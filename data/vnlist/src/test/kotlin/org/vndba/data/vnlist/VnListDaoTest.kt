@@ -205,6 +205,7 @@ class VnListDaoTest {
     fun replaceLabelsKeepsExactlyTheGivenIds() =
         runTest {
             fun label(id: Int) = LabelEntity(id, isPrivate = false, label = "L$id")
+
             suspend fun ids(): List<Long> {
                 val count = scalar("SELECT COUNT(*) FROM label")
                 return (0 until count).map { index ->

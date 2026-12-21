@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName") // The file holds the mappers; `EntryRows` is only their result type.
+
 package org.vndba.data.vnlist
 
 import org.vndba.data.vnlist.model.UlistEntry
@@ -79,7 +81,7 @@ internal fun VnListRow.toCard(): VnListCard =
 
 /** The image, or null when the five stored values are null. The size is null unless both dimensions are known. */
 private fun VnListRow.image(): VnImage? =
-    if (imageThumbnail == null && imageWidth == null && imageHeight == null && imageSexual == null && imageViolence == null) {
+    if (listOf(imageThumbnail, imageWidth, imageHeight, imageSexual, imageViolence).all { it == null }) {
         null
     } else {
         VnImage(

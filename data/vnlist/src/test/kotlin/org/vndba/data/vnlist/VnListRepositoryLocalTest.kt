@@ -22,8 +22,7 @@ class VnListRepositoryLocalTest {
     private val database = inMemoryListDatabase()
     private val counting = CountingDispatcher()
 
-    private fun repository(dispatcher: CoroutineDispatcher = Dispatchers.Unconfined) =
-        VnListRepository(silentRemote(), VnListDatabaseDataSource(database.vnListDao()), TestAppDispatchers(dispatcher))
+    private fun repository(dispatcher: CoroutineDispatcher = Dispatchers.Unconfined) = VnListRepository(silentRemote(), VnListDatabaseDataSource(database.vnListDao()), TestAppDispatchers(dispatcher))
 
     @After
     fun tearDown() {
@@ -67,7 +66,14 @@ class VnListRepositoryLocalTest {
 
             repository.saveEntries(listOf(entry.copy(labels = listOf(UlistEntryLabel(3, null)))))
 
-            assertEquals(listOf(3), repository.observeCards().first().single().labelIds)
+            assertEquals(
+                listOf(3),
+                repository
+                    .observeCards()
+                    .first()
+                    .single()
+                    .labelIds,
+            )
         }
 
     @Test
@@ -78,7 +84,14 @@ class VnListRepositoryLocalTest {
 
             repository.saveEntries(listOf(syntheticEntry(5).copy(labels = listOf(UlistEntryLabel(1, null), UlistEntryLabel(99, null)))))
 
-            assertEquals(listOf(1, 99), repository.observeCards().first().single().labelIds)
+            assertEquals(
+                listOf(1, 99),
+                repository
+                    .observeCards()
+                    .first()
+                    .single()
+                    .labelIds,
+            )
             assertEquals(listOf(1), repository.observeLabels().first().map { it.id })
         }
 
@@ -112,6 +125,7 @@ class VnListRepositoryLocalTest {
     fun saveLabelsReplacesTheSet() =
         runTest {
             val repository = repository()
+
             fun label(id: Int) = UlistLabel(id, isPrivate = id >= 10, label = "L$id", count = null)
 
             repository.saveLabels(listOf(label(1), label(2)))

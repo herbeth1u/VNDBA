@@ -20,7 +20,12 @@ class AppDatabaseSchemaTest {
     private val schemaFolder = File("schemas/org.vndba.app.AppDatabase")
     private val schemaFile = File(schemaFolder, "1.json")
 
-    private fun database(): JsonObject = Json.parseToJsonElement(schemaFile.readText()).jsonObject.getValue("database").jsonObject
+    private fun database(): JsonObject =
+        Json
+            .parseToJsonElement(schemaFile.readText())
+            .jsonObject
+            .getValue("database")
+            .jsonObject
 
     private fun entities(): JsonArray = database().getValue("entities").jsonArray
 
@@ -40,7 +45,12 @@ class AppDatabaseSchemaTest {
         assertEquals(APP_DATABASE_VERSION, database().getValue("version").jsonPrimitive.int)
         assertEquals(
             setOf("vn", "ulist", "label", "ulist_label"),
-            entities().map { it.jsonObject.getValue("tableName").jsonPrimitive.content }.toSet(),
+            entities()
+                .map {
+                    it.jsonObject
+                        .getValue("tableName")
+                        .jsonPrimitive.content
+                }.toSet(),
         )
     }
 

@@ -11,73 +11,70 @@ import org.vndba.support.vndbmodel.VnImage
 import java.time.Instant
 
 class VnListMappersTest {
-    private fun row(
-        thumbnail: String? = null,
-        width: Int? = null,
-        height: Int? = null,
-        sexual: Double? = null,
-        violence: Double? = null,
-        labelIds: String? = null,
-        released: String? = null,
-    ) = VnListRow(
-        id = 17,
-        title = "Title",
-        alttitle = null,
-        olang = "ja",
-        imageThumbnail = thumbnail,
-        imageWidth = width,
-        imageHeight = height,
-        imageSexual = sexual,
-        imageViolence = violence,
-        released = released,
-        length = 3,
-        lengthMinutes = 700,
-        lengthVotes = 12,
-        rating = 82.5,
-        votecount = 100,
-        vote = 90,
-        voted = 1_640_000_000,
-        added = 1_600_000_000,
-        lastmod = 1_650_000_000,
-        notes = "n",
-        labelIds = labelIds,
-    )
+    private val base =
+        VnListRow(
+            id = 17,
+            title = "Title",
+            alttitle = null,
+            olang = "ja",
+            imageThumbnail = null,
+            imageWidth = null,
+            imageHeight = null,
+            imageSexual = null,
+            imageViolence = null,
+            released = null,
+            length = 3,
+            lengthMinutes = 700,
+            lengthVotes = 12,
+            rating = 82.5,
+            votecount = 100,
+            vote = 90,
+            voted = 1_640_000_000,
+            added = 1_600_000_000,
+            lastmod = 1_650_000_000,
+            notes = "n",
+            labelIds = null,
+        )
 
     @Test
     fun aFullImageIsReadBack() {
-        val image = row(thumbnail = "t.jpg", width = 256, height = 384, sexual = 0.5, violence = 1.5).toCard().image
+        val image =
+            base
+                .copy(imageThumbnail = "t.jpg", imageWidth = 256, imageHeight = 384, imageSexual = 0.5, imageViolence = 1.5)
+                .toCard()
+                .image
 
         assertEquals(VnImage(null, null, "t.jpg", ImageSize(256, 384), null, 0.5, 1.5, null), image)
     }
 
     @Test
     fun anImageWithoutDimensionsHasNoSize() {
-        val image = row(thumbnail = "t.jpg", width = 256).toCard().image
+        val image = base.copy(imageThumbnail = "t.jpg", imageWidth = 256).toCard().image
 
         assertEquals(VnImage(null, null, "t.jpg", null, null, null, null, null), image)
     }
 
     @Test
     fun anImageWithOnlySexualIsKept() {
-        val image = row(sexual = 0.25).toCard().image
+        val image = base.copy(imageSexual = 0.25).toCard().image
 
         assertEquals(VnImage(null, null, null, null, null, 0.25, null, null), image)
     }
 
     @Test
     fun noStoredImageValueGivesNoImage() {
-        assertNull(row().toCard().image)
+        assertNull(base.toCard().image)
     }
 
     @Test
     fun theLabelIdsAreSortedWithoutDuplicate() {
-        assertEquals(listOf(1, 10, 11), row(labelIds = "11,1,10,1").toCard().labelIds)
-        assertEquals(emptyList<Int>(), row(labelIds = null).toCard().labelIds)
+        assertEquals(listOf(1, 10, 11), base.copy(labelIds = "11,1,10,1").toCard().labelIds)
+        assertEquals(emptyList<Int>(), base.copy(labelIds = null).toCard().labelIds)
     }
 
     @Test
     fun theValuesAreConvertedToModels() {
-        val card = row(released = "2022-12").toCard()
+        val card = base.copy(released = "2022-12").toCard()
 
         assertEquals(VnId(17), card.id)
         assertEquals(Released.YearAndMonth(2022, 12), card.released)

@@ -26,9 +26,9 @@ val databaseModule =
     }
 
 /**
- * The state of the whole app, its dispatchers, its clock, its `AppInfo`, the one [ErrorReporter] (ADR 0020, ADR 0021) and the sink
- * of the HTTP log. `vndbClientModule` reads the sink in debug builds only, at the level `Headers` at most, with the
- * `Authorization` header sanitized (`API-CLI-12`).
+ * The state of the whole app, its dispatchers, its clock, its `AppInfo`, the one [ErrorReporter] (ADR 0020, ADR 0021)
+ * and the sink of the HTTP log. `vndbClientModule` reads the sink in debug builds only, at the level `Headers` at most,
+ * with the `Authorization` header sanitized (`API-CLI-12`).
  */
 val appStateModule =
     module {

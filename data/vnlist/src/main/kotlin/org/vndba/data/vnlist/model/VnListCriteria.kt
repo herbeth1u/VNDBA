@@ -12,21 +12,29 @@ enum class VnListSort { Id, TitleRomanized, TitleOriginal, ReleaseDate, Length, 
 
 enum class SortDirection { Ascending, Descending }
 
+/** The ids of the labels 1 to 6, the same for every user (`API-PIT-26`). */
+private const val LABEL_PLAYING = 1
+private const val LABEL_FINISHED = 2
+private const val LABEL_STALLED = 3
+private const val LABEL_DROPPED = 4
+private const val LABEL_WISHLIST = 5
+private const val LABEL_BLACKLIST = 6
+
 /** The four status labels (`API-PIT-26`: ids below 10 are the same for every user). */
 enum class VnListStatus(
     val labelId: Int,
 ) {
-    Playing(1),
-    Finished(2),
-    Stalled(3),
-    Dropped(4),
+    Playing(LABEL_PLAYING),
+    Finished(LABEL_FINISHED),
+    Stalled(LABEL_STALLED),
+    Dropped(LABEL_DROPPED),
 }
 
 enum class WishlistGroup(
     val labelId: Int,
 ) {
-    Wishlist(5),
-    Blacklist(6),
+    Wishlist(LABEL_WISHLIST),
+    Blacklist(LABEL_BLACKLIST),
 }
 
 sealed interface VoteSelection {
