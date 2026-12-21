@@ -1,0 +1,7 @@
+{"results":[
+{"id":"c1","name":"Char One","original":null,"aliases":[],"description":null,"image":null,"sex":[null,"b"],"gender":["m",null],"age":null,"birthday":null,"blood_type":null,"height":null,"weight":null,"bust":null,"waist":null,"hips":null,"cup":null,
+"traits":[{"id":"i1","name":"Trait","group_id":null,"group_name":null,"spoiler":null,"lie":null}],
+"vns":[{"id":"v1","role":null,"spoiler":null,"release":null}]},
+{"id":"c2","name":"Char Two","sex":null,"gender":null,"birthday":null},
+{"id":"c3","name":"Char Three","sex":[null,null],"gender":[null,null]}
+],"more":false}

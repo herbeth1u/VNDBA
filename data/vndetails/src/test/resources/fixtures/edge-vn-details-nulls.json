@@ -1,0 +1,9 @@
+{"results":[{"id":"v1","title":"Fixture","alttitle":null,"titles":[{"lang":"ja","title":"x","latin":null,"official":true,"main":true}],"olang":null,"aliases":[],"description":null,"image":null,"released":null,"languages":[],"platforms":[],"devstatus":null,"length":null,"length_minutes":null,"length_votes":null,"rating":null,"votecount":null,"average":null,
+"developers":[{"id":"p1","name":"D","original":null,"type":null}],
+"tags":[{"id":"g1","name":"T","rating":null,"spoiler":null,"lie":null,"category":null}],
+"screenshots":[{"id":null,"url":null,"thumbnail":null,"dims":null,"thumbnail_dims":null,"sexual":null,"violence":null,"votecount":null,"release":null},{"release":{"id":"r1","title":null}}],
+"staff":[{"id":"s1","aid":null,"eid":null,"name":null,"original":null,"role":null,"note":null}],
+"va":[{"note":null,"character":null,"staff":null},{"note":null,"character":{"id":"c1","name":null,"original":null,"image":null},"staff":{"id":"s2","aid":null,"name":null,"original":null}}],
+"relations":[{"id":"v2","title":"R","alttitle":null,"relation":"seq","relation_official":null,"released":null,"rating":null,"olang":null,"devstatus":null,"image":{"id":null,"url":null,"thumbnail":null,"dims":null,"thumbnail_dims":null,"sexual":null,"violence":null,"votecount":null}}],
+"extlinks":[{"url":"https://example.org/a","label":null,"name":null,"id":null}],
+"editions":[{"eid":1,"lang":null,"name":"E","official":null}]}],"more":false}

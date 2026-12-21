@@ -154,8 +154,9 @@ data class VnCharacter(
     val aliases: List<String>,
     val description: String?,
     val image: VnImage?,
-    val sex: List<String>,
-    val gender: List<String>,
+    // An element can be null and its position carries the meaning (`API-PIT-2`): `[null, "b"]` is not `["b"]`.
+    val sex: List<String?>,
+    val gender: List<String?>,
     val age: Int?,
     val birthday: Birthday?,
     val bloodType: String?,
