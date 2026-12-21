@@ -6,20 +6,22 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| ARCH-DATA-1 | Offline-first, one-way sync from VNDB to the local database. No column and no table holds data that the VNDB account does not hold. | Decided |
+| ARCH-DATA-1 | Offline-first, one-way sync from VNDB to the local database. No column and no table holds data that the VNDB account does not hold. Cache bookkeeping (`fetched_at`, `last_accessed_at`) is not data of the account and is allowed. | Decided |
 | ARCH-DATA-2 | Room 3.0.3 with KSP 2.3.15 and the bundled SQLite driver (`androidx.sqlite` 2.7.1). The framework SQLite is not used. | Decided |
-| ARCH-DATA-3 | `:data` modules that use Room are pure JVM modules with `api("androidx.room3:room3-runtime")` and no KSP and no Room plugin. KSP, the Room plugin and `schemaDirectory` are applied only in `:app`. | Decided; Measured |
+| ARCH-DATA-3 | `:data` modules that use Room are pure JVM modules with `api("androidx.room3:room3-runtime")` and no KSP and no Room plugin. KSP, the Room plugin and `schemaDirectory` are applied only in `:app`. The one exception is the `ksp` plugin with `kspTest`, and the argument `room.schemaLocation` in `:data:vnlist`, for the tests of the DAOs and of the migration mechanism. | Decided; Measured |
 | ARCH-DATA-4 | The `@Database` class, the builder and the driver are in `:app`. `*_Impl` classes are generated in `:app`. Koin provides the DAOs to the DataSources. | Decided; Measured |
 | ARCH-DATA-5 | Every `:data` module that owns entities tests its DAOs on a small test database of its own, with `kspTest`, the JVM bundled driver and no Android dependency. | Decided; Measured |
 | ARCH-DATA-6 | Every pure junction table is declared `@Entity(withoutRowId = true)`, and a test reads `sqlite_master` and asserts `WITHOUT ROWID`. | Measured |
 | ARCH-DATA-7 | No SQL across modules; see `ARCH-DEP-6`. | Recommended |
-| ARCH-DATA-8 | The list query uses one SQL builder, `@RawQuery(observedEntities = ...)`, a portable NULL ordering `(expr IS NULL), expr DIR, id`, and a mandatory reactivity test. | Measured |
+| ARCH-DATA-8 | The list is read by one fixed `@Query` that returns every entry with its label ids. The sort and every filter are Kotlin functions on that list. A reactivity test is mandatory: a write to each table that the query reads gives a new emission. | Decided; Measured |
 | ARCH-DATA-9 | The R8 keep rule `-keep class * extends androidx.room3.RoomDatabase { <init>(); }` is the only Room rule. | Measured |
-| ARCH-DATA-10 | Schema JSON is exported to `app/schemas`. Before 5.0.0, destructive recreation is acceptable in debug builds only. From 5.0.0, every schema change ships a tested `Migration`. | Recommended |
-| ARCH-DATA-11 | FTS5 is strongly recommended for 5.0.0 (available thanks to the bundled driver). Where it is used and what its tables hold is to specify at lots L3 and L7. Out of scope for 5.0.0: tag and trait tables, tag closure, dumps, a collaborative recommender. | Recommended |
+| ARCH-DATA-10 | The schema JSON is exported. Before 5.0.0: destructive recreations on schema version 1 only. From 5.0.0: every schema change ships a `Migration` with a test; destructive recreation in debug only. The mechanism of a migration is tested in `:data:vnlist` with `MigrationTestHelper`, because it does not run in a JVM test of `:app` (measured). | Decided |
+| ARCH-DATA-11 | FTS5 is not used in 5.0.0. The text filter of My VN list works in memory ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md)). Out of scope for 5.0.0: tag and trait tables, tag closure, dumps, a collaborative recommender. | Decided |
 | ARCH-DATA-12 | Remote entries that disappear are physically deleted locally. There is no tombstone and no local-only column. Label counters are computed from local rows. | Decided |
-| ARCH-DATA-13 | `released` is stored as the raw string plus a derived sort key (partial dates completed; `TBA` and null last). | Recommended |
+| ARCH-DATA-13 | `released` is stored as its canonical text. The sort key is computed in memory: dated entries by date, a partial date after the complete dates of its period, then `TBA`, then entries without a date; descending puts `TBA` first and the entries without a date last. | Decided |
 | ARCH-DATA-14 | Images use Coil with its own OkHttp client (built by the factory of `:core:network`) and its default cache behaviour. | Decided; Measured |
+| ARCH-DATA-15 | No read query uses `SELECT *`: every `@Query` lists the columns that its use case needs, for performance and predictability. | Decided |
+| ARCH-DATA-16 | Each source converts its own format and nothing else. The RemoteDataSource converts the response to a DTO. The Repository converts the DTO to a business model. The DatabaseDataSource converts the business model to its database model (entity, row or record) and back. The Repository is the only orchestrator of the sources: a DataSource never calls another DataSource, a DatabaseDataSource imports no DTO, and a RemoteDataSource imports no entity, row or record. | Decided |
 
 ## Why the bundled SQLite driver
 Measured: on an API 26 emulator (indicative) the framework SQLite is 3.18.2. It has no UPSERT, no `NULLS LAST` and no FTS5 (FTS4 and recursive CTE work). An API 36.1 emulator has 3.50.4 with no FTS5 either. The bundled driver is 3.50.1 everywhere.
@@ -36,7 +38,7 @@ Gradle shape of a `:data` module that uses Room:
 ```kotlin
 plugins { kotlin("jvm") /* via the project convention plugin */ }
 dependencies {
-    api(libs.room3.runtime)          // api, because a DAO with @RawQuery needs RoomRawQuery, which lives in the runtime
+    api(libs.room3.runtime)          // api, because the entities and the DAOs expose Room types to :app
     testImplementation(libs.sqlite.bundled)
     kspTest(libs.room3.compiler)     // only if the module tests its DAOs on a test database
 }
@@ -64,28 +66,29 @@ Facts:
 ## Junction tables
 `@Entity(withoutRowId = true)` is opt-in and forgetting it is expensive. Measured on a 45,000-VN dataset: a tag filter was about 12 times slower on the JVM (2.5 s against about 0.2 s), 4 to 5 times slower on the emulator (500 to 650 ms against 117 to 183 ms), and the database was 60 % larger (83 MB against 52 MB). With the annotation Room generates `... PRIMARY KEY(a, b)) WITHOUT ROWID` and keeps the secondary index. The same guard applies to `ulist_label` of `:data:vnlist`.
 
-## List query builder and reactivity
-- One SQL builder builds the page query from the filter and sort state. Room executes it as `@RawQuery(observedEntities = [...])` over `RoomRawQuery`; writes can use `useWriterConnection { immediateTransaction { usePrepared(sql) { ... } } }`.
-- `observedEntities` is static. A joined table missing from the list gives a silently stale `Flow`. The reactivity test is mandatory: label change and sync must re-emit.
-- The equivalence of 72 filter and sort states checked in the spike (nine sort orders in both directions with filter combinations, NULL ordering included) becomes a real test.
-- Read performance (emulator, indicative): a page of 50 rows took 4 to 6 ms; reading all 3,000 rows took about 20 to 30 ms. These are single-digit milliseconds, so conclusions rely on gaps of four times or more, not 1 to 2 ms.
+## List query and reactivity
+- One fixed `@Query`, joined on the entry and the VN tables, returns every entry with its label ids. There is no `@RawQuery`, no dynamic SQL and no derived key column. The sort and every filter run in memory on that list ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md)).
+- Room invalidates a flow per table name. A table that the query reads and that a write changes must give a new emission. The reactivity test is mandatory: a write to each table that the query reads must re-emit.
+- The 72 states (nine sort orders in both directions, four filter combinations) are a real test on golden orders, written down by an independent oracle.
+- Read performance (JVM, indicative, 2026-12-21): reading 3,000 rows from SQL took a median of 5.544 ms (p95 6.729 ms); building 3,000 cards with their keys 1.379 ms (p95 2.130 ms); the 18 sort states pooled 0.565 ms (p95 0.932 ms). On an emulator (indicative) a page of 50 rows took 4 to 6 ms and reading all 3,000 rows about 20 to 30 ms. These are single-digit milliseconds, so conclusions rely on gaps of four times or more, not 1 to 2 ms.
 
 ## Migrations
-- The schema JSON is exported. Before 5.0.0: destructive recreation in debug only. From 5.0.0: every schema change ships a `Migration` with a test.
+- The schema JSON is exported. Before 5.0.0: destructive recreations on schema version 1 only. From 5.0.0: every schema change ships a `Migration` with a test; destructive recreation in debug only.
+- Until 5.0.0 the version stays 1 and `1.json` is regenerated by the build. A debug database of version 1 whose layout differs from the entities makes Room throw at the open: clear the application data of the emulator with `adb -s emulator-5554 shell pm clear org.vndba.app`.
 - A manual suspend `Migration(1, 2)` worked in the spike. Without it Room fails loudly (`A migration from 1 to 2 was required but not found`). New columns need `@ColumnInfo(defaultValue = ...)` to match what `ALTER TABLE` produces.
-- `AutoMigration` and `MigrationTestHelper` were not exercised: to do at lot L3.
+- `AutoMigration` and `MigrationTestHelper` run in a JVM test of `:data:vnlist` and not in `:app` (measured). An `AutoMigration` that adds a `NOT NULL` column needs a default value on the column.
 
 ## What is persisted and by whom
 | Module | Persists | Notes |
 |---|---|---|
 | `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` are in the same module |
-| `:data:vndetails` | serialised blobs per section with `fetchedAt` and a format version | Only VNs not in the list; evicted by LRU; the ceiling is to fix at lot L3 |
+| `:data:vndetails` | gzip blobs per VN and section of the JSON text of database records, with `fetched_at`, a format version and a hash of the layout of the records | Any VN that was visited; least recently accessed evicted above 100 VNs |
 | `:data:vncards` | ranking pages (Search results are not persisted) | Replaces the indicative `:data:rankings`. In lot L2 it has no table: the remote DataSource and the Repository only |
 | `:data:session` | The remote `/authinfo` call (lot L2), and the token in DataStore | Token encryption in [security](security-and-privacy.md) |
 | `:data:stats` | The remote `/stats` call (lot L2). Its cache is a question of the lot that builds the Statistics screen | |
 | `:data:preferences`, `:data:config`, `:data:consent`, `:data:telemetry` | preferences, remote configuration (cache of the fetched flags), consent, anonymous telemetry identifier in DataStore | |
 A Repository returns models, never a DTO: the DTOs and field sets of the remote part are `internal` in the `remote` package of their module ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).
-Status: Recommended. Open at lot L3: blobs against normalised tables for the details (size and read time on VN v4 and v97), and the cache ceiling.
+Status: Decided ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md)).
 
 ## Synchronisation
 Status: Measured (sizes and timings, indicative: PC to API, 527-entry list), Recommended (algorithms), Decided (F5).
@@ -117,8 +120,8 @@ Status: Decided.
 Every screen backed by a cache has a targeted pull-to-refresh that forces the refresh of its own data. Offline, the cached copy is shown, and the last ranking page stays available.
 
 ## Local sort and filter
-Status: Recommended. "My VN list" sorts and filters are 100 % local, in SQL. The server is used only for Search and the rankings.
-Eight sorts, ascending or descending: id, title, release date, length, popularity (`votecount`), rating, status, vote. Filters: status, wishlist, blacklist, vote, labels. Length uses `length_minutes ?: length` because `length_minutes` was missing for 61 % of the test list.
+Status: Decided. "My VN list" sorts and filters are 100 % local, in memory, on the list that Room reads with one fixed query. The server is used only for Search and the rankings.
+Nine sort orders, ascending or descending: id, title (romanised), title (original), release date, length, popularity (`votecount`), rating, status, vote. Filters: status, wishlist, blacklist, vote, labels. The length order takes the band first (from `length_minutes` when known, otherwise from the category `length`), because `length_minutes` was missing for 61 % of the test list. The rules are in [filters and sorting](../api/filters-and-sorting.md).
 
 ## Images
 - Coil 3.7.0 with `coil-network-okhttp`, a disk cache, and its own `OkHttpClient`, built by the factory of `:core:network` like those of Ktor and PostHog ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). An `OkHttpClient` given to Coil worked on API 26 and API 36.
@@ -127,9 +130,8 @@ Eight sorts, ascending or descending: id, title, release date, length, popularit
 - Memory (emulator, indicative): a three-column grid of 60 thumbnails raised the app's total PSS from 22.3 MB to 29.7 MB on API 26 and from 22.9 MB to 75.6 MB on API 36.1 after scrolling the whole grid. The two figures are not comparable (different Android versions, screens and bitmap handling) and each is a single run.
 
 ## Open points
-- Blobs against normalised tables, cache ceiling, `MigrationTestHelper` and `AutoMigration`: lot L3.
 - Releases lifetime: lot L9.
 - Sync prototypes: lot L5.
 - Image id reuse: not verified.
-- Which values are kept per entry in the card format: lot L3 with L7.
-- FTS5: which text is indexed (for example the list filter field), the table design and its synchronisation with the list: lots L3 and L7.
+- The replay of the list measurements on an emulator: lot L7. The replay of the details measurement: lot L8.
+- A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16.

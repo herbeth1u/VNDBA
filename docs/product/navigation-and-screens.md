@@ -63,8 +63,8 @@ Status: Decided (product rules from the project owner).
 - The count text must be grammatically correct for one VN ("1 visual novel found"). The previous UI showed "1 visual novels found": that is a bug to avoid.
 - Sort: ascending or descending, with at least these keys: ID, title, release date, length, popularity, rating, status, vote.
 - In the previous UI the panel opened as a bottom sheet over the list with a "Reverse order" switch, single-choice chips for the sort key, a "Clear all filters" button, and chip groups. This is an inspiration, not a layout to copy.
-- Filters: by status (Playing, Finished, Stalled, Dropped), by wishlist or blacklist presence, by vote (round chips). Custom labels appear as simple chips.
-- Sorting and filtering are 100 % local. See [data layer](../architecture/data-layer.md) for the eight sorts.
+- Filters: by status (Playing, Finished, Stalled, Dropped), by wishlist or blacklist presence, by vote (round chips). Custom labels appear as simple chips. There are four groups: Status and Wishlist hold one value at a time, the votes and the custom labels combine their values with OR, and the groups combine with AND.
+- Sorting and filtering are 100 % local, in memory. See [data layer](../architecture/data-layer.md) for the nine sort orders.
 - The text field "Filter your VN list..." must not take focus at launch and must not open the keyboard. In an earlier build the field took focus at launch on API 26 and the keyboard covered the bottom bar (cause not investigated).
 - Card content in the previous UI: cover on the left, centred title, a line "year . length label (range)", a divider, then chips (status in a colour per status, Wishlist, user labels), and a round vote badge at the bottom-right (colour from low to high vote, none when the VN is not voted). The cover, title and chips content for 5.0.0 is to specify at lot L7.
 - Title text must never scroll under the status bar or the search bar.

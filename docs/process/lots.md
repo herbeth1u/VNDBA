@@ -121,28 +121,25 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 
 ## L3 - Local database
 **Specification.** [docs/specs/L3/](../specs/L3/README.md).
-**Scope.** In each `:data` module that needs it: entities and DAOs. The `@Database` in `:app`. Detail blobs. The list SQL builder. `withoutRowId` on junction tables. Reactivity. The equivalence on 72 states. `MigrationTestHelper`. See [data layer](../architecture/data-layer.md).
-**Modules touched.** `:app`, `:data:vnlist`, `:data:vndetails`, and the other `:data` modules that persist data.
-**Needs.** L0.
+**Scope.** The list tables of `:data:vnlist` (entities, DAO, one fixed read query), the models, and the pure functions that sort and filter the list in memory. The cache of the VN details in `:data:vndetails`, as gzip blobs of database records. The `@Database` in `:app`, at schema version 1. `withoutRowId` on junction tables. Reactivity. The golden order of 72 states. The test of the migration mechanism with `MigrationTestHelper`. The audit of the nullability of every DTO. See [data layer](../architecture/data-layer.md) and [ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md).
+**Modules touched.** `:app`, `:data:vnlist` and `:data:vndetails`. Smaller changes: `:support:vndbmodel`, `:support:vndbclient`, `:data:session`, `:data:stats` and `:data:vncards` (the nullability of their DTOs).
+**Needs.** L0, L2.
 
-**To specify before starting.**
-- Hypothesis to test: serialised blobs against normalised tables for the details, with size and read time on VN v4 and v97, and the ceiling of the details cache.
-- `AutoMigration` and `MigrationTestHelper` (not exercised before).
-- Which values the local card keeps per entry (with lot L7).
-- How a partial date (`YYYY`, `YYYY-MM`) is completed in the sort key and where `TBA` goes relative to null.
-- How `length_minutes` is compared with the 1 to 5 category in one sort (with lot L7).
-- FTS5: which text is indexed and the design of its tables (with lot L7).
+**To specify before starting.** Answered by the specification ([questions](../specs/L3/README.md#questions-answered)): blobs against tables, the ceiling and the eviction of the details cache, where the text filter and the sort run, the order of the release dates and of the lengths, the combination of the filters, the schema version until 5.0.0, the names and the visibility of the DataSources. What remains open for lot L7 and for later lots is in the [open points](../specs/L3/README.md#open-points) of the specification.
 
 **Acceptance criteria.**
 - Each `:data` module that owns entities tests its DAOs on a small database of its own (`ARCH-DATA-5`).
 - Every pure junction table is `withoutRowId = true`, with a test on `sqlite_master` (`ARCH-DATA-6`).
-- The list query is reactive: a test fails when a table is missing from `observedEntities` (`ARCH-DATA-8`).
-- The 72-state equivalence of the spike is a real test.
-- A migration is tested with `MigrationTestHelper`.
+- The list read is reactive: a write to each table that the query reads gives a new emission (`ARCH-DATA-8`).
+- The 72 states (nine sorts, two directions, four filter combinations) give the golden order.
+- `MigrationTestHelper` runs in `:data:vnlist` and validates an `AutoMigration` and a manual `Migration`.
+- No read query uses `SELECT *`, and the three new architecture tests pass (`ARCH-DATA-15`, `ARCH-DATA-16`, `ARCH-MOD-12`).
+- Every DTO property matches the official nullability, with a row in `docs/api/dto-nullability.md`.
+- The measurements M1 to M5 of the specification pass their thresholds.
 
-**Tests required.** DAO tests per module on the JVM driver; `WITHOUT ROWID` tests; the reactivity test; the 72-state equivalence test; a migration test.
+**Tests required.** DAO tests per module on the JVM driver; `WITHOUT ROWID` tests; the reactivity tests; the test of the 72 states; the tests of the cache of the details; a test of the migration mechanism; the nullability tests.
 **Gates.** None.
-**Known risks.** A SQL or entity error only surfaces at the compilation of `:app`. An `@Entity` forgotten in the `@Database` fails only in the annotation processing of `:app` (test 4 of the architecture tests).
+**Known risks.** A SQL or entity error only surfaces at the compilation of `:app`. An `@Entity` forgotten in the `@Database` fails only in the annotation processing of `:app` (test 4 of the architecture tests). The sort rules and the layout of the cache are read by L5, L7, L8 and L9.
 
 ## L4 - Login and session
 **Scope.** Token entry in Settings, then Login. Validation through `/authinfo`. Permissions. Read-only mode. Keystore storage (`SEC-1`). Logout, which erases the token and the list database and keeps the preferences (`SEC-6`). A `401` during a session.
@@ -195,7 +192,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Known risks.** Measured DataStore cold reads: 104 ms (value stored) and 36 ms (no file) on API 36, 22 to 53 ms on API 26 (emulators, indicative).
 
 ## L7 - My VN list
-**Scope.** Cards (cover, title, "year . length", status and label chips, vote badge), the local filter "Filter your VN list...", the floating "Advanced filters" panel (header with the count), 8 sorts ascending and descending (id, title, release date, length, popularity as `votecount`, rating, status, vote), filters of status, wishlist, blacklist and vote, custom labels as plain chips, correct plurals, fast scroller, states, pull-to-refresh, adaptive grid (`ARCH-NAV-8`, `ARCH-NAV-9`). The filter field must not take focus automatically: it opened the keyboard at launch on API 26.
+**Scope.** Cards (cover, title, "year . length", status and label chips, vote badge), the local filter "Filter your VN list...", the floating "Advanced filters" panel (header with the count), 9 sort orders ascending and descending (id, title in two forms, release date, length, popularity as `votecount`, rating, status, vote), filters of status, wishlist, blacklist and vote, custom labels as plain chips, correct plurals, fast scroller, states, pull-to-refresh, adaptive grid (`ARCH-NAV-8`, `ARCH-NAV-9`). The filter field must not take focus automatically: it opened the keyboard at launch on API 26.
 **Modules touched.** `:feature:vnlist`, `:data:vnlist`, `:domain:designsystem`.
 **Needs.** L5.
 
@@ -204,8 +201,6 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 - The default sort.
 - The precedence of the status sort when an entry has several of the four status labels.
 - The card design for a list pane of about 360 dp or less, and for 520 dp shared at a 600 dp window.
-- Which values the card keeps (with lot L3), how `length_minutes` and the category compare in one sort.
-- FTS5: which text is indexed (with lot L3).
 - The first-run screens for a user who is not logged in (with lot L4).
 
 **Acceptance criteria.** Sorting and filtering are 100 % local. No focus on launch. Plurals are correct ("1 visual novel"). Previews and the adaptive rule hold. Pull-to-refresh forces the refresh of the list data (`UI-6`).

@@ -64,6 +64,9 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 12 | Every `:data` module has a Repository and a DataSource | `ARCH-MOD-4` |
 | 13 | Koin: every module resolves (manual test) and `Module.verify()` | [quality gates](quality-gates.md) |
 | 14 | Per `:data` module: a DAO test on a small test database asserts `WITHOUT ROWID` on pure junction tables | `ARCH-DATA-6` |
+| 18 | No `@Query` of a `:data` module reads with `SELECT *` | `ARCH-DATA-15` |
+| 19 | Every DataSource is `internal` and named `<Module><Source>DataSource` | `ARCH-MOD-12` |
+| 20 | A `*DatabaseDataSource` imports no DTO and a `*RemoteDataSource` imports no entity, row or record | `ARCH-DATA-16` |
 
 Tests 9 to 12 were prototyped in a spike and passed on the sample and failed on violating samples; they are ported at lot L0. Test 8 replaces the earlier spike rule "`koinViewModel()` takes no argument", which is abandoned because `parametersOf` is allowed.
 

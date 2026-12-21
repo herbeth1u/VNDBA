@@ -17,6 +17,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-MOD-9 | Koin: one Koin module per Gradle module, built with `module { includes(...) }` for what it needs, ViewModels with `viewModelOf(::X)`. `:app` includes only the top-level modules. No Koin annotations, no `koin-compose-navigation3`. | Decided |
 | ARCH-MOD-10 | Pure JVM modules are preferred. A module is an Android library only when it needs Android APIs. | Decided |
 | ARCH-MOD-11 | Architecture tests live in `src/test` of `:app`, not in a module of their own and never in `:core`. | Recommended |
+| ARCH-MOD-12 | A DataSource is `internal` and is named `<Module><Source>DataSource`, where `<Source>` is `Remote`, `Database` or `DataStore`: `VnListRemoteDataSource`, `VnListDatabaseDataSource`. Its Koin control resolves it with `get()`, because `Module.verify()` ignores a class whose constructor is `internal`. | Decided |
 
 `ARCH-MOD-11` is Recommended: a separate test module was authorised by the project owner, but it would fall outside the roots, so it is not created. To confirm.
 
