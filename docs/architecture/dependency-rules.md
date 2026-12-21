@@ -63,13 +63,15 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 11 | No `.update { it.copy(...) }` in a ViewModel (the regex also covers a named lambda parameter) | `ARCH-STATE-5` |
 | 12 | Every `:data` module has a Repository and a DataSource | `ARCH-MOD-4` |
 | 13 | Koin: every module resolves (manual test) and `Module.verify()` | [quality gates](quality-gates.md) |
-| 14 | Per `:data` module: a DAO test on a small test database asserts `WITHOUT ROWID` on pure junction tables | `ARCH-DATA-6` |
+| 14 | Every ViewModel that uses `viewModelScope` has a coroutine exception handler | `ARCH-STATE-19` |
 | 15 | The `Authorization` header is written only by the VNDB client (`:support:vndbclient`) | `L2-I5` |
 | 16 | No HTTP body logging: no `HttpLogLevel` that logs bodies | `API-CLI-12` |
 | 17 | A class named `*Dto` is in the `remote` package of its module | `L2-I16` |
 | 18 | No `@Query` of a `:data` module reads with `SELECT *` | `ARCH-DATA-15` |
 | 19 | Every DataSource is `internal` and named `<Module><Source>DataSource` | `ARCH-MOD-12` |
 | 20 | A `*DatabaseDataSource` imports no DTO and a `*RemoteDataSource` imports no entity, row or record | `ARCH-DATA-16` |
+
+`WITHOUT ROWID` on pure junction tables is not an architecture test: each `:data` module that owns such a table asserts it in a DAO test on its own test database (`ARCH-DATA-6`, `ARCH-DATA-5`).
 
 Tests 9 to 12 were prototyped in a spike and passed on the sample and failed on violating samples; they are ported at lot L0. Test 8 replaces the earlier spike rule "`koinViewModel()` takes no argument", which is abandoned because `parametersOf` is allowed.
 
