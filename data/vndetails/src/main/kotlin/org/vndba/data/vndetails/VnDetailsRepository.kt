@@ -24,28 +24,19 @@ import org.vndba.support.vndbmodel.VnId
  * record (`L2-I16`). The Repository is the only orchestrator of the two sources (ARCH-DATA-16): it converts the DTOs of
  * the remote source to models and hands the models to the database source.
  *
- * `cached*` reads, `refresh*` fetches and stores. The Time To Live of a section is not decided here: the lot that shows
- * the data compares [Cached.fetchedAt] with the clock. Every `suspend` function runs on the injected IO dispatcher
- * (ARCH-STATE-18).
+ * `cached*` reads, `refresh*` fetches and stores. A screen needs nothing else: it shows `cached*`, and calls
+ * `refresh*` when the section is missing, too old or pulled to refresh. The three fetch functions of lot L2 are
+ * `internal`, because nothing happens between a fetch and its store (errata E5). The Time To Live of a section is not
+ * decided here: the lot that shows the data compares [Cached.fetchedAt] with the clock. Every `suspend` function runs
+ * on the injected IO dispatcher (ARCH-STATE-18).
  */
-@Suppress("TooManyFunctions") // The remote functions of lot L2 and the cache functions of lot L3 are one contract.
+@Suppress("TooManyFunctions") // Three sections, each cached and refreshed, and the three fetches behind them.
 class VnDetailsRepository internal constructor(
     private val remote: VnDetailsRemoteDataSource,
     private val local: VnDetailsDatabaseDataSource,
     private val dispatchers: AppDispatchers,
     private val errorReporter: ErrorReporter,
 ) {
-    /** The six parts of the VN as one model, or null when no VN has this identifier. */
-    suspend fun fetchDetails(id: VnId): VnDetails? = remote.fetchDetails(id)?.toModel()
-
-    /** Every page of characters, read until the API has no more; a cold flow. */
-    fun characterPages(id: VnId): Flow<Page<VnCharacter>> =
-        remote.characterPages(id).map { page -> page.toPage { it.toModel() } }
-
-    /** Every page of releases, read until the API has no more; a cold flow. */
-    fun releasePages(id: VnId): Flow<Page<VnRelease>> =
-        remote.releasePages(id).map { page -> page.toPage { it.toModel() } }
-
     /** The cached details, or null on a miss: no row, a `format` or `layout_hash` that differs, or a corrupt row. */
     suspend fun cachedDetails(id: VnId): Cached<VnDetails>? =
         cached(id, DetailsSection.Details) { local.readDetails(id) }
@@ -79,6 +70,17 @@ class VnDetailsRepository internal constructor(
 
     /** Erases both tables of the cache. */
     suspend fun clearDetailsCache() = withContext(dispatchers.io) { local.clearAll() }
+
+    /** The six parts of the VN as one model, or null when no VN has this identifier. */
+    internal suspend fun fetchDetails(id: VnId): VnDetails? = remote.fetchDetails(id)?.toModel()
+
+    /** Every page of characters, read until the API has no more; a cold flow. */
+    internal fun characterPages(id: VnId): Flow<Page<VnCharacter>> =
+        remote.characterPages(id).map { page -> page.toPage { it.toModel() } }
+
+    /** Every page of releases, read until the API has no more; a cold flow. */
+    internal fun releasePages(id: VnId): Flow<Page<VnRelease>> =
+        remote.releasePages(id).map { page -> page.toPage { it.toModel() } }
 
     /** A hit refreshes the access time of the VN. A corrupt row is reported once, deleted, and read as a miss. */
     private suspend fun <T> cached(
