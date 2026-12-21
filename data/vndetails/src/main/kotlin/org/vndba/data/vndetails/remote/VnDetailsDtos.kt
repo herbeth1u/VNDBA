@@ -164,7 +164,10 @@ internal data class EditionDto(
     val official: Boolean? = null,
 )
 
-/** `sex` and `gender` are lists of strings (`API-PIT-2`); `birthday` is a list of two integers. */
+/**
+ * `sex` and `gender` are lists of strings whose elements can be `null`: the positions carry the meaning (`API-PIT-2`,
+ * `docs/api/dto-nullability.md`). `birthday` is a list of two integers.
+ */
 @Serializable
 internal data class CharacterDto(
     val id: String,
@@ -173,8 +176,8 @@ internal data class CharacterDto(
     val aliases: List<String> = emptyList(),
     val description: String? = null,
     val image: ImageDto? = null,
-    val sex: List<String> = emptyList(),
-    val gender: List<String> = emptyList(),
+    val sex: List<String?> = emptyList(),
+    val gender: List<String?> = emptyList(),
     val age: Int? = null,
     val birthday: List<Int>? = null,
     @SerialName("blood_type") val bloodType: String? = null,
