@@ -30,7 +30,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 /** The plugins that `createHttpClient` installs, and the timeouts and logging they carry (`API-CLI-3`, `API-CLI-12`). */
 class HttpClientTest {
@@ -73,21 +72,20 @@ class HttpClientTest {
             .throttleBody(10, 100, TimeUnit.MILLISECONDS)
             .build()
 
-    private fun HttpClient.assertEndsWithAnIoExceptionWithin(
-        limit: Duration,
-        url: String,
-    ) = runBlocking {
-        val elapsed =
-            measureTime {
-                try {
-                    get(url).bodyAsText()
-                    fail("an IOException was expected")
-                } catch (expected: IOException) {
-                    assertNotNull(expected)
-                }
+    /**
+     * Asserts that the request fails with a timeout, and measures no time (`TEST-11`). Every caller serves a body that
+     * lasts longer than the timeout under test and shorter than the timeout that must lose to it, so the body is read
+     * to its end unless the timeout under test is the one that applies.
+     */
+    private fun HttpClient.assertEndsWithATimeout(url: String) =
+        runBlocking {
+            try {
+                get(url).bodyAsText()
+                fail("a timeout was expected")
+            } catch (expected: IOException) {
+                assertTrue(expected.toString(), expected.toString().contains("timeout", ignoreCase = true))
             }
-        assertTrue("took $elapsed, limit $limit", elapsed < limit)
-    }
+        }
 
     @Test
     fun installsOnlyTheRequestedPlugins() {
@@ -113,33 +111,16 @@ class HttpClientTest {
 
     @Test
     fun socketTimeoutEndsAStalledBody() {
+        // The socket timeout is 300 ms, the other timeouts are 10 s, and the body stalls for 1 s.
         val client = createHttpClient(okHttp(), timeouts = HttpTimeouts(10.seconds, 300.milliseconds, Duration.ZERO))
-        // The first request warms the JVM up, so that the limit below measures the timeout and not a class load.
-        val warmUp =
-            server(
-                MockResponse
-                    .Builder()
-                    .code(200)
-                    .body("ok")
-                    .build(),
-            )
-        runBlocking { client.get(url(warmUp)).bodyAsText() }
-        client.assertEndsWithAnIoExceptionWithin(900.milliseconds, url(server(stalledBody())))
+        client.assertEndsWithATimeout(url(server(stalledBody())))
     }
 
     @Test
     fun requestTimeoutEndsAThrottledBody() {
+        // The request timeout is 500 ms and the body lasts 2 s, in chunks that keep the socket timeout (10 s) quiet.
         val client = createHttpClient(okHttp(), timeouts = HttpTimeouts(10.seconds, 10.seconds, 500.milliseconds))
-        val warmUp =
-            server(
-                MockResponse
-                    .Builder()
-                    .code(200)
-                    .body("ok")
-                    .build(),
-            )
-        runBlocking { client.get(url(warmUp)).bodyAsText() }
-        client.assertEndsWithAnIoExceptionWithin(1500.milliseconds, url(server(throttledBody())))
+        client.assertEndsWithATimeout(url(server(throttledBody())))
     }
 
     @Test
@@ -149,16 +130,8 @@ class HttpClientTest {
                 okHttp(readTimeout = 60.seconds),
                 timeouts = HttpTimeouts(10.seconds, 300.milliseconds, Duration.ZERO),
             )
-        val warmUp =
-            server(
-                MockResponse
-                    .Builder()
-                    .code(200)
-                    .body("ok")
-                    .build(),
-            )
-        runBlocking { client.get(url(warmUp)).bodyAsText() }
-        client.assertEndsWithAnIoExceptionWithin(900.milliseconds, url(server(stalledBody())))
+        // The factory read timeout (60 s) would let the 1 s stall through: only the plugin value (300 ms) fails it.
+        client.assertEndsWithATimeout(url(server(stalledBody())))
     }
 
     @Test
