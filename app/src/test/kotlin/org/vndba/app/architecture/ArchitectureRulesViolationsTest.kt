@@ -410,4 +410,78 @@ class ArchitectureRulesViolationsTest {
             )
         assertViolations(ArchitectureRules.dtoOutsideTheRemotePackage(bad), 2, "L2-I16")
     }
+
+    // Test 18
+    @Test
+    fun aSelectStarQueryFails() {
+        val bad =
+            sample(
+                "$data/A.kt" to "@Dao interface ADao {\n    @Query(\"SELECT * FROM vn\")\n    fun all(): List<Vn>\n}",
+                "$data/B.kt" to "@Dao interface BDao {\n    @Query(\"\"\"\n        select\n        * from vn\n        \"\"\")\n    fun all(): List<Vn>\n}",
+            )
+        assertViolations(ArchitectureRules.noReadQueryUsesSelectStar(bad), 2, "ARCH-DATA-15")
+    }
+
+    @Test
+    fun queriesThatListTheirColumnsPass() {
+        val good =
+            sample(
+                "$data/A.kt" to
+                    "@Dao interface ADao {\n" +
+                    "    @Query(\"SELECT id, title FROM vn\")\n    fun all(): List<Vn>\n" +
+                    "    @Query(\"SELECT COUNT(*) FROM vn\")\n    fun count(): Int\n" +
+                    "    @Query(\"DELETE FROM vn\")\n    fun clear()\n}",
+                "$feature/B.kt" to "@Dao interface BDao {\n    @Query(\"SELECT * FROM vn\")\n    fun all(): List<Vn>\n}",
+            )
+        // A @Query outside a :data module is the business of test 3, not of this rule.
+        assertEquals(emptyList<String>(), ArchitectureRules.noReadQueryUsesSelectStar(good))
+    }
+
+    // Test 19
+    @Test
+    fun aPublicOrMisnamedDataSourceFails() {
+        val bad =
+            sample(
+                "$data/A.kt" to "class VnListDataSource",
+                "$data/B.kt" to "internal class VnListLocalDataSource",
+                "$data/C.kt" to "internal class DatabaseDataSource",
+            )
+        // A is public and misnamed, B is misnamed, C has no prefix before the source.
+        val violations = ArchitectureRules.dataSourcesAreInternalAndNamedAfterTheirSource(bad)
+        assertViolations(violations, 3, "ARCH-MOD-12")
+        assertTrue(violations.toString(), violations.single { "VnListDataSource" in it }.contains("not internal"))
+    }
+
+    @Test
+    fun internalDataSourcesNamedAfterTheirSourcePass() {
+        val good =
+            sample(
+                "$data/A.kt" to "internal class VnListRemoteDataSource\ninternal class VnListDatabaseDataSource",
+                "$data/B.kt" to "internal class SettingsDataStoreDataSource\nclass SomethingElse",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.dataSourcesAreInternalAndNamedAfterTheirSource(good))
+    }
+
+    // Test 20
+    @Test
+    fun aDataSourceThatImportsTheOtherFormatFails() {
+        val bad =
+            sample(
+                "$data/A.kt" to "import org.vndba.data.a.remote.UlistDto\nimport org.vndba.data.a.SessionDto\ninternal class ADatabaseDataSource",
+                "$data/B.kt" to "import org.vndba.data.a.VnEntity\nimport org.vndba.data.a.VnListRow\nimport org.vndba.data.a.DetailsRecord\ninternal class ARemoteDataSource",
+            )
+        val violations = ArchitectureRules.dataSourcesDoNotShareFormats(bad)
+        assertViolations(violations, 5, "ARCH-DATA-16")
+    }
+
+    @Test
+    fun dataSourcesThatKeepTheirFormatPass() {
+        val good =
+            sample(
+                "$data/A.kt" to "import org.vndba.data.a.VnEntity\nimport org.vndba.data.a.model.Entry\ninternal class ADatabaseDataSource",
+                "$data/B.kt" to "import org.vndba.data.a.remote.UlistDto\nimport org.vndba.data.a.model.UlistEntry\ninternal class ARemoteDataSource",
+                "$data/C.kt" to "import org.vndba.data.a.remote.UlistDto\nimport org.vndba.data.a.VnEntity\nclass SomeMapper",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.dataSourcesDoNotShareFormats(good))
+    }
 }

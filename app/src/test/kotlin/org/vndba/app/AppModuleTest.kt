@@ -3,7 +3,6 @@ package org.vndba.app
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -21,14 +20,18 @@ import org.koin.test.verify.verify
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
-import org.vndba.data.vnlist.SampleLabelEntity
-import org.vndba.data.vnlist.SampleVnEntity
-import org.vndba.data.vnlist.SampleVnLabelEntity
+import org.vndba.data.vnlist.LabelEntity
+import org.vndba.data.vnlist.LabelRow
+import org.vndba.data.vnlist.UlistEntity
+import org.vndba.data.vnlist.UlistLabelEntity
+import org.vndba.data.vnlist.VnEntity
 import org.vndba.data.vnlist.VnListDao
+import org.vndba.data.vnlist.VnListRow
 import org.vndba.feature.explore.ExploreViewModel
 import org.vndba.feature.search.SearchViewModel
 import org.vndba.feature.settings.SettingsViewModel
 import org.vndba.feature.vnlist.VnListViewModel
+import java.time.Clock
 
 /**
  * QUAL-2: Koin is checked by the manual "resolve everything" test (mandatory) and by `Module.verify()`, and a negative
@@ -43,17 +46,44 @@ class AppModuleTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** The database needs an Android `Context`: the tests replace the DAO, so the database is never built. */
+    private fun unsupported(): Nothing = throw UnsupportedOperationException("The fake DAO is never queried")
+
+    // The `@Transaction` members have a body and are inherited; only the abstract members are listed.
     private val fakeDao =
         object : VnListDao {
-            override fun observeVns(): Flow<List<SampleVnEntity>> = MutableStateFlow(emptyList())
+            override suspend fun upsertVns(vns: List<VnEntity>) = unsupported()
 
-            override suspend fun insertVns(vns: List<SampleVnEntity>) = Unit
+            override suspend fun upsertUlist(entries: List<UlistEntity>) = unsupported()
 
-            override suspend fun insertLabels(labels: List<SampleLabelEntity>) = Unit
+            override suspend fun upsertLabels(labels: List<LabelEntity>) = unsupported()
 
-            override suspend fun insertLinks(links: List<SampleVnLabelEntity>) = Unit
+            override suspend fun insertUlistLabels(links: List<UlistLabelEntity>) = unsupported()
 
-            override suspend fun vnsWithLabel(labelId: Int): List<SampleVnEntity> = emptyList()
+            override suspend fun deleteUlistLabelsOf(vnIds: List<Int>) = unsupported()
+
+            override suspend fun deleteUlistOf(vnIds: List<Int>) = unsupported()
+
+            override suspend fun deleteVnsOf(vnIds: List<Int>) = unsupported()
+
+            override suspend fun deleteLabelsNotIn(ids: List<Int>) = unsupported()
+
+            override suspend fun deleteAllLabels() = unsupported()
+
+            override suspend fun deleteAllUlistLabels() = unsupported()
+
+            override suspend fun deleteAllUlist() = unsupported()
+
+            override suspend fun deleteAllVns() = unsupported()
+
+            override suspend fun entryIds(): List<Int> = unsupported()
+
+            override suspend fun highestLastmod(): Long? = unsupported()
+
+            override suspend fun entryCount(): Int = unsupported()
+
+            override fun observeCards(): Flow<List<VnListRow>> = unsupported()
+
+            override fun observeLabels(): Flow<List<LabelRow>> = unsupported()
         }
 
     /** The real [AppInfo] needs an Android `Context` for the debuggable flag, so the tests replace it too. */
@@ -73,6 +103,7 @@ class AppModuleTest {
             }.koin
 
         assertSame(fakeDao, koin.get<VnListDao>())
+        assertSame(Clock.systemUTC().zone, koin.get<Clock>().zone)
         assertTrue(koin.get<ErrorReporter>() is AppErrorReporter)
         koin.get<AppViewModel>()
         // One ViewModel for each destination of the shell.
