@@ -9,15 +9,15 @@ Lot L3 builds the local database and the code that reads and writes it. It has n
 2. **Reading the list.** Lot L7 collects `VnListRepository.observeCards()` and `observeLabels()`, and computes the visible list in its ViewModel with `applyCriteria` then `filterByText`. The database is read once per change of the database, never once per keystroke or per change of sort or filter: both functions run on the list already in memory.
 3. **Reading the details.** Lots L8 and L9 call `cachedDetails`, `cachedCharacters` or `cachedReleases` first. On a miss, or when `fetchedAt` is older than the Time To Live of the data ([data layer](../../architecture/data-layer.md#cache-lifetimes)), or on a pull-to-refresh, they call `refreshDetails`, `refreshCharacters` or `refreshReleases`. Offline, they show the cached value when there is one.
 4. **Logout.** Lot L4 calls `clearList()`. Whether it also calls `clearDetailsCache()` is the decision recorded in [README](README.md#open-points).
-5. **Debug builds.** A debug build that finds an older schema version recreates the database. A release build never does.
+5. **Schema version.** The schema of `vndba.db` stays at version 1 until the release 5.0.0. A change of schema is made in the entities and the build regenerates `1.json`. A debug build that already holds a database of another layout under version 1 does not open it: the developer clears the application data of the emulator (see Migration of the database).
 
 ## Parameters
 | Name | Default | Unit | Meaning | Where configured |
 |---|---|---|---|---|
 | `DELETE_CHUNK_SIZE` | 500 | ids | Ids in one `IN (...)` list of a delete | constant in `VnListDao.kt` |
-| `DETAILS_CACHE_CEILING` | 100 | VNs | VNs whose details are kept (any VN visited, in the list or not) | constant in `VnDetailsDataSource.kt` |
-| `DETAILS_BLOB_FORMAT` | 1 | version | Layout of the stored bytes: gzip of the compact UTF-8 JSON | constant in `VnDetailsDataSource.kt` |
-| `FIELDS_HASH_LENGTH` | 16 | hexadecimal characters | Length of the prefix of the SHA-256 digest of a field set | constant in `VnDetailsBlobCodec.kt` |
+| `DETAILS_CACHE_CEILING` | 100 | VNs | VNs whose details are kept (any VN visited, in the list or not) | constant at the top of `VnDetailsDatabaseDataSource.kt` |
+| `DETAILS_BLOB_FORMAT` | 1 | version | Layout of the stored bytes: gzip of the compact UTF-8 JSON text of the records | constant at the top of `VnDetailsDatabaseDataSource.kt` |
+| `LAYOUT_HASH_LENGTH` | 16 | hexadecimal characters | Length of the prefix of the SHA-256 digest of the layout of a section | constant at the top of `VnDetailsDatabaseDataSource.kt` |
 | `LENGTH_BAND_2_MINUTES` | 120 | minutes | Lower bound, included, of band 2 | constant in `VnListSelection.kt` |
 | `LENGTH_BAND_3_MINUTES` | 600 | minutes | Lower bound, included, of band 3 | constant in `VnListSelection.kt` |
 | `LENGTH_BAND_4_MINUTES` | 1800 | minutes | Lower bound, included, of band 4 | constant in `VnListSelection.kt` |
@@ -54,7 +54,7 @@ The status label ids (1 to 4) and the wishlist label ids (5 and 6) are the `labe
 **Tables of `:data:vndetails`.**
 | Table | Columns | Primary key | Index | Written by |
 |---|---|---|---|---|
-| `vn_details_blob` | `vn_id` INTEGER, `section` INTEGER, `format` INTEGER, `fields_hash` TEXT, `fetched_at` INTEGER, `body` BLOB | `(vn_id, section)`, with rowid | the primary key only | `store`; deleted by `discard`, eviction, `clearAll` |
+| `vn_details_blob` | `vn_id` INTEGER, `section` INTEGER, `format` INTEGER, `layout_hash` TEXT, `fetched_at` INTEGER, `body` BLOB | `(vn_id, section)`, with rowid | the primary key only | `store`; deleted by `discard`, eviction, `clearAll` |
 | `vn_details_access` | `vn_id` INTEGER, `last_accessed_at` INTEGER | `vn_id` | none | `store`, `touch`; deleted by `discard`, eviction, `clearAll` |
 
 **Cached and not cached.** The list (four tables), the labels, and the details, characters and releases of a visited VN are cached by this lot. The rankings are cached by lot L12 in `:data:vncards`, the statistics by lot L13 in `:data:stats`, and Search results are not cached. Nothing in lot L3 stores the tags of the VNs of the list: the recommendations lot L15 decides where they go.
@@ -64,8 +64,8 @@ The status label ids (1 to 4) and the wishlist label ids (5 and 6) are the `labe
 **Migration of the database.**
 | Item | Before | After | Unexpected form |
 |---|---|---|---|
-| Schema of `vndba.db` | Version 1: the three `sample_*` tables of the skeleton, `1.json` | Version 2 after the pull request of `:data:vnlist`, version 3 after the pull request of `:data:vndetails` | A debug build recreates the database (`fallbackToDestructiveMigration(dropAllTables = true)`); a release build throws, which cannot happen before 5.0.0 because no release exists |
-| Schema files | `app/schemas/org.vndba.app.AppDatabase/1.json` | `1.json` kept, `2.json` and `3.json` added | A schema file missing or stale fails `AppDatabaseSchemaTest` |
+| Schema of `vndba.db` | Version 1: the three `sample_*` tables of the skeleton, `1.json` | Version 1 still: the tables of `:data:vnlist` and `:data:vndetails` replace the `sample_*` tables, with no `Migration` (Q8) | Room opens an existing file whose version is 1 and whose layout differs from the entities with an `IllegalStateException` ("Room cannot verify the data integrity"): the developer runs `adb -s emulator-5554 shell pm clear org.vndba.app`. No code deletes the file. `fallbackToDestructiveMigration(dropAllTables = true)` stays in the debug builder and acts only when the stored version differs from the declared version, which cannot happen before 5.0.0 |
+| Schema files | `app/schemas/org.vndba.app.AppDatabase/1.json` | `1.json` regenerated by the build, no `2.json`, no `3.json` | A schema file missing or stale fails `AppDatabaseSchemaTest` |
 | First tested migration | none | `MigrationMechanismTest` on a test database of `:data:vnlist`: `AutoMigration` 1 to 2, manual `Migration` 2 to 3 | none |
 
 ## Specification
@@ -150,7 +150,7 @@ Consequences that the tests pin: ascending release date lists the dated entries 
 4. The order of the receiver is kept. `notes` and the titles other than `title` and `alttitle` are not searched.
 
 ### Writing entries (`saveEntries(entries)`)
-1. For each `UlistEntry`, `toEntities()` builds the three kinds of rows: `VnEntity` from `entry.id.number` and the `UlistVn` values (`alttitle` as given, `released` as `toRaw()`, `lengthMinutes`, `lengthVotes`, `rating`, `votecount` as given, the image as in [contracts](contracts.md#exposes) block 4); `UlistEntity` from `entry.id.number`, `added.epochSecond`, `lastmod.epochSecond`, `voted?.epochSecond`, `vote`, `notes`; one `UlistLabelEntity` per distinct id of `entry.labels`.
+1. For each `UlistEntry`, `toEntities()` builds the three kinds of rows: `VnEntity` from `entry.id.number` and the `UlistVn` values (`alttitle` as given, `released` as `released.toRaw()` of `:support:vndbmodel` ([contracts](contracts.md#exposes) block 7), `lengthMinutes`, `lengthVotes`, `rating`, `votecount` as given, the image as in [contracts](contracts.md#exposes) block 4); `UlistEntity` from `entry.id.number`, `added.epochSecond`, `lastmod.epochSecond`, `voted?.epochSecond`, `vote`, `notes`; one `UlistLabelEntity` per distinct id of `entry.labels`.
 2. In one transaction, upsert every `VnEntity`, upsert every `UlistEntity`, delete the label links of every id of the call (chunks of 500), insert the new links. An entry that is written again replaces all its old values and all its old links.
 3. When the list holds two entries with the same id, the later one wins.
 
@@ -160,39 +160,52 @@ Convert each `UlistLabel` to `LabelEntity(id, isPrivate, label)` and call `repla
 ### Deleting entries (`deleteEntries(ids)`)
 In one transaction, for each chunk of 500 numbers: delete the `ulist_label` rows, the `ulist` rows and the `vn` rows of the chunk. A number that is not in the list is ignored.
 
+### The database models of the details (records)
+The details cache stores records, not the JSON of the API. The 27 record classes, their types and their mappers are defined in [contracts](contracts.md#6-datasource-codec-models-and-repository-of-datavndetails). The chain of a write is `model -> record -> JSON text -> UTF-8 bytes -> gzip bytes -> VnDetailsBlobEntity`, and the chain of a read is its inverse. Only `VnDetailsDatabaseDataSource` knows these formats.
+
+The layout hash of a section is computed from the serial descriptor of its root record:
+```
+describe(d) = d.serialName + "(" + join(",", for i in 0 until d.elementsCount:
+                                          d.getElementName(i) + ":" + describe(d.getElementDescriptor(i))) + ")"
+layoutHash(section) = first 16 characters, lower case hexadecimal, of SHA-256(describe(rootDescriptor(section)) in UTF-8)
+rootDescriptor(Details)    = descriptor of VnDetailsRecord
+rootDescriptor(Characters) = descriptor of List<VnCharacterRecord>
+rootDescriptor(Releases)   = descriptor of List<VnReleaseRecord>
+```
+A record that gains, loses, renames or retypes a property changes the hash of every section that contains it. The rows written before the change are misses (the hash differs), are not reported, and are replaced by the next refresh.
+
 ### Writing a cached section (`refresh*`)
 ```
 refreshDetails(id):
-    element = remote.fetchDetailsElement(id) ?: return null      // nothing stored, nothing deleted
-    dto = remote.decodeDetails(element)                           // Malformed stops here
-    fetchedAt = local.write(id, Details, fieldsHash(VN_DETAILS), encode(element.toString()))
-    return Cached(dto.toModel(), Instant.ofEpochSecond(fetchedAt))
+    details = fetchDetails(id) ?: return null                     // L2: remote DTO -> model; nothing stored, nothing deleted
+    fetchedAt = local.writeDetails(id, details)
+    return Cached(details, fetchedAt)
 
 refreshCharacters(id):
-    elements = []
-    remote.characterElementPages(id).collect { page -> elements += page.results }
-    dtos = elements.map { remote.decodeCharacter(it) }            // Malformed stops here
-    fetchedAt = local.write(id, Characters, fieldsHash(CHARACTER_DETAILS), encode(JsonArray(elements).toString()))
-    return Cached(dtos.map { it.toModel() }, Instant.ofEpochSecond(fetchedAt))
-// refreshReleases is the same with releaseElementPages, decodeRelease, Releases, RELEASE_DETAILS
+    characters = characterPages(id).toList().flatMap { it.items }   // L2: remote DTO -> model; every page, in order
+    fetchedAt = local.writeCharacters(id, characters)
+    return Cached(characters, fetchedAt)
+// refreshReleases is the same with releasePages and writeReleases
 ```
-`write` takes `now = clock.instant()`, builds the `VnDetailsBlobEntity` with `format = DETAILS_BLOB_FORMAT`, `fetched_at = now.epochSecond`, then calls `dao.store(blob, now.toEpochMilli(), DETAILS_CACHE_CEILING)` and returns `now.epochSecond`. A VN with no characters stores the array `[]`: an empty section is a valid hit.
+`writeDetails`, `writeCharacters` and `writeReleases` take `now = clock.instant()`, convert the model to a record, encode the JSON text, compress it, build the `VnDetailsBlobEntity` with `format = DETAILS_BLOB_FORMAT`, `layout_hash = layoutHash(section)` and `fetched_at = now.epochSecond`, then call `dao.store(blob, now.toEpochMilli(), DETAILS_CACHE_CEILING)` and return `Instant.ofEpochSecond(now.epochSecond)`. A VN with no characters stores the array `[]`: an empty section is a valid hit.
 
 ### Reading a cached section (`cached*`)
 ```
-cached(id, section, hash, decode):
-    row = local.read(id, section) ?: return null
-    if row.format != DETAILS_BLOB_FORMAT || row.fieldsHash != hash: return null   // stale, kept until the next refresh
-    value = try { decode(VnDetailsBlobCodec.decode(row.body)) }
-            catch (IOException | IllegalArgumentException) {                    // SerializationException is an IllegalArgumentException
-                errorReporter.capture(CorruptDetailsCacheException(id, section))
-                local.discard(id, section)
-                return null
-            }
-    local.touch(id)
-    return Cached(value.toModel(), Instant.ofEpochSecond(row.fetchedAt))
+// VnDetailsDatabaseDataSource
+read(id, section, decode):
+    row = dao.blob(id.number, section.code) ?: return null
+    if row.format != DETAILS_BLOB_FORMAT || row.layoutHash != layoutHash(section): return null   // stale, kept until the next refresh
+    value = try { decode(VnDetailsBlobCodec.decode(row.body)) }       // text -> record -> model
+            catch (IOException | IllegalArgumentException) { throw CorruptDetailsCacheException(id, section) }   // SerializationException is an IllegalArgumentException
+    return Cached(value, Instant.ofEpochSecond(row.fetchedAt))
+
+// VnDetailsRepository
+cachedDetails(id) = cached(id, Details) { local.readDetails(id) }
+cached(id, section, read):
+    try { cached = read() ?: return null; local.touch(id); return cached }
+    catch (CorruptDetailsCacheException e) { errorReporter.capture(e); local.discard(id, section); return null }
 ```
-`decode` for `Details` is `NetworkJson.parseToJsonElement(text).jsonObject` then the six `NetworkJson.decodeFromJsonElement` calls of `decodeDetails`; for the other two sections it is `parseToJsonElement(text).jsonArray` then `decodeFromJsonElement` of each element. `jsonObject` and `jsonArray` throw `IllegalArgumentException` when the shape differs. The second read after a corrupt row finds no row, so the failure is reported once.
+The second read after a corrupt row finds no row, so the failure is reported once.
 
 ### Evicting (`store`)
 1. Write the blob and the access row of the VN with the time `now`.
