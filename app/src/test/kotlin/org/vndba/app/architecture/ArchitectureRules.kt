@@ -308,9 +308,9 @@ object ArchitectureRules {
                 }
             }.map { "${it.path}: a DTO and its serialization stay in the remote package (L2-I16)" }
 
-    // Test 18 (ARCH-DATA-15, L3-I22): no `@Query` of a `:data` module reads with `SELECT *`. The pattern is the one of
-    // the specification; `COUNT(*)` does not match it.
-    private val selectStar = Regex("""(?i)select\s+\*""")
+    // Test 18 (ARCH-DATA-15, L3-I22): no `@Query` of a `:data` module reads every column: `SELECT *`, `SELECT v.*`,
+    // `SELECT DISTINCT *` and `SELECT id, v.*` all fail. `COUNT(*)` and a multiplication do not match.
+    private val selectStar = Regex("""(?i)(?:\bselect\s+(?:distinct\s+)?|,\s*)(?:\w+\.)?\*""")
 
     private fun KoFileDeclaration.queryAnnotations() =
         (allClasses().flatMap { it.functions() } + interfaces(includeNested = true).flatMap { it.functions() })

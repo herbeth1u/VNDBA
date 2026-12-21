@@ -423,6 +423,17 @@ class ArchitectureRulesViolationsTest {
     }
 
     @Test
+    fun anAliasedOrMixedSelectStarFails() {
+        val bad =
+            sample(
+                "$data/A.kt" to "@Dao interface ADao {\n    @Query(\"SELECT v.* FROM vn v\")\n    fun a(): List<Vn>\n}",
+                "$data/B.kt" to "@Dao interface BDao {\n    @Query(\"SELECT DISTINCT * FROM vn\")\n    fun a(): List<Vn>\n}",
+                "$data/C.kt" to "@Dao interface CDao {\n    @Query(\"SELECT id, v.* FROM vn v\")\n    fun a(): List<Vn>\n}",
+            )
+        assertViolations(ArchitectureRules.noReadQueryUsesSelectStar(bad), 3, "ARCH-DATA-15")
+    }
+
+    @Test
     fun queriesThatListTheirColumnsPass() {
         val good =
             sample(
