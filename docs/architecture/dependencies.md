@@ -71,7 +71,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 Native libraries seen in the universal release APK: `libsqliteJni.so` (SQLite driver), `libdatastore_shared_counter.so` (DataStore) and `libandroidx.graphics.path.so` (Compose graphics path), four ABIs each. The F-Droid scanner does not inspect `.so` files.
 
 ## Pre-releases deliberately not used
-AGP 9.6.0-alpha09, Navigation 3 1.3.0-alpha06, adaptive 1.4.0-alpha03, lifecycle 2.12.0-alpha07, Koin 4.3.0-Beta1, Konsist 1.0.0-beta.1, Detekt 2.0.0-alpha.8, Room 3.1.0-alpha04, DataStore 1.3.0-rc01, material3 1.6.0-alpha02, activity-compose 1.14.0-alpha03, Robolectric 4.19-beta-1.
+AGP 9.6.0-alpha09, Navigation 3 1.3.0-alpha06, adaptive 1.4.0-alpha03, lifecycle 2.12.0-alpha07, Koin 4.3.0-Beta1, Konsist 1.0.0-beta.1, Detekt 2.0.0-alpha.8, Room 3.1.0-alpha04, material3 1.6.0-alpha02, activity-compose 1.14.0-alpha03, Robolectric 4.19-beta-1.
 
 ## Adding a library
 1. Write a proposal: the need, the candidates, version (stable, resolved from Maven metadata, with the date), licence from the POM, whether it is on Maven Central or Google Maven, what it adds to the APK, and whether a hand-written implementation would be small enough.
