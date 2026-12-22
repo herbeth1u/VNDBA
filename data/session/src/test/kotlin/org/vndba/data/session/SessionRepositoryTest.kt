@@ -1,23 +1,68 @@
 package org.vndba.data.session
 
+import androidx.datastore.core.CorruptionException
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.network.NetworkException
+import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.AuthInfo
+import org.vndba.data.session.model.Permissions
+import org.vndba.data.session.model.Session
 import org.vndba.data.session.remote.SessionRemoteDataSource
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SessionRepositoryTest {
-    private fun repository(test: TestApi) = SessionRepository(SessionRemoteDataSource(test.api))
+    private val directory = newTemporaryDirectory()
+    private val aead = SoftwareAead()
+    private val reporter = RecordingErrorReporter()
+    private val api = testApi { jsonResponse(fixture("edge-authinfo.json")) }
+
+    private val aliceInfo = AuthInfo("u1", "alice", listOf("listread", "listwrite"))
+    private val alice = Account("u1", "alice", Permissions(listRead = true, listWrite = true))
+
+    @After
+    fun cleanUp() {
+        directory.deleteRecursively()
+    }
+
+    /** One life of the app: a repository on the same file, whose store is closed at the end. */
+    private suspend fun <T> TestScope.withRepository(
+        api: TestApi = this@SessionRepositoryTest.api,
+        aead: SoftwareAead = this@SessionRepositoryTest.aead,
+        block: suspend (SessionRepository) -> T,
+    ): T {
+        val scope = newStoreScope()
+        return try {
+            block(newRepository(api, directory, scope, aead, reporter))
+        } finally {
+            scope.closeStore()
+        }
+    }
+
+    /** A 401 on a call that carries the stored token. */
+    private suspend fun SessionRepository.expire() {
+        val failure = runCatching { withToken { throw NetworkException.Unauthorized("GET /test") } }.exceptionOrNull()
+        assertTrue("got $failure", failure is NetworkException.Unauthorized)
+    }
 
     @Test
     fun mapsAuthInfoToTheModel() =
         runTest {
-            val test = testApi { jsonResponse(fixture("edge-authinfo.json")) }
-
-            val info = repository(test).fetchAuthInfo("test-token-value")
+            val info = withRepository { it.fetchAuthInfo("test-token-value") }
 
             assertEquals(AuthInfo("u0", "fixture-user", listOf("listread", "listwrite")), info)
         }
@@ -27,10 +72,196 @@ class SessionRepositoryTest {
         runTest {
             val test = testApi { jsonResponse("{}", HttpStatusCode.InternalServerError) }
 
-            val failure = runCatching { repository(test).fetchAuthInfo("test-token-value") }.exceptionOrNull()
+            val failure =
+                withRepository(api = test) { repository ->
+                    runCatching { repository.fetchAuthInfo("test-token-value") }.exceptionOrNull()
+                }
 
             assertTrue("expected Server, got $failure", failure is NetworkException.Server)
             assertEquals(500, (failure as NetworkException.Server).status)
             assertEquals("GET /authinfo", failure.endpoint)
+        }
+
+    @Test
+    fun readsWithoutAWriteDecryptTheFileOnce() =
+        runTest {
+            withRepository { assertEquals(Session.NotConnected, it.session.first()) }
+            assertEquals("no file: nothing to decrypt", 0, aead.decryptions)
+            assertEquals("no file: nothing to encrypt", 0, aead.encryptions)
+
+            withRepository { it.saveSession(TEST_TOKEN, aliceInfo) }
+            val decryptions = aead.decryptions
+            val encryptions = aead.encryptions
+
+            withRepository { repository ->
+                repeat(5) { assertEquals(Session.Connected(alice), repository.session.first()) }
+                repository.withToken { }
+            }
+            assertEquals("one decryption for six reads", 1, aead.decryptions - decryptions)
+            assertEquals("a read encrypts nothing", encryptions, aead.encryptions)
+        }
+
+    @Test
+    fun theSessionFollowsTheStoredRecord() =
+        runTest {
+            withRepository { repository ->
+                val emitted = mutableListOf<Session>()
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.session.toList(emitted) }
+                assertEquals(listOf<Session>(Session.NotConnected), emitted)
+
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                // Another token of the same account changes the file and not the session: nothing is emitted.
+                repository.saveSession("other-token", aliceInfo)
+                assertEquals(listOf(Session.NotConnected, Session.Connected(alice)), emitted)
+
+                repository.expire()
+                assertEquals(
+                    listOf(Session.NotConnected, Session.Connected(alice), Session.Expired(alice)),
+                    emitted,
+                )
+            }
+            assertTrue("nothing is reported", reporter.captured.isEmpty())
+        }
+
+    @Test
+    fun onlyTheKnownPermissionsAreStored() =
+        runTest {
+            val scope = newStoreScope()
+            val source = newDataSource(directory, scope, aead)
+            val repository =
+                SessionRepository(
+                    SessionRemoteDataSource(api.api),
+                    source,
+                    TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)),
+                )
+
+            repository.saveSession(TEST_TOKEN, AuthInfo("u1", "alice", listOf("listread", "admin")))
+            assertEquals(setOf("listread"), source.stored.first()?.permissions)
+            assertEquals(
+                Session.Connected(alice.copy(permissions = Permissions(listRead = true, listWrite = false))),
+                repository.session.first(),
+            )
+
+            repository.saveSession(TEST_TOKEN, AuthInfo("u1", "alice", emptyList()))
+            assertEquals(
+                Session.Connected(alice.copy(permissions = Permissions(listRead = false, listWrite = false))),
+                repository.session.first(),
+            )
+            scope.closeStore()
+        }
+
+    @Test
+    fun withTokenRefusesWithoutAUsableSession() =
+        runTest {
+            var calls = 0
+            withRepository { repository ->
+                val notConnected = runCatching { repository.withToken { calls++ } }.exceptionOrNull()
+                assertTrue("got $notConnected", notConnected is SessionException.NotConnected)
+
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.expire()
+
+                val expired = runCatching { repository.withToken { calls++ } }.exceptionOrNull()
+                assertTrue("got $expired", expired is SessionException.Expired)
+                assertFalse("the text holds the token", expired.toString().contains(TEST_TOKEN))
+            }
+            assertEquals("the block is not called", 0, calls)
+            assertTrue("no request is made", api.requests.isEmpty())
+        }
+
+    @Test
+    fun withTokenHandsTheStoredTokenToTheBlock() =
+        runTest {
+            withRepository { repository ->
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                var received: String? = null
+
+                val result =
+                    repository.withToken {
+                        received = it
+                        42
+                    }
+
+                assertEquals(TEST_TOKEN, received)
+                assertEquals(42, result)
+            }
+        }
+
+    @Test
+    fun anUnauthorizedBlockExpiresTheSession() =
+        runTest {
+            withRepository { repository ->
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+
+                listOf(
+                    NetworkException.Server("GET /test", 500),
+                    IllegalStateException("test"),
+                    CancellationException("test"),
+                ).forEach { other ->
+                    val thrown = runCatching { repository.withToken { throw other } }.exceptionOrNull()
+                    assertEquals(other::class, thrown?.let { it::class })
+                    assertEquals("after $other", Session.Connected(alice), repository.session.first())
+                }
+
+                val unauthorized = NetworkException.Unauthorized("GET /test")
+                val thrown = runCatching { repository.withToken { throw unauthorized } }.exceptionOrNull()
+                assertSame(unauthorized, thrown)
+                assertEquals(Session.Expired(alice), repository.session.first())
+            }
+        }
+
+    @Test
+    fun aStale401DoesNotExpireANewerSession() =
+        runTest {
+            withRepository { repository ->
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+
+                val thrown =
+                    runCatching {
+                        repository.withToken {
+                            repository.saveSession("other-token", aliceInfo)
+                            throw NetworkException.Unauthorized("GET /test")
+                        }
+                    }.exceptionOrNull()
+
+                assertTrue("got $thrown", thrown is NetworkException.Unauthorized)
+                assertEquals(Session.Connected(alice), repository.session.first())
+            }
+        }
+
+    @Test
+    fun aFileOfAnotherKeyIsReplacedAndReportedOnce() =
+        runTest {
+            withRepository { it.saveSession(TEST_TOKEN, aliceInfo) }
+
+            withRepository(aead = SoftwareAead()) { repository ->
+                assertEquals(Session.NotConnected, repository.session.first())
+                repeat(2) {
+                    val failure = runCatching { repository.withToken { } }.exceptionOrNull()
+                    assertTrue("got $failure", failure is SessionException.NotConnected)
+                }
+                assertNull(repository.listOwnerId())
+                val reported = reporter.captured.single()
+                assertTrue("got $reported", reported is CorruptionException)
+                assertFalse("the report holds the token", reported.stackTraceToString().contains(TEST_TOKEN))
+
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                assertEquals(Session.Connected(alice), repository.session.first())
+                assertEquals(1, reporter.captured.size)
+            }
+        }
+
+    @Test
+    fun clearSessionRemovesEveryKey() =
+        runTest {
+            withRepository { repository ->
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                assertEquals("u1", repository.listOwnerId())
+
+                repository.clearSession()
+
+                assertEquals(Session.NotConnected, repository.session.first())
+                assertNull(repository.listOwnerId())
+            }
         }
 }
