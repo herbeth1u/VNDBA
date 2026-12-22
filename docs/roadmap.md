@@ -25,7 +25,7 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | LA | App state and startup reactions | L1 | - | Critical |
 | L2 | VNDB API client | L0, LA | - | Critical |
 | L3 | Local database | L0, L2 | - | Critical |
-| L4 | Login and session | L1, L2, L3 (and L6, see open points) | - | Critical |
+| L4 | Login and session | L1, L2, L3 | - | Critical |
 | L5 | Synchronisation | L4 | - | Critical |
 | L6 | Settings and Preferences | L1 | - | Parallel |
 | L7 | My VN list | L5 | - | Critical |
@@ -52,12 +52,13 @@ T1 to T6 are the six telemetry lots. They are designed in the [telemetry documen
 
 ## Dependency graph
 ```
-Docs D1-D4 -> L0 -> L1 -+-> L6 --+ (L6 and LA also feed T2)
+Docs D1-D4 -> L0 -> L1 -+-> L6 (parallel; L6 and LA also feed T2)
                         +-> LA
                   L0 -> T1
                   L0 -> LL -> T2 (the URL of the privacy policy), and LL -> L16
-            L0 -> L2 ---+        |
-            L0 -> L3 ---+--------+-> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16
+            L0 -> L2 ---+
+            L0 -> L3 ---+
+            L1 ---------+-> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16
                  LP (from L0) -----------------------------> L9
             L2 + L1 -> L11, L12, L13 -> L14 (Explore) -> L15 (recommendations, optional)
             T3 after T1, T2 and L2; T4 and T5 after T3          T6 and the acceptance recipe just before L16
@@ -93,8 +94,8 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 - The F-Droid scanner does not inspect `.so` files.
 
 ## Open points
-- L4 and L6: the graph draws L6 as feeding the chain of L4, while L6 is also listed as parallel. Whether L4 waits for the Settings hub of L6 or ships its Login screen in the empty Settings destination of L1 is to settle when L4 is specified.
+- L4 ships its own minimal Settings hub with one row, the VNDB account; L6 adds the Preferences rows (Decided by the owner, 2026-12-21, [L4](specs/L4/README.md)).
 - L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
-- LA is placed after L1 and is needed by T2; L5 and L6 will register their reactions in it. L4 is independent of LA (Decided by the owner, 2026-12-16, [LA](specs/LA.md), [ADR 0020](decisions/0020-startup-reactions-in-the-app-view-model.md)); whether L4 later adds a reaction is for the specification of L4.
+- LA is placed after L1 and is needed by T2; L5 and L6 will register their reactions in it. L4 is independent of LA (Decided by the owner, 2026-12-16, [LA](specs/LA.md), [ADR 0020](decisions/0020-startup-reactions-in-the-app-view-model.md)); L4 adds no reaction ([ADR 0025](decisions/0025-session-token-storage-and-logout.md)).
 - LL is needed by T2 only for the URL of the privacy policy and by L16 for the published page. Whether T2 can start with the URL fixed and the page still a draft is to settle when T2 is specified.
 - T2 needs L6 for the Preferences row of the consent. Whether T2 delivers the row or L6 does: to settle when T2 is specified.

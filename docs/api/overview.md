@@ -15,7 +15,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | API-OVR-2 | Database queries are `POST` requests with a JSON body and `Content-Type: application/json`. Simple requests (`/stats`, `/authinfo`, `/ulist_labels`, `/schema`, `/user`) are `GET`. | VNDB docs; Live |
 | API-OVR-3 | The token is sent in the header `Authorization: Token <token>`. The token never appears in a URL, a log or a document (`SEC-2`). | Decided |
 | API-OVR-4 | Public endpoints work without a token. The app never forces a login (see [navigation and screens](../product/navigation-and-screens.md)). | Decided |
-| API-OVR-5 | The app asks for the permissions `listread` and `listwrite`, reads the real permissions with `GET /authinfo`, and switches to read-only mode when `listwrite` is missing (`SEC-5`). | Decided (permissions); Recommended (read-only mode) |
+| API-OVR-5 | The app asks for the permissions `listread` and `listwrite`, reads the real permissions with `GET /authinfo`, and switches to read-only mode when `listwrite` is missing (`SEC-5`). | Decided |
 | API-OVR-6 | Every request lists its `fields` explicitly. There is no wildcard. See [field sets](field-sets.md). | VNDB docs; Live |
 | API-OVR-7 | Lists are paged with `page` and the `more` flag of the response. `count` is not used on `/ulist`, where it is broken (see [pitfalls](pitfalls.md)). | Measured; Recommended |
 | API-OVR-8 | Every request sends an explicit `User-Agent`. It contains the application name and version and nothing else: no token, no user name, no personal data. The exact string is `VNDBA/<versionName>`, for example `VNDBA/5.0.0`, and nothing else. | Decided |

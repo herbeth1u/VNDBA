@@ -60,14 +60,14 @@ Why a sweep: a removal made by the user elsewhere is not visible in `lastmod` or
 | Case | Rule |
 |---|---|
 | Labels that changed or disappeared | Labels are replaced from `GET /ulist_labels` at every synchronisation. The label links of an upserted entry are replaced by the labels of the received entry. Recommended |
-| Private labels | They come back only with the token and the `listread` permission. A token without it is a lot L4 case |
+| Private labels | They come back only with the token and the `listread` permission. A token without `listread` is accepted at login (lot L4); what the synchronisation does without it is lot L5 |
 | Entry with no label | Valid: the entry is shown as "No label" |
 | Entry with no vote, no notes, a null image or a null `released` | Valid, see [pitfalls](pitfalls.md). The local columns are nullable |
 | An edit made in the app | The edit goes to VNDB first, then the local row is updated (`PROD-3`). The next incremental sync sees the same entry with a newer `lastmod` and upserts it again, which is harmless |
 | Offline | No synchronisation is attempted. The UI shows the local data with a stale-data message (lot L5) |
-| A `401` during a session | Behaviour to specify in lot L4 |
+| A `401` during a session | The session becomes expired through `SessionRepository.withToken`, the local data is kept, and the user logs in again (lot L4, [ADR 0025](../decisions/0025-session-token-storage-and-logout.md)) |
 | A `429` | See [client rules](client-rules.md), `API-CLI-4` |
-| Logout | Erases the token and the list database and keeps the preferences (`SEC-6`) |
+| Logout | Erases the token, the list database and the details cache, and keeps the preferences (`SEC-6`) |
 
 ## Costs of the three algorithms
 | Algorithm | Requests | Size | Time |

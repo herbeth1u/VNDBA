@@ -106,7 +106,7 @@ Offline column: what the app does without a network. The lifetimes are Decided (
 
 | Screen | Call | Size | Median | Pagination | Lifetime | Offline |
 |---|---|---|---|---|---|---|
-| Login | `GET /authinfo` | 0.1 KB | 37 ms | no | On login and on any `401` | Trust the stored token |
+| Login | `GET /authinfo` | 0.1 KB | 37 ms | no | On login only. A `401` during a session calls nothing: it marks the session as expired ([ADR 0025](../decisions/0025-session-token-storage-and-logout.md)). Whether the first synchronisation calls it again is a question of lot L5 | Trust the stored token |
 | Labels | `GET /ulist_labels?fields=count` | 3.2 KB | 41 ms | no | Each synchronisation | Local copy |
 | My VN list, first sync | `POST /ulist`, `LIST_CARD`, sort `id` | 331 KB, 61 KB per page | 89 ms | `page` and `more`, 6 pages | Once, then incremental | Local database |
 | My VN list, incremental | `POST /ulist`, `LIST_CARD`, sort `lastmod` descending | about 61 KB | 89 ms | usually 1 page | See [sync](sync.md) | Local database |

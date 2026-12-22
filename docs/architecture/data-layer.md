@@ -84,7 +84,7 @@ Facts:
 | `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` are in the same module |
 | `:data:vndetails` | gzip blobs per VN and section of the JSON text of database records, with `fetched_at`, a format version and a hash of the layout of the records | Any VN that was visited; least recently accessed evicted above 100 VNs |
 | `:data:vncards` | ranking pages (Search results are not persisted) | Replaces the indicative `:data:rankings`. In lot L2 it has no table: the remote DataSource and the Repository only |
-| `:data:session` | The remote `/authinfo` call (lot L2), and the token in DataStore | Token encryption in [security](security-and-privacy.md) |
+| `:data:session` | The remote `/authinfo` call (lot L2), and the session in the encrypted DataStore file `session.preferences_pb`: the token, the account, the permissions, the `expired` flag and the list owner (lot L4) | Token encryption in [security](security-and-privacy.md); the six keys are in [ADR 0025](../decisions/0025-session-token-storage-and-logout.md) |
 | `:data:stats` | The remote `/stats` call (lot L2). Its cache is a question of the lot that builds the Statistics screen | |
 | `:data:preferences`, `:data:config`, `:data:consent`, `:data:telemetry` | preferences, remote configuration (cache of the fetched flags), consent, anonymous telemetry identifier in DataStore | |
 A Repository returns models, never a DTO: the DTOs and field sets of the remote part are `internal` in the `remote` package of their module ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).

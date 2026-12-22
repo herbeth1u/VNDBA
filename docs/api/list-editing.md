@@ -9,7 +9,7 @@ Evidence: everything on this page about `PATCH` and `DELETE` comes from the VNDB
 | ID | Rule | Status |
 |---|---|---|
 | API-EDIT-1 | Editing is online only. An edit is a direct `PATCH` or `DELETE`, then the local copy is updated. There is no queue and no local-only change (`PROD-3`, `ARCH-DATA-1`). | Decided |
-| API-EDIT-2 | Editing needs the `listwrite` permission. When it is missing, or when the app is offline, every edit control is disabled and the panel is read-only. | Decided (online only); Recommended (read-only mode) |
+| API-EDIT-2 | Editing needs the `listwrite` permission. When it is missing, or when the app is offline, every edit control is disabled and the panel is read-only. | Decided |
 | API-EDIT-3 | The virtual labels 0 ("No label") and 7 ("Voted") are never offered for editing. | Decided |
 | API-EDIT-4 | Tests that write to VNDB exist only in lot L10, run on the test account, outside CI, restore the original state, delete only what they created and never empty the account (`SEC-7`). | Decided |
 | API-EDIT-5 | The test token is supplied by the `VNDB_TOKEN` environment variable only, and is never printed (`SEC-8`). | Decided |
