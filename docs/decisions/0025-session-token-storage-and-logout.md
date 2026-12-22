@@ -83,6 +83,7 @@ The prototypes were throwaway code on 2026-12-21 and 2026-12-22, with a made-up 
 - Measured (JVM): with `datastore-tink` 1.3.0 a missing file is read without a call to the `Aead`, five reads in one process decrypt once, and a failing encryption leaves the file unchanged.
 - Measured (emulator, indicative, API 26 and API 36, release build with R8 and no keep rule): the value is read back after the store is closed and built again, and the file does not contain the key name. After the Keystore key is deleted, the read gives nothing, the handler is called once, and the next write and read work.
 - Measured (JVM): mockk 1.14.13 mocks a final class with an `internal` constructor on JDK 21. JDK 21 prints a harmless warning about a dynamic Java agent.
+- Measured (fdroidserver 2.4.6, APK mode): the scanner finds nothing in a debug APK that holds the classes of `datastore-tink`, `tink-android` and `gson` under their own names, nor in the release APK (`QUAL-9`).
 - Not tested: the branch that replaces an invalid Keystore key (a deleted key is a missing key, not an invalid one), and any physical phone.
 - Not measured yet: the time of the first session read with the decryption, and of the first Keystore encryption. Step 9 of the lot measures both.
 

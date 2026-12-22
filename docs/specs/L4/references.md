@@ -37,6 +37,13 @@ The figures of P1 to P3 were taken on a JVM on the development PC (Windows, Grad
 - Dependencies of the application: `datastore-tink-android`, `tink-android` 1.20.0 and `gson` 2.13.2; the JVM artifact `tink` is not in it, and the task that looks for duplicate classes passes.
 - The lambda of `ReplaceFileCorruptionHandler` is not a `suspend` function: a `suspend` callback does not compile there, which is why the report is launched in the scope of the store.
 
+### P5 F-Droid scanner on an APK with Tink (`QUAL-9`)
+- Method: the application of this repository, with `datastore-preferences`, `datastore-tink`, the `AndroidKeystoreAead` of [contracts](contracts.md#6-the-keystore-cipher-and-the-wiring-in-app) and a DataStore that is written and read from `MainActivity`, in a throwaway worktree. `fdroid scanner --exit-code --json --verbose <apk>` (fdroidserver 2.4.6, WSL) on the unsigned release APK and on the debug APK.
+- Result (2026-12-22): exit code 0 and no finding on both.
+- What was scanned: the debug APK holds 2360 classes of `com.google.crypto.tink`, 781 of `androidx.datastore` and 224 of `com.google.gson` under their own names. In the release APK, R8 inlines or renames all of them (the code of `AndroidKeystore` is in `mapping.txt`), so the debug APK is the proof that counts: the scanner compares class names.
+- Control: the scanner had loaded 471 code signatures. They match `com.google.android.gms` and `com.google.firebase`, and none matches Tink, `gson` or DataStore.
+- Not covered: `androidx.browser` was not in the APK, and the scanner does not read `.so` files. The job `release-build` scans the real APK in each pull request.
+
 ### Reference figure kept from another document
 The cold read of a DataStore file in this project took 104 ms with a value and 36 ms without a file on API 36, and 22 to 53 ms on API 26 (emulator, indicative; [preferences](../../product/preferences.md)). M1 of [tests](tests.md#measurements) takes 250 ms as its alert level from these figures. The replay of M1 and M2 on the emulator is the step 9.
 
@@ -59,6 +66,7 @@ The cold read of a DataStore file in this project took 104 ms with a value and 3
 - DataStore preferences metadata on Google Maven: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/maven-metadata.xml
 - DataStore Tink metadata on Google Maven: https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-tink/maven-metadata.xml
 - Tink for Android 1.20.0, POM (licence): https://repo1.maven.org/maven2/com/google/crypto/tink/tink-android/1.20.0/tink-android-1.20.0.pom
+- F-Droid server tools (the scanner): https://gitlab.com/fdroid/fdroidserver
 - Browser release notes: https://developer.android.com/jetpack/androidx/releases/browser
 - Browser metadata on Google Maven: https://dl.google.com/dl/android/maven2/androidx/browser/browser/maven-metadata.xml
 - mockk release 1.14.13: https://github.com/mockk/mockk/releases/tag/1.14.13
