@@ -40,7 +40,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | `savedstate-compose` | 1.5.0 | Apache-2.0 | Saved state | |
 | `datastore-preferences` | 1.3.0 | Apache-2.0 | Preferences, token, consent | Brings one `.so` per ABI. In the catalog since lot L4 (step 2) |
 | `datastore-tink` | 1.3.0 | Apache-2.0 | Encrypts the DataStore file of the session | Validated by the owner on 2026-12-22, review of the pull request 180 (`DEPS-5`). In the catalog since lot L4 (step 2) |
-| `com.google.crypto.tink:tink-android` | 1.20.0 | Apache-2.0 (POM) | `Aead` and `AndroidKeystore` | Transitive, brought by `datastore-tink`; brings `gson`. Not declared in the catalog |
+| `com.google.crypto.tink:tink-android` | 1.20.0 | Apache-2.0 (POM) | `Aead` and `AndroidKeystore` | Transitive, brought by `datastore-tink`; brings `gson`. Not declared in the catalog. The F-Droid scanner in APK mode finds nothing in an APK that holds both libraries (measured on 2026-12-22, prototype P5 of the [references of lot L4](../specs/L4/references.md#prototypes-and-measurements)) |
 | `androidx.browser` | 1.10.0 | Apache-2.0 | Custom tabs for external links | Works on API 26 and 36. In the catalog since lot L4 (step 6) |
 | `core-splashscreen` | 1.2.0 | Apache-2.0 (POM, 2026-12-15) | Splash screen at startup | Latest stable (the POM on Google Maven is dated 2025-11-05). In the catalog since lot L1; the scanner run in APK mode is done when a module first uses it |
 | Koin (`koin-core`, `-android`, `-compose`, `-compose-viewmodel`, `-core-viewmodel`) | 4.2.2 | Apache-2.0 | Dependency injection | No annotations, no `koin-compose-navigation3` |
