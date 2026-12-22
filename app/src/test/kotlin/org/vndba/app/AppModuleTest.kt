@@ -1,5 +1,6 @@
 package org.vndba.app
 
+import com.google.crypto.tink.Aead
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -151,6 +152,8 @@ class AppModuleTest {
         assertSame(fakeDetailsDao, koin.get<VnDetailsDao>())
         assertSame(Clock.systemUTC().zone, koin.get<Clock>().zone)
         assertTrue(koin.get<ErrorReporter>() is AppErrorReporter)
+        // Its constructor does not touch the Keystore, which does not exist on the JVM.
+        assertTrue(koin.get<Aead>() is AndroidKeystoreAead)
         koin.get<AppViewModel>()
         // One ViewModel for each destination of the shell.
         koin.get<VnListViewModel>()

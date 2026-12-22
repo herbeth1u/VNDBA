@@ -60,6 +60,8 @@ dependencies {
     implementation(libs.koin.compose.viewmodel)
     implementation(libs.room3.runtime)
     implementation(libs.sqlite.bundled)
+    // Brings `Aead` and `AndroidKeystore` of Tink, which `AndroidKeystoreAead` uses (ADR 0025).
+    implementation(libs.androidx.datastore.tink)
     ksp(libs.room3.compiler)
 
     testImplementation(libs.konsist)
