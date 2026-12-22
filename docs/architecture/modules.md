@@ -33,6 +33,8 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :domain:designsystem         theme, components, fast scroller, empty/error/loading states, Explore previews
 :domain:descriptionparser    use case parsing the VNDB BBCode (pure JVM)
 :domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs)
+:domain:session              LogInUseCase and LogOutUseCase (pure JVM)
+:domain:web                  openCustomTab (Android, without Compose)
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
 :data:vncards                Search and the four rankings (one card set, one DTO)

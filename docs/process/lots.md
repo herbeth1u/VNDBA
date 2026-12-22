@@ -143,16 +143,11 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 
 ## L4 - Login and session
 **Specification.** [docs/specs/L4/](../specs/L4/README.md).
-**Scope.** Token entry in Settings, then Login. Validation through `/authinfo`. Permissions. Read-only mode. Keystore storage (`SEC-1`). Logout, which erases the token and the list database and keeps the preferences (`SEC-6`). A `401` during a session.
-**Modules touched.** `:feature:login`, `:data:session`, `:app`.
-**Needs.** L1, L2, L3 (and L6, see the roadmap open points).
+**Scope.** Token entry in Settings, then Login. Validation through `/authinfo`. Permissions. Read-only mode. Keystore storage (`SEC-1`). Logout, which erases the token, the list database and the details cache, and keeps the preferences (`SEC-6`). A `401` during a session.
+**Modules touched.** `:feature:login`, `:domain:session`, `:domain:web`, `:data:session`, `:feature:settings`, `:feature:vnlist`, `:domain:designsystem`, `:core:info`, `:app`.
+**Needs.** L1, L2, L3.
 
-**To specify before starting.**
-- The Login screen and its wording ([navigation and screens](../product/navigation-and-screens.md)).
-- The "not connected" state of My VN list, and what My VN list shows at a first launch without a connection (with lot L7).
-- Behaviour on a `401` during a session (token revoked).
-- A token without `listread` for private labels ([sync](../api/sync.md)).
-- Read-only mode explained on the Login screen when `listwrite` is missing ([list editing](../api/list-editing.md)).
+**To specify before starting.** Specified in [docs/specs/L4](../specs/L4/README.md).
 
 **Acceptance criteria.** To specify in the lot specification from the scope above; at least `SEC-1` to `SEC-3`, `SEC-5` and `SEC-6` are verified, and the token is never logged (`SEC-2`).
 **Tests required.** To specify in the lot specification. The test token is read from `VNDB_TOKEN` only and the tests are read-only.

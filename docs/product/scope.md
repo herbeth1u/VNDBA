@@ -11,7 +11,7 @@ Status vocabulary for this table: `Specified` (product rules written in this rep
 | My VN list | The user's list as cards, local filter field, "Advanced filters" panel, 8 local sorts, status / wishlist / blacklist / vote filters, custom labels as chips, fast scroller, pull-to-refresh. | Panel and filters Specified; card details, vote chips, search scope, default sort: To specify at lot L7 |
 | VN details | Collapsing header with a carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download, share), tabs Summary, Tags, Relations, Characters, Releases, Staff, "Edit your lists" panel, cache with pull-to-refresh. | Tags tab, edit panel and caching Specified; core and Summary at lot L8; Characters, Releases, Staff at lot L9 |
 | Search | Search of all VNs (`search` filter, sorted by `searchrank`), filters, result cards with the list state ("No labels", "Not in your list"). | To specify at lot L11 (filters) |
-| Login | Token entry in Settings, validation through `/authinfo`, permissions, read-only mode, logout. | To specify at lot L4 |
+| Login | Token entry in Settings, validation through `/authinfo`, permissions, read-only mode, logout. | Specified by [lot L4](../specs/L4/README.md) |
 | Explore hub | A hub of previews (carousels with "see all") leading to Rankings, Statistics and Recommendations. | To specify at lot L14 |
 | Rankings | Four rankings, see below. | Queries Decided; screen to specify at lot L12 |
 | Statistics | Seven global counters from `GET /stats`. | To specify at lot L13 |

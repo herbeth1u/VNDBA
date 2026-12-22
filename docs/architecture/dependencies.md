@@ -38,8 +38,10 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | `adaptive-navigation3` | 1.3.0 | Apache-2.0 | `ListDetailSceneStrategy` | Needs `ExperimentalMaterial3AdaptiveApi`, allowed |
 | `androidx.window` | 1.5.1 | Apache-2.0 | Window size | |
 | `savedstate-compose` | 1.5.0 | Apache-2.0 | Saved state | |
-| `datastore-preferences` | 1.3.0 | Apache-2.0 | Preferences, token, consent | Brings one `.so` per ABI |
-| `androidx.browser` | 1.10.0 | Apache-2.0 | Custom tabs for external links | Works on API 26 and 36 |
+| `datastore-preferences` | 1.3.0 | Apache-2.0 | Preferences, token, consent | Brings one `.so` per ABI. In the catalog since lot L4 (step 2) |
+| `datastore-tink` | 1.3.0 | Apache-2.0 | Encrypts the DataStore file of the session | Validated by the owner on 2026-12-22, review of the pull request 180 (`DEPS-5`). In the catalog since lot L4 (step 2) |
+| `com.google.crypto.tink:tink-android` | 1.20.0 | Apache-2.0 (POM) | `Aead` and `AndroidKeystore` | Transitive, brought by `datastore-tink`; brings `gson`. Not declared in the catalog |
+| `androidx.browser` | 1.10.0 | Apache-2.0 | Custom tabs for external links | Works on API 26 and 36. In the catalog since lot L4 (step 6) |
 | `core-splashscreen` | 1.2.0 | Apache-2.0 (POM, 2026-12-15) | Splash screen at startup | Latest stable (the POM on Google Maven is dated 2025-11-05). In the catalog since lot L1; the scanner run in APK mode is done when a module first uses it |
 | Koin (`koin-core`, `-android`, `-compose`, `-compose-viewmodel`, `-core-viewmodel`) | 4.2.2 | Apache-2.0 | Dependency injection | No annotations, no `koin-compose-navigation3` |
 | `koin-test`, `koin-test-junit4` | 4.2.2 | Apache-2.0 | Tests | `verify()` is experimental, tests only |
@@ -59,7 +61,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | Spotless plugin | 8.12.0 | Apache-2.0 | Formatting | |
 | ktlint | 1.8.0 | MIT | Formatting rules | |
 | Turbine | 1.2.1 | Apache-2.0 | Flow tests | In the catalog since lot LA pull request 1; first used in `:app` tests by pull request 2 |
-| mockk | 1.14.13 | Apache-2.0 | Tests | Prefer fakes |
+| mockk | 1.14.13 | Apache-2.0 | Tests | Prefer fakes. Used where a fake cannot be written (`TEST-12`). In the catalog since lot L4 (step 2) |
 | Robolectric | 4.18.1 | MIT | Tests | Only if justified |
 | JUnit | 4.13.2 | EPL-1.0 | Tests | Test only, not shipped |
 | `androidx.test.ext:junit` and Espresso | 1.3.0 and 3.7.0 | Not read | Instrumented tests | Candidates; licences not read, validate before first use |

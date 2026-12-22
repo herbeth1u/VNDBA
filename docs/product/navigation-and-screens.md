@@ -11,7 +11,7 @@ Status: Decided. Four destinations, shown by a bottom bar below 600 dp and a nav
 | My VN list | The user's list, with the local filter field and the "Advanced filters" panel. VN details open from here. |
 | Search | Search over all VNs of VNDB. VN details open from here. |
 | Explore | A hub of previews (carousels with a "see all" action) leading to Rankings, Statistics and Recommendations. The exact form is to specify at lot L14. |
-| Settings | Two entries: Preferences and Login. |
+| Settings | Two entries: Preferences and VNDB account. |
 
 Technical rules for navigation (back stacks, list-detail panes, back handling) are in [navigation and adaptive](../architecture/navigation-and-adaptive.md).
 Behaviour on taps: tapping a VN card while a detail is already on top of the stack (possible only in two panes) replaces that detail. Tapping a relation inside a detail pushes a new detail.
@@ -37,19 +37,19 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Statistics | Seven global counters | No | L13 |
 | Explore hub | Previews leading to Rankings, Statistics, Recommendations | No | L14 |
 | Recommendations | Suggestions from votes and tags | No (cut candidate) | L15 |
-| Settings hub | Entry to Preferences and Login | No | L6 |
+| Settings hub | Entry to Preferences and VNDB account | Partly: the account row is specified by L4 | L4 and L6 |
 | Preferences | See [preferences](preferences.md) | No | L6 |
-| Login | Token entry, permissions, logout | No | L4 |
+| Login | Token entry, permissions, logout, warnings | Yes ([L4 specification](../specs/L4/behaviour.md)) | L4 |
 | Welcome | Shown while the telemetry consent is unknown: presents the app, explains the consent, Accept and Decline | Partly (content blocks and buttons decided; texts and visuals open) | T2 |
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |
-| First run without login | What a user who is not logged in sees | Business rules yes (see below); screens no | L4 and L7 |
+| First run without login | What a user who is not logged in sees | Business rules yes; the My VN list message yes ([L4 specification](../specs/L4/behaviour.md#states)); the banner above the list no | L4 and L7 |
 
 ## Not logged in (first run)
 Status: Decided (business rules from the project owner).
 - The app never forces authentication at first start. The user can discover the app, with non-blocking visual messages that tell them what they can do more by creating an account.
 - Those prompts are watermark-style messages with a login button. For example, My VN list shows such a watermark inviting the user to log in, with a button, when nobody is logged in.
 - All other public, read-only content that does not need a VNDB token (for example Search, VN details, Rankings, Statistics) is accessible without being logged in.
-- Screens and wording: to specify at lots L4 and L7.
+- The message of My VN list and its button are specified by lot L4; the banner above the real list when the session is expired or limited is specified by lot L7.
 
 ## Welcome screen
 Status: Decided (existence, own feature module `:feature:welcome`, equal Accept and Decline buttons); Open (texts and visuals).
@@ -100,7 +100,7 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 | Open point | Lot |
 |---|---|
 | Card content, vote chips, search scope and default sort of My VN list | L7 |
-| Screens and wording of the not-logged-in state (the business rules are decided above) | L4 and L7 |
+| The banner of an expired or limited session above the list | L7 |
 | Summary tab content details; popularity bubble (the `popularity` field is deprecated); cache budget | L8 |
 | Characters, Releases and Staff tabs | L9 |
 | Spoiler filter order, tag overlap, tags of category `ero` | L9 |
@@ -109,7 +109,6 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 | Statistics screen | L13 |
 | Explore hub form | L14 |
 | Preferences and Settings screens | L6 |
-| Login screen | L4 |
 | Welcome screen texts and visuals | T2 |
 | Empty, error, offline and loading states | L1 |
 | Accessibility | L16 |

@@ -6,12 +6,12 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| SEC-1 | The VNDB token is encrypted with AES-GCM using a key held by the Android Keystore (platform API, written by hand) and stored in DataStore. | Decided |
+| SEC-1 | The VNDB token is stored in the DataStore file `session.preferences_pb`, which is encrypted as a whole with AES-GCM by `androidx.datastore:datastore-tink`, using a key held by the Android Keystore (ADR 0025). | Decided |
 | SEC-2 | The token is never written to a log, a file in the repository, a document, a chat message or a pull request. The Ktor `Logging` plugin is installed in debug builds only, never at the level `BODY` or `ALL`, and the header `Authorization` is sanitized (`API-CLI-12`). | Decided |
 | SEC-3 | Cleartext traffic is forbidden. | Decided |
 | SEC-4 | The manifest sets `android:allowBackup="false"` with extraction rules. | Recommended |
-| SEC-5 | The app requests the permissions `listread` and `listwrite`, reads the actual permissions from `/authinfo`, and switches to read-only mode when `listwrite` is missing. | Decided (permissions); Recommended (read-only mode) |
-| SEC-6 | Logout erases the token and the list database and keeps the preferences. | Recommended |
+| SEC-5 | The app requests the permissions `listread` and `listwrite`, reads the actual permissions from `/authinfo`, and switches to read-only mode when `listwrite` is missing. A token without `listread` or without `listwrite` is accepted, and the Login screen warns about each missing permission (ADR 0025). | Decided |
+| SEC-6 | Logout erases the token, the list database and the details cache, and keeps the preferences. | Decided |
 | SEC-7 | Tests do not write to VNDB, except the integration tests of the list-editing lot (L10). Those tests use the test account, restore the original state, delete only what they created, and never empty the account. | Decided |
 | SEC-8 | The test account token is supplied by the `VNDB_TOKEN` environment variable only: never a file, never printed. Test fixtures contain only public VN data. | Decided |
 | SEC-9 | The keystore, its passwords and its alias are never committed. They are GitHub secrets used by the release workflow. Pull requests never receive secrets. | Decided |
@@ -20,9 +20,10 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | SEC-12 | External links open in a custom tab (`androidx.browser`). | Measured |
 
 ## Token storage
-- The token is the only credential of the user. It is encrypted before it is stored. The Keystore API of the platform is used directly, without a security library, because the code is small.
+- The token is the only credential of the user. It is encrypted before it is stored. The encryption is done by `datastore-tink` (Tink), and the key is in the Android Keystore itself: no Tink keyset is stored in `SharedPreferences` ([ADR 0025](../decisions/0025-session-token-storage-and-logout.md)).
 - A leaked token with `listwrite` would allow modifying the list. The app asks only for what it needs, and the test token has the same scope as the app asks for (`listread` and `listwrite`) because list editing is tested.
 - Read-only mode (token without `listwrite`): all edit controls are disabled. Reading continues.
+- A 401 during a session marks the session as expired and keeps the local data; the user logs in again (ADR 0025).
 
 ## Network
 - Traffic is HTTPS only (`SEC-3`). The VNDB client sends an explicit `User-Agent`. The HTTP client rules (rate limit, timeouts, retries) are in [API client rules](../api/client-rules.md). The decision is in [ADR 0016](../decisions/0016-one-okhttpclient-per-library.md).
@@ -51,6 +52,5 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Open points
 - Data extraction rules for backup and device transfer: write at lot L0 with the hardened manifest.
-- Behaviour on a 401 during a session (token revoked): lot L4.
 - Exact welcome screen and consent wording: [telemetry lot 2](../telemetry/lot-2.md) and lot L6 (the Preferences row).
 - Whether a GitHub protected `environment` is available for the release secrets: not verified.

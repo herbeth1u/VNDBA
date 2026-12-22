@@ -58,3 +58,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0022](0022-vndb-client-in-two-support-modules.md) | The VNDB client is split into a generic `:core:network`, two `:support` modules and one `:data` module per consumer | Accepted | 2026-12-20 |
 | [0023](0023-expected-failures-are-never-reported-unexpected-ones-once.md) | Expected failures are never reported, and an unexpected failure is reported once, through the `ExpectedFailure` marker | Accepted | 2026-12-20 |
 | [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) | The list is sorted and filtered in memory, and the details are cached as gzip blobs of database records | Accepted. Amends 0004 | 2026-12-21 |
+| [0025](0025-session-token-storage-and-logout.md) | The session is one DataStore file encrypted by Tink, the token is read through `withToken`, and logout erases the list, the details cache and the token | Accepted | 2026-12-22 |
