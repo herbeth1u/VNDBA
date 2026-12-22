@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import org.vndba.core.info.AppInfo
+import java.io.File
 
 /** The [AppInfo] of the running application. The debuggable flag needs no `BuildConfig`. */
 class AndroidAppInfo(
@@ -13,6 +14,8 @@ class AndroidAppInfo(
     override val isDebug: Boolean = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
     override val versionName: String = readVersionName(context)
+
+    override val dataStoreDirectory: File = File(context.filesDir, "datastore")
 
     private companion object {
         const val UNKNOWN_VERSION_NAME = "unknown"
