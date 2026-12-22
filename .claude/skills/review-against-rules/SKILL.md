@@ -23,7 +23,7 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 
 ## What to look at first
 1. Edges between modules, and anything specific to VNDB in `:core` (`ARCH-DEP-1`, `ARCH-DEP-3`).
-2. A ViewModel as a composable parameter, `koinViewModel` outside a `*Route`, `TextFieldState`, a text value in `uiState`, `update { it.copy(...) }`, a `List` in a composable parameter or a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`, `ARCH-STATE-5`, `ARCH-STATE-10`, `ARCH-STATE-12`).
+2. A ViewModel as a composable parameter, `koinViewModel` outside a `*Route`, a text field without a `TextFieldState` of the ViewModel (`value` with `onValueChange`, `TextFieldValue`, `rememberTextFieldState`), the text of a field in `uiState`, `update { it.copy(...) }`, a `List` in a composable parameter or a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`, `ARCH-STATE-5`, `ARCH-STATE-10`, `ARCH-STATE-12`).
 3. A missing `@Preview`, missing insets handling, a screen that ignores the adaptive rule (`ARCH-STATE-13`, `ARCH-NAV-10`, `UI-1`, `UI-2`).
 4. A cached screen without pull-to-refresh (`UI-6`, `API-CLI-10`).
 5. Room: `@Entity` and `@Dao` outside `:data`, `@Database` outside `:app`, SQL across modules, a junction table without `withoutRowId` (`ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DATA-6`).

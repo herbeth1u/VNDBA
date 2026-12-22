@@ -25,7 +25,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - ViewModel: one private `MutableStateFlow` per datum, `update { value }`, one `uiState` through `combine` and `stateIn` (`ARCH-STATE-5`, `ARCH-STATE-6`).
 - `UiState` is immutable, with `ImmutableList` and not `List`, and every composable parameter is stable (`ARCH-STATE-7`, `ARCH-STATE-12`).
 - A one-shot message is a field of `uiState` with `onMessageShown()` (`ARCH-STATE-8`).
-- Text field: its own synchronous `StateFlow<String>` read directly by the Route for the field, never a property of a `UiState`. It may also feed the `combine` of `uiState` to derive data only. No `TextFieldState` (`ARCH-STATE-3`, `ARCH-STATE-4`). Text fields are used only after the typing regression test described in `docs/architecture/state-and-viewmodels.md` passes.
+- Text field: a `TextFieldState` owned by the ViewModel, in its own `StateFlow` read directly by the Route, never a property of a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`). It is the only state of the field: no `value` with `onValueChange`, no `TextFieldValue`, no `rememberTextFieldState`. Data derived from the text comes from `snapshotFlow`, which may feed the `combine` of `uiState`. A field that holds a secret has more rules: `docs/decisions/0026-text-field-state-in-the-view-model.md`.
 
 ## Preview
 - Every Screen has a `@Preview` built from plain `UiState` values (`ARCH-STATE-13`). Preview the states the screen has, including its loading state (`UI-9`), and both cases of the adaptive rule.

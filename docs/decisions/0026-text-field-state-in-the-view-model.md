@@ -16,6 +16,7 @@ Status: Decided by the project owner on 2026-12-22: the first two points. The ot
 - `rememberTextFieldState` stays rejected: the ViewModel owns the state, and that function saves the text in the saved instance state.
 - Data derived from the text comes from `snapshotFlow { query.value.text.toString() }`, which may be an input of the `combine` of `uiState`. A reaction to an edit (for example clearing an error) collects the same kind of flow in the ViewModel.
 - A `TextFieldState` is edited on the main thread only.
+- The app allows password managers on the token field (decided by the project owner on 2026-12-23): nothing blocks autofill. The mask below does not affect them, because Compose gives autofill `inputText` and `fillableData`, not `editableText` (read in the source of Compose 1.13.1).
 - A field that holds a secret has four more rules (`SEC-2`), because a `TextFieldState` keeps and shows more than a `String` did:
   1. Its `toString()` holds the text, so it is never logged.
   2. After `clearText()`, `undoState.clearHistory()` is called, or an undo brings the text back.
@@ -50,7 +51,7 @@ Typing regression test (2026-12-22), two bursts of `input text` per trial, then 
 | `combined` | load | 60 | 0 | 0 | 0 | 8 min 6 s |
 | `login` | load | 60 | 0 | 0 | 0 | 7 min 1 s |
 
-Limits of this run: 60 trials per series, not the 200 that lot L1 required (ADR 0006), because a trial under load takes about 8 s. No failure in 60 trials bounds the failure rate of a series at about 5 % (95 % confidence). The negative control of lot L1 (`bound`) was not run again.
+Limits of this run: 60 trials per series, not the 200 that lot L1 required (ADR 0006), because a trial under load takes about 8 s. No failure in 60 trials bounds the failure rate of a series at about 5 % (95 % confidence). The negative control of lot L1 (`bound`) was not run again. The project owner accepted this size on 2026-12-23, given the low risk of the change.
 
 On the real Login screen, in the same fixture (2026-12-22):
 - The text is masked, the eye icon shows it and hides it, and the text survives a rotation.
@@ -62,5 +63,5 @@ Not verified: a physical phone, a real software keyboard (`input text` injects k
 
 ## Open points
 - A physical phone, a real software keyboard and a screen reader on a masked field: lot L16.
-- A secure field declares itself as a password, so a password manager may offer to save the token (read in the source of Compose, not observed). Should the app prevent it? To decide by the owner, at the latest in lot L16.
+- Filling and saving the token with a real password manager is not observed yet. The ViewModel clears the text after a login, before the screen closes, so the offer to save may not appear. To check at the latest in lot L16.
 - The pattern of a text that derives filtered or searched data (debounce, source of the filtered list): lot L7.
