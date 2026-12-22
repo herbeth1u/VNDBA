@@ -59,8 +59,8 @@ Status: draft, last reviewed 2026-12-21
 
 9. Closing the lot. Pull request 6.
    Files: `docs/specs/L4/errata.md` (changed, only if a correction was needed), `docs/architecture/security-and-privacy.md` (changed only if a rule text proved wrong).
-   Do, in this order: the full gate sequence of the criterion 1 of [tests](tests.md#acceptance-criteria); the criteria 2 to 5; the emulator criteria 6 to 11 on `emulator-5554` (an API level is written in the pull request); the release build of the criterion 4; the measurements M1 and M2 of [tests](tests.md#measurements), with the figures in the pull request description; `python3 -I config/specs/lint_specs.py . docs/specs/L4`.
-   Done when: the criteria 1 to 12 of [tests](tests.md#acceptance-criteria) pass and the pull request description lists, for each criterion, the command or the observation that passed, and the figures of M1 and M2 with "emulator, indicative".
+   Do, in this order: the full gate sequence of the criterion 1 of [tests](tests.md#acceptance-criteria); the criteria 2 to 5; the emulator criteria 6 to 11 on `emulator-5554` (an API level is written in the pull request); the end-to-end replay of the criterion 13; the release build of the criterion 4; the measurements M1 and M2 of [tests](tests.md#measurements), with the figures in the pull request description; `python3 -I config/specs/lint_specs.py . docs/specs/L4`.
+   Done when: the criteria 1 to 13 of [tests](tests.md#acceptance-criteria) pass and the pull request description lists, for each criterion, the command or the observation that passed, and the figures of M1 and M2 with "emulator, indicative".
 
 ## Pull requests
 | PR | Steps | Content | Reviewable alone because |

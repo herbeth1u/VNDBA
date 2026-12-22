@@ -89,7 +89,7 @@ A test that restarts the app builds a second store on the same file after cancel
 | The process dies between the clear of the list and the clear of the session | the session is still stored; the user repeats the logout | none: a process death cannot be simulated in a JVM test; the order is proved by `LogOutUseCaseTest.theThreeStepsRunInOrder` |
 
 ## Acceptance criteria
-Criteria 1 to 5 are commands; criteria 6 to 12 are replayed by hand on the emulator `emulator-5554` (every `adb` command carries `-s emulator-5554`, and no setting of the physical phone is changed). The token is read from the environment variable `VNDB_TOKEN` only and is never printed or typed in a logged command line (`SEC-2`, `SEC-8`).
+Criteria 1 to 5 are commands; criteria 6 to 13 are replayed by hand on the emulator `emulator-5554` (every `adb` command carries `-s emulator-5554`, and no setting of the physical phone is changed). The token is read from the environment variable `VNDB_TOKEN` only and is never printed or typed in a logged command line (`SEC-2`, `SEC-8`).
 1. `./gradlew spotlessCheck detekt checkModuleGraph` passes, then `./gradlew clean`, then `./gradlew --no-build-cache checkComposeStability --strict test assembleDebug` passes, as separate invocations ([testing](../../process/testing.md#commands)).
 2. `./gradlew :data:session:test :domain:session:test :feature:login:test :feature:settings:test :feature:vnlist:test` passes, and `./gradlew :app:testDebugUnitTest` passes, architecture tests included.
 3. `./gradlew contractTest` with `VNDB_TOKEN` set passes, `SessionContractTest` included (3 tests); without `VNDB_TOKEN` the authenticated tests are skipped with the message "VNDB_TOKEN is not set".
@@ -102,6 +102,18 @@ Criteria 1 to 5 are commands; criteria 6 to 12 are replayed by hand on the emula
 10. Logout on the emulator: "Log out" then the confirmation shows the dialog text; after the confirmation, Settings shows "Not logged in", My VN list shows "Log in", and both still do after `am force-stop org.vndba.app` and `am start`. The file is encrypted, so its bytes cannot show that the keys are gone: `SessionRepositoryTest.clearSessionRemovesEveryKey` proves it.
 11. The Login screen holds its state on rotation of the emulator (`adb -s emulator-5554 shell settings put system user_rotation 1`, then back to 0): the typed text stays and the state is unchanged. In landscape, where the window is at least 600 dp wide, the Login screen is alone in the window (one pane, no list pane beside it) and its column is at most 640 dp wide and centred (`ARCH-NAV-8`, `UI-7`).
 12. The replay of the measurements M1 and M2 is in the pull request, with the unit, "emulator, indicative", the API level of the emulator and the figures.
+13. The whole workflow is replayed end to end, on an emulator with API 26 (`minSdk`) and on one with API 36, with the debug APK and with the release APK of the criterion 4. The parts that need `run-as` or throwaway code use the debug APK only. Throwaway code is never committed. Each part is reported in the pull request with what was seen; a part that cannot be run is reported to the owner with the reason, never skipped in silence.
+    - Entry: the Login screen opens from My VN list and from Settings; the up arrow and Back return to the screen that opened it; a double tap opens it once; it can be open on both stacks, and a login on one is seen on the other.
+    - Token page: "Create a token on VNDB" opens `https://vndb.org/u/tokens` in a custom tab, and Back returns to the Login screen with the typed text kept. With every browser of the emulator disabled, the tap does nothing and the app does not crash.
+    - Field: "Log in" is disabled for an empty text and for spaces; the text is masked, and the eye icon shows it and hides it; the Done key of the keyboard logs in.
+    - Failures, each with its text under the field, the typed text kept and nothing stored: an unknown token, a token with a space in the middle, and no connection. Typing clears the failure, and a valid token then logs in.
+    - Success: the account and the permissions are shown, the field is empty and masked, and Settings and My VN list follow. The same token entered again ("Replace the token") keeps the session.
+    - Restart: the session is still there after `am force-stop`. After the process is killed in the background on the Login screen, the session is there and the typed token is not.
+    - Rejected session: no screen of this lot calls `withToken`, so throwaway code calls it with a block that throws `NetworkException.Unauthorized`. My VN list, Settings and Login show their expired state, also after a restart, and "Log in again" leads back to a connected session.
+    - Damaged storage: with the session file overwritten by noise, then with the Keystore key deleted by throwaway code, the app starts without a crash, shows "Not logged in", and a new login works and survives a restart.
+    - Logout: "Cancel", Back and a tap outside the dialog keep the session; the confirmation logs out, also without a connection; a new login then works.
+    - Secrets: after the whole replay, `logcat` does not contain the token.
+    A rate limit, a server error and a failed logout cannot be produced on purpose without harm or without changing the code under test: `LoginViewModelTest` covers them.
 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |
