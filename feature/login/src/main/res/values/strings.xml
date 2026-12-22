@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="login_title">VNDB account</string>
+  <string name="login_status_not_connected_title">Not logged in</string>
+  <string name="login_status_not_connected_message">Log in with your VNDB token to see your list. You can still search and read about visual novels without an account.</string>
+  <string name="login_status_connected">Logged in as %1$s</string>
+  <string name="login_status_user_id">User ID: %1$s</string>
+  <string name="login_expired_title">Token rejected</string>
+  <string name="login_expired_message">VNDB no longer accepts the saved token. The list on this device is kept. Enter a new token to log in again.</string>
+  <string name="login_permissions_title">Permissions</string>
+  <string name="login_permission_read">Read your list</string>
+  <string name="login_permission_edit">Edit your list</string>
+  <string name="login_permission_allowed">Allowed</string>
+  <string name="login_permission_denied">Not allowed</string>
+  <string name="login_warning_read_title">Limited access</string>
+  <string name="login_warning_read_message">This token cannot read your list. Create a new token with the permission “listread” and log in with it.</string>
+  <string name="login_warning_write_title">Read-only mode</string>
+  <string name="login_warning_write_message">This token cannot change your list, so editing is turned off. To edit your list, create a new token with the permission “listwrite” and log in with it.</string>
+  <string name="login_form_title_not_connected">Log in</string>
+  <string name="login_form_title_connected">Replace the token</string>
+  <string name="login_form_title_expired">Log in again</string>
+  <string name="login_token_label">VNDB token</string>
+  <string name="login_token_hint">Paste the token from your VNDB profile, tab “Applications”.</string>
+  <string name="login_token_show">Show the token</string>
+  <string name="login_token_hide">Hide the token</string>
+  <string name="login_button_log_in">Log in</string>
+  <string name="login_button_checking">Checking…</string>
+  <string name="login_button_create_token">Create a token on VNDB</string>
+  <string name="login_button_log_out">Log out</string>
+  <string name="login_logout_dialog_title">Log out?</string>
+  <string name="login_logout_dialog_message">This erases the token and your list from this device. Your preferences stay. The token stays valid on VNDB until you delete it in your VNDB profile, tab “Applications”.</string>
+  <string name="login_logout_dialog_confirm">Log out</string>
+  <string name="login_logout_dialog_working">Logging out…</string>
+  <string name="login_logout_dialog_cancel">Cancel</string>
+  <string name="login_failure_rejected">VNDB did not accept this token. Check that you copied all of it.</string>
+  <string name="login_failure_offline">No connection. Check your network and try again.</string>
+  <string name="login_failure_rate_limited">VNDB is limiting requests. Try again in a moment.</string>
+  <string name="login_failure_server">VNDB has a problem. Try again later.</string>
+  <string name="login_failure_unexpected">Something went wrong. Try again.</string>
+  <string name="login_failure_log_out">Could not log out. Try again.</string>
+</resources>
