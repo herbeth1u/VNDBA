@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Login navigation">
+    <description>
+        Checks that the Login screen opens from My VN list and from Settings, returns to the screen that opened it, and
+        opens the token page of VNDB (lot L4, criterion 13, parts "Entry" and "Token page").
+        Before the journey, clear the data of the app and launch it. The device has a browser that has already been
+        opened once, so that no welcome page of the browser appears. Never type a real token.
+    </description>
+    <actions xml:space="preserve">
+        <action>Verify that the My VN list screen shows "You are not logged in" and a "Log in" button, and that no keyboard is open</action>
+        <action>Tap the "Settings" destination of the navigation bar</action>
+        <action>Verify that the row "VNDB account" shows "Not logged in"</action>
+        <action>Tap the row "VNDB account"</action>
+        <action>Verify that the screen "VNDB account" shows "Not logged in", a field "VNDB token" and a disabled "Log in" button, and that no keyboard is open</action>
+        <action>Tap the up arrow of the top bar</action>
+        <action>Verify that the Settings screen is shown</action>
+        <action>Tap the "My VN list" destination of the navigation bar</action>
+        <action>Tap the "Log in" button twice, quickly</action>
+        <action>Verify that the screen "VNDB account" is shown</action>
+        <action>Press the Back key once</action>
+        <action>Verify that the My VN list screen is shown</action>
+        <action>Tap the "Log in" button</action>
+        <action>Enter "made-up-token" into the field "VNDB token"</action>
+        <action>Tap the "Create a token on VNDB" button</action>
+        <action>Verify that a browser tab shows a page of vndb.org</action>
+        <action>Press the Back key until the screen "VNDB account" is shown</action>
+        <action>Verify that the field "VNDB token" still holds a masked text and that the "Log in" button is enabled</action>
+    </actions>
+</journey>

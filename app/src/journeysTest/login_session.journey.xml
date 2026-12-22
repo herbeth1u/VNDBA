@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Login session">
+    <description>
+        Checks what a logged-in user sees, that the session survives a restart, and the logout (lot L4, criterion 13,
+        parts "Success", "Restart" and "Logout").
+        Before the journey, and outside it, log in with the real token, then force-stop the app and launch it: the token
+        is never typed by the journey and the token field is empty when it starts. The journey leaves the app logged out.
+    </description>
+    <actions xml:space="preserve">
+        <action>Verify that the My VN list screen shows "Your list is empty" and no "Log in" button</action>
+        <action>Tap the "Settings" destination of the navigation bar</action>
+        <action>Verify that the row "VNDB account" shows "Logged in as" followed by a username, without "limited access"</action>
+        <action>Tap the row "VNDB account"</action>
+        <action>Verify that the screen shows "Logged in as" followed by a username, "User ID:" followed by an id, "Read your list" with "Allowed" and "Edit your list" with "Allowed"</action>
+        <action>Verify that neither "Limited access" nor "Read-only mode" is shown</action>
+        <action>Verify that the form is titled "Replace the token" and that the field "VNDB token" is empty</action>
+        <action>Scroll to the "Log out" button and tap it</action>
+        <action>Verify that the dialog "Log out?" says that the token and the list are erased from this device and that the preferences stay</action>
+        <action>Tap "Cancel"</action>
+        <action>Verify that the dialog is closed and that the "Log out" button is still shown</action>
+        <action>Tap the "Log out" button, then press the Back key once</action>
+        <action>Verify that the dialog is closed and that the screen "VNDB account" is still shown</action>
+        <action>Tap the "Log out" button, then tap outside the dialog</action>
+        <action>Verify that the dialog is closed and that the "Log out" button is still shown</action>
+        <action>Tap the "Log out" button, then tap "Log out" in the dialog</action>
+        <action>Verify that the screen says "Not logged in" and has no "Log out" button</action>
+        <action>Tap the up arrow of the top bar</action>
+        <action>Verify that the row "VNDB account" shows "Not logged in"</action>
+        <action>Tap the "My VN list" destination of the navigation bar</action>
+        <action>Verify that the screen shows "You are not logged in" and a "Log in" button</action>
+    </actions>
+</journey>

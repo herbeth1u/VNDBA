@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Login failures">
+    <description>
+        Checks the token field and the refused tokens (lot L4, criterion 13, parts "Field" and "Failures").
+        Before the journey, clear the data of the app and launch it. The device has a network connection. The tokens
+        below are made up: never type a real token.
+    </description>
+    <actions xml:space="preserve">
+        <action>Tap the "Log in" button of the My VN list screen</action>
+        <action>Verify that the "Log in" button is disabled</action>
+        <action>Enter three spaces into the field "VNDB token"</action>
+        <action>Verify that the "Log in" button is still disabled</action>
+        <action>Clear the field and enter "aaaa-bbbbb-ccccc-dddd-eeeee-fffff-gggg" into it</action>
+        <action>Verify that the text of the field is masked and that the "Log in" button is enabled</action>
+        <action>Tap the "Show the token" icon</action>
+        <action>Verify that the field shows "aaaa-bbbbb-ccccc-dddd-eeeee-fffff-gggg"</action>
+        <action>Tap the "Hide the token" icon</action>
+        <action>Verify that the text of the field is masked</action>
+        <action>Tap the "Log in" button</action>
+        <action>Verify that "VNDB did not accept this token. Check that you copied all of it." is shown under the field, that the field still holds a masked text, and that the screen still says "Not logged in"</action>
+        <action>Enter one more letter into the field</action>
+        <action>Verify that the message about the refused token is gone</action>
+        <action>Clear the field and enter "aaaa bbbb" into it, with the space in the middle</action>
+        <action>Press the Enter key</action>
+        <action>Verify that "VNDB did not accept this token. Check that you copied all of it." is shown under the field</action>
+        <action>Close the keyboard if it is open, then tap the up arrow of the top bar</action>
+        <action>Verify that the My VN list screen shows "You are not logged in"</action>
+    </actions>
+</journey>

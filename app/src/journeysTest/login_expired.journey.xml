@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Login expired">
+    <description>
+        Checks the state of a session whose token VNDB has rejected (lot L4, criterion 13, part "Rejected session").
+        Before the journey, and outside it, bring the app into that state: log in, then let throwaway code call
+        SessionRepository.withToken with a block that throws NetworkException.Unauthorized. Then force-stop the app and
+        launch it. Use the debug build. The journey stops at the empty token field: never type a real token.
+    </description>
+    <actions xml:space="preserve">
+        <action>Verify that the My VN list screen shows "Your token was rejected" and a "Log in again" button</action>
+        <action>Tap the "Settings" destination of the navigation bar</action>
+        <action>Verify that the row "VNDB account" shows "Token rejected, log in again"</action>
+        <action>Tap the "My VN list" destination of the navigation bar</action>
+        <action>Tap the "Log in again" button</action>
+        <action>Verify that the screen "VNDB account" shows a card "Token rejected", then "Logged in as" followed by a username and "User ID:" followed by an id</action>
+        <action>Verify that the screen shows no "Permissions" heading</action>
+        <action>Verify that the form is titled "Log in again", that the field "VNDB token" is empty and that the "Log in" button is disabled</action>
+        <action>Scroll to the bottom of the screen</action>
+        <action>Verify that the "Log out" button is shown</action>
+    </actions>
+</journey>

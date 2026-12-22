@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Login recovery">
+    <description>
+        Checks that the app starts without a session when its stored session can no longer be read (lot L4, criterion 13,
+        part "Damaged storage").
+        Before the journey, and outside it, log in, then damage the storage while the app is stopped: run the journey once
+        after overwriting files/datastore/session.preferences_pb with noise, and once after deleting the key
+        vndba_session_key of the Android Keystore with throwaway code. Then launch the app. Use the debug build. Never
+        type a real token.
+    </description>
+    <actions xml:space="preserve">
+        <action>Verify that the app is running and that the My VN list screen shows "You are not logged in" and a "Log in" button</action>
+        <action>Tap the "Settings" destination of the navigation bar</action>
+        <action>Verify that the row "VNDB account" shows "Not logged in"</action>
+        <action>Tap the row "VNDB account"</action>
+        <action>Verify that the screen says "Not logged in", that the field "VNDB token" is empty and that there is no "Log out" button</action>
+    </actions>
+</journey>
