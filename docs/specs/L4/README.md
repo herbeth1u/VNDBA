@@ -34,7 +34,7 @@ Out:
 | `:core:info` | `AppInfo.dataStoreDirectory` | none |
 | `:data:session` | models, `SessionException`, the encrypted DataStore source, `SessionRepository` (extended), `sessionDataModule`, tests | adds `:core:common`, `:core:info`, `:core:logging` and `:core:network` (`:data -> :core`); keeps `:support:vndbclient` and `:support:vndbmodel`; adds `libs.androidx.datastore.preferences` and `libs.androidx.datastore.tink`; stays a pure JVM module |
 | `:support:vndbclient` | `VndbAuth.Token.isSendable`, and the constructor check of `VndbAuth.Token` that uses it | none |
-| `:domain:session` (new) | `LogInUseCase`, `LogOutUseCase`, `sessionDomainModule`, tests | `api(projects.data.session)`, `implementation(projects.data.vnlist)`, `implementation(projects.data.vndetails)` (`:domain -> :data`); no `:support`, no `:feature`; pure JVM |
+| `:domain:session` (new) | `LogInUseCase`, `LogOutUseCase`, `sessionDomainModule`, tests | `api(projects.data.session)`, `implementation(projects.data.vnlist)`, `implementation(projects.data.vndetails)` (`:domain -> :data`); for its tests only, `testImplementation(projects.core.network)` (`:domain -> :core`); no `:support`, no `:feature`; pure JVM |
 | `:domain:web` (new) | `Context.openCustomTab` | none; an Android library without Compose; `libs.androidx.browser` |
 | `:domain:designsystem` | the icons `AppIcon.Visibility` and `AppIcon.VisibilityOff` | none |
 | `:feature:login` (new) | `LoginKey`, `loginEntries`, `LoginViewModel`, `LoginRoute`, `LoginScreen`, `loginFeatureModule`, strings, previews, tests | `:feature -> :domain:designsystem`, `:domain:session`, `:domain:web`, `:data:session`, `:core:common`, `:core:logging`, `:core:network`; no other `:feature` |
