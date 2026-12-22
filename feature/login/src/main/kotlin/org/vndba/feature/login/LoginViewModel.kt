@@ -1,18 +1,25 @@
 package org.vndba.feature.login
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.ExpectedFailure
@@ -41,39 +48,47 @@ class LoginViewModel(
         )
 
     /**
-     * The text of the field (`ARCH-STATE-4`): public, synchronous, read by the Route. It is never saved and never
-     * logged. [uiState] derives `canLogIn` from it and nothing else.
+     * The state of the field (`ARCH-STATE-3`, `ARCH-STATE-4`): public, read by the Route, edited by the field itself.
+     * It is never saved and never logged: its `toString` holds the text (`SEC-2`). [uiState] derives `canLogIn` from
+     * it and nothing else.
      */
-    val token = MutableStateFlow("")
+    val token: StateFlow<TextFieldState> = MutableStateFlow(TextFieldState()).asStateFlow()
 
     private val tokenVisible = MutableStateFlow(false)
     private val operation = MutableStateFlow(LoginOperation.Idle)
     private val failure = MutableStateFlow<LoginFailure?>(null)
 
     val uiState: StateFlow<LoginUiState> =
-        combine(sessionRepository.session, token, tokenVisible, operation, failure, ::toUiState)
-            .flowOn(dispatchers.io)
+        combine(
+            sessionRepository.session,
+            snapshotFlow { token.value.text.isNotBlank() },
+            tokenVisible,
+            operation,
+            failure,
+            ::toUiState,
+        ).flowOn(dispatchers.io)
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
                 initialValue = LoginUiState.Loading,
             )
 
-    /** Called straight from the field callback, outside any coroutine. The text is frozen while an operation runs. */
-    fun onTokenChange(value: String) {
-        if (operation.value != LoginOperation.Idle) return
-        token.update { value }
-        failure.update { null }
+    init {
+        // The field edits its own state, so there is no callback: a change of the text clears the failure.
+        viewModelScope.launch(exceptionHandler + dispatchers.io) {
+            snapshotFlow { token.value.text.toString() }.drop(1).collect { failure.update { null } }
+        }
     }
 
     fun onToggleTokenVisible() = tokenVisible.update { !it }
 
     /** The button is disabled for a blank text, but the Done key of the keyboard calls this too. */
     fun onLogIn() {
-        if (token.value.isBlank()) return
+        val text = token.value.text.toString()
+        if (text.isBlank()) return
         runOperation(from = LoginOperation.Idle, to = LoginOperation.Checking, failureOf = ::loginFailureOf) {
-            logIn(token.value)
-            token.update { "" }
+            logIn(text)
+            clearToken()
             tokenVisible.update { false }
         }
     }
@@ -122,6 +137,16 @@ class LoginViewModel(
         }
     }
 
+    /**
+     * Without the second call, an undo brings the token back in the field. A [TextFieldState] is edited on the main
+     * thread only, as the field does.
+     */
+    private suspend fun clearToken() =
+        withContext(Dispatchers.Main) {
+            token.value.clearText()
+            token.value.undoState.clearHistory()
+        }
+
     private suspend fun reportUnexpected(exception: Exception) {
         if (exception !is ExpectedFailure) errorReporter.capture(exception)
     }
@@ -138,7 +163,7 @@ private fun loginFailureOf(exception: Exception): LoginFailure =
 
 private fun toUiState(
     session: Session,
-    token: String,
+    hasToken: Boolean,
     tokenVisible: Boolean,
     operation: LoginOperation,
     failure: LoginFailure?,
@@ -168,7 +193,7 @@ private fun toUiState(
         canReadList = account?.permissions?.listRead == true,
         canEditList = account?.permissions?.listWrite == true,
         tokenVisible = tokenVisible,
-        canLogIn = token.isNotBlank() && operation == LoginOperation.Idle,
+        canLogIn = hasToken && operation == LoginOperation.Idle,
         operation = operation,
         failure = failure,
     )

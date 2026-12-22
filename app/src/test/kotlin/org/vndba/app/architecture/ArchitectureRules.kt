@@ -126,10 +126,36 @@ object ArchitectureRules {
             }
         }
 
-    // Test 6 (ARCH-STATE-3): no TextFieldState anywhere. `rememberTextFieldState` contains the name.
-    fun noTextFieldState(scope: KoScope): List<String> =
-        productionFiles(scope).filter { "TextFieldState" in it.code() }.map {
-            "${it.path}: TextFieldState and rememberTextFieldState are rejected (ARCH-STATE-3)"
+    private val textFieldCall = Regex("""\b(?:Basic|Outlined)?(?:Secure)?TextField\s*\(""")
+
+    private val stateArgument = Regex("""\bstate\s*=""")
+
+    /** The calls of the text fields of Compose in [code], each with its arguments. */
+    private fun textFieldCalls(code: String): List<String> =
+        textFieldCall
+            .findAll(code)
+            .map { match ->
+                var depth = 1
+                val arguments =
+                    code.substring(match.range.last + 1).takeWhile { char ->
+                        if (char == '(') depth++
+                        if (char == ')') depth--
+                        depth > 0
+                    }
+                match.value + arguments
+            }.toList()
+
+    // Test 6 (ARCH-STATE-3): the state of a text field is a TextFieldState, passed as the named argument `state`, and it
+    // is never remembered in a composable: it lives in the ViewModel, and `rememberTextFieldState` would save the text.
+    fun textFieldsUseATextFieldState(scope: KoScope): List<String> =
+        productionFiles(scope).flatMap { file ->
+            val code = file.code()
+            textFieldCalls(code).filterNot { stateArgument.containsMatchIn(it) }.map {
+                "${file.path}: a text field without `state = ` (ARCH-STATE-3)"
+            } +
+                listOf("rememberTextFieldState", "TextFieldValue").filter { it in code }.map {
+                    "${file.path}: $it is rejected, the ViewModel owns a TextFieldState (ARCH-STATE-3)"
+                }
         }
 
     private fun KoFileDeclaration.composables(): List<KoFunctionDeclaration> = functions(includeNested = true, includeLocal = false).filter { it.hasAnnotationWithName("Composable") }

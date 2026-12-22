@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,15 +24,14 @@ import org.vndba.domain.designsystem.theme.VndbaTheme
 /**
  * The Search screen. It has a Scaffold and no ViewModel (ARCH-STATE-9); the Scaffold applies the insets (UI-1).
  *
- * [query] is the text of the field and comes from its own `StateFlow`, not from [uiState] (ARCH-STATE-4). The field
+ * [query] is the state of the field and comes from its own `StateFlow`, not from [uiState] (ARCH-STATE-4). The field
  * never asks for focus, so the keyboard does not open by itself (UI-1). Nothing is searched in lot L1: there is no data
  * behind the field.
  */
 @Composable
 fun SearchScreen(
     uiState: SearchUiState,
-    query: String,
-    onQueryChange: (String) -> Unit,
+    query: TextFieldState,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -41,8 +41,7 @@ fun SearchScreen(
                 AppTopBar(title = stringResource(R.string.search_title))
                 // UI-7: the field is capped at 640 dp and centred on wide screens.
                 SearchField(
-                    value = query,
-                    onValueChange = onQueryChange,
+                    state = query,
                     placeholder = stringResource(R.string.search_field_placeholder),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).widthIn(max = 640.dp),
                 )
@@ -72,7 +71,7 @@ private class QueryProvider : PreviewParameterProvider<String> {
 @Composable
 private fun SearchScreenWidePreview() {
     VndbaTheme(dynamicColor = false) {
-        SearchScreen(uiState = SearchUiState.Empty, query = "steins gate", onQueryChange = {})
+        SearchScreen(uiState = SearchUiState.Empty, query = TextFieldState("steins gate"))
     }
 }
 
@@ -82,6 +81,6 @@ private fun SearchScreenPreview(
     @PreviewParameter(QueryProvider::class) query: String,
 ) {
     VndbaTheme(dynamicColor = false) {
-        SearchScreen(uiState = SearchUiState.Empty, query = query, onQueryChange = {})
+        SearchScreen(uiState = SearchUiState.Empty, query = TextFieldState(query))
     }
 }

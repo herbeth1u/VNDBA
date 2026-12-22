@@ -52,7 +52,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 | Junction tables are `withoutRowId = true`, with a test. | `ARCH-DATA-6` | [data layer](docs/architecture/data-layer.md) |
 | One JDK, 21, from `gradle/gradle-daemon-jvm.properties`. | `BUILD-3` to `BUILD-5` | [build and toolchain](docs/architecture/build-and-toolchain.md) |
 | One source of truth, unidirectional data flow. `mutableStateOf` for pure UI state only. | `ARCH-STATE-1`, `ARCH-STATE-2` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
-| Text field: its own synchronous `StateFlow<String>` read by the Route. | `ARCH-STATE-4` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
+| Text field: a `TextFieldState` owned by the ViewModel, in its own `StateFlow` read by the Route. Nothing else holds the state of a field. | `ARCH-STATE-3`, `ARCH-STATE-4` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
 | ViewModel: one private `MutableStateFlow` per datum, `update { value }`, one `uiState` through `combine` and `stateIn`. | `ARCH-STATE-5`, `ARCH-STATE-6` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
 | Route and Screen split. No ViewModel parameter in a composable. `koinViewModel` only in a `*Route`. | `ARCH-STATE-9`, `ARCH-STATE-10` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
 | Compose stability: every composable parameter is `stable`; `ImmutableList`, not `List`. | `ARCH-STATE-12` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
@@ -81,7 +81,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 ## What NOT to do
 - Do not put `org.gradle.java.home` in a committed file. Do not add the Foojay resolver. Do not add any repository other than Google Maven and Maven Central, through `google()` and `mavenCentral()`. In particular, no `gradlePluginPortal()` anywhere, `build-logic` included (`BUILD-4`, ADR 0018), and no origin host or mirror in place of `mavenCentral()`.
 - Do not use any JDK other than 21 and do not set a vendor.
-- Do not use `TextFieldState` or `rememberTextFieldState`.
+- Do not use a text field with `value` and `onValueChange`, `TextFieldValue` or `rememberTextFieldState`: the only state of a text field is a `TextFieldState` of the ViewModel (`ARCH-STATE-3`).
 - Do not assume that ViewModels take no parameters: `koinViewModel { parametersOf(key) }` is allowed and is the way to pass a navigation key.
 - Do not add a library without a validated proposal (see [dependencies](docs/architecture/dependencies.md)).
 - Do not use `com.posthog:posthog-android`; use the core artifact behind the wrapper.

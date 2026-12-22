@@ -1,5 +1,7 @@
 package org.vndba.feature.login
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -132,11 +134,11 @@ class LoginViewModelTest : KoinTest {
             val viewModel = collectedViewModel()
 
             for (blank in listOf("", "  ", "\n")) {
-                viewModel.onTokenChange(blank)
+                viewModel.type(blank)
                 assertFalse("[$blank]", viewModel.uiState.value.canLogIn)
             }
             for (text in listOf("a", "ABC", "a b", "x".repeat(200))) {
-                viewModel.onTokenChange(text)
+                viewModel.type(text)
                 assertTrue("[$text]", viewModel.uiState.value.canLogIn)
             }
 
@@ -158,7 +160,7 @@ class LoginViewModelTest : KoinTest {
             }
             val viewModel = collectedViewModel()
 
-            viewModel.onTokenChange(TEST_TOKEN)
+            viewModel.type(TEST_TOKEN)
             viewModel.onLogIn()
 
             val state = viewModel.uiState.value
@@ -174,21 +176,25 @@ class LoginViewModelTest : KoinTest {
             session.value = Session.NotConnected
             val viewModel = collectedViewModel()
 
-            viewModel.onTokenChange(TEST_TOKEN)
+            viewModel.type(TEST_TOKEN)
             viewModel.onToggleTokenVisible()
             assertTrue(viewModel.uiState.value.tokenVisible)
             assertFalse(TEST_TOKEN in viewModel.uiState.value.toString())
 
             coEvery { logIn(any()) } throws NetworkException.Unauthorized("GET /authinfo")
             viewModel.onLogIn()
-            assertEquals(TEST_TOKEN, viewModel.token.value)
+            assertEquals(TEST_TOKEN, viewModel.text)
             assertTrue(viewModel.uiState.value.tokenVisible)
             assertFalse(TEST_TOKEN in viewModel.uiState.value.toString())
 
             coEvery { logIn(any()) } returns ACCOUNT
             viewModel.onLogIn()
             coVerify(exactly = 2) { logIn(TEST_TOKEN) }
-            assertEquals("", viewModel.token.value)
+            assertEquals("", viewModel.text)
+            Snapshot.sendApplyNotifications()
+            assertFalse(viewModel.uiState.value.canLogIn)
+            viewModel.undo()
+            assertEquals("", viewModel.text)
             assertFalse(viewModel.uiState.value.tokenVisible)
             assertNull(viewModel.uiState.value.failure)
         }
@@ -198,7 +204,7 @@ class LoginViewModelTest : KoinTest {
         runTest(UnconfinedTestDispatcher()) {
             session.value = Session.NotConnected
             val viewModel = collectedViewModel()
-            viewModel.onTokenChange(TEST_TOKEN)
+            viewModel.type(TEST_TOKEN)
             val endpoint = "GET /authinfo"
             val expected =
                 listOf(
@@ -237,7 +243,7 @@ class LoginViewModelTest : KoinTest {
             val viewModel = collectedViewModel()
             val operation = { viewModel.uiState.value.operation }
 
-            viewModel.onTokenChange(" \n")
+            viewModel.type(" \n")
             viewModel.onLogIn()
             viewModel.onLogOutRequested()
             viewModel.onLogOutConfirmed()
@@ -248,12 +254,11 @@ class LoginViewModelTest : KoinTest {
             session.value = Session.Connected(ACCOUNT)
             val answer = CompletableDeferred<Account>()
             coEvery { logIn(any()) } coAnswers { answer.await() }
-            viewModel.onTokenChange(TEST_TOKEN)
+            viewModel.type(TEST_TOKEN)
             viewModel.onLogIn()
             viewModel.onLogIn()
-            viewModel.onTokenChange("other")
             viewModel.onLogOutRequested()
-            assertEquals(TEST_TOKEN, viewModel.token.value)
+            assertEquals(TEST_TOKEN, viewModel.text)
             assertEquals(LoginOperation.Checking, operation())
             answer.complete(ACCOUNT)
             assertEquals(LoginOperation.Idle, operation())
@@ -294,9 +299,19 @@ class LoginViewModelTest : KoinTest {
             assertEquals(LoginOperation.Idle, viewModel.uiState.value.operation)
             assertEquals(listOf<Throwable>(failure), errorReporter.captured)
 
-            viewModel.onTokenChange("a")
+            viewModel.type("a")
             assertNull(viewModel.uiState.value.failure)
         }
+}
+
+private val LoginViewModel.text: String get() = token.value.text.toString()
+
+private fun LoginViewModel.undo() = token.value.undoState.undo()
+
+/** What the field does with a key press. No UI runs here, so the test sends the notification that `snapshotFlow` waits for. */
+private fun LoginViewModel.type(text: String) {
+    token.value.setTextAndPlaceCursorAtEnd(text)
+    Snapshot.sendApplyNotifications()
 }
 
 /** Keeps what was reported. */

@@ -500,12 +500,11 @@ class LoginViewModel(
     private val errorReporter: ErrorReporter,
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
-    /** The text of the field (`ARCH-STATE-4`): public, synchronous, read by the Route. It is never saved and never logged. */
-    val token = MutableStateFlow("")
+    /** The state of the field (`ARCH-STATE-3`, `ARCH-STATE-4`): public, read by the Route, edited by the field itself. It is never saved and never logged. */
+    val token: StateFlow<TextFieldState>
 
     val uiState: StateFlow<LoginUiState>
 
-    fun onTokenChange(value: String)
     fun onToggleTokenVisible()
     fun onLogIn()
     fun onLogOutRequested()
@@ -523,8 +522,7 @@ fun LoginRoute(onBack: () -> Unit, modifier: Modifier = Modifier)
 @Composable
 fun LoginScreen(
     uiState: LoginUiState,
-    token: String,
-    onTokenChange: (String) -> Unit,
+    token: TextFieldState,
     onToggleTokenVisible: () -> Unit,
     onLogIn: () -> Unit,
     onCreateToken: () -> Unit,
@@ -547,7 +545,7 @@ The strings are in `feature/login/src/main/res/values/strings.xml`; their keys a
 
 Guarantees:
 1. `LoginUiState` holds no token, and `LoginViewModel` does not use `SavedStateHandle`: the token text is lost with the process and is never written anywhere (`SEC-2`).
-2. The ViewModel has one private `MutableStateFlow` per datum (`tokenVisible`, `operation`, `failure`), the public `token`, and `uiState` built by `combine` of exactly five flows (the session, `token`, `tokenVisible`, `operation`, `failure`), then `flowOn(dispatchers.io)`, then `stateIn(viewModelScope + exceptionHandler, SharingStarted.WhileSubscribed(5_000), LoginUiState.Loading)`. The `exceptionHandler` is `errorReportingExceptionHandler(errorReporter, CoroutineScope(viewModelScope.coroutineContext + dispatchers.io))`, as in `AppViewModel`.
+2. The ViewModel has one private `MutableStateFlow` per datum (`tokenVisible`, `operation`, `failure`), the public `token`, and `uiState` built by `combine` of exactly five flows (the session, a `snapshotFlow` that says whether the text of `token` is not blank, `tokenVisible`, `operation`, `failure`), then `flowOn(dispatchers.io)`, then `stateIn(viewModelScope + exceptionHandler, SharingStarted.WhileSubscribed(5_000), LoginUiState.Loading)`. The `exceptionHandler` is `errorReportingExceptionHandler(errorReporter, CoroutineScope(viewModelScope.coroutineContext + dispatchers.io))`, as in `AppViewModel`.
 3. `LoginScreen` has no ViewModel parameter, and `koinViewModel` is called in `LoginRoute` only (`ARCH-STATE-9`, `ARCH-STATE-10`).
 
 ### 9. The Settings hub: `:feature:settings`

@@ -1,15 +1,15 @@
 # State and ViewModels
 
 Purpose: define the state model, the ViewModel pattern, the Route and Screen split, the text field rule and the Compose stability rules.
-Status: draft for 5.0.0, last reviewed 2026-12-15
+Status: draft for 5.0.0, last reviewed 2026-12-22
 
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
 | ARCH-STATE-1 | One single source of truth and unidirectional data flow. Parameters are held in one place. | Decided |
 | ARCH-STATE-2 | `mutableStateOf` is allowed only for state that is 100 % UI (for example an expanded flag, a scroll position, or the navigation state of `AppNavigator`, see `ARCH-STATE-15`). Everything else lives in the ViewModel. | Decided |
-| ARCH-STATE-3 | `TextFieldState` is rejected. No `rememberTextFieldState` and no `TextFieldState` anywhere. Text fields use `value` and `onValueChange`. | Decided |
-| ARCH-STATE-4 | Mandatory, for every text field: its text lives in the ViewModel as its own public `StateFlow<String>`, updated synchronously (outside any coroutine), and always read directly by the Route for the field. A text field value is never private to the ViewModel and never a property of a `UiState`. The same `StateFlow` may also be an input of the `combine` that builds `uiState`, to derive data only (a filtered or searched list); the asynchronous hop that this adds is accepted for derived data and never for the value shown in the field. Measured in lot L1: the typing regression test passed, 200 trials each on both variants, at rest and under CPU load, with zero failure (emulator, indicative; see [ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1)). | Decided (owner, 2026-12-15); Measured (emulator, 2026-12-16) |
+| ARCH-STATE-3 | `TextFieldState` is the only acceptable way to hold the state of a text field. A field is called with the named argument `state`; `value` with `onValueChange`, and `TextFieldValue`, are rejected. `rememberTextFieldState` is rejected too: the ViewModel owns the state (`ARCH-STATE-4`), and that function saves the text. A field that holds a secret follows the four rules of [ADR 0026](../decisions/0026-text-field-state-in-the-view-model.md#decision). | Decided (owner, 2026-12-22); Measured (emulator, 2026-12-22) |
+| ARCH-STATE-4 | Mandatory, for every text field: its `TextFieldState` lives in the ViewModel, in its own public `StateFlow<TextFieldState>`, and is always read directly by the Route for the field, which edits it synchronously. It is never private to the ViewModel and never a property of a `UiState`. Its text may also be an input of the `combine` that builds `uiState`, through `snapshotFlow`, to derive data only (a filtered or searched list); the asynchronous hop that this adds is accepted for derived data and never for the text shown in the field. Measured with the typing regression test: see [ADR 0026](../decisions/0026-text-field-state-in-the-view-model.md#evidence-summary). | Decided (owner, 2026-12-15; type of the flow: owner, 2026-12-22); Measured (emulator, 2026-12-22) |
 | ARCH-STATE-5 | In a ViewModel, one private `MutableStateFlow` per individually updated datum, updated with `flow.update { value }` (a toggle is `update { !it }`). Never `update { it.copy(...) }`. The only exception is `SavedStateHandle.getStateFlow`, which is read-only and written with `set()`. | Decided |
 | ARCH-STATE-6 | A ViewModel exposes a single `uiState: StateFlow<XxxUiState>`, built with `combine` (up to 5 flows) or the typed `combineMore` (6, 7 or 8 flows), then `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)`. Coroutines use `viewModelScope` only. | Decided |
 | ARCH-STATE-7 | A `UiState` is an immutable data class or enum whose name ends with `UiState`. Properties are `val`. Collections are `ImmutableList`, `ImmutableMap` or `ImmutableSet`. | Decided |
@@ -30,9 +30,9 @@ Status: draft for 5.0.0, last reviewed 2026-12-15
 ## ViewModel pattern
 ```kotlin
 class VnListViewModel(private val repository: VnListRepository) : ViewModel() {
-    // Text field value: public, synchronous, read directly by the Route for the field.
-    // It may also feed the combine below, to derive data only (the pattern is specified in lot L7).
-    val query = MutableStateFlow("")
+    // Text field: public, read directly by the Route, edited by the field itself (ARCH-STATE-3, ARCH-STATE-4).
+    // Its text may also feed the combine below with snapshotFlow, to derive data only (specified in lot L7).
+    val query: StateFlow<TextFieldState> = MutableStateFlow(TextFieldState()).asStateFlow()
 
     private val sortDescending = MutableStateFlow(false)
     private val message = MutableStateFlow<VnListMessageUiState?>(null)
@@ -42,7 +42,6 @@ class VnListViewModel(private val repository: VnListRepository) : ViewModel() {
             VnListUiState(/* filter and sort, then toImmutableList() */)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VnListUiState())
 
-    fun onQueryChange(value: String) = query.update { value }
     fun onToggleSort() = sortDescending.update { !it }
     fun onMessageShown() = message.update { null }
 }
@@ -57,7 +56,7 @@ fun VnListRoute(onOpenDetail: (VnId) -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<VnListViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
-    VnListScreen(uiState, query, viewModel::onQueryChange, onOpenDetail, viewModel::onMessageShown, modifier)
+    VnListScreen(uiState, query, onOpenDetail, viewModel::onMessageShown, modifier)
 }
 
 // A route that receives a navigation key passes it with parametersOf
@@ -81,9 +80,9 @@ MessageEffect(uiState.message, snackbarHostState, onMessageShown)
 `MessageEffect` shows `message.text` in the snackbar and calls `onMessageShown()` when the snackbar is gone. The ViewModel never has a `Context`: it produces the message, and the resource is looked up in the UI. Arguments of a `UiText` are strings that the ViewModel or a use case already formatted (`ARCH-STATE-11`, `UI-8`). A ViewModel test asserts the kind of message, for example `assertEquals(VnListMessageUiState.RefreshFailed, state.message)`.
 
 ## Text fields (mandatory pattern)
-The text lives in its own public `StateFlow<String>` in the ViewModel, updated by `onQueryChange(value) = query.update { value }` directly from the UI callback. The Route reads it with `collectAsStateWithLifecycle()` and passes `value` and `onValueChange` to the Screen. The text is not a property of any `UiState`, and the field never reads its value from `uiState`. The same `StateFlow` may also be an input of the `combine` of `uiState`, to derive data only (for example a filtered list); the extra asynchronous hop is accepted for derived data and never for the value of the field. The pattern for such data (debounce, source of the filtered list) is specified in lot L7.
+The `TextFieldState` lives in its own public `StateFlow` in the ViewModel. The Route reads it with `collectAsStateWithLifecycle()` and passes it to the Screen, which gives it to the field as `state`. The field edits it: there is no `onQueryChange`. It is not a property of any `UiState`, and the field never reads its text from `uiState`. The flow never emits a second value, because the `TextFieldState` in it is what changes, so data derived from the text (for example a filtered list) comes from `snapshotFlow { query.value.text.toString() }`, which may be an input of the `combine` of `uiState`; the extra asynchronous hop is accepted for derived data and never for the text of the field. The pattern for such data (debounce, source of the filtered list) is specified in lot L7. A `TextFieldState` is edited on the main thread only, and a field that must not change during an operation is disabled.
 Why: in an earlier spike, a text field bound to a `uiState` produced through `combine` and `stateIn` corrupted the typed text once ("nnovel 2ovel 2") on the first typing while the CPU of the emulator was saturated, and about ten runs on a quiet emulator were clean. That is one corruption in about eleven runs, not a rate. The pattern avoids the asynchronous hop for the text shown in the field.
-Status: decided and measured on the emulator (lot L1, pull request 4, 2026-12-16): zero failure in 800 trials, 200 for each of the two variants at rest and under load, so each rate is under about 1.5 % at 95 % confidence; the results and the method are in [ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1). It is not verified on a physical phone or with a real software keyboard. Acceptance criterion of lot L1, met: an automated typing regression test (fast typing through `adb`, at least 200 trials at rest and 200 under CPU load, zero mismatch) must pass, on the direct field and on the variant whose text also feeds the `combine` of `uiState`, before text fields are used in other lots. Zero failures in 200 trials bounds the failure rate under about 1.5 % at 95 % confidence (rule of three). If it fails, a new decision record supersedes [ADR 0006](../decisions/0006-state-management.md).
+Status: decided and measured on the emulator with the typing regression test (fast typing through `adb`, at rest and under CPU load, on the direct field and on the variant whose text also feeds the `combine` of `uiState`). It passed with a `String` in lot L1 ([ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1)) and again with a `TextFieldState` in lot L4 ([ADR 0026](../decisions/0026-text-field-state-in-the-view-model.md#evidence-summary)). It is not verified on a physical phone or with a real software keyboard.
 
 ## Creating a ViewModel with a navigation key
 `koinViewModel { parametersOf(key) }` is allowed. Evidence kept from the measurements:
@@ -103,9 +102,10 @@ Status: decided and measured on the emulator (lot L1, pull request 4, 2026-12-16
 ## Tests of ViewModels
 - Use `runTest(UnconfinedTestDispatcher())` together with `Dispatchers.setMain(UnconfinedTestDispatcher())` and `resetMain()`. With the default dispatcher, `backgroundScope.launch { vm.uiState.collect {} }` does not start until the test body suspends, so assertions on `.value` see the initial value (four tests failed on this).
 - Collect in `backgroundScope` and assert `vm.uiState.value` for states. Use Turbine only when the order of emissions matters.
+- Type in a field with `query.value.setTextAndPlaceCursorAtEnd(text)`, then `Snapshot.sendApplyNotifications()`: without a UI nothing else wakes the `snapshotFlow` of the ViewModel.
 - Prefer fakes to mocks.
 
 ## Open points
-- The typing regression test passed on the emulator (lot L1). Not verified on a physical phone or with a real software keyboard: lot L16.
+- The typing regression test passed on the emulator (lots L1 and L4). Not verified on a physical phone or with a real software keyboard: lot L16.
 - The pattern of a text value that derives filtered or searched data (debounce, source of the filtered list): lot L7.
 - Whether a Konsist rule must check that a `*Route` with a key parameter really passes it: not needed while `parametersOf` is used.

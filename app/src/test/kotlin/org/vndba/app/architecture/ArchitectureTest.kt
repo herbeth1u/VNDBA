@@ -63,9 +63,9 @@ class ArchitectureTest {
 
     // Test 6
     @Test
-    fun noTextFieldState() {
-        assertFound("composable", ArchitectureRules.composablesOf(scope).size)
-        assertNone(ArchitectureRules.noTextFieldState(scope))
+    fun everyTextFieldUsesATextFieldState() {
+        assertFound("TextFieldState", ArchitectureRules.productionFiles(scope).count { "TextFieldState" in it.text })
+        assertNone(ArchitectureRules.textFieldsUseATextFieldState(scope))
     }
 
     // Test 7
