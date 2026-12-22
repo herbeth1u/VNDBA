@@ -72,7 +72,7 @@ Status: Decided by the project owner on 2026-12-21 and 2026-12-22 (questions Q1 
 - Lots L5 and L10 call `withToken` and make no decision about a `401`.
 - A Keystore key that is lost logs the user out. The list owner is lost with the file, so the next login clears the list and the details cache, and the next synchronisation fetches the list again.
 - The token stays valid on VNDB after a logout, until the user deletes it there: the app makes no request at logout.
-- The app gains `datastore-preferences`, `datastore-tink` (which brings `tink-android` and `gson`) and `androidx.browser`; the tests gain mockk.
+- The app gains `datastore-preferences`, `datastore-tink` (which brings `tink-android` and `gson`) and `androidx.browser`, and declares `core-ktx`; the tests gain mockk.
 - The rules of `AndroidKeystoreAead` around the key have JVM tests, on a mocked `AndroidKeystore`. The real Keystore is covered by the acceptance criteria on the emulator only.
 - Rules changed with this record: `SEC-1`, `SEC-5` and `SEC-6` are amended, `API-OVR-5` and `API-EDIT-2` become Decided, and `TEST-12` is created.
 - The open point of ADR 0011 about the `401`, and the open point of ADR 0024 about the details cache at logout, are answered here.
