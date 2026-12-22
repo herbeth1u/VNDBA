@@ -36,6 +36,8 @@ room3 = "3.0.3"
 sqliteBundled = "2.7.1"
 # https://developer.android.com/jetpack/androidx/releases/datastore
 datastore = "1.3.0"
+# https://developer.android.com/jetpack/androidx/releases/browser
+browser = "1.10.0"
 
 # Kotlin libraries
 # https://github.com/Kotlin/kotlinx.coroutines/releases/tag/1.11.0
@@ -106,6 +108,9 @@ sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sql
 # DataStore, with the file of the session encrypted by Tink (ADR 0025)
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore" }
+
+# Custom tabs for external links (SEC-12)
+androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 
 # Kotlin libraries
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
