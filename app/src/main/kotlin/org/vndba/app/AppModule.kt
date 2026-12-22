@@ -1,6 +1,7 @@
 package org.vndba.app
 
 import android.util.Log
+import com.google.crypto.tink.Aead
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -28,15 +29,16 @@ val databaseModule =
     }
 
 /**
- * The state of the whole app, its dispatchers, its clock, its `AppInfo`, the one [ErrorReporter] (ADR 0020, ADR 0021)
- * and the sink of the HTTP log. `vndbClientModule` reads the sink in debug builds only, at the level `Headers` at most,
- * with the `Authorization` header sanitized (`API-CLI-12`).
+ * The state of the whole app, its dispatchers, its clock, its `AppInfo`, the [Aead] of the session file (ADR 0025), the
+ * one [ErrorReporter] (ADR 0020, ADR 0021) and the sink of the HTTP log. `vndbClientModule` reads the sink in debug
+ * builds only, at the level `Headers` at most, with the `Authorization` header sanitized (`API-CLI-12`).
  */
 val appStateModule =
     module {
         single<AppDispatchers> { DefaultAppDispatchers }
         single<Clock> { Clock.systemUTC() }
         single<AppInfo> { AndroidAppInfo(androidContext()) }
+        single<Aead> { AndroidKeystoreAead() }
         // Koin does not inject a `List` by itself: `getAll()` gathers every bound `Analytics` backend (none yet).
         single<ErrorReporter> { AppErrorReporter(appInfo = get(), analytics = getAll()) }
         single<HttpLogSink> { HttpLogSink { message -> Log.d("VNDBA-http", message) } }
