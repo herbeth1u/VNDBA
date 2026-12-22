@@ -3,6 +3,7 @@ package org.vndba.data.session
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -173,7 +174,7 @@ class SessionDataStoreDataSourceTest {
 
             assertNull(source.stored.first())
             assertNull(source.listOwnerId())
-            assertTrue("no key is left", store.data.first().asMap().isEmpty())
+            assertEquals("no key is left", emptyPreferences(), store.data.first())
             scope.closeStore()
         }
 

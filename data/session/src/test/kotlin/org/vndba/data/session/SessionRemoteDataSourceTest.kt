@@ -5,6 +5,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,7 +47,24 @@ class SessionRemoteDataSourceTest {
 
             val failure = runCatching { SessionRemoteDataSource(test.api).fetchAuthInfo(" ") }.exceptionOrNull()
 
-            assertTrue("expected IllegalArgumentException, got $failure", failure is IllegalArgumentException)
+            assertTrue("expected Unauthorized, got $failure", failure is NetworkException.Unauthorized)
             assertNull(test.requests.firstOrNull())
+        }
+
+    @Test
+    fun aTokenThatAHeaderCannotCarryIsRefusedWithoutARequest() =
+        runTest {
+            val test = testApi { jsonResponse("{}") }
+            val middle = TEST_TOKEN.length / 2
+
+            listOf("\n", "\u0001").forEach { inserted ->
+                val token = TEST_TOKEN.take(middle) + inserted + TEST_TOKEN.drop(middle)
+                val failure = runCatching { SessionRemoteDataSource(test.api).fetchAuthInfo(token) }.exceptionOrNull()
+
+                assertTrue("expected Unauthorized, got $failure", failure is NetworkException.Unauthorized)
+                assertFalse("the text holds the token", failure.toString().contains(token))
+            }
+            assertTrue("no request is made", test.requests.isEmpty())
+            assertTrue("nothing is reported", test.reporter.captured.isEmpty())
         }
 }

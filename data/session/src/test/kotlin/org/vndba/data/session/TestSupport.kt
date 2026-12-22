@@ -16,14 +16,17 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assume.assumeTrue
+import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpCaller
 import org.vndba.core.network.NetworkJson
@@ -32,6 +35,7 @@ import org.vndba.core.network.TokenBucket
 import org.vndba.core.network.createOkHttpClient
 import org.vndba.data.session.datastore.SessionDataStoreDataSource
 import org.vndba.data.session.datastore.createSessionDataStore
+import org.vndba.data.session.remote.SessionRemoteDataSource
 import org.vndba.support.vndbclient.VndbApi
 import org.vndba.support.vndbclient.VndbClientSettings
 import org.vndba.support.vndbclient.VndbConfig
@@ -44,6 +48,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlin.coroutines.ContinuationInterceptor
 
 /** Made up, in the shape of a VNDB token: never the value of `VNDB_TOKEN`, never a token that was issued. */
 const val TEST_TOKEN = "tttt-sssss-rrrrr-qqqq-ppppp-ooooo-nnnn"
@@ -169,6 +174,30 @@ internal fun newDataSource(
     aead: Aead = SoftwareAead(),
     onCorruption: (CorruptionException) -> Unit = {},
 ): SessionDataStoreDataSource = SessionDataStoreDataSource(newSessionStore(directory, scope, aead, onCorruption))
+
+/** Both dispatchers are the one of the test. */
+class TestAppDispatchers(
+    dispatcher: CoroutineDispatcher,
+) : AppDispatchers {
+    override val io: CoroutineDispatcher = dispatcher
+    override val default: CoroutineDispatcher = dispatcher
+}
+
+/** A Repository over one store of [scope]. A corruption is reported as `sessionDataModule` does it. */
+@Suppress("LongParameterList") // The last three have a default: a test names only the double that it checks.
+fun newRepository(
+    api: TestApi,
+    directory: File,
+    scope: CoroutineScope,
+    aead: Aead = SoftwareAead(),
+    reporter: ErrorReporter = RecordingErrorReporter(),
+    dispatchers: AppDispatchers = TestAppDispatchers(scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher),
+): SessionRepository =
+    SessionRepository(
+        SessionRemoteDataSource(api.api),
+        newDataSource(directory, scope, aead) { scope.launch { reporter.capture(it) } },
+        dispatchers,
+    )
 
 /** The real client of the contract tests (`API-TEST-3`): the same code as the app, a test `User-Agent`. */
 fun liveApi(): VndbApi = createVndbApi(createOkHttpClient(userAgent = "VNDBA-contract-test"), RecordingErrorReporter())

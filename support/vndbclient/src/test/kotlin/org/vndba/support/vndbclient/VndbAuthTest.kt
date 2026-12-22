@@ -32,6 +32,21 @@ class VndbAuthTest {
     }
 
     @Test
+    fun onlyVisibleAsciiCharactersAreSendable() {
+        listOf("!", "~", "ABC_1", "tttt-sssss-rrrrr-qqqq-ppppp-ooooo-nnnn").forEach { value ->
+            assertTrue("'$value' is sendable", VndbAuth.Token.isSendable(value))
+            assertEquals(value, VndbAuth.Token(value).value)
+        }
+        assertFalse("an empty text is not sendable", VndbAuth.Token.isSendable(""))
+        listOf("a b", "a\nb", "$secret\u0001", "$secret\u007F", "\u00E9", "$secret\u200B").forEach { value ->
+            assertFalse("'$value' is not sendable", VndbAuth.Token.isSendable(value))
+            val failure = runCatching { VndbAuth.Token(value) }.exceptionOrNull()
+            assertTrue("expected IllegalArgumentException, got $failure", failure is IllegalArgumentException)
+            assertFalse("the message holds the text", failure?.message.orEmpty().contains(value))
+        }
+    }
+
+    @Test
     fun aTokenIsNotADataClass() {
         val first = VndbAuth.Token(secret)
         val second = VndbAuth.Token(secret)
