@@ -8,7 +8,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import org.vndba.domain.web.openCustomTab
 
-/** The page of VNDB that creates a token. */
+/**
+ * The page of VNDB that creates a token. To migrate to the remote configuration in telemetry lot T5, with this value as
+ * the default (docs/telemetry/lot-5.md, "Open points").
+ */
 internal const val TOKEN_PAGE_URL: String = "https://vndb.org/u/tokens"
 
 /**
