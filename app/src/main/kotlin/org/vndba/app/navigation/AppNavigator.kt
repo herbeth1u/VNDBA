@@ -23,6 +23,14 @@ class AppNavigator(
     }
 
     /**
+     * Like [navigate], but a key that is already on top of the stack of the current destination is not pushed again: a
+     * double tap opens one screen.
+     */
+    fun navigateOnce(key: NavKey) {
+        if (state.backStacks.getValue(state.topLevelKey).last() != key) navigate(key)
+    }
+
+    /**
      * Back pops the current stack, then goes to the start destination, then returns `false`: nothing is left to pop
      * and the caller lets the Activity finish (ARCH-NAV-3).
      */

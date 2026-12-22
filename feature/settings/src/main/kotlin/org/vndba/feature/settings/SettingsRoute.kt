@@ -11,8 +11,11 @@ import org.koin.compose.viewmodel.koinViewModel
  * body: it is never a parameter of a composable (ARCH-STATE-10).
  */
 @Composable
-fun SettingsRoute(modifier: Modifier = Modifier) {
+fun SettingsRoute(
+    onOpenLogin: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsScreen(uiState = uiState, modifier = modifier)
+    SettingsScreen(uiState = uiState, onOpenLogin = onOpenLogin, modifier = modifier)
 }

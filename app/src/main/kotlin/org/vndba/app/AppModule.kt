@@ -13,6 +13,7 @@ import org.vndba.core.network.HttpLogSink
 import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.VnListDao
 import org.vndba.feature.explore.exploreFeatureModule
+import org.vndba.feature.login.loginFeatureModule
 import org.vndba.feature.search.searchFeatureModule
 import org.vndba.feature.settings.settingsFeatureModule
 import org.vndba.feature.vnlist.vnListFeatureModule
@@ -58,5 +59,6 @@ val appModule =
             searchFeatureModule,
             exploreFeatureModule,
             settingsFeatureModule,
+            loginFeatureModule,
         )
     }

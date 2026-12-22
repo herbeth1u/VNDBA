@@ -1,6 +1,4 @@
 package org.vndba.feature.vnlist
 
-/** What the Screen shows (ARCH-STATE-7). Lot L1 has no data: the screen is an empty state. Lot L7 fills it in. */
-enum class VnListUiState {
-    Empty,
-}
+/** What the Screen shows (ARCH-STATE-7). [Empty] is the state of a connected user until lot L7 brings the real list. */
+enum class VnListUiState { Loading, NotConnected, TokenRejected, Empty }

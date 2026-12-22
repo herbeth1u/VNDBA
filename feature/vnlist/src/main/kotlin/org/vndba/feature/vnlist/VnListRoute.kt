@@ -11,8 +11,11 @@ import org.koin.compose.viewmodel.koinViewModel
  * body: it is never a parameter of a composable (ARCH-STATE-10).
  */
 @Composable
-fun VnListRoute(modifier: Modifier = Modifier) {
+fun VnListRoute(
+    onOpenLogin: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val viewModel = koinViewModel<VnListViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    VnListScreen(uiState = uiState, modifier = modifier)
+    VnListScreen(uiState = uiState, onOpenLogin = onOpenLogin, modifier = modifier)
 }

@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="settings_title">Settings</string>
-  <string name="settings_empty_title">Nothing to set yet</string>
-  <string name="settings_empty_message">Preferences and your VNDB account will appear here.</string>
+  <string name="settings_account_title">VNDB account</string>
+  <string name="settings_account_not_connected">Not logged in</string>
+  <string name="settings_account_connected">Logged in as %1$s</string>
+  <string name="settings_account_limited">Logged in as %1$s, limited access</string>
+  <string name="settings_account_expired">Token rejected, log in again</string>
 </resources>

@@ -10,6 +10,9 @@ android {
 
 dependencies {
     implementation(projects.domain.designsystem)
+    implementation(projects.data.session)
+    implementation(projects.core.common)
+    implementation(projects.core.logging)
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.compose.material3.adaptive.navigation3)
@@ -22,4 +25,7 @@ dependencies {
     implementation(libs.koin.compose.viewmodel)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.koin.test.junit4)
+    testImplementation(libs.mockk)
 }

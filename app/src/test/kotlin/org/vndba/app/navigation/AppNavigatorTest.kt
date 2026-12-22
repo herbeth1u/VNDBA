@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.feature.explore.ExploreKey
+import org.vndba.feature.login.LoginKey
 import org.vndba.feature.search.SearchKey
 import org.vndba.feature.settings.SettingsKey
 import org.vndba.feature.vnlist.VnListKey
@@ -96,6 +97,30 @@ class AppNavigatorTest {
 
         assertEquals(listOf<NavKey>(VnListKey, DetailKey(1)), navigator.state.backStacks.getValue(VnListKey))
         assertEquals(listOf<NavKey>(SearchKey), navigator.state.backStacks.getValue(SearchKey))
+    }
+
+    @Test
+    fun navigateOnceDoesNotPushTheSameKeyTwice() {
+        val navigator = navigator()
+        navigator.navigateOnce(LoginKey)
+        navigator.navigateOnce(LoginKey)
+        assertEquals(listOf<NavKey>(VnListKey, LoginKey), navigator.state.backStacks.getValue(VnListKey))
+
+        // A top-level key switches destination, and the other stack can hold the same key.
+        navigator.navigateOnce(SettingsKey)
+        assertEquals(SettingsKey, navigator.state.topLevelKey)
+        navigator.navigateOnce(LoginKey)
+        navigator.navigateOnce(LoginKey)
+        assertEquals(listOf<NavKey>(SettingsKey, LoginKey), navigator.state.backStacks.getValue(SettingsKey))
+        assertEquals(listOf<NavKey>(VnListKey, LoginKey), navigator.state.backStacks.getValue(VnListKey))
+
+        assertTrue(navigator.goBack())
+        assertEquals(SettingsKey, navigator.state.topLevelKey)
+        assertEquals(listOf<NavKey>(SettingsKey), navigator.state.backStacks.getValue(SettingsKey))
+
+        navigator.navigateOnce(VnListKey)
+        assertTrue(navigator.goBack())
+        assertTrue(navigator.state.atBase)
     }
 
     @Test
