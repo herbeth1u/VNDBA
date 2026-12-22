@@ -47,7 +47,7 @@ Any other module or library: stop.
 
 ## Rules applied
 - Architecture and modules: `ARCH-DEP-1`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-MOD-10`, `ARCH-MOD-12`, `ARCH-NAV-1`, `ARCH-NAV-8`, `ARCH-NAV-10`, `ARCH-NAV-11`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md), [navigation and adaptive](../../architecture/navigation-and-adaptive.md).
-- State and ViewModels: `ARCH-STATE-4`, `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-20`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
+- State and ViewModels: `ARCH-STATE-3`, `ARCH-STATE-4`, `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-20`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - Security and product: `SEC-1`, `SEC-2`, `SEC-4`, `SEC-5`, `SEC-6`, `SEC-8`, `SEC-12`, `PROD-5`, `PROD-7`. Step 1 amends `SEC-1`, `SEC-5` and `SEC-6`. Owners: [security and privacy](../../architecture/security-and-privacy.md), [overview](../../product/overview.md).
 - UI: `UI-1`, `UI-7`, `UI-9`. Owner: [UI principles](../../product/ui-principles.md).
 - Libraries and build: `DEPS-5`, `DEPS-10`. Owner: [dependencies](../../architecture/dependencies.md).

@@ -131,19 +131,27 @@ class ArchitectureRulesViolationsTest {
 
     // Test 6
     @Test
-    fun textFieldStateFails() {
+    fun aTextFieldWithoutATextFieldStateFails() {
         val bad =
             sample(
-                "$feature/S.kt" to "@Composable fun Search() { val state = rememberTextFieldState() }",
-                "$feature/T.kt" to "import androidx.compose.foundation.text.input.TextFieldState\nclass T",
+                "$feature/S.kt" to "@Composable fun S() { TextField(value = text, onValueChange = { onChange(it) }) }",
+                "$feature/T.kt" to "@Composable fun T() { OutlinedTextField(text, onChange); Row(state = other) }",
+                "$feature/U.kt" to "@Composable fun U() { BasicTextField(\n    value = text,\n    onValueChange = {},\n) }",
+                "$feature/V.kt" to "@Composable fun V() { val query = rememberTextFieldState() }",
+                "$feature/W.kt" to "class W { val text = MutableStateFlow(TextFieldValue()) }",
             )
-        assertViolations(ArchitectureRules.noTextFieldState(bad), 2, "ARCH-STATE-3")
+        assertViolations(ArchitectureRules.textFieldsUseATextFieldState(bad), 5, "ARCH-STATE-3")
     }
 
     @Test
-    fun aCommentThatNamesTextFieldStatePasses() {
-        val good = sample("$feature/S.kt" to "// TextFieldState is rejected\n/** rememberTextFieldState too */\nclass S")
-        assertEquals(emptyList<String>(), ArchitectureRules.noTextFieldState(good))
+    fun aTextFieldWithATextFieldStatePasses() {
+        val good =
+            sample(
+                "$feature/S.kt" to "@Composable fun S(query: TextFieldState) { TextField(label = { Text(\"a\") }, state = query) }",
+                "$feature/T.kt" to "@Composable fun T(token: TextFieldState) { OutlinedSecureTextField(state = token) }",
+                "$feature/U.kt" to "// TextField(value = text)\n/** rememberTextFieldState is rejected */\nclass U",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.textFieldsUseATextFieldState(good))
     }
 
     // Test 7

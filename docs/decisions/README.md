@@ -39,7 +39,7 @@ The date of an ADR is the day it was recorded in the repository.
 | [0003](0003-room-split-across-data-modules.md) | Room split: entities and DAOs in `:data`, `@Database` in `:app`, no `:core:database` | Accepted | 2026-12-14 |
 | [0004](0004-room-3-with-the-bundled-sqlite-driver.md) | Room 3 with the bundled SQLite driver instead of the framework SQLite | Accepted. Amended by 0024 | 2026-12-14 |
 | [0005](0005-one-jdk-21-one-source-of-truth.md) | One JDK (21), one source of truth, no Foojay | Accepted | 2026-12-14 |
-| [0006](0006-state-management.md) | State management: single source of truth, unidirectional flow, text field variant V2 | Accepted | 2026-12-14 |
+| [0006](0006-state-management.md) | State management: single source of truth, unidirectional flow, text field variant V2 | Accepted. Amended by 0026 (`ARCH-STATE-3`, `ARCH-STATE-4`) | 2026-12-14 |
 | [0007](0007-viewmodel-creation-with-koin-and-parametersof.md) | ViewModel creation with `koinViewModel` and `parametersOf` | Accepted | 2026-12-14 |
 | [0008](0008-one-http-stack.md) | One HTTP stack: Ktor with the OkHttp engine, one shared OkHttp | Superseded by 0016 | 2026-12-14 |
 | [0009](0009-build-signature-and-release-by-github-actions.md) | Build, signature and release by GitHub Actions | Accepted | 2026-12-14 |
@@ -59,3 +59,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0023](0023-expected-failures-are-never-reported-unexpected-ones-once.md) | Expected failures are never reported, and an unexpected failure is reported once, through the `ExpectedFailure` marker | Accepted | 2026-12-20 |
 | [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) | The list is sorted and filtered in memory, and the details are cached as gzip blobs of database records | Accepted. Amends 0004 | 2026-12-21 |
 | [0025](0025-session-token-storage-and-logout.md) | The session is one DataStore file encrypted by Tink, the token is read through `withToken`, and logout erases the list, the details cache and the token | Accepted | 2026-12-22 |
+| [0026](0026-text-field-state-in-the-view-model.md) | The state of a text field is a `TextFieldState`, owned by the ViewModel in its own `StateFlow` | Accepted. Amends 0006 | 2026-12-22 |

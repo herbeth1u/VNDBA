@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,34 +27,31 @@ import org.vndba.domain.designsystem.icons.AppIcon
 import org.vndba.domain.designsystem.preview.PreviewSurface
 
 /**
- * A stateless search field: it shows [value] and reports every change through [onValueChange], and nothing else. The
- * text is owned by the caller, which reads it from its own `StateFlow<String>` (`ARCH-STATE-4`). There is no
- * `TextFieldState` (`ARCH-STATE-3`) and the field never asks for focus, so the keyboard never opens by itself
- * (`UI-1`). [placeholder] is prepared by the caller.
+ * A search field that shows and edits [state], and nothing else. The state is owned by the ViewModel of the caller,
+ * which exposes it in its own `StateFlow` (`ARCH-STATE-3`, `ARCH-STATE-4`). The field never asks for focus, so the
+ * keyboard never opens by itself (`UI-1`). [placeholder] is prepared by the caller.
  *
- * The clear button appears when there is text and sets it to the empty string through [onValueChange].
+ * The clear button appears when there is text and clears it.
  */
 @Composable
 fun SearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     placeholder: String,
     modifier: Modifier = Modifier,
     onSearch: () -> Unit = {},
 ) {
     TextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
         modifier = modifier.fillMaxWidth(),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(painter = AppIcon.Search.painter(), contentDescription = null) },
         trailingIcon =
-            if (value.isEmpty()) {
+            if (state.text.isEmpty()) {
                 null
             } else {
                 {
-                    IconButton(onClick = { onValueChange("") }) {
+                    IconButton(onClick = { state.clearText() }) {
                         Icon(
                             painter = AppIcon.Clear.painter(),
                             contentDescription = stringResource(R.string.ds_clear_text),
@@ -71,7 +70,7 @@ fun SearchField(
                 errorIndicatorColor = Color.Transparent,
             ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+        onKeyboardAction = { onSearch() },
     )
 }
 
@@ -80,9 +79,9 @@ fun SearchField(
 private fun SearchFieldPreview() {
     PreviewSurface {
         Column(modifier = Modifier.padding(16.dp)) {
-            SearchField(value = "", onValueChange = {}, placeholder = "Search visual novels")
+            SearchField(state = TextFieldState(), placeholder = "Search visual novels")
             Spacer(Modifier.padding(8.dp))
-            SearchField(value = "steins", onValueChange = {}, placeholder = "Search visual novels")
+            SearchField(state = TextFieldState("steins"), placeholder = "Search visual novels")
         }
     }
 }

@@ -55,7 +55,7 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 3 | `@Entity` and `@Dao` only in `:data`; `@Database` only in `:app` | `ARCH-DEP-7` |
 | 4 | Every `@Entity` appears in the `entities` list of the `@Database` | `ARCH-DEP-7` |
 | 5 | No `@Entity` or `@Dao` is `internal` (not tested before: visibility from generated code) | `ARCH-DEP-7` |
-| 6 | No `@Composable` uses `rememberTextFieldState` or `TextFieldState` | `ARCH-STATE-3` |
+| 6 | Every text field is called with `state =` (a `TextFieldState`); no `rememberTextFieldState` and no `TextFieldValue` | `ARCH-STATE-3` |
 | 7 | No `@Composable` has a parameter whose type name ends with `ViewModel` | `ARCH-STATE-10` |
 | 8 | `koinViewModel(` appears only inside a function whose name ends with `Route` (arguments such as `parametersOf` are allowed) | `ARCH-STATE-10` |
 | 9 | `*UiState` is a data class or an enum, its constructor parameters are `val`, it declares no `var` | `ARCH-STATE-7` |

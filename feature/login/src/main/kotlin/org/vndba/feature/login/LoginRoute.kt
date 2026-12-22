@@ -15,8 +15,8 @@ import org.vndba.domain.web.openCustomTab
 internal const val TOKEN_PAGE_URL: String = "https://vndb.org/u/tokens"
 
 /**
- * Gets the ViewModel from Koin, collects the state and passes it down (ARCH-STATE-9, ARCH-STATE-10). The text of the
- * field is read straight from its own `StateFlow`, not from `uiState` (ARCH-STATE-4).
+ * Gets the ViewModel from Koin, collects the state and passes it down (ARCH-STATE-9, ARCH-STATE-10). The state of
+ * the field is read straight from its own `StateFlow`, not from `uiState` (ARCH-STATE-4).
  */
 @Composable
 fun LoginRoute(
@@ -30,7 +30,6 @@ fun LoginRoute(
     LoginScreen(
         uiState = uiState,
         token = token,
-        onTokenChange = viewModel::onTokenChange,
         onToggleTokenVisible = viewModel::onToggleTokenVisible,
         onLogIn = viewModel::onLogIn,
         onCreateToken = { context.openCustomTab(TOKEN_PAGE_URL) },

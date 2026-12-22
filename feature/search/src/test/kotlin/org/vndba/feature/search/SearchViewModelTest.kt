@@ -1,5 +1,7 @@
 package org.vndba.feature.search
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -32,21 +34,17 @@ class SearchViewModelTest {
 
     @Test
     fun theQueryStartsEmpty() {
-        assertEquals("", SearchViewModel().query.value)
+        assertEquals("", SearchViewModel().text)
     }
 
     @Test
-    fun aQueryChangeIsVisibleAtOnceWithoutAnyCoroutine() {
+    fun anEditIsVisibleAtOnceWithoutAnyCoroutine() {
         val viewModel = SearchViewModel()
 
-        viewModel.onQueryChange("steins")
-        assertEquals("steins", viewModel.query.value)
-
-        viewModel.onQueryChange("steins;gate")
-        assertEquals("steins;gate", viewModel.query.value)
-
-        viewModel.onQueryChange("")
-        assertEquals("", viewModel.query.value)
+        for (text in listOf("steins", "steins;gate", "")) {
+            viewModel.query.value.setTextAndPlaceCursorAtEnd(text)
+            assertEquals(text, viewModel.text)
+        }
     }
 
     @Test
@@ -55,8 +53,11 @@ class SearchViewModelTest {
             val viewModel = SearchViewModel()
             backgroundScope.launch { viewModel.uiState.collect {} }
 
-            viewModel.onQueryChange("novel 2")
+            viewModel.query.value.setTextAndPlaceCursorAtEnd("novel 2")
+            Snapshot.sendApplyNotifications()
 
             assertEquals(SearchUiState.Empty, viewModel.uiState.value)
         }
 }
+
+private val SearchViewModel.text: String get() = query.value.text.toString()

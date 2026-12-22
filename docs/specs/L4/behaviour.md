@@ -41,7 +41,7 @@ The blocks, from top to bottom, and when each is shown:
 
 The title of the form is "Log in" when `status` is `NotConnected`, "Replace the token" when it is `Connected` and "Log in again" when it is `Expired`.
 
-The field is an `OutlinedTextField`: `singleLine = true`, `label = "VNDB token"`, `enabled` only when `operation` is `Idle`, `isError` when `failure` is not null, `visualTransformation = PasswordVisualTransformation()` when `tokenVisible` is false and `VisualTransformation.None` when it is true, `keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done)`, `keyboardActions = KeyboardActions(onDone = { onLogIn() })`. The trailing icon is an `IconButton` that calls `onToggleTokenVisible` and is always enabled. It shows `AppIcon.Visibility` with the content description `login_token_show` when `tokenVisible` is false, and `AppIcon.VisibilityOff` with the content description `login_token_hide` when it is true. The supporting line is the failure text when `failure` is not null, else "Paste the token from your VNDB profile, tab “Applications”.".
+The field is an `OutlinedSecureTextField` on the `TextFieldState` of the ViewModel (`ARCH-STATE-3`): `label = "VNDB token"`, `enabled` only when `operation` is `Idle`, `isError` when `failure` is not null, `textObfuscationMode = TextObfuscationMode.Hidden` when `tokenVisible` is false and `TextObfuscationMode.Visible` when it is true, `keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done)`, `onKeyboardAction = { onLogIn() }`. While the text is masked, the semantics property `editableText` holds one bullet per character, so that the accessibility services do not read the token (`SEC-2`). The trailing icon is an `IconButton` that calls `onToggleTokenVisible` and is always enabled. It shows `AppIcon.Visibility` with the content description `login_token_show` when `tokenVisible` is false, and `AppIcon.VisibilityOff` with the content description `login_token_hide` when it is true. The supporting line is the failure text when `failure` is not null, else "Paste the token from your VNDB profile, tab “Applications”.".
 
 The button "Log in" is a `Button`, enabled when `canLogIn` is true; its text is "Checking…" when `operation` is `Checking`. The button "Create a token on VNDB" is a `TextButton`, always enabled, and calls `onCreateToken`.
 
@@ -267,11 +267,10 @@ Order: the data goes before the token. If the process dies between two steps, th
 
 Other ViewModel functions:
 ```
-onTokenChange(value): if operation.value != Idle: return
-                      token.update { value }
-                      failure.update { null }
+when the text of token changes: failure.update { null }                  // collected in the ViewModel with snapshotFlow
 onToggleTokenVisible(): tokenVisible.update { !it }
 ```
+The field edits `token` itself, and it is disabled while an operation runs. `onLogIn` reads the text once, before it starts the operation. After a successful login the ViewModel clears the text and the undo history of the field, on the main thread: without the second, Ctrl+Z brings the token back.
 
 ### Reading the session: `withToken`
 ```
@@ -300,7 +299,7 @@ StoredSession.toSession():
 The flow drops the token while it maps, so no screen receives it. The file is encrypted as a whole, so the first read of a stored session uses the Keystore; DataStore then keeps the decrypted preferences in memory, and later reads do not decrypt the file again. When no file exists, the Keystore is first used at the first login.
 
 ### The token and the memory
-The token exists in clear in the memory of the process only, in four places: the text of `LoginViewModel.token` until a login succeeds, the argument of one call of `fetchAuthInfo`, the preferences that DataStore keeps in memory (and the `internal` `StoredSession` that is read from them), and the argument of `block` in `withToken`. It is never in a `SavedStateHandle`, a `UiState`, an exception message, a log line, a report or a file (`SEC-2`). The keyboard type `KeyboardType.Password` keeps the keyboard from learning the text.
+The token exists in clear in the memory of the process only, in four places: the text (and the undo history) of `LoginViewModel.token` until a login succeeds, the argument of one call of `fetchAuthInfo`, the preferences that DataStore keeps in memory (and the `internal` `StoredSession` that is read from them), and the argument of `block` in `withToken`. It is never in a `SavedStateHandle`, a `UiState`, an exception message, a log line, a report or a file (`SEC-2`). The keyboard type `KeyboardType.Password` keeps the keyboard from learning the text.
 
 ### Startup
 Nothing of L4 runs at startup. `AppViewModel` does not read the session and no reaction is added to it (ADR 0020). A screen reads the session when it is shown, and creating the Koin graph does no disk access. The stored token is trusted until VNDB rejects it ([field sets](../../api/field-sets.md)): L4 calls `/authinfo` at login only, and a 401 during a session calls nothing, it marks the session as expired. Whether lot L5 calls `/authinfo` again is the first open point of the [README](README.md#open-points).

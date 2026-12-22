@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -24,7 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,10 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import org.vndba.domain.designsystem.components.AppTopBar
@@ -51,15 +53,14 @@ private val ContentMaxWidth = 640.dp
  * The Login screen. It has a Scaffold and no ViewModel (ARCH-STATE-9). The Scaffold applies the system bar insets and
  * the content moves above the keyboard (UI-1).
  *
- * [token] is the text of the field and comes from its own `StateFlow`, not from [uiState] (ARCH-STATE-4). The field
+ * [token] is the state of the field and comes from its own `StateFlow`, not from [uiState] (ARCH-STATE-4). The field
  * never asks for focus, so the keyboard does not open by itself.
  */
 @Suppress("LongParameterList") // One callback per action of the screen, as the specification of lot L4 lists them.
 @Composable
 fun LoginScreen(
     uiState: LoginUiState,
-    token: String,
-    onTokenChange: (String) -> Unit,
+    token: TextFieldState,
     onToggleTokenVisible: () -> Unit,
     onLogIn: () -> Unit,
     onCreateToken: () -> Unit,
@@ -96,7 +97,7 @@ fun LoginScreen(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FormTitle(uiState.status)
-                    TokenField(uiState, token, onTokenChange, onToggleTokenVisible, onLogIn)
+                    TokenField(uiState, token, onToggleTokenVisible, onLogIn)
                     FormButtons(uiState, onLogIn, onCreateToken)
                 }
                 if (uiState.status != LoginStatus.NotConnected) {
@@ -238,20 +239,17 @@ private fun FormTitle(status: LoginStatus) {
     )
 }
 
-// `VisualTransformation` is deprecated in favour of fields built on `TextFieldState`, which ARCH-STATE-3 forbids.
-@Suppress("DEPRECATION")
+/** The field is disabled while an operation runs, so the text cannot change under it. */
 @Composable
 private fun TokenField(
     uiState: LoginUiState,
-    token: String,
-    onTokenChange: (String) -> Unit,
+    token: TextFieldState,
     onToggleTokenVisible: () -> Unit,
     onLogIn: () -> Unit,
 ) {
-    OutlinedTextField(
-        value = token,
-        onValueChange = onTokenChange,
-        modifier = Modifier.fillMaxWidth(),
+    OutlinedSecureTextField(
+        state = token,
+        modifier = Modifier.fillMaxWidth().then(if (uiState.tokenVisible) Modifier else Modifier.maskedText(token)),
         enabled = uiState.operation == LoginOperation.Idle,
         label = { Text(stringResource(R.string.login_token_label)) },
         trailingIcon = { TokenVisibilityButton(visible = uiState.tokenVisible, onClick = onToggleTokenVisible) },
@@ -262,8 +260,8 @@ private fun TokenField(
             )
         },
         isError = uiState.failure != null,
-        visualTransformation =
-            if (uiState.tokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
+        // `Hidden`, not the default: the default can show the last character typed.
+        textObfuscationMode = if (uiState.tokenVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
         // The password type keeps the keyboard from learning the token (SEC-2).
         keyboardOptions =
             KeyboardOptions(
@@ -271,10 +269,13 @@ private fun TokenField(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done,
             ),
-        keyboardActions = KeyboardActions(onDone = { onLogIn() }),
-        singleLine = true,
+        onKeyboardAction = { onLogIn() },
     )
 }
+
+/** A masked secure field still gives its clear text to the accessibility services: this gives them the mask (SEC-2). */
+private fun Modifier.maskedText(state: TextFieldState): Modifier =
+    semantics { editableText = AnnotatedString("•".repeat(state.text.length)) }
 
 @Composable
 private fun TokenVisibilityButton(
@@ -370,8 +371,7 @@ private fun LoginScreenPreview(uiState: LoginUiState) {
     VndbaTheme(dynamicColor = false) {
         LoginScreen(
             uiState = uiState,
-            token = "",
-            onTokenChange = {},
+            token = TextFieldState(),
             onToggleTokenVisible = {},
             onLogIn = {},
             onCreateToken = {},
