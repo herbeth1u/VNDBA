@@ -38,7 +38,6 @@ The cold read of a DataStore file in this project took 104 ms with a value and 3
 - Decrypting the token in the `session` flow: rejected, because each emission would call the Keystore, and the screens only need the account and the permissions. `withToken` is the only function that decrypts (`L4-I1`).
 - Logging out with the token first, then the data: rejected, because a process that dies in between leaves the data of an account without the session that owns it, and the next login with another account would not know to purge it. The token goes last and the owner id goes with it ([behaviour](behaviour.md#logout)).
 - Closing the Login screen after a successful login: rejected, because the user must see the account, the permissions and the warning cards (Q2); the up arrow is the way back.
-- An eye icon to show and hide the token: rejected, because the icon set of the design system is closed (`AppIcon`) and a new icon is a change of that set; a text button "Show" and "Hide" needs none.
 - Reading the stored token at startup to check it with `/authinfo`: rejected, because the startup is never blocked by the network (`PROD-7`) and the stored token is trusted until a request gets a 401 ([field sets](../../api/field-sets.md)).
 - Adding `SinglePaneSceneStrategy` to the `sceneStrategies` of `AppShell`: rejected, because `NavDisplay` already falls back to it (H6).
 

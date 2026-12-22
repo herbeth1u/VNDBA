@@ -7,7 +7,7 @@ Status: draft, last reviewed 2026-12-21
 1. First launch, nobody is logged in. The app never asks for a login ([navigation and screens](../../product/navigation-and-screens.md#not-logged-in-first-run)). My VN list shows a message with a "Log in" button; Search, Explore and Settings work as before. Settings shows one row, "VNDB account", whose second line says "Not logged in".
 2. A tap on "Log in" (My VN list) or on the row (Settings) pushes the Login screen on the stack of the current destination. The top bar reads "VNDB account" and has the up arrow. Back, or the up arrow, returns to the screen that opened it.
 3. On the Login screen the user taps "Create a token on VNDB". The page `https://vndb.org/u/tokens` opens in a custom tab ([security](../../architecture/security-and-privacy.md), `SEC-12`). The user creates a token there, with the permissions `listread` and `listwrite`, copies it, and comes back.
-4. The user pastes the token in the field "VNDB token". The text is masked. "Show" unmasks it, "Hide" masks it again. The button "Log in" is enabled when the text is a valid token (rule in [Specification](#specification)); while the text is not valid and not blank, the line under the field says why.
+4. The user pastes the token in the field "VNDB token". The text is masked. The eye icon at the end of the field unmasks it, and masks it again. The button "Log in" is enabled when the text is a valid token (rule in [Specification](#specification)); while the text is not valid and not blank, the line under the field says why.
 5. A tap on "Log in" (or on the Done key of the keyboard) checks the token with VNDB (`GET /authinfo`). While it runs the field is disabled and the button reads "Checking…".
 6. On success the screen changes in place: it shows "Logged in as {username}", the user id, the two permissions as "Allowed" or "Not allowed", and one warning card for each permission that the token lacks. The field is empty and masked again, and its title is now "Replace the token". The screen does not close: Back returns to where the user came from.
 7. On failure the field keeps its text, and the line under the field says what happened ([failure table](#specification)). Nothing was stored.
@@ -41,7 +41,7 @@ The blocks, from top to bottom, and when each is shown:
 
 The title of the form is "Log in" when `status` is `NotConnected`, "Replace the token" when it is `Connected` and "Log in again" when it is `Expired`.
 
-The field is an `OutlinedTextField`: `singleLine = true`, `label = "VNDB token"`, `enabled` only when `operation` is `Idle`, `isError` when `failure` is not null or `tokenInput` is `Invalid`, `visualTransformation = PasswordVisualTransformation()` when `tokenVisible` is false and `VisualTransformation.None` when it is true, `keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done)`, `keyboardActions = KeyboardActions(onDone = { onLogIn() })`. The trailing item is a `TextButton` with the text "Show" or "Hide" (not an icon: `AppIcon` is a closed set). The supporting line, in this priority: the failure text when `failure` is not null; else "A VNDB token has only lowercase letters, digits and dashes." when `tokenInput` is `Invalid`; else "Paste the token from your VNDB profile, tab “Applications”.".
+The field is an `OutlinedTextField`: `singleLine = true`, `label = "VNDB token"`, `enabled` only when `operation` is `Idle`, `isError` when `failure` is not null or `tokenInput` is `Invalid`, `visualTransformation = PasswordVisualTransformation()` when `tokenVisible` is false and `VisualTransformation.None` when it is true, `keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done)`, `keyboardActions = KeyboardActions(onDone = { onLogIn() })`. The trailing icon is an `IconButton` that calls `onToggleTokenVisible` and is always enabled. It shows `AppIcon.Visibility` with the content description `login_token_show` when `tokenVisible` is false, and `AppIcon.VisibilityOff` with the content description `login_token_hide` when it is true. The supporting line, in this priority: the failure text when `failure` is not null; else "A VNDB token has only lowercase letters, digits and dashes." when `tokenInput` is `Invalid`; else "Paste the token from your VNDB profile, tab “Applications”.".
 
 The button "Log in" is a `Button`, enabled when `tokenInput` is `Valid` and `operation` is `Idle`; its text is "Checking…" when `operation` is `Checking`. The button "Create a token on VNDB" is a `TextButton`, always enabled, and calls `onCreateToken`.
 
@@ -81,8 +81,8 @@ All texts are English (`PROD-5`). The file is `feature/login/src/main/res/values
 | `login_token_label` | VNDB token |
 | `login_token_hint` | Paste the token from your VNDB profile, tab “Applications”. |
 | `login_token_invalid` | A VNDB token has only lowercase letters, digits and dashes. |
-| `login_token_show` | Show |
-| `login_token_hide` | Hide |
+| `login_token_show` | Show the token |
+| `login_token_hide` | Hide the token |
 | `login_button_log_in` | Log in |
 | `login_button_checking` | Checking… |
 | `login_button_create_token` | Create a token on VNDB |
