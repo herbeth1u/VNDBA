@@ -89,7 +89,7 @@ A test that restarts the app builds a second store on the same file after cancel
 | The process dies between the clear of the list and the clear of the session | the session is still stored; the user repeats the logout | none: a process death cannot be simulated in a JVM test; the order is proved by `LogOutUseCaseTest.theThreeStepsRunInOrder` |
 
 ## Acceptance criteria
-Criteria 1 to 5 are commands; criteria 6 to 13 are replayed by hand on the emulator `emulator-5554` (every `adb` command carries `-s emulator-5554`, and no setting of the physical phone is changed). The token is read from the environment variable `VNDB_TOKEN` only and is never printed or typed in a logged command line (`SEC-2`, `SEC-8`).
+Criteria 1 to 5 are commands; criteria 6 to 13 are replayed on the emulator `emulator-5554`, by hand and, for the criterion 13, with journeys too (every `adb` command carries `-s emulator-5554`, and no setting of the physical phone is changed). The token is read from the environment variable `VNDB_TOKEN` only and is never printed or typed in a logged command line (`SEC-2`, `SEC-8`).
 1. `./gradlew spotlessCheck detekt checkModuleGraph` passes, then `./gradlew clean`, then `./gradlew --no-build-cache checkComposeStability --strict test assembleDebug` passes, as separate invocations ([testing](../../process/testing.md#commands)).
 2. `./gradlew :data:session:test :domain:session:test :feature:login:test :feature:settings:test :feature:vnlist:test` passes, and `./gradlew :app:testDebugUnitTest` passes, architecture tests included.
 3. `./gradlew contractTest` with `VNDB_TOKEN` set passes, `SessionContractTest` included (3 tests); without `VNDB_TOKEN` the authenticated tests are skipped with the message "VNDB_TOKEN is not set".
@@ -114,6 +114,20 @@ Criteria 1 to 5 are commands; criteria 6 to 13 are replayed by hand on the emula
     - Logout: "Cancel", Back and a tap outside the dialog keep the session; the confirmation logs out, also without a connection; a new login then works.
     - Secrets: after the whole replay, `logcat` does not contain the token.
     A rate limit, a server error and a failed logout cannot be produced on purpose without harm or without changing the code under test: `LoginViewModelTest` covers them.
+
+    The visible parts are replayed by journeys ([testing](../../process/testing.md#journeys)), committed in `app/src/journeysTest/` and run by an agent on both API levels and both APKs, except `login_expired` and `login_recovery`, which use the debug APK only. They are local checks and never block CI (`QUAL-10`, `TEST-7`).
+
+    | Journey | State prepared before it, outside the journey | Parts it checks |
+    |---|---|---|
+    | `login_navigation.journey.xml` | app data cleared | Entry; Token page with a browser |
+    | `login_failures.journey.xml` | app data cleared | Field; Failures for an unknown token and for a space in the middle; typing clears the failure |
+    | `login_session.journey.xml` | logged in with the real token | Success, as shown in Login, Settings and My VN list; Restart after `am force-stop`; Logout with its cancellations |
+    | `login_expired.journey.xml` | session rejected by throwaway code | Rejected session, up to the empty token field |
+    | `login_recovery.journey.xml` | storage damaged; run once for each of the two damages | Damaged storage: the start without a crash and "Not logged in" |
+
+    Everything else is done with `adb` steps outside the journeys, and the screen is checked with a screenshot and a layout dump: each login with the real token, the replacement of the token, the login seen on the other stack, the absence of a browser, the absence of a connection, the kill of the process in the background, the preparation of the states above, and the search of the token in `logcat`.
+
+    The real token never enters a journey, because the report of a journey lists its commands and shows its screenshots (`SEC-2`, `SEC-9`). A journey types made-up tokens only, and no journey starts while the real token is in the field. The real token is typed outside, from `VNDB_TOKEN`, and is never shown with the eye icon. The reports and the screenshots are not committed: the pull request gives the result of each journey for each API level and each APK.
 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |
