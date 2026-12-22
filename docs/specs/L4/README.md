@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-21
 ## Identification
 - Needs: L1, L2 and L3 (the Settings hub of L1 is replaced here, so L6 is no longer a prerequisite). Base: `v5`.
 - Consumes: the module graph, the shells of `:feature:settings` and `:feature:vnlist`, the design system of L1; `SessionRepository.fetchAuthInfo`, `AuthInfo` and the client with its `NetworkException` of L2; `VnListRepository.clearList()` and `VnDetailsRepository.clearDetailsCache()` of L3; the three contracts of LA (`AppDispatchers`, `ErrorReporter`, `AppInfo`). The table is in [contracts](contracts.md#consumes).
-- Exposes: the models `Permissions`, `Account` and `Session`, `SessionRepository.session` and `SessionRepository.withToken`, `TokenFormat`, `LogInUseCase` and `LogOutUseCase`, `AppInfo.dataStoreDirectory`, `rememberExternalLinkOpener`, the Login destination `LoginKey` with `loginEntries`, and the two states of Settings and My VN list. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: the models `Permissions`, `Account` and `Session`, `SessionRepository.session` and `SessionRepository.withToken`, `TokenFormat`, `LogInUseCase` and `LogOutUseCase`, `AppInfo.dataStoreDirectory`, `Context.openCustomTab`, the Login destination `LoginKey` with `loginEntries`, and the two states of Settings and My VN list. The signatures are in [contracts](contracts.md#exposes).
 - Risk: high, the token is a secret that has to stay out of every file, log and report, and a wrong rule on a `401` or on an account switch reaches L5 and L10. The 26 invariants, the test that reads the DataStore file and the three acceptance criteria that read the file on the emulator are the answer.
 
 ## Scope
@@ -15,7 +15,7 @@ In, in order:
 3. `:data:session`: the models, the cipher contract, the exceptions, the DataStore file with its six keys (step 3).
 4. `:data:session`: the Repository with `session`, `saveSession`, `clearSession` and `withToken`, and the Koin module (step 4).
 5. `:domain:session`, a new pure JVM module: `TokenFormat`, `LogInUseCase`, `LogOutUseCase` (step 5).
-6. `:app` and `:domain:designsystem`: the Android Keystore cipher, its binding, the external link opener and the catalog entry `browser` (step 6).
+6. `:app`, `:domain:web` (a new Android module) and `:domain:designsystem`: the Android Keystore cipher and its binding, `openCustomTab` with the catalog entry `browser`, and the two icons of the token field (step 6).
 7. `:feature:login`, a new module: the Login screen, its ViewModel, its strings and its seven previews (step 7).
 8. `:feature:settings` and `:feature:vnlist`: the account row and the "not logged in" and "token rejected" states; `:app`: the Login destination and `navigateOnce` (step 8).
 9. The closing of the lot: the gates, the emulator criteria and the two measurements (step 9).
@@ -34,12 +34,13 @@ Out:
 | `:core:info` | `AppInfo.dataStoreDirectory` | none |
 | `:data:session` | models, `TokenCipher`, `SessionException`, the DataStore source, `SessionRepository` (extended), `sessionDataModule`, tests | adds `:core:common`, `:core:info`, `:core:logging` and `:core:network` (`:data -> :core`); keeps `:support:vndbclient` and `:support:vndbmodel`; adds `libs.androidx.datastore.preferences`; stays a pure JVM module |
 | `:domain:session` (new) | `TokenFormat`, `LogInUseCase`, `LogOutUseCase`, `sessionDomainModule`, tests | `api(projects.data.session)`, `implementation(projects.data.vnlist)`, `implementation(projects.data.vndetails)` (`:domain -> :data`); no `:support`, no `:feature`; pure JVM |
-| `:domain:designsystem` | `rememberExternalLinkOpener`, the icons `AppIcon.Visibility` and `AppIcon.VisibilityOff` | adds `libs.androidx.browser`; no new project edge |
-| `:feature:login` (new) | `LoginKey`, `loginEntries`, `LoginViewModel`, `LoginRoute`, `LoginScreen`, `loginFeatureModule`, strings, previews, tests | `:feature -> :domain:designsystem`, `:domain:session`, `:data:session`, `:core:common`, `:core:logging`, `:core:network`; no other `:feature` |
+| `:domain:web` (new) | `Context.openCustomTab` | none; an Android library without Compose; `libs.androidx.browser` |
+| `:domain:designsystem` | the icons `AppIcon.Visibility` and `AppIcon.VisibilityOff` | none |
+| `:feature:login` (new) | `LoginKey`, `loginEntries`, `LoginViewModel`, `LoginRoute`, `LoginScreen`, `loginFeatureModule`, strings, previews, tests | `:feature -> :domain:designsystem`, `:domain:session`, `:domain:web`, `:data:session`, `:core:common`, `:core:logging`, `:core:network`; no other `:feature` |
 | `:feature:settings` | the account row, `SettingsUiState`, `SettingsViewModel`, `settingsEntries(onOpenLogin)` | adds `:data:session`, `:core:common`, `:core:logging`; no other feature |
 | `:feature:vnlist` | `VnListUiState` with `NotConnected` and `TokenRejected`, `VnListViewModel`, `vnListEntries(onOpenLogin)` | adds `:data:session`, `:core:common`, `:core:logging`; no other feature |
 | `:app` | `AndroidKeystoreTokenCipher`, the binding of `TokenCipher`, `loginFeatureModule` in `appModule`, `navigateOnce`, the entries of `AppShell`, `AndroidAppInfo.dataStoreDirectory`, tests | adds `:feature:login` (`:app -> :feature`) and `:data:session` (`:app -> :data`, for `TokenCipher`); keeps its other edges |
-| `gradle/libs.versions.toml`, `settings.gradle.kts` | the entries `datastore`, `browser`, `mockk` and their libraries; the includes of `:feature:login` and `:domain:session` | none |
+| `gradle/libs.versions.toml`, `settings.gradle.kts` | the entries `datastore`, `browser`, `mockk` and their libraries; the includes of `:feature:login`, `:domain:session` and `:domain:web` | none |
 
 Any other module or library: stop.
 
@@ -65,7 +66,7 @@ Any other module or library: stop.
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
 | Decision | Value | Where |
 |---|---|---|
-| New modules | `:domain:session` (pure JVM) and `:feature:login`; Settings and My VN list keep their modules and gain a dependency on `:domain:session` | [contracts](contracts.md#5-use-cases-of-domainsession), [contracts](contracts.md#8-the-login-feature-featurelogin) |
+| New modules | `:domain:session` (pure JVM), `:domain:web` (Android, without Compose; asked by the owner in the review of the pull request 180) and `:feature:login`; Settings and My VN list keep their modules and gain a dependency on `:domain:session` | [contracts](contracts.md#5-use-cases-of-domainsession), [contracts](contracts.md#7-the-custom-tab-domainweb), [contracts](contracts.md#8-the-login-feature-featurelogin) |
 | Storage | one DataStore file, `files/datastore/session.preferences_pb`, with the six keys `token`, `user_id`, `username`, `permissions`, `expired`, `list_owner_id`; a corrupt file is replaced by an empty one and the user is logged out | [contracts](contracts.md#3-the-datastore-source-of-datasession), `L4-I2`, `L4-I10` |
 | Where the files live | `AppInfo.dataStoreDirectory`, set to `File(context.filesDir, "datastore")` by `AndroidAppInfo`; no `Context` in `:data:session` | [contracts](contracts.md#1-where-the-files-of-the-app-live-coreinfo-and-app) |
 | Cipher | `TokenCipher` is an interface of `:data:session`; its only production implementation, `AndroidKeystoreTokenCipher` (AES-GCM, 256-bit key, alias `vndba_session_key`), is in `:app`, so the module stays pure JVM and tests use a software cipher | [contracts](contracts.md#6-the-keystore-cipher-and-the-wiring-in-app), `L4-I24` |

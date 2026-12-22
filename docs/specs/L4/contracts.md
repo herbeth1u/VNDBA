@@ -367,27 +367,39 @@ entryProvider<NavKey> {
     debugEntries(navigator)
 }
 ```
-- `settings.gradle.kts` gains `include(":feature:login")` after `include(":feature:settings")` and `include(":domain:session")` after `include(":domain:designsystem")`.
+- `settings.gradle.kts` gains `include(":feature:login")` after `include(":feature:settings")`, `include(":domain:session")` after `include(":domain:designsystem")` and `include(":domain:web")` after `include(":domain:session")`.
 
 Guarantees:
 1. `navigateOnce(key)` does nothing when `key` equals the last key of the stack of `state.topLevelKey`; otherwise it behaves as `navigate(key)`. `navigate` is unchanged.
 2. `LoginKey` is pushed on the stack of the destination that is current, so Back returns to My VN list or to Settings, whichever opened it, and the bottom bar or rail stays visible.
 3. `AppViewModel` is unchanged: no reaction reads the session at startup (ADR 0020, `PROD-7`).
 
-### 7. The external link opener in `:domain:designsystem`
-Module `:domain:designsystem`, file `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/link/ExternalLink.kt`, package `org.vndba.domain.designsystem.link`.
+### 7. The custom tab: `:domain:web`
+New module `:domain:web`, an Android library without Compose (`vndba.android.library` only), namespace `org.vndba.domain.web`. File `domain/web/src/main/kotlin/org/vndba/domain/web/CustomTab.kt`, package `org.vndba.domain.web`.
 ```kotlin
-/** Returns a function that opens an `https` address in a custom tab (`SEC-12`). It never throws. */
-@Composable
-fun rememberExternalLinkOpener(): (String) -> Unit
+/** Opens [link], an `https` address, in a custom tab (`SEC-12`). The receiver is the context of an Activity. */
+fun Context.openCustomTab(link: String)
 ```
-Build file: `domain/designsystem/build.gradle.kts` gains `implementation(libs.androidx.browser)`.
+Build file `domain/web/build.gradle.kts`:
+```kotlin
+plugins {
+    id("vndba.android.library")
+}
+
+android {
+    namespace = "org.vndba.domain.web"
+}
+
+dependencies {
+    implementation(libs.androidx.browser)
+}
+```
 
 Guarantees:
-1. The function builds `CustomTabsIntent.Builder().build()` and calls `launchUrl(context, Uri.parse(url))` with `LocalContext.current`.
+1. The function builds `CustomTabsIntent.Builder().build()` and calls `launchUrl(this, Uri.parse(link))`.
 2. It opens an address only when its scheme is `https`; any other value is ignored, so that no `file`, `content` or `intent` address can be opened.
 3. When no browser can handle the intent (`ActivityNotFoundException`), nothing happens and nothing is reported.
-4. The returned function is remembered by `LocalContext.current`, so it does not change at each recomposition.
+4. The module does not depend on Compose and has no Koin module. A composable reads `val context = LocalContext.current` and calls `context.openCustomTab(link)` in a callback: `LoginRoute` passes `onCreateToken = { context.openCustomTab(TOKEN_PAGE_URL) }` to `LoginScreen`.
 
 ### 8. The login feature: `:feature:login`
 New module `:feature:login`, an Android library (`vndba.android.library`, `vndba.compose`, `libs.plugins.kotlin.serialization`), namespace `org.vndba.feature.login`. Package `org.vndba.feature.login`, directory `feature/login/src/main/kotlin/org/vndba/feature/login/`.
@@ -396,6 +408,7 @@ Build file `feature/login/build.gradle.kts` `dependencies`:
 ```kotlin
 implementation(projects.domain.designsystem)
 implementation(projects.domain.session)
+implementation(projects.domain.web)
 implementation(projects.data.session)
 implementation(projects.core.common)
 implementation(projects.core.logging)
@@ -630,7 +643,7 @@ The drawables `ds_ic_visibility.xml` and `ds_ic_visibility_off.xml`, in `domain/
 | L4-I20 | `VnListUiState` follows the session as the table of [behaviour](behaviour.md#states) says, and the initial state is `Loading` | `VnListViewModelTest.theStateFollowsTheSession` in [tests](tests.md#tests) |
 | L4-I21 | `navigateOnce` pushes a key once, and Back from `LoginKey` returns to the screen that opened it, on each of the two stacks | `AppNavigatorTest.navigateOnceDoesNotPushTheSameKeyTwice` in [tests](tests.md#tests) |
 | L4-I22 | The whole graph of `appModule` resolves the session classes, the two use cases and the three ViewModels, and creating it does no disk access and no Keystore access | `AppModuleTest.theSessionGraphResolvesWithoutTouchingTheDisk` and `SessionKoinControlTest` in [tests](tests.md#tests) |
-| L4-I23 | The module graph and the source rules hold for the two new modules, and the three ViewModels follow ARCH-STATE-4, ARCH-STATE-18 and ARCH-STATE-19 | `ArchitectureTest` and `checkModuleGraph` in [tests](tests.md#tests) |
+| L4-I23 | The module graph and the source rules hold for the three new modules, and the three ViewModels follow ARCH-STATE-4, ARCH-STATE-18 and ARCH-STATE-19 | `ArchitectureTest` and `checkModuleGraph` in [tests](tests.md#tests) |
 | L4-I24 | A `TokenCipher` returns different bytes for the same input, opens its own output, and refuses altered, short and foreign bytes | `SoftwareTokenCipherTest` in [tests](tests.md#tests) |
 | L4-I25 | With the real API, the account and the permissions of `/authinfo` are stored and read back, `withToken` hands the same token out, and an unknown token expires the session | `SessionContractTest` in [tests](tests.md#tests) |
 | L4-I26 | A token with `listread` or `listwrite` missing is accepted, and the Login screen shows one warning per missing permission, `listread` first | `LoginViewModelTest.aTokenWithoutPermissionsIsAccepted` and the acceptance criterion 9 in [tests](tests.md#tests) |
