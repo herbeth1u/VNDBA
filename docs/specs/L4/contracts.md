@@ -37,7 +37,7 @@ Guarantees:
 1. `dataStoreDirectory` is `<filesDir>/datastore` on the device and is never created by `AndroidAppInfo`: reading the property does no disk access beyond `Context.filesDir`.
 2. No module other than `:app` reads Android to find a directory (`ARCH-MOD-10`).
 
-### 2. Models, cipher and exceptions of `:data:session`
+### 2. Models and exceptions of `:data:session`
 Module `:data:session`. Package `org.vndba.data.session`, directory `data/session/src/main/kotlin/org/vndba/data/session/`.
 
 File `model/SessionModels.kt`. `AuthInfo` is unchanged; three types are added.
@@ -65,22 +65,6 @@ sealed interface Session {
     data class Expired(val account: Account) : Session
 }
 ```
-File `TokenCipher.kt`.
-```kotlin
-/**
- * Seals and opens the token. The real implementation lives in `:app` (Android Keystore); a JVM test uses a software
- * AES-GCM implementation. Both calls block, so the caller runs them on the IO dispatcher.
- */
-interface TokenCipher {
-    /** Returns a 12-byte nonce, then the ciphertext, then the 16-byte GCM tag. Every call uses a new nonce. */
-    @Throws(GeneralSecurityException::class)
-    fun encrypt(plain: ByteArray): ByteArray
-
-    /** Opens what [encrypt] returned. Any failure is a [GeneralSecurityException]: altered or short bytes, a key that is missing or does not match, a Keystore failure. */
-    @Throws(GeneralSecurityException::class)
-    fun decrypt(sealed: ByteArray): ByteArray
-}
-```
 File `SessionException.kt`.
 ```kotlin
 /** What [SessionRepository.withToken] throws when it cannot hand out a token. Both are normal outcomes (`ARCH-STATE-20`). */
@@ -94,9 +78,7 @@ sealed class SessionException(
 }
 ```
 Guarantees:
-1. `TokenCipher.encrypt` of the same bytes twice returns two different results (new nonce each time). `decrypt(encrypt(x))` returns `x` for every `x`, the empty array included.
-2. `decrypt` of a result whose last byte, first byte or middle byte was changed, of an array shorter than 28 bytes (12 + 16), or of bytes sealed with another key, throws `GeneralSecurityException`; it never returns wrong bytes.
-3. No message, `toString` or property of these types holds the token. `Session`, `Account` and `Permissions` never hold it either (`SEC-2`).
+1. No message, `toString` or property of these types holds the token. `Session`, `Account` and `Permissions` never hold it either (`SEC-2`).
 
 ### 3. The DataStore source of `:data:session`
 Module `:data:session`. Package `org.vndba.data.session.datastore`, directory `data/session/src/main/kotlin/org/vndba/data/session/datastore/`. The DataSource is `internal` and named after its source (`ARCH-MOD-12`). The file on the device is `<AppInfo.dataStoreDirectory>/session.preferences_pb`.
@@ -106,19 +88,21 @@ File `SessionDataStoreFactory.kt`.
 internal const val SESSION_FILE_NAME: String = "session.preferences_pb"
 
 /**
- * Builds the DataStore of the session. It does no disk access until the first read or write (`PROD-7`). A corrupted
- * file is replaced by empty preferences after [onCorruption] ran once.
+ * Builds the DataStore of the session, whose whole file is encrypted by [aead]. It does no disk access and does not
+ * call [aead] until the first read or write (`PROD-7`). A file that is corrupted or that [aead] cannot decrypt is
+ * replaced by empty preferences after [onCorruption] ran once.
  */
 internal fun createSessionDataStore(
     directory: File,
     scope: CoroutineScope,
-    onCorruption: suspend (CorruptionException) -> Unit,
+    aead: Aead,
+    onCorruption: (CorruptionException) -> Unit,
 ): DataStore<Preferences>
 ```
 File `SessionPreferenceKeys.kt`.
 ```kotlin
 internal object SessionPreferenceKeys {
-    /** Base64 (java.util.Base64, with padding, no line break) of the bytes that `TokenCipher.encrypt` returned. */
+    /** The token. The file is encrypted as a whole, so no value is encrypted again. */
     val TOKEN = stringPreferencesKey("token")
     val USER_ID = stringPreferencesKey("user_id")
     val USERNAME = stringPreferencesKey("username")
@@ -126,15 +110,15 @@ internal object SessionPreferenceKeys {
     val PERMISSIONS = stringSetPreferencesKey("permissions")
     /** True once a 401 was seen for the stored token. An absent key means false. */
     val EXPIRED = booleanPreferencesKey("expired")
-    /** The `id` of the account whose data is in the local list database. It survives the loss of the token and is removed by `clear()` only. */
+    /** The `id` of the account whose data is in the local list database. It is removed by `clear()`, and lost with the file when the file is replaced. */
     val LIST_OWNER_ID = stringPreferencesKey("list_owner_id")
 }
 ```
 File `SessionDataStoreDataSource.kt`.
 ```kotlin
-/** What the file holds when a token is stored. [sealedToken] is the Base64 text, never the token. */
+/** What the file holds when a token is stored. `toString` leaves [token] and [username] out (`SEC-2`). */
 internal data class StoredSession(
-    val sealedToken: String,
+    val token: String,
     val userId: String,
     val username: String,
     val permissions: Set<String>,
@@ -145,36 +129,28 @@ internal data class StoredSession(
 
 internal class SessionDataStoreDataSource(
     private val store: DataStore<Preferences>,
-    private val cipher: TokenCipher,
 ) {
-    /** The stored session, or null when `TOKEN`, `USER_ID` or `USERNAME` is absent. It never calls the cipher. */
+    /** The stored session, or null when `TOKEN`, `USER_ID` or `USERNAME` is absent. */
     val stored: Flow<StoredSession?>
 
     suspend fun listOwnerId(): String?
 
-    /** Seals [token], then writes the six keys in one `edit`. If sealing throws, the file is not touched. */
+    /** Writes the six keys in one `edit`. If the encryption throws ([GeneralSecurityException]), the file is not touched. */
     suspend fun save(token: String, userId: String, username: String, permissions: Set<String>)
 
-    /** Opens the stored token. Throws only [GeneralSecurityException], also for a Base64 text that cannot be decoded. */
-    @Throws(GeneralSecurityException::class)
-    fun open(stored: StoredSession): String
-
-    /** Sets `EXPIRED` to true when the stored `TOKEN` equals [ifSealed]; does nothing otherwise. One `edit`. */
-    suspend fun markExpired(ifSealed: String)
-
-    /** Removes `TOKEN`, `USER_ID`, `USERNAME`, `PERMISSIONS` and `EXPIRED` when the stored `TOKEN` equals [ifSealed]; `LIST_OWNER_ID` stays. One `edit`. */
-    suspend fun dropToken(ifSealed: String)
+    /** Sets `EXPIRED` to true when the stored `TOKEN` equals [ifToken]; does nothing otherwise. One `edit`. */
+    suspend fun markExpired(ifToken: String)
 
     /** Removes every key of the file, `LIST_OWNER_ID` included. One `edit`. */
     suspend fun clear()
 }
 ```
 Guarantees:
-1. `createSessionDataStore` calls `directory.mkdirs()` inside `produceFile`, so the file can be created on the first write, and builds the store with `PreferenceDataStoreFactory.create(corruptionHandler = ReplaceFileCorruptionHandler { onCorruption(it); emptyPreferences() }, scope = scope, produceFile = { File(directory, SESSION_FILE_NAME) })`.
+1. `createSessionDataStore` calls `directory.mkdirs()` inside `produceFile`, so the file can be created on the first write, and builds the store with `DataStoreFactory.create(serializer = AeadSerializer(aead, PreferencesFileSerializer, SESSION_FILE_NAME.encodeToByteArray()), corruptionHandler = ReplaceFileCorruptionHandler { onCorruption(it); emptyPreferences() }, scope = scope, produceFile = { directory.mkdirs(); File(directory, SESSION_FILE_NAME) })`. The third argument of `AeadSerializer` is the associated data. `onCorruption` is not a `suspend` function, because the lambda of `ReplaceFileCorruptionHandler` is not one.
 2. `save` writes `TOKEN`, `USER_ID`, `USERNAME`, `PERMISSIONS`, sets `EXPIRED` to false and `LIST_OWNER_ID` to `userId` in a single `edit`; a reader sees the old state or the new state, never a mix.
-3. The file never holds the token in clear (`SEC-1`, `SEC-2`): the bytes of `session.preferences_pb` do not contain the Latin-1 text of the token after `save`.
-4. The compare of `markExpired` and `dropToken` is made inside the `edit`, on the sealed text. Two saves of the same token give two different sealed texts (new nonce), so a call that holds the sealed text of an older save changes nothing.
-5. `stored` is `null` when the file does not exist, when it is empty and when it was just replaced after a corruption.
+3. The file never holds the token in clear (`SEC-1`, `SEC-2`): the bytes of `session.preferences_pb` contain neither the Latin-1 text of the token nor the name of a key after `save`.
+4. The compare of `markExpired` is made inside the `edit`, so a call that holds an older token changes nothing once another token is stored.
+5. `stored` is `null` when the file does not exist, when it is empty and when it was just replaced after a corruption. A missing file is read without a call to the `Aead`.
 
 ### 4. The Repository and the Koin module of `:data:session`
 Module `:data:session`, package `org.vndba.data.session`.
@@ -184,10 +160,9 @@ File `SessionRepository.kt`. The constructor stays `internal` and the class stay
 class SessionRepository internal constructor(
     private val remote: SessionRemoteDataSource,
     private val store: SessionDataStoreDataSource,
-    private val errorReporter: ErrorReporter,
     private val dispatchers: AppDispatchers,
 ) {
-    /** The session. It emits the stored value, then every change, without repeating a value. It never calls the cipher and runs on `dispatchers.io`. */
+    /** The session. It emits the stored value, then every change, without repeating a value. It never holds the token and runs on `dispatchers.io`. */
     val session: Flow<Session>
 
     /** Unchanged since L2: `GET /authinfo` with [token]. It stores nothing. */
@@ -204,7 +179,7 @@ class SessionRepository internal constructor(
 
     /**
      * Hands the token to [block] and nothing else. Throws [SessionException.NotConnected] when no session is stored
-     * (or when the stored token cannot be opened) and [SessionException.Expired] when the session is expired, in both
+     * (a file that cannot be decrypted counts as none) and [SessionException.Expired] when the session is expired, in both
      * cases without calling [block]. If [block] throws [NetworkException.Unauthorized], the stored session becomes
      * expired when it still holds the token that was handed out, and the same instance is rethrown.
      */
@@ -221,30 +196,31 @@ val sessionDataModule: Module =
             val dispatchers = get<AppDispatchers>()
             val errorReporter = get<ErrorReporter>()
             val handler = errorReportingExceptionHandler(errorReporter, CoroutineScope(SupervisorJob() + dispatchers.io))
+            val scope = CoroutineScope(SupervisorJob() + dispatchers.io + handler)
             SessionDataStoreDataSource(
-                store = createSessionDataStore(
+                createSessionDataStore(
                     directory = get<AppInfo>().dataStoreDirectory,
-                    scope = CoroutineScope(SupervisorJob() + dispatchers.io + handler),
-                    onCorruption = { errorReporter.capture(it) },
+                    scope = scope,
+                    aead = get(),
+                    onCorruption = { scope.launch { errorReporter.capture(it) } },
                 ),
-                cipher = get(),
             )
         }
         singleOf(::SessionRepository)
     }
 ```
-`TokenCipher`, `AppInfo`, `AppDispatchers` and `ErrorReporter` are provided by `:app`; `sessionDataModule` binds none of them.
+`Aead` (`com.google.crypto.tink.Aead`), `AppInfo`, `AppDispatchers` and `ErrorReporter` are provided by `:app`; `sessionDataModule` binds none of them.
 
-Build file `data/session/build.gradle.kts`: the lines `implementation(projects.core.common)`, `implementation(projects.core.info)`, `implementation(projects.core.logging)`, `implementation(projects.core.network)` and `implementation(libs.androidx.datastore.preferences)` are added to `dependencies`. The module stays pure JVM (`vndba.jvm.library`).
+Build file `data/session/build.gradle.kts`: the lines `implementation(projects.core.common)`, `implementation(projects.core.info)`, `implementation(projects.core.logging)`, `implementation(projects.core.network)`, `implementation(libs.androidx.datastore.preferences)` and `implementation(libs.androidx.datastore.tink)` are added to `dependencies`. The module stays pure JVM (`vndba.jvm.library`).
 
 Guarantees:
 1. Creating `SessionRepository` or collecting nothing does no disk access, no Keystore access and no request (`PROD-7`).
 2. `session` maps `StoredSession?` to `Session`: null gives `NotConnected`; otherwise `Account(userId, username, Permissions(listRead = "listread" in permissions, listWrite = "listwrite" in permissions))`, wrapped in `Expired` when `expired` is true and in `Connected` when it is false.
 3. `saveSession` stores `authInfo.permissions.filter { it == "listread" || it == "listwrite" }.toSet()`.
 4. Every `suspend` function switches to `dispatchers.io` with `withContext`, and `session` ends in `flowOn(dispatchers.io)` (`ARCH-STATE-18`).
-5. When the stored token cannot be opened (a `GeneralSecurityException`), `withToken` calls `store.dropToken(storedSealed)`, calls `errorReporter.capture(exception)` once, and throws `SessionException.NotConnected`.
+5. `withToken` has no decryption step of its own: a file that cannot be decrypted was already replaced by the corruption handler, so it finds no session and throws `SessionException.NotConnected`.
 6. `withToken` rethrows every exception of [block] unchanged. Only `NetworkException.Unauthorized` changes the stored state, and a `CancellationException` never does.
-7. A corrupted file is reported once through `errorReporter.capture` by the corruption handler and reads as `NotConnected`.
+7. A corrupted file, or a file that cannot be decrypted, is reported once through `errorReporter.capture` by the corruption handler and reads as `NotConnected`.
 
 ### 5. Use cases of `:domain:session`
 New module `:domain:session`, pure JVM (`vndba.jvm.library`). Package `org.vndba.domain.session`, directory `domain/session/src/main/kotlin/org/vndba/domain/session/`. It is added to `settings.gradle.kts` with `include(":domain:session")`.
@@ -326,31 +302,57 @@ Guarantees:
 ### 6. The Keystore cipher and the wiring in `:app`
 Module `:app`. Directory `app/src/main/kotlin/org/vndba/app/`.
 
-File `AndroidKeystoreTokenCipher.kt`.
+File `AndroidKeystoreAead.kt`. `AndroidKeystore` is `com.google.crypto.tink.integration.android.AndroidKeystore`.
 ```kotlin
-/** The [TokenCipher] of the app: AES-256 in GCM mode with a key that never leaves the Android Keystore. */
-class AndroidKeystoreTokenCipher : TokenCipher {
-    override fun encrypt(plain: ByteArray): ByteArray
-    override fun decrypt(sealed: ByteArray): ByteArray
+/** The [Aead] of the session file: AES-256 in GCM mode with a key that never leaves the Android Keystore. */
+class AndroidKeystoreAead : Aead {
+    private var cached: Aead? = null
+
+    @Synchronized
+    override fun encrypt(plaintext: ByteArray, associatedData: ByteArray?): ByteArray =
+        wrapping {
+            try {
+                aead(createKey = true).encrypt(plaintext, associatedData)
+            } catch (_: InvalidKeyException) {
+                AndroidKeystore.deleteKey(KEY_ALIAS)
+                cached = null
+                aead(createKey = true).encrypt(plaintext, associatedData)
+            }
+        }
+
+    @Synchronized
+    override fun decrypt(ciphertext: ByteArray, associatedData: ByteArray?): ByteArray =
+        wrapping { aead(createKey = false).decrypt(ciphertext, associatedData) }
+
+    private fun aead(createKey: Boolean): Aead =
+        cached ?: run {
+            if (createKey && !AndroidKeystore.hasKey(KEY_ALIAS)) AndroidKeystore.generateNewAes256GcmKey(KEY_ALIAS)
+            AndroidKeystore.getAead(KEY_ALIAS).also { cached = it }
+        }
+
+    /** The message is the class name of the failure only, so no byte of the input reaches a report (`SEC-2`). */
+    private inline fun <T> wrapping(block: () -> T): T =
+        try {
+            block()
+        } catch (e: Exception) {
+            throw GeneralSecurityException(e.javaClass.simpleName)
+        }
 
     internal companion object {
         const val KEY_ALIAS: String = "vndba_session_key"
-        const val TRANSFORMATION: String = "AES/GCM/NoPadding"
-        const val KEY_SIZE_BITS: Int = 256
-        const val TAG_SIZE_BITS: Int = 128
-        const val NONCE_SIZE_BYTES: Int = 12
     }
 }
 ```
 Guarantees:
-1. The constructor does nothing. The key is read, or created when the alias does not exist, on the first call of `encrypt` or `decrypt`, with `KeyGenParameterSpec.Builder(KEY_ALIAS, PURPOSE_ENCRYPT or PURPOSE_DECRYPT)`, `setBlockModes(BLOCK_MODE_GCM)`, `setEncryptionPaddings(ENCRYPTION_PADDING_NONE)`, `setKeySize(KEY_SIZE_BITS)` and no user-authentication requirement, in the provider `AndroidKeyStore`.
-2. `encrypt` initialises `Cipher.getInstance(TRANSFORMATION)` in `ENCRYPT_MODE` with the key and no parameter, so that the Keystore draws the nonce; the result is the nonce (`NONCE_SIZE_BYTES` bytes of `cipher.iv`), then `cipher.doFinal(plain)`. `decrypt` splits the first `NONCE_SIZE_BYTES` bytes and initialises `DECRYPT_MODE` with `GCMParameterSpec(TAG_SIZE_BITS, nonce)`.
-3. Every exception of the platform (`KeyStoreException`, `ProviderException`, `InvalidKeyException`, `IllegalStateException`, `UnrecoverableKeyException`, `IOException` and any other `Exception` except `CancellationException`) is thrown again as a `GeneralSecurityException` whose message holds the simple class name of the cause and nothing else. No input byte is in any message.
-4. The class holds no state except the lazily read key, and is safe to call from concurrent threads.
+1. The constructor does nothing. The key is read on the first call, and is created by `encrypt` only: a `decrypt` without a key fails.
+2. When the key is no longer valid, `encrypt` replaces it. That loses nothing, because every write encrypts the whole file again.
+3. Every failure is a `GeneralSecurityException`, which `AeadSerializer` turns into a `CorruptionException` on a read.
+4. The key is in the Android Keystore itself. No Tink keyset exists, and nothing is written in `SharedPreferences`.
+5. The two functions are synchronised, so the class is safe to call from concurrent threads.
 
 `:app` wiring.
-- `app/build.gradle.kts` gains `implementation(projects.feature.login)` and `implementation(projects.data.session)`.
-- `AppModule.kt`: `appStateModule` gains `single<TokenCipher> { AndroidKeystoreTokenCipher() }`; `appModule` includes `loginFeatureModule` after `settingsFeatureModule`.
+- `app/build.gradle.kts` gains `implementation(projects.feature.login)`, `implementation(libs.androidx.datastore.tink)` and `testImplementation(projects.domain.session)` (`AppModuleTest` names the Repository and the two use cases).
+- `AppModule.kt`: `appStateModule` gains `single<Aead> { AndroidKeystoreAead() }`; `appModule` includes `loginFeatureModule` after `settingsFeatureModule`.
 - `AppNavigator.kt` gains one function:
 ```kotlin
 /** Like [navigate], but a key that is already on top of the stack of the current destination is not pushed again. */
@@ -605,10 +607,11 @@ mockk = "1.14.13"
 and in `[libraries]`:
 ```toml
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+androidx-datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 ```
-No other library is added.
+No other library is added. Tink comes transitively with `datastore-tink` (`tink` in `:data:session`, `tink-android` 1.20.0 in `:app`) and is not declared in the catalog.
 
 ### 12. The two icons of the token field in `:domain:designsystem`
 Module `:domain:designsystem`, file `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/icons/AppIcon.kt`. The enum gains two entries after `Offline`:
@@ -621,13 +624,13 @@ The drawables `ds_ic_visibility.xml` and `ds_ic_visibility_off.xml`, in `domain/
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
-| L4-I1 | Collecting `SessionRepository.session` never calls the cipher: after any number of emissions the cipher counter is 0 | `SessionRepositoryTest.theSessionFlowNeverCallsTheCipher` in [tests](tests.md#tests) |
-| L4-I2 | After `saveSession`, the bytes of `session.preferences_pb` do not contain the token in clear, and the file exists in the directory that `AppInfo.dataStoreDirectory` names | `SessionDataStoreDataSourceTest.theFileNeverHoldsTheTokenInClear` and `SessionKoinControlTest` in [tests](tests.md#tests) |
-| L4-I3 | `save` writes the six keys in one step: a reader never sees a token without its account, and a cipher failure leaves the file unchanged | `SessionDataStoreDataSourceTest.aFailingCipherLeavesTheFileUnchanged` in [tests](tests.md#tests) |
+| L4-I1 | Reading the session is cheap: with no file the `Aead` is never called, and with a stored session every read after the first one decrypts nothing until the next write | `SessionRepositoryTest.readsWithoutAWriteDecryptTheFileOnce` in [tests](tests.md#tests) |
+| L4-I2 | After `saveSession`, the bytes of `session.preferences_pb` do not contain the token or a key name in clear, and the file exists in the directory that `AppInfo.dataStoreDirectory` names | `SessionDataStoreDataSourceTest.theFileNeverHoldsTheTokenInClear` and `SessionKoinControlTest` in [tests](tests.md#tests) |
+| L4-I3 | `save` writes the six keys in one step: a reader never sees a token without its account, and an encryption failure leaves the file unchanged | `SessionDataStoreDataSourceTest.aFailingEncryptionLeavesTheFileUnchanged` in [tests](tests.md#tests) |
 | L4-I4 | `withToken` throws `SessionException.NotConnected` with no session and `SessionException.Expired` with an expired session, and the block is not called in either case | `SessionRepositoryTest.withTokenRefusesWithoutAUsableSession` in [tests](tests.md#tests) |
 | L4-I5 | A `NetworkException.Unauthorized` thrown by the block expires the stored session and is rethrown as the same instance; any other exception, and a cancellation, leave the state unchanged | `SessionRepositoryTest.anUnauthorizedBlockExpiresTheSession` in [tests](tests.md#tests) |
-| L4-I6 | A 401 that belongs to an older token never expires a session that was saved afterwards, even with the same token text | `SessionRepositoryTest.aStale401DoesNotExpireANewerSession` in [tests](tests.md#tests) |
-| L4-I7 | When the stored token cannot be opened, `withToken` removes the token, the account and the permissions, keeps `list_owner_id`, reports the failure once and throws `NotConnected` | `SessionRepositoryTest.anUnreadableTokenIsDroppedAndReportedOnce` in [tests](tests.md#tests) |
+| L4-I6 | A 401 that belongs to an older token never expires a session that was saved afterwards with another token | `SessionRepositoryTest.aStale401DoesNotExpireANewerSession` in [tests](tests.md#tests) |
+| L4-I7 | When the file cannot be decrypted, the session is `NotConnected`, `withToken` throws `NotConnected`, `listOwnerId()` is null, the failure is reported once, and a later `saveSession` works | `SessionRepositoryTest.aFileOfAnotherKeyIsReplacedAndReportedOnce` in [tests](tests.md#tests) |
 | L4-I8 | `clearSession` removes every key, `list_owner_id` included, and `session` then emits `NotConnected` | `SessionRepositoryTest.clearSessionRemovesEveryKey` in [tests](tests.md#tests) |
 | L4-I9 | Only `listread` and `listwrite` are stored, and the permissions of `Session` come from them | `SessionRepositoryTest.onlyTheKnownPermissionsAreStored` in [tests](tests.md#tests) |
 | L4-I10 | A corrupted file reads as `NotConnected`, is reported once, and a later `saveSession` works | `SessionDataStoreDataSourceTest.aCorruptedFileReadsAsNotConnectedAndIsReportedOnce` in [tests](tests.md#tests) |
@@ -644,6 +647,6 @@ The drawables `ds_ic_visibility.xml` and `ds_ic_visibility_off.xml`, in `domain/
 | L4-I21 | `navigateOnce` pushes a key once, and Back from `LoginKey` returns to the screen that opened it, on each of the two stacks | `AppNavigatorTest.navigateOnceDoesNotPushTheSameKeyTwice` in [tests](tests.md#tests) |
 | L4-I22 | The whole graph of `appModule` resolves the session classes, the two use cases and the three ViewModels, and creating it does no disk access and no Keystore access | `AppModuleTest.theSessionGraphResolvesWithoutTouchingTheDisk` and `SessionKoinControlTest` in [tests](tests.md#tests) |
 | L4-I23 | The module graph and the source rules hold for the three new modules, and the three ViewModels follow ARCH-STATE-4, ARCH-STATE-18 and ARCH-STATE-19 | `ArchitectureTest` and `checkModuleGraph` in [tests](tests.md#tests) |
-| L4-I24 | A `TokenCipher` returns different bytes for the same input, opens its own output, and refuses altered, short and foreign bytes | `SoftwareTokenCipherTest` in [tests](tests.md#tests) |
+| L4-I24 | A file whose bytes were altered is never read as a session: it is handled as a corrupted file | `SessionDataStoreDataSourceTest.anAlteredFileReadsAsNothingStored` in [tests](tests.md#tests) |
 | L4-I25 | With the real API, the account and the permissions of `/authinfo` are stored and read back, `withToken` hands the same token out, and an unknown token expires the session | `SessionContractTest` in [tests](tests.md#tests) |
 | L4-I26 | A token with `listread` or `listwrite` missing is accepted, and the Login screen shows one warning per missing permission, `listread` first | `LoginViewModelTest.aTokenWithoutPermissionsIsAccepted` and the acceptance criterion 9 in [tests](tests.md#tests) |
