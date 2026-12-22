@@ -7,11 +7,13 @@ import org.vndba.core.common.AppDispatchers
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
+import java.io.File
 
 /** A fake [AppInfo]: a release build unless a test asks for a debug build. */
 class FakeAppInfo(
     override val isDebug: Boolean = false,
     override val versionName: String = "5.0.0",
+    override val dataStoreDirectory: File = File(System.getProperty("java.io.tmpdir"), "vndba-fake-datastore"),
 ) : AppInfo
 
 /** Keeps what was reported. */
