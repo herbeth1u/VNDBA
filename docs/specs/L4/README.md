@@ -5,16 +5,16 @@ Status: draft, last reviewed 2026-12-21
 ## Identification
 - Needs: L1, L2 and L3 (the Settings hub of L1 is replaced here, so L6 is no longer a prerequisite). Base: `v5`.
 - Consumes: the module graph, the shells of `:feature:settings` and `:feature:vnlist`, the design system of L1; `SessionRepository.fetchAuthInfo`, `AuthInfo` and the client with its `NetworkException` of L2; `VnListRepository.clearList()` and `VnDetailsRepository.clearDetailsCache()` of L3; the three contracts of LA (`AppDispatchers`, `ErrorReporter`, `AppInfo`). The table is in [contracts](contracts.md#consumes).
-- Exposes: the models `Permissions`, `Account` and `Session`, `SessionRepository.session` and `SessionRepository.withToken`, `TokenFormat`, `LogInUseCase` and `LogOutUseCase`, `AppInfo.dataStoreDirectory`, `Context.openCustomTab`, the Login destination `LoginKey` with `loginEntries`, and the two states of Settings and My VN list. The signatures are in [contracts](contracts.md#exposes).
-- Risk: high, the token is a secret that has to stay out of every file, log and report, and a wrong rule on a `401` or on an account switch reaches L5 and L10. The 26 invariants, the test that reads the DataStore file and the three acceptance criteria that read the file on the emulator are the answer.
+- Exposes: the models `Permissions`, `Account` and `Session`, `SessionRepository.session` and `SessionRepository.withToken`, `VndbAuth.Token.isSendable`, `LogInUseCase` and `LogOutUseCase`, `AppInfo.dataStoreDirectory`, `Context.openCustomTab`, the Login destination `LoginKey` with `loginEntries`, and the two states of Settings and My VN list. The signatures are in [contracts](contracts.md#exposes).
+- Risk: high, the token is a secret that has to stay out of every file, log and report, and a wrong rule on a `401` or on an account switch reaches L5 and L10. The 27 invariants, the test that reads the DataStore file and the three acceptance criteria that read the file on the emulator are the answer.
 
 ## Scope
 In, in order:
 1. Documents: ADR 0025 and the amended rules of security, data layer, modules, dependencies, testing, roadmap, navigation and API (step 1).
 2. The catalog entries `datastore` (two libraries) and `mockk`, and `AppInfo.dataStoreDirectory` (step 2).
 3. `:data:session`: the models, the exceptions, the encrypted DataStore file with its six keys (step 3).
-4. `:data:session`: the Repository with `session`, `saveSession`, `clearSession` and `withToken`, and the Koin module (step 4).
-5. `:domain:session`, a new pure JVM module: `TokenFormat`, `LogInUseCase`, `LogOutUseCase` (step 5).
+4. `:data:session`: the Repository with `session`, `saveSession`, `clearSession` and `withToken`, the refusal of a token that an HTTP header cannot carry (with `:support:vndbclient`), and the Koin module (step 4).
+5. `:domain:session`, a new pure JVM module: `LogInUseCase`, `LogOutUseCase` (step 5).
 6. `:app`, `:domain:web` (a new Android module) and `:domain:designsystem`: the `Aead` of the Android Keystore and its binding, `openCustomTab` with the catalog entry `browser`, and the two icons of the token field (step 6).
 7. `:feature:login`, a new module: the Login screen, its ViewModel, its strings and its seven previews (step 7).
 8. `:feature:settings` and `:feature:vnlist`: the account row and the "not logged in" and "token rejected" states; `:app`: the Login destination and `navigateOnce` (step 8).
@@ -33,7 +33,8 @@ Out:
 |---|---|---|
 | `:core:info` | `AppInfo.dataStoreDirectory` | none |
 | `:data:session` | models, `SessionException`, the encrypted DataStore source, `SessionRepository` (extended), `sessionDataModule`, tests | adds `:core:common`, `:core:info`, `:core:logging` and `:core:network` (`:data -> :core`); keeps `:support:vndbclient` and `:support:vndbmodel`; adds `libs.androidx.datastore.preferences` and `libs.androidx.datastore.tink`; stays a pure JVM module |
-| `:domain:session` (new) | `TokenFormat`, `LogInUseCase`, `LogOutUseCase`, `sessionDomainModule`, tests | `api(projects.data.session)`, `implementation(projects.data.vnlist)`, `implementation(projects.data.vndetails)` (`:domain -> :data`); no `:support`, no `:feature`; pure JVM |
+| `:support:vndbclient` | `VndbAuth.Token.isSendable`, and the constructor check of `VndbAuth.Token` that uses it | none |
+| `:domain:session` (new) | `LogInUseCase`, `LogOutUseCase`, `sessionDomainModule`, tests | `api(projects.data.session)`, `implementation(projects.data.vnlist)`, `implementation(projects.data.vndetails)` (`:domain -> :data`); no `:support`, no `:feature`; pure JVM |
 | `:domain:web` (new) | `Context.openCustomTab` | none; an Android library without Compose; `libs.androidx.browser` |
 | `:domain:designsystem` | the icons `AppIcon.Visibility` and `AppIcon.VisibilityOff` | none |
 | `:feature:login` (new) | `LoginKey`, `loginEntries`, `LoginViewModel`, `LoginRoute`, `LoginScreen`, `loginFeatureModule`, strings, previews, tests | `:feature -> :domain:designsystem`, `:domain:session`, `:domain:web`, `:data:session`, `:core:common`, `:core:logging`, `:core:network`; no other `:feature` |
@@ -62,6 +63,7 @@ Any other module or library: stop.
 | Q4 | Does logout also clear the details cache? | Yes. Logout calls `clearList()`, then `clearDetailsCache()`, then erases the token. The open point "Deferred to L4" of the L3 README is answered by erratum E9 of L3 | owner, 2026-12-21 |
 | Q5 | Does the Login screen help the user to find the token page? | Yes: a button "Create a token on VNDB" opens `https://vndb.org/u/tokens` in a custom tab (`SEC-12`) | owner, 2026-12-21 |
 | Q6 | Is the token encrypted by code of the project, or by a library? | By a library: `androidx.datastore:datastore-tink`, which encrypts the whole DataStore file with an `Aead` of Tink. The key stays in the Android Keystore. The library is approved (`DEPS-5`) and step 1 amends `SEC-1` | owner, 2026-12-22 |
+| Q7 | Does the app check the format of a token (length, alphabet)? | No: the text must not be blank and is trimmed before it is sent. VNDB is the only judge of a token | owner, 2026-12-22 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -76,7 +78,7 @@ The owner validates these by merging the pull request that holds this specificat
 | List owner | `list_owner_id` records whose list is on the device; a login with another account (a missing owner counts as another) first clears the list and the details cache; logout keeps the key | [behaviour](behaviour.md#login), `L4-I12` |
 | Logout | local only, in `NonCancellable`: list, details cache, then the token last; a failure stops the later steps, the screen shows the text of `LogOutFailed`, and the user is still logged in | [behaviour](behaviour.md#logout), `L4-I14` |
 | Startup | no reaction: `AppViewModel` is unchanged, and creating the graph of `appModule` does no disk or Keystore access | [behaviour](behaviour.md#startup), `L4-I22` |
-| Token format | `TokenFormat.normalise`: trimmed, 1 to 64 characters of `a-z0-9-`; a capital letter gives `null`; the format does not check the z-base-32 alphabet or the dashes | [contracts](contracts.md#5-use-cases-of-domainsession), `L4-I11`, `L4-I13` |
+| Token that cannot be sent | a text with a character that an HTTP header cannot carry (a line break in the middle, for example) is refused as a `401` is, without a request and without a report; this is a rule of the transport, not a format of the token | [contracts](contracts.md#4-the-repository-and-the-koin-module-of-datasession), `L4-I27` |
 | Navigation | `LoginKey` is a destination without list-detail metadata, pushed once by `AppNavigator.navigateOnce`, on the stack of the destination that opened it; after a login the screen stays and shows the account | [contracts](contracts.md#6-the-keystore-cipher-and-the-wiring-in-app) |
 | Login screen | one column, at most 640 dp: status card, token field with an eye icon that shows and hides the text, "Create a token on VNDB", "Log in", the warning cards, "Log out" with a confirmation dialog | [behaviour](behaviour.md#the-login-screen) |
 | Failure mapping | a rejected token, an offline device, a rate limit, a server error and an unexpected error each have their own `LoginFailure` and their own text; the token never appears in a message | [behaviour](behaviour.md#specification) |

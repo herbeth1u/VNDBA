@@ -7,7 +7,7 @@ Status: draft, last reviewed 2026-12-21
 1. First launch, nobody is logged in. The app never asks for a login ([navigation and screens](../../product/navigation-and-screens.md#not-logged-in-first-run)). My VN list shows a message with a "Log in" button; Search, Explore and Settings work as before. Settings shows one row, "VNDB account", whose second line says "Not logged in".
 2. A tap on "Log in" (My VN list) or on the row (Settings) pushes the Login screen on the stack of the current destination. The top bar reads "VNDB account" and has the up arrow. Back, or the up arrow, returns to the screen that opened it.
 3. On the Login screen the user taps "Create a token on VNDB". The page `https://vndb.org/u/tokens` opens in a custom tab ([security](../../architecture/security-and-privacy.md), `SEC-12`). The user creates a token there, with the permissions `listread` and `listwrite`, copies it, and comes back.
-4. The user pastes the token in the field "VNDB token". The text is masked. The eye icon at the end of the field unmasks it, and masks it again. The button "Log in" is enabled when the text is a valid token (rule in [Specification](#specification)); while the text is not valid and not blank, the line under the field says why.
+4. The user pastes the token in the field "VNDB token". The text is masked. The eye icon at the end of the field unmasks it, and masks it again. The button "Log in" is enabled when the field is not blank: the app does not judge the format of a token, VNDB does.
 5. A tap on "Log in" (or on the Done key of the keyboard) checks the token with VNDB (`GET /authinfo`). While it runs the field is disabled and the button reads "Checking…".
 6. On success the screen changes in place: it shows "Logged in as {username}", the user id, the two permissions as "Allowed" or "Not allowed", and one warning card for each permission that the token lacks. The field is empty and masked again, and its title is now "Replace the token". The screen does not close: Back returns to where the user came from.
 7. On failure the field keeps its text, and the line under the field says what happened ([failure table](#specification)). Nothing was stored.
@@ -41,9 +41,9 @@ The blocks, from top to bottom, and when each is shown:
 
 The title of the form is "Log in" when `status` is `NotConnected`, "Replace the token" when it is `Connected` and "Log in again" when it is `Expired`.
 
-The field is an `OutlinedTextField`: `singleLine = true`, `label = "VNDB token"`, `enabled` only when `operation` is `Idle`, `isError` when `failure` is not null or `tokenInput` is `Invalid`, `visualTransformation = PasswordVisualTransformation()` when `tokenVisible` is false and `VisualTransformation.None` when it is true, `keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done)`, `keyboardActions = KeyboardActions(onDone = { onLogIn() })`. The trailing icon is an `IconButton` that calls `onToggleTokenVisible` and is always enabled. It shows `AppIcon.Visibility` with the content description `login_token_show` when `tokenVisible` is false, and `AppIcon.VisibilityOff` with the content description `login_token_hide` when it is true. The supporting line, in this priority: the failure text when `failure` is not null; else "A VNDB token has only lowercase letters, digits and dashes." when `tokenInput` is `Invalid`; else "Paste the token from your VNDB profile, tab “Applications”.".
+The field is an `OutlinedTextField`: `singleLine = true`, `label = "VNDB token"`, `enabled` only when `operation` is `Idle`, `isError` when `failure` is not null, `visualTransformation = PasswordVisualTransformation()` when `tokenVisible` is false and `VisualTransformation.None` when it is true, `keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done)`, `keyboardActions = KeyboardActions(onDone = { onLogIn() })`. The trailing icon is an `IconButton` that calls `onToggleTokenVisible` and is always enabled. It shows `AppIcon.Visibility` with the content description `login_token_show` when `tokenVisible` is false, and `AppIcon.VisibilityOff` with the content description `login_token_hide` when it is true. The supporting line is the failure text when `failure` is not null, else "Paste the token from your VNDB profile, tab “Applications”.".
 
-The button "Log in" is a `Button`, enabled when `tokenInput` is `Valid` and `operation` is `Idle`; its text is "Checking…" when `operation` is `Checking`. The button "Create a token on VNDB" is a `TextButton`, always enabled, and calls `onCreateToken`.
+The button "Log in" is a `Button`, enabled when `canLogIn` is true; its text is "Checking…" when `operation` is `Checking`. The button "Create a token on VNDB" is a `TextButton`, always enabled, and calls `onCreateToken`.
 
 Typography and shape: the status title ("Not logged in", "Logged in as {username}") uses `titleLarge`; the title of a card, the heading "Permissions" and the title of the form use `titleMedium`; every message, "User ID: {userId}", the supporting line and the dialog message use `bodyMedium`. A permission row is a `Row` with the label at the start and the value at the end, both `bodyLarge`. A warning card and the card "Token rejected" are a `Card` whose `Column` has 16 dp of padding and 8 dp between its title and its message, with the colors of its container (`CardDefaults.cardColors(containerColor = errorContainer or tertiaryContainer)` and the matching `on` color for the content). The buttons "Log in", "Create a token on VNDB" and "Log out" fill the width of the column (`Modifier.fillMaxWidth()`).
 
@@ -80,7 +80,6 @@ All texts are English (`PROD-5`). The file is `feature/login/src/main/res/values
 | `login_form_title_expired` | Log in again |
 | `login_token_label` | VNDB token |
 | `login_token_hint` | Paste the token from your VNDB profile, tab “Applications”. |
-| `login_token_invalid` | A VNDB token has only lowercase letters, digits and dashes. |
 | `login_token_show` | Show the token |
 | `login_token_hide` | Hide the token |
 | `login_button_log_in` | Log in |
@@ -119,8 +118,7 @@ The keys `settings_empty_title` and `settings_empty_message` are deleted. `setti
 ## Parameters
 | Name | Default | Unit | Meaning | Where configured |
 |---|---|---|---|---|
-| `TokenFormat.MAX_LENGTH` | 64 | characters | longest accepted token after trimming, bound included | constant in `TokenFormat.kt` |
-| Token alphabet | `a-z`, `0-9`, `-` | characters | accepted characters | `TokenFormat.normalise` |
+| Characters that can be sent | `!` to `~` | ASCII characters | what the `Authorization` header can carry; not a format of the token | `VndbAuth.Token.isSendable` |
 | `SESSION_FILE_NAME` | `session.preferences_pb` | file name | the DataStore file of the session | constant in `SessionDataStoreFactory.kt` |
 | Directory | `<filesDir>/datastore` | path | where `AndroidAppInfo.dataStoreDirectory` points | `AndroidAppInfo.kt` |
 | Preference keys | `token`, `user_id`, `username`, `permissions`, `expired`, `list_owner_id` | key names | the six keys of the file | `SessionPreferenceKeys` |
@@ -186,21 +184,20 @@ Migration: there is no data of an earlier version (5.0.0 is a rewrite). The file
 The file is excluded from backups and from device transfer by the extraction rules of `:app`, which exclude everything (`SEC-4`, `allowBackup="false"`); the Keystore key would not follow a backup in any case.
 
 ## Specification
-### Token format
-1. `TokenFormat.normalise(raw)` trims `raw` with `String.trim()`.
-2. It returns null when the trimmed text is empty, holds more than 64 characters (65 is refused, 64 is accepted), or holds a character that is not `a` to `z`, `0` to `9` or `-`.
-3. Otherwise it returns the trimmed text, unchanged: dashes stay, case is not changed.
-4. `tokenInput` of the state is `Blank` when `token.isBlank()`, else `Valid` when `normalise(token)` is not null, else `Invalid`.
+### Text of the token
+1. `canLogIn` is `token.isNotBlank() && operation == Idle`. The length and the alphabet are not checked (Q7).
+2. `LogInUseCase` trims the text with `String.trim()`, so a space or a line break copied before or after the token is harmless.
+3. A space or a line break in the middle stays in the text. `isNotBlank` does not see it, and an HTTP header cannot carry it: `SessionRemoteDataSource.fetchAuthInfo` then throws `NetworkException.Unauthorized` without a request, so the user reads "VNDB did not accept this token. Check that you copied all of it." and nothing is reported. The same holds for a control character and for a character that is not ASCII.
 
 ### Login
 ```
 LoginViewModel.onLogIn():
-    if tokenInput(token.value) != Valid: return                          // the button is disabled; the Done key calls this too
+    if token.value.isBlank(): return                                     // the button is disabled; the Done key calls this too
     if not operation.compareAndSet(Idle, Checking): return               // one operation at a time
     failure.update { null }
     launch(exceptionHandler + dispatchers.io) {
         try {
-            logIn(TokenFormat.normalise(token.value)!!)
+            logIn(token.value)
             token.update { "" }
             tokenVisible.update { false }
         } catch (e: CancellationException) {
@@ -213,8 +210,9 @@ LoginViewModel.onLogIn():
         }
     }
 
-LogInUseCase(token):
-    require(TokenFormat.normalise(token) == token)
+LogInUseCase(rawToken):
+    token = rawToken.trim()
+    require(token.isNotEmpty())                                          // the message does not hold the text
     authInfo = sessionRepository.fetchAuthInfo(token)                    // throws: nothing was written
     withContext(NonCancellable) {
         if (sessionRepository.listOwnerId() != authInfo.id) {            // null differs
@@ -225,12 +223,12 @@ LogInUseCase(token):
     }
     return Account(authInfo.id, authInfo.username, Permissions(listread in authInfo.permissions, listwrite in authInfo.permissions))
 ```
-The permissions of the returned `Account` are those that `SessionRepository` stores (guarantee 3 of block 4). The token that is sent is the normalised text; the field text is not changed while the request runs.
+The permissions of the returned `Account` are those that `SessionRepository` stores (guarantee 3 of block 4). The token that is sent and stored is the trimmed text; the field text is not changed while the request runs.
 
 ### Failures of the login and of the logout
 | Exception thrown | `LoginFailure` | Reported |
 |---|---|---|
-| `NetworkException.Unauthorized` | `Rejected` | no |
+| `NetworkException.Unauthorized` (also a token that a header cannot carry) | `Rejected` | no |
 | `NetworkException.Offline` | `Offline` | no |
 | `NetworkException.RateLimited` | `RateLimited` | no |
 | `NetworkException.Server` | `Server` | no |

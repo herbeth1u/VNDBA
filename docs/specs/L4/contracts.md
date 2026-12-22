@@ -165,7 +165,7 @@ class SessionRepository internal constructor(
     /** The session. It emits the stored value, then every change, without repeating a value. It never holds the token and runs on `dispatchers.io`. */
     val session: Flow<Session>
 
-    /** Unchanged since L2: `GET /authinfo` with [token]. It stores nothing. */
+    /** The signature of L2: `GET /authinfo` with [token]. It stores nothing. A token that is not sendable gives [NetworkException.Unauthorized] without a request. */
     suspend fun fetchAuthInfo(token: String): AuthInfo
 
     /** The `id` of the account whose data is in the local list database, or null. */
@@ -184,6 +184,31 @@ class SessionRepository internal constructor(
      * expired when it still holds the token that was handed out, and the same instance is rethrown.
      */
     suspend fun <T> withToken(block: suspend (token: String) -> T): T
+}
+```
+Module `:support:vndbclient`, file `support/vndbclient/src/main/kotlin/org/vndba/support/vndbclient/VndbAuth.kt`. `VndbAuth.Token` keeps its property and its `toString`; its check moves to a function that a caller can use first.
+```kotlin
+class Token(
+    val value: String,
+) : VndbAuth {
+    init {
+        require(isSendable(value)) { "A token is not blank and holds only characters that an HTTP header can carry" }
+    }
+
+    override fun toString(): String = "VndbAuth.Token(***)"
+
+    companion object {
+        /** Whether [value] can be sent in the `Authorization` header: not empty, and visible ASCII characters only. It says nothing about the format of a VNDB token. */
+        fun isSendable(value: String): Boolean = value.isNotEmpty() && value.all { it in '!'..'~' }
+    }
+}
+```
+Module `:data:session`, file `data/session/src/main/kotlin/org/vndba/data/session/remote/SessionRemoteDataSource.kt`.
+```kotlin
+/** `GET /authinfo` with the token. A token that a header cannot carry is refused here, as VNDB refuses an unknown one. */
+suspend fun fetchAuthInfo(token: String): AuthInfoDto {
+    if (!VndbAuth.Token.isSendable(token)) throw NetworkException.Unauthorized("GET /authinfo")
+    return api.get<AuthInfoDto>("/authinfo", auth = VndbAuth.Token(token))
 }
 ```
 File `SessionDataModule.kt`.
@@ -243,20 +268,6 @@ dependencies {
     testImplementation(libs.mockk)
 }
 ```
-File `TokenFormat.kt`.
-```kotlin
-object TokenFormat {
-    /** The longest token that the app accepts, in characters, after trimming. The longest known token has 38. */
-    const val MAX_LENGTH: Int = 64
-
-    /**
-     * The token to send, or null when [raw] cannot be a VNDB token. Rule: [raw] is trimmed with `String.trim()`; the
-     * result must hold 1 to [MAX_LENGTH] characters (both bounds included), and each character is `a` to `z`,
-     * `0` to `9` or `-`. Nothing else is changed: the dashes stay, a capital letter makes the result null.
-     */
-    fun normalise(raw: String): String?
-}
-```
 File `LogInUseCase.kt`.
 ```kotlin
 class LogInUseCase(
@@ -265,12 +276,12 @@ class LogInUseCase(
     private val vnDetailsRepository: VnDetailsRepository,
 ) {
     /**
-     * Logs in with [token], which is the result of [TokenFormat.normalise] (anything else throws
-     * `IllegalArgumentException` before any call). Verifies the token with `/authinfo`; any exception of that call
-     * propagates and nothing was written. After the verification, and without being cancellable, it clears the list
+     * Logs in with the text that the user typed. [rawToken] is trimmed, and the trimmed text is what is sent and
+     * stored; a blank text throws `IllegalArgumentException` before any call. Nothing else is checked: VNDB judges the
+     * token through `/authinfo`. Any exception of that call propagates and nothing was written. After the verification, and without being cancellable, it clears the list
      * and the details cache when the stored list owner is not the account of the token, then stores the session.
      */
-    suspend operator fun invoke(token: String): Account
+    suspend operator fun invoke(rawToken: String): Account
 }
 ```
 File `LogOutUseCase.kt`.
@@ -294,7 +305,7 @@ val sessionDomainModule: Module =
     }
 ```
 Guarantees:
-1. `TokenFormat.normalise("")`, `normalise("   ")` and a 65-character string give null; a 64-character string of `a` gives itself; `normalise("  abcd-ef123  ")` gives `abcd-ef123`; `normalise("Hsoo")` and `normalise("a b")` give null.
+1. The app checks neither the length nor the alphabet of a token (Q7).
 2. `LogInUseCase` calls, in this order: `fetchAuthInfo(token)`; then `listOwnerId()`; then, only when it differs from `authInfo.id` (a null owner differs), `vnListRepository.clearList()` and `vnDetailsRepository.clearDetailsCache()`; then `saveSession(token, authInfo)`. It returns `Account(authInfo.id, authInfo.username, Permissions(...))` built as `SessionRepository` maps it.
 3. `LogOutUseCase` calls `clearList()`, `clearDetailsCache()`, `clearSession()` in this order. The preferences of the user are not touched: no class of L4 reads or writes them (`SEC-6`).
 4. Neither use case makes a request to log out: VNDB offers no call that revokes a token, and the token stays valid until the user deletes it in their VNDB profile.
@@ -440,9 +451,6 @@ File `LoginUiState.kt`.
 ```kotlin
 enum class LoginStatus { Loading, NotConnected, Connected, Expired }
 
-/** What the text field holds, judged by `TokenFormat.normalise`. */
-enum class TokenInput { Blank, Invalid, Valid }
-
 enum class LoginOperation { Idle, Checking, ConfirmingLogout, LoggingOut }
 
 enum class LoginFailure { Rejected, Offline, RateLimited, Server, Unexpected, LogOutFailed }
@@ -455,7 +463,8 @@ data class LoginUiState(
     val canReadList: Boolean,
     val canEditList: Boolean,
     val tokenVisible: Boolean,
-    val tokenInput: TokenInput,
+    /** The field is not blank and no operation runs. */
+    val canLogIn: Boolean,
     val operation: LoginOperation,
     val failure: LoginFailure?,
 ) {
@@ -468,7 +477,7 @@ data class LoginUiState(
                 canReadList = false,
                 canEditList = false,
                 tokenVisible = false,
-                tokenInput = TokenInput.Blank,
+                canLogIn = false,
                 operation = LoginOperation.Idle,
                 failure = null,
             )
@@ -634,13 +643,13 @@ The drawables `ds_ic_visibility.xml` and `ds_ic_visibility_off.xml`, in `domain/
 | L4-I8 | `clearSession` removes every key, `list_owner_id` included, and `session` then emits `NotConnected` | `SessionRepositoryTest.clearSessionRemovesEveryKey` in [tests](tests.md#tests) |
 | L4-I9 | Only `listread` and `listwrite` are stored, and the permissions of `Session` come from them | `SessionRepositoryTest.onlyTheKnownPermissionsAreStored` in [tests](tests.md#tests) |
 | L4-I10 | A corrupted file reads as `NotConnected`, is reported once, and a later `saveSession` works | `SessionDataStoreDataSourceTest.aCorruptedFileReadsAsNotConnectedAndIsReportedOnce` in [tests](tests.md#tests) |
-| L4-I11 | `TokenFormat.normalise` trims, accepts 1 to 64 characters of `a-z`, `0-9` and `-`, and gives null for anything else, at each bound | `TokenFormatTest` in [tests](tests.md#tests) |
+| L4-I11 | A login is possible for every text that is not blank, whatever its length and its characters | `LoginViewModelTest.anyTextThatIsNotBlankCanBeSent` in [tests](tests.md#tests) |
 | L4-I12 | `LogInUseCase` verifies first, writes nothing when the verification throws, clears the list and the details cache before saving when the stored owner is not the new account (a null owner included), and keeps them when it is | `LogInUseCaseTest` in [tests](tests.md#tests) |
-| L4-I13 | `LogInUseCase` rejects a token that `TokenFormat.normalise` would change, before any call | `LogInUseCaseTest.aTokenThatIsNotNormalisedIsRefusedBeforeAnyCall` in [tests](tests.md#tests) |
+| L4-I13 | `LogInUseCase` sends and stores the trimmed text, and refuses a blank one before any call | `LogInUseCaseTest.theTokenIsTrimmedAndABlankOneIsRefused` in [tests](tests.md#tests) |
 | L4-I14 | `LogOutUseCase` clears the list, then the details cache, then the session; a failure stops the later steps; the three steps finish when the caller is cancelled; no request is made | `LogOutUseCaseTest` in [tests](tests.md#tests) |
 | L4-I15 | No `LoginUiState`, no failure and no `toString` of a state or of an exception of L4 holds the token, and the field text is cleared after a successful login | `LoginViewModelTest.theTokenNeverLeavesTheTextFlow` in [tests](tests.md#tests) |
 | L4-I16 | Each exception of the login maps to exactly one `LoginFailure` (table in [behaviour](behaviour.md#specification)); an `ExpectedFailure` is never reported and any other exception is reported once | `LoginViewModelTest.everyFailureMapsToOneState` in [tests](tests.md#tests) |
-| L4-I17 | One operation runs at a time, a login needs a valid token, and a logout runs only after the confirmation | `LoginViewModelTest.oneOperationRunsAtATime` in [tests](tests.md#tests) |
+| L4-I17 | One operation runs at a time, a login needs a text that is not blank, and a logout runs only after the confirmation | `LoginViewModelTest.oneOperationRunsAtATime` in [tests](tests.md#tests) |
 | L4-I18 | `LoginUiState` follows the session: the status, the account fields and the two permission flags are those of `Session`, and the initial state is `LoginUiState.Loading` | `LoginViewModelTest.theStateFollowsTheSession` in [tests](tests.md#tests) |
 | L4-I19 | The account row of Settings follows the session as the table of [behaviour](behaviour.md#states) says, and the initial state is `Loading` | `SettingsViewModelTest.theAccountRowFollowsTheSession` in [tests](tests.md#tests) |
 | L4-I20 | `VnListUiState` follows the session as the table of [behaviour](behaviour.md#states) says, and the initial state is `Loading` | `VnListViewModelTest.theStateFollowsTheSession` in [tests](tests.md#tests) |
@@ -650,3 +659,4 @@ The drawables `ds_ic_visibility.xml` and `ds_ic_visibility_off.xml`, in `domain/
 | L4-I24 | A file whose bytes were altered is never read as a session: it is handled as a corrupted file | `SessionDataStoreDataSourceTest.anAlteredFileReadsAsNothingStored` in [tests](tests.md#tests) |
 | L4-I25 | With the real API, the account and the permissions of `/authinfo` are stored and read back, `withToken` hands the same token out, and an unknown token expires the session | `SessionContractTest` in [tests](tests.md#tests) |
 | L4-I26 | A token with `listread` or `listwrite` missing is accepted, and the Login screen shows one warning per missing permission, `listread` first | `LoginViewModelTest.aTokenWithoutPermissionsIsAccepted` and the acceptance criterion 9 in [tests](tests.md#tests) |
+| L4-I27 | A token that an HTTP header cannot carry gives `NetworkException.Unauthorized` without a request and without a report, and no message holds it | `SessionRemoteDataSourceTest.aTokenThatAHeaderCannotCarryIsRefusedWithoutARequest` and `VndbAuthTest` in [tests](tests.md#tests) |
