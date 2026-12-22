@@ -50,7 +50,7 @@ Status: Decided by the project owner on 2026-12-21 and 2026-12-22 (questions Q1 
 
 **The modules.** Three modules are created: `:domain:session` (pure JVM, `LogInUseCase` and `LogOutUseCase`), `:domain:web` (Android without Compose, `openCustomTab`) and `:feature:login`.
 
-**The tests.** A test of a class that depends on a Repository or a use case of another module mocks that dependency with `declareMock` of `koin-test` in a `@Before` function, and gets the class under test from Koin; mockk creates the mocks (`TEST-12`). Every other double stays a fake.
+**The tests.** A test of a class that depends on a Repository or a use case of another module mocks that dependency with `declareMock` of `koin-test` in a `@Before` function, and gets the class under test from Koin; mockk creates the mocks (`TEST-12`). Every other double stays a fake, except the static functions of `AndroidKeystore`, which are mocked with `mockkStatic`.
 
 ## Alternatives considered
 | Alternative | Why it was not retained |
@@ -73,7 +73,7 @@ Status: Decided by the project owner on 2026-12-21 and 2026-12-22 (questions Q1 
 - A Keystore key that is lost logs the user out. The list owner is lost with the file, so the next login clears the list and the details cache, and the next synchronisation fetches the list again.
 - The token stays valid on VNDB after a logout, until the user deletes it there: the app makes no request at logout.
 - The app gains `datastore-preferences`, `datastore-tink` (which brings `tink-android` and `gson`) and `androidx.browser`; the tests gain mockk.
-- `AndroidKeystoreAead` has no JVM test. The acceptance criteria on the emulator cover it.
+- The rules of `AndroidKeystoreAead` around the key have JVM tests, on a mocked `AndroidKeystore`. The real Keystore is covered by the acceptance criteria on the emulator only.
 - Rules changed with this record: `SEC-1`, `SEC-5` and `SEC-6` are amended, `API-OVR-5` and `API-EDIT-2` become Decided, and `TEST-12` is created.
 - The open point of ADR 0011 about the `401`, and the open point of ADR 0024 about the details cache at logout, are answered here.
 - Documents changed with this record: [security and privacy](../architecture/security-and-privacy.md), [data layer](../architecture/data-layer.md), [modules](../architecture/modules.md), [dependencies](../architecture/dependencies.md), [testing](../process/testing.md), [lots](../process/lots.md), [roadmap](../roadmap.md), [navigation and screens](../product/navigation-and-screens.md), [UI principles](../product/ui-principles.md), [scope](../product/scope.md), [API overview](../api/overview.md), [sync](../api/sync.md), [list editing](../api/list-editing.md), [field sets](../api/field-sets.md).

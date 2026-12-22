@@ -366,7 +366,7 @@ Guarantees:
 5. The two functions are synchronised, so the class is safe to call from concurrent threads.
 
 `:app` wiring.
-- `app/build.gradle.kts` gains `implementation(projects.feature.login)`, `implementation(libs.androidx.datastore.tink)` and `testImplementation(projects.domain.session)` (`AppModuleTest` names the Repository and the two use cases).
+- `app/build.gradle.kts` gains `implementation(projects.feature.login)`, `implementation(libs.androidx.datastore.tink)` and `testImplementation(projects.domain.session)` (`AppModuleTest` names the Repository and the two use cases), and `testImplementation(libs.mockk)` (`AndroidKeystoreAeadTest`).
 - `AppModule.kt`: `appStateModule` gains `single<Aead> { AndroidKeystoreAead() }`; `appModule` includes `loginFeatureModule` after `settingsFeatureModule`.
 - `AppNavigator.kt` gains one function:
 ```kotlin
