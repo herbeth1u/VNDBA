@@ -34,7 +34,7 @@ Out:
 | `:core:info` | `AppInfo.dataStoreDirectory` | none |
 | `:data:session` | models, `TokenCipher`, `SessionException`, the DataStore source, `SessionRepository` (extended), `sessionDataModule`, tests | adds `:core:common`, `:core:info`, `:core:logging` and `:core:network` (`:data -> :core`); keeps `:support:vndbclient` and `:support:vndbmodel`; adds `libs.androidx.datastore.preferences`; stays a pure JVM module |
 | `:domain:session` (new) | `TokenFormat`, `LogInUseCase`, `LogOutUseCase`, `sessionDomainModule`, tests | `api(projects.data.session)`, `implementation(projects.data.vnlist)`, `implementation(projects.data.vndetails)` (`:domain -> :data`); no `:support`, no `:feature`; pure JVM |
-| `:domain:designsystem` | `rememberExternalLinkOpener` | adds `libs.androidx.browser`; no new project edge |
+| `:domain:designsystem` | `rememberExternalLinkOpener`, the icons `AppIcon.Visibility` and `AppIcon.VisibilityOff` | adds `libs.androidx.browser`; no new project edge |
 | `:feature:login` (new) | `LoginKey`, `loginEntries`, `LoginViewModel`, `LoginRoute`, `LoginScreen`, `loginFeatureModule`, strings, previews, tests | `:feature -> :domain:designsystem`, `:domain:session`, `:data:session`, `:core:common`, `:core:logging`, `:core:network`; no other `:feature` |
 | `:feature:settings` | the account row, `SettingsUiState`, `SettingsViewModel`, `settingsEntries(onOpenLogin)` | adds `:data:session`, `:core:common`, `:core:logging`; no other feature |
 | `:feature:vnlist` | `VnListUiState` with `NotConnected` and `TokenRejected`, `VnListViewModel`, `vnListEntries(onOpenLogin)` | adds `:data:session`, `:core:common`, `:core:logging`; no other feature |
@@ -76,7 +76,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Startup | no reaction: `AppViewModel` is unchanged, and creating the graph of `appModule` does no disk or Keystore access | [behaviour](behaviour.md#startup), `L4-I22` |
 | Token format | `TokenFormat.normalise`: trimmed, 1 to 64 characters of `a-z0-9-`; a capital letter gives `null`; the format does not check the z-base-32 alphabet or the dashes | [contracts](contracts.md#5-use-cases-of-domainsession), `L4-I11`, `L4-I13` |
 | Navigation | `LoginKey` is a destination without list-detail metadata, pushed once by `AppNavigator.navigateOnce`, on the stack of the destination that opened it; after a login the screen stays and shows the account | [contracts](contracts.md#6-the-keystore-cipher-and-the-wiring-in-app) |
-| Login screen | one column, at most 640 dp: status card, token field with a Show / Hide text button, "Create a token on VNDB", "Log in", the warning cards, "Log out" with a confirmation dialog | [behaviour](behaviour.md#the-login-screen) |
+| Login screen | one column, at most 640 dp: status card, token field with an eye icon that shows and hides the text, "Create a token on VNDB", "Log in", the warning cards, "Log out" with a confirmation dialog | [behaviour](behaviour.md#the-login-screen) |
 | Failure mapping | a rejected token, an offline device, a rate limit, a server error and an unexpected error each have their own `LoginFailure` and their own text; the token never appears in a message | [behaviour](behaviour.md#specification) |
 | Mocks | mockk for the Repositories and use cases of other modules (TEST-12); every other double is a fake | [tests](tests.md#tests) |
 | Permissions | only `listread` and `listwrite` are stored, as given by `/authinfo`; a missing one never blocks the login | `L4-I9`, `L4-I26` |

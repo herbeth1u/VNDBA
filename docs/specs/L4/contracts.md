@@ -597,6 +597,14 @@ mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 ```
 No other library is added.
 
+### 12. The two icons of the token field in `:domain:designsystem`
+Module `:domain:designsystem`, file `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/icons/AppIcon.kt`. The enum gains two entries after `Offline`:
+```kotlin
+Visibility(R.drawable.ds_ic_visibility),
+VisibilityOff(R.drawable.ds_ic_visibility_off),
+```
+The drawables `ds_ic_visibility.xml` and `ds_ic_visibility_off.xml`, in `domain/designsystem/src/main/res/drawable/`, are the Material Symbols `visibility` and `visibility_off`, in the style of the existing icons. The owner agreed to the two icons in the review of the pull request 180.
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
