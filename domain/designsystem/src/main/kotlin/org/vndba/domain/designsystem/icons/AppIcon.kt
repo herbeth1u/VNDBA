@@ -32,6 +32,8 @@ enum class AppIcon(
     Close(R.drawable.ds_ic_close),
     Error(R.drawable.ds_ic_error),
     Offline(R.drawable.ds_ic_cloud_off),
+    Visibility(R.drawable.ds_ic_visibility),
+    VisibilityOff(R.drawable.ds_ic_visibility_off),
     ;
 
     @Composable
