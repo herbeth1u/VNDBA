@@ -125,7 +125,7 @@ The keys `settings_empty_title` and `settings_empty_message` are deleted. `setti
 | Permission names | `listread`, `listwrite` | API names | the two permissions that the app reads | `SessionRepository` |
 | `AndroidKeystoreAead.KEY_ALIAS` | `vndba_session_key` | alias | the Keystore key of the session file (AES-256 in GCM mode, made by `AndroidKeystore.generateNewAes256GcmKey`) | constant in `AndroidKeystoreAead.kt` |
 | Associated data | the bytes of `SESSION_FILE_NAME` | bytes | binds the encrypted content to this file | `createSessionDataStore` |
-| `TOKEN_PAGE_URL` | `https://vndb.org/u/tokens` | URL | the page that creates a token | constant in `LoginRoute.kt` |
+| `TOKEN_PAGE_URL` | `https://vndb.org/u/tokens` | URL | the page that creates a token | constant in `LoginRoute.kt`, until [telemetry lot T5](../../telemetry/lot-5.md#open-points) moves it to the remote configuration |
 | Stop timeout of `stateIn` | 5000 | ms | `SharingStarted.WhileSubscribed(5_000)` of the three ViewModels (`AppViewModel` uses the same value) | each ViewModel file |
 | Content width cap | 640 | dp | Login and Settings content (`UI-7`) | each Screen file |
 | Block padding and spacing | 16 and 16 | dp | padding of the Login column and gap between its blocks | `LoginScreen.kt` |
