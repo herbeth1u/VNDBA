@@ -1,5 +1,6 @@
 package org.vndba.app
 
+import androidx.datastore.core.DataStore
 import com.google.crypto.tink.Aead
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -10,6 +11,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,6 +23,8 @@ import org.koin.test.verify.verify
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.network.HttpCaller
+import org.vndba.data.session.SessionRepository
 import org.vndba.data.vndetails.VnDetailsAccessEntity
 import org.vndba.data.vndetails.VnDetailsBlobEntity
 import org.vndba.data.vndetails.VnDetailsDao
@@ -31,10 +35,14 @@ import org.vndba.data.vnlist.UlistLabelEntity
 import org.vndba.data.vnlist.VnEntity
 import org.vndba.data.vnlist.VnListDao
 import org.vndba.data.vnlist.VnListRow
+import org.vndba.domain.session.LogInUseCase
+import org.vndba.domain.session.LogOutUseCase
 import org.vndba.feature.explore.ExploreViewModel
+import org.vndba.feature.login.LoginViewModel
 import org.vndba.feature.search.SearchViewModel
 import org.vndba.feature.settings.SettingsViewModel
 import org.vndba.feature.vnlist.VnListViewModel
+import java.nio.file.Files
 import java.time.Clock
 
 /**
@@ -160,7 +168,37 @@ class AppModuleTest {
         koin.get<SearchViewModel>()
         koin.get<ExploreViewModel>()
         koin.get<SettingsViewModel>()
+        koin.get<LoginViewModel>()
         koin.close()
+    }
+
+    /** PROD-7: the startup creates this graph, so it does no disk access and no Keystore access. */
+    @Test
+    fun theSessionGraphResolvesWithoutTouchingTheDisk() {
+        val parent = Files.createTempDirectory("vndba-app-module").toFile()
+        val directory = parent.resolve("datastore")
+        val koin =
+            koinApplication {
+                allowOverride(true)
+                modules(appModule)
+                modules(testOverrides)
+                modules(module { single<AppInfo> { FakeAppInfo(dataStoreDirectory = directory) } })
+            }.koin
+        try {
+            koin.get<SessionRepository>()
+            koin.get<LogInUseCase>()
+            koin.get<LogOutUseCase>()
+            koin.get<LoginViewModel>()
+            koin.get<SettingsViewModel>()
+            koin.get<VnListViewModel>()
+
+            // The real cipher: a Keystore call would throw, because the JVM has no Android Keystore.
+            assertTrue(koin.get<Aead>() is AndroidKeystoreAead)
+            assertFalse(directory.exists())
+        } finally {
+            koin.close()
+            parent.deleteRecursively()
+        }
     }
 
     @Test
@@ -184,7 +222,10 @@ class AppModuleTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun theAppModuleVerifies() {
-        appModule.verify()
+        // `verify()` reads the constructors, not the definitions. Two definitions build an argument themselves, and that
+        // argument is deliberately not a Koin type (errata E11 of lot L4): the DataStore of the session, which no other
+        // class may open, and the `HttpCaller` of the VNDB client. `everythingThatTheAppModuleDeclaresResolves` runs both.
+        appModule.verify(extraTypes = listOf(DataStore::class, HttpCaller::class))
     }
 
     // The negative controls of the includes live in `:data:vnlist` (`VnListKoinControlTest`): the constructor of

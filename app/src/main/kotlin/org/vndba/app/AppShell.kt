@@ -29,6 +29,8 @@ import org.vndba.app.navigation.navigationSuiteLayoutFor
 import org.vndba.app.navigation.rememberNavigationState
 import org.vndba.app.navigation.toEntries
 import org.vndba.feature.explore.exploreEntries
+import org.vndba.feature.login.LoginKey
+import org.vndba.feature.login.loginEntries
 import org.vndba.feature.search.searchEntries
 import org.vndba.feature.settings.settingsEntries
 import org.vndba.feature.vnlist.vnListEntries
@@ -48,10 +50,11 @@ fun AppShell(modifier: Modifier = Modifier) {
     val entryProvider =
         remember(navigator) {
             entryProvider<NavKey> {
-                vnListEntries()
+                vnListEntries(onOpenLogin = { navigator.navigateOnce(LoginKey) })
                 searchEntries()
                 exploreEntries()
-                settingsEntries()
+                settingsEntries(onOpenLogin = { navigator.navigateOnce(LoginKey) })
+                loginEntries(onBack = { navigator.goBack() })
                 debugEntries(navigator)
             }
         }

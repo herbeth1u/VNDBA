@@ -8,12 +8,13 @@ import androidx.navigation3.runtime.NavKey
 /**
  * The navigation entries of the feature (ARCH-NAV-11). The list is the list pane of the list-detail scene; from 600 dp
  * the detail pane shows the placeholder until a detail is open (ARCH-NAV-6). The detail entries belong to lot L8.
+ * `:app` implements [onOpenLogin], which opens the Login screen.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
-fun EntryProviderScope<NavKey>.vnListEntries() {
+fun EntryProviderScope<NavKey>.vnListEntries(onOpenLogin: () -> Unit) {
     entry<VnListKey>(
         metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { VnListDetailPlaceholder() }),
     ) {
-        VnListRoute()
+        VnListRoute(onOpenLogin = onOpenLogin)
     }
 }

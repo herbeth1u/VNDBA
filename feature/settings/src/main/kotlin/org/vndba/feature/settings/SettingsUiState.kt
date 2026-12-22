@@ -1,6 +1,10 @@
 package org.vndba.feature.settings
 
-/** What the Screen shows (ARCH-STATE-7). Lot L1 has no data: the screen is an empty state. Lot L6 fills it in. */
-enum class SettingsUiState {
-    Empty,
-}
+/** What the second line of the account row says. [LimitedAccess] is a token without `listread` or `listwrite`. */
+enum class AccountRowStatus { Loading, NotConnected, Connected, LimitedAccess, Expired }
+
+/** What the Screen shows (ARCH-STATE-7). [username] is empty when no account is known. */
+data class SettingsUiState(
+    val accountStatus: AccountRowStatus,
+    val username: String,
+)

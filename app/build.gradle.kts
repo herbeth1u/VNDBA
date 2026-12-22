@@ -32,9 +32,10 @@ dependencies {
     implementation(projects.feature.search)
     implementation(projects.feature.explore)
     implementation(projects.feature.settings)
+    implementation(projects.feature.login)
     implementation(projects.domain.designsystem)
     implementation(projects.data.vnlist)
-    // The entities of `:data:vndetails` are listed in `@Database` (ARCH-DEP-7). No Koin module of it is included yet.
+    // The entities of `:data:vndetails` are listed in `@Database` (ARCH-DEP-7).
     implementation(projects.data.vndetails)
     implementation(projects.core.common)
     // `HttpLogSink` is bound in `AppModule` (it is read in debug builds only); `NetworkException` is used by tests.
@@ -64,6 +65,8 @@ dependencies {
     implementation(libs.androidx.datastore.tink)
     ksp(libs.room3.compiler)
 
+    // `AppModuleTest` names the Repository and the two use cases of the session.
+    testImplementation(projects.domain.session)
     testImplementation(libs.konsist)
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)
