@@ -2,8 +2,8 @@ package org.vndba.domain.web
 
 import android.content.ActivityNotFoundException
 import android.content.Context
-import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.net.toUri
 
 /**
  * Opens [link], an `https` address, in a custom tab (`SEC-12`). The receiver is the context of an Activity.
@@ -12,7 +12,7 @@ import androidx.browser.customtabs.CustomTabsIntent
  * open the link.
  */
 fun Context.openCustomTab(link: String) {
-    val uri = Uri.parse(link)
+    val uri = link.toUri()
     if (uri.scheme != "https") return
     try {
         CustomTabsIntent.Builder().build().launchUrl(this, uri)

@@ -409,11 +409,12 @@ android {
 
 dependencies {
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.core.ktx)
 }
 ```
 
 Guarantees:
-1. The function builds `CustomTabsIntent.Builder().build()` and calls `launchUrl(this, Uri.parse(link))`.
+1. The function builds `CustomTabsIntent.Builder().build()` and calls `launchUrl(this, link.toUri())`.
 2. It opens an address only when its scheme is `https`; any other value is ignored, so that no `file`, `content` or `intent` address can be opened.
 3. When no browser can handle the intent (`ActivityNotFoundException`), nothing happens and nothing is reported.
 4. The module does not depend on Compose and has no Koin module. A composable reads `val context = LocalContext.current` and calls `context.openCustomTab(link)` in a callback: `LoginRoute` passes `onCreateToken = { context.openCustomTab(TOKEN_PAGE_URL) }` to `LoginScreen`.
@@ -616,6 +617,8 @@ Guarantees:
 datastore = "1.3.0"
 # https://developer.android.com/jetpack/androidx/releases/browser
 browser = "1.10.0"
+# https://developer.android.com/jetpack/androidx/releases/core
+coreKtx = "1.20.0"
 # https://github.com/mockk/mockk/releases/tag/1.14.13
 mockk = "1.14.13"
 ```
@@ -624,6 +627,7 @@ and in `[libraries]`:
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-datastore-tink = { module = "androidx.datastore:datastore-tink", version.ref = "datastore" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 ```
 No other library is added. Tink comes transitively with `datastore-tink` (`tink` in `:data:session`, `tink-android` 1.20.0 in `:app`) and is not declared in the catalog.

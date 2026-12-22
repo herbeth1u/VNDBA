@@ -35,13 +35,13 @@ Out:
 | `:data:session` | models, `SessionException`, the encrypted DataStore source, `SessionRepository` (extended), `sessionDataModule`, tests | adds `:core:common`, `:core:info`, `:core:logging` and `:core:network` (`:data -> :core`); keeps `:support:vndbclient` and `:support:vndbmodel`; adds `libs.androidx.datastore.preferences` and `libs.androidx.datastore.tink`; stays a pure JVM module |
 | `:support:vndbclient` | `VndbAuth.Token.isSendable`, and the constructor check of `VndbAuth.Token` that uses it | none |
 | `:domain:session` (new) | `LogInUseCase`, `LogOutUseCase`, `sessionDomainModule`, tests | `api(projects.data.session)`, `implementation(projects.data.vnlist)`, `implementation(projects.data.vndetails)` (`:domain -> :data`); for its tests only, `testImplementation(projects.core.network)` (`:domain -> :core`); no `:support`, no `:feature`; pure JVM |
-| `:domain:web` (new) | `Context.openCustomTab` | none; an Android library without Compose; `libs.androidx.browser` |
+| `:domain:web` (new) | `Context.openCustomTab` | none; an Android library without Compose; `libs.androidx.browser` and `libs.androidx.core.ktx` |
 | `:domain:designsystem` | the icons `AppIcon.Visibility` and `AppIcon.VisibilityOff` | none |
 | `:feature:login` (new) | `LoginKey`, `loginEntries`, `LoginViewModel`, `LoginRoute`, `LoginScreen`, `loginFeatureModule`, strings, previews, tests | `:feature -> :domain:designsystem`, `:domain:session`, `:domain:web`, `:data:session`, `:core:common`, `:core:logging`, `:core:network`; no other `:feature` |
 | `:feature:settings` | the account row, `SettingsUiState`, `SettingsViewModel`, `settingsEntries(onOpenLogin)` | adds `:data:session`, `:core:common`, `:core:logging`; no other feature |
 | `:feature:vnlist` | `VnListUiState` with `NotConnected` and `TokenRejected`, `VnListViewModel`, `vnListEntries(onOpenLogin)` | adds `:data:session`, `:core:common`, `:core:logging`; no other feature |
 | `:app` | `AndroidKeystoreAead`, the binding of `Aead`, `loginFeatureModule` in `appModule`, `navigateOnce`, the entries of `AppShell`, `AndroidAppInfo.dataStoreDirectory`, tests | adds `:feature:login` (`:app -> :feature`) and, for its tests only, `:domain:session` (`:app -> :domain`); adds `libs.androidx.datastore.tink`; keeps its other edges |
-| `gradle/libs.versions.toml`, `settings.gradle.kts` | the entries `datastore`, `browser`, `mockk` and their libraries; the includes of `:feature:login`, `:domain:session` and `:domain:web` | none |
+| `gradle/libs.versions.toml`, `settings.gradle.kts` | the entries `datastore`, `browser`, `coreKtx`, `mockk` and their libraries; the includes of `:feature:login`, `:domain:session` and `:domain:web` | none |
 
 Any other module or library: stop.
 
