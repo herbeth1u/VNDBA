@@ -31,8 +31,10 @@ Status: Decided by the project owner on 2026-12-21 and 2026-12-22 (questions Q1 
 - A file that is corrupt or that cannot be decrypted is replaced by an empty one and reported once. The user is then logged out.
 
 **The token text (Q7).**
-- The app does not check the format of a token. The text must not be blank and is trimmed; VNDB is the only judge.
-- A text that an HTTP header cannot carry is refused as a `401` is, without a request and without a report. This is a rule of the transport (`VndbAuth.Token.isSendable`), not a format of the token.
+- The app does not check the format of a VNDB token (its length, its groups, its alphabet); VNDB is the only judge. The app applies two rules to the text, in this order:
+  1. The text is trimmed. A text that is empty after that is refused before any call: the button "Log in" is disabled, and `LogInUseCase` throws `IllegalArgumentException`.
+  2. The trimmed text is sent only when `VndbAuth.Token.isSendable` accepts it: it is not empty and every character is between `!` (U+0021) and `~` (U+007E), so visible ASCII without a space. This is `value.isNotEmpty() && value.all { it in '!'..'~' }`.
+- A text that the second rule refuses (a space, a line break or a control character in the middle, a character that is not ASCII) gives `NetworkException.Unauthorized`, as a `401` does, without a request and without a report. It is a rule of the transport, because an HTTP header cannot carry such a text safely; it is not a format of the token.
 
 **Reading the token, and the `401` (Q3).**
 - `SessionRepository.withToken(block)` is the only function that hands out the stored token. The `session` flow never exposes it.
