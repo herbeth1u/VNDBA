@@ -13,7 +13,7 @@ Status: draft, last reviewed 2026-12-21
 7. On failure the field keeps its text, and the line under the field says what happened ([failure table](#specification)). Nothing was stored.
 8. "Log out" opens a dialog. It says what is erased and what is not. "Log out" in the dialog erases the list, the details cache and the token on this device and keeps the preferences; "Cancel" closes the dialog. After a logout the screen is in its first state.
 9. A token that VNDB rejects later, during a session (a 401 on a call that carries the token), puts the session in the state "Expired": the account, the list and the details cache stay on the device, My VN list shows "Your token was rejected" with a "Log in again" button, and the Login screen shows a card "Token rejected" above the form, whose title is "Log in again". A successful login with the same account or another one leaves the state "Expired".
-10. A token that cannot be opened on the device (the Keystore key is gone) is dropped silently: the app is "Not logged in", the list stays (it is the same account's data) and the user logs in again. One error report is sent, if the telemetry consent allows it.
+10. A session file that cannot be decrypted on the device (the Keystore key is gone) is replaced silently by an empty one: the app is "Not logged in" and the user logs in again. The list stays on the device until that login, which clears it because its owner is no longer known; the next synchronisation fetches it again. One error report is sent, if the telemetry consent allows it.
 
 ### Who opens the screen, and how
 | From | Action | Result |
@@ -125,11 +125,8 @@ The keys `settings_empty_title` and `settings_empty_message` are deleted. `setti
 | Directory | `<filesDir>/datastore` | path | where `AndroidAppInfo.dataStoreDirectory` points | `AndroidAppInfo.kt` |
 | Preference keys | `token`, `user_id`, `username`, `permissions`, `expired`, `list_owner_id` | key names | the six keys of the file | `SessionPreferenceKeys` |
 | Permission names | `listread`, `listwrite` | API names | the two permissions that the app reads | `SessionRepository` |
-| `AndroidKeystoreTokenCipher.KEY_ALIAS` | `vndba_session_key` | alias | the Keystore key of the token | constant in `AndroidKeystoreTokenCipher.kt` |
-| `TRANSFORMATION` | `AES/GCM/NoPadding` | cipher name | the cipher of the token | the same file |
-| `KEY_SIZE_BITS` | 256 | bits | key size | the same file |
-| `TAG_SIZE_BITS` | 128 | bits | GCM tag size | the same file |
-| `NONCE_SIZE_BYTES` | 12 | bytes | nonce size (sealed bytes = 12 + length + 16) | the same file |
+| `AndroidKeystoreAead.KEY_ALIAS` | `vndba_session_key` | alias | the Keystore key of the session file (AES-256 in GCM mode, made by `AndroidKeystore.generateNewAes256GcmKey`) | constant in `AndroidKeystoreAead.kt` |
+| Associated data | the bytes of `SESSION_FILE_NAME` | bytes | binds the encrypted content to this file | `createSessionDataStore` |
 | `TOKEN_PAGE_URL` | `https://vndb.org/u/tokens` | URL | the page that creates a token | constant in `LoginRoute.kt` |
 | Stop timeout of `stateIn` | 5000 | ms | `SharingStarted.WhileSubscribed(5_000)` of the three ViewModels (`AppViewModel` uses the same value) | each ViewModel file |
 | Content width cap | 640 | dp | Login and Settings content (`UI-7`) | each Screen file |
@@ -140,7 +137,7 @@ No preference and no remote configuration key is added by this lot.
 ## States
 | State | Behaviour |
 |---|---|
-| Loading | Until the first value of `SessionRepository.session` (a DataStore read, 104 ms with a value and 36 ms without a file on API 36, 22 to 53 ms on API 26, emulator, indicative, from [preferences](../../product/preferences.md)): Login shows `LoadingBar()` under its top bar; Settings shows the row "VNDB account" with no second line; My VN list shows `LoadingBar()` under its top bar. While `operation` is `Checking`, the field is disabled and the button reads "Checking…". |
+| Loading | Until the first value of `SessionRepository.session` (a DataStore read, 104 ms with a value and 36 ms without a file on API 36, 22 to 53 ms on API 26, emulator, indicative, from [preferences](../../product/preferences.md), measured without encryption; M1 of [tests](tests.md#measurements) measures it with the decryption): Login shows `LoadingBar()` under its top bar; Settings shows the row "VNDB account" with no second line; My VN list shows `LoadingBar()` under its top bar. While `operation` is `Checking`, the field is disabled and the button reads "Checking…". |
 | Empty | Login: not applicable, the screen has no list; the state of a user who is not logged in is the first-run state below. My VN list: for a connected user, the placeholder of lot L1 ("Your list is empty") until lot L7. |
 | Error | A failed login shows the failure text under the field ([failure table](#specification)); a failed logout shows "Could not log out. Try again." in the same place. The state "Expired" is shown by the card "Token rejected" on Login and by the state "Token rejected" on My VN list. Nothing is a snackbar. |
 | Offline | A login attempt without a connection fails with "No connection. Check your network and try again." and stores nothing. Everything else works without a connection: the screens read the stored session, and a logout is local. |
@@ -182,8 +179,7 @@ What each event keeps and erases:
 | Login, stored owner differs or is absent | cleared, then the cache cleared | cleared | replaced, `expired` false | the new id | untouched |
 | Logout | cleared | cleared | removed | removed | untouched |
 | 401 in `withToken` (token unchanged since it was handed out) | kept | kept | kept, `expired` true | kept | untouched |
-| Token that cannot be opened | kept | kept | removed | kept | untouched |
-| Corrupted file | kept | kept | removed (the file is replaced) | removed | untouched |
+| File that is corrupted or cannot be decrypted | kept | kept | removed (the file is replaced) | removed | untouched |
 
 Migration: there is no data of an earlier version (5.0.0 is a rewrite). The file `session.preferences_pb` does not exist before the first login; a missing file reads as "Not logged in".
 
@@ -282,17 +278,11 @@ onToggleTokenVisible(): tokenVisible.update { !it }
 ### Reading the session: `withToken`
 ```
 SessionRepository.withToken(block):                                      // withContext(dispatchers.io)
-    stored = store.stored.first() ?: throw SessionException.NotConnected()
+    stored = store.stored.first() ?: throw SessionException.NotConnected()   // also after a file that cannot be decrypted
     if stored.expired: throw SessionException.Expired()
-    token = try { store.open(stored) }
-            catch (e: GeneralSecurityException) {
-                store.dropToken(ifSealed = stored.sealedToken)
-                errorReporter.capture(e)
-                throw SessionException.NotConnected()
-            }
-    try { return block(token) }
+    try { return block(stored.token) }
     catch (e: NetworkException.Unauthorized) {
-        store.markExpired(ifSealed = stored.sealedToken)                 // only if the stored token is still this one
+        store.markExpired(ifToken = stored.token)                        // only if the stored token is still this one
         throw e                                                          // the same instance
     }
 ```
@@ -309,10 +299,10 @@ StoredSession.toSession():
     account = Account(userId, username, Permissions("listread" in permissions, "listwrite" in permissions))
     return if (expired) Expired(account) else Connected(account)
 ```
-The flow reads the file and decodes preferences only. It never calls the cipher, so the Keystore is first used at the first login or the first `withToken`.
+The flow drops the token while it maps, so no screen receives it. The file is encrypted as a whole, so the first read of a stored session uses the Keystore; DataStore then keeps the decrypted preferences in memory, and later reads do not decrypt the file again. When no file exists, the Keystore is first used at the first login.
 
 ### The token and the memory
-The token exists in clear in three places only: the text of `LoginViewModel.token` until a login succeeds, the argument of one call of `fetchAuthInfo`, and the argument of `block` in `withToken`. It is never in a `SavedStateHandle`, a `UiState`, an exception message, a log line, a report or a file (`SEC-2`). The keyboard type `KeyboardType.Password` keeps the keyboard from learning the text.
+The token exists in clear in the memory of the process only, in four places: the text of `LoginViewModel.token` until a login succeeds, the argument of one call of `fetchAuthInfo`, the preferences that DataStore keeps in memory (and the `internal` `StoredSession` that is read from them), and the argument of `block` in `withToken`. It is never in a `SavedStateHandle`, a `UiState`, an exception message, a log line, a report or a file (`SEC-2`). The keyboard type `KeyboardType.Password` keeps the keyboard from learning the text.
 
 ### Startup
 Nothing of L4 runs at startup. `AppViewModel` does not read the session and no reaction is added to it (ADR 0020). A screen reads the session when it is shown, and creating the Koin graph does no disk access. The stored token is trusted until VNDB rejects it ([field sets](../../api/field-sets.md)): L4 calls `/authinfo` at login only, and a 401 during a session calls nothing, it marks the session as expired. Whether lot L5 calls `/authinfo` again is the first open point of the [README](README.md#open-points).
