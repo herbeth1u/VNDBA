@@ -265,6 +265,8 @@ dependencies {
     implementation(libs.koin.core)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.koin.test.junit4)
     testImplementation(libs.mockk)
 }
 ```
@@ -437,6 +439,8 @@ implementation(libs.koin.core.viewmodel)
 implementation(libs.koin.compose.viewmodel)
 
 testImplementation(libs.kotlinx.coroutines.test)
+testImplementation(libs.koin.test)
+testImplementation(libs.koin.test.junit4)
 testImplementation(libs.mockk)
 ```
 File `LoginKey.kt` and `LoginEntries.kt`.
@@ -544,7 +548,7 @@ Guarantees:
 3. `LoginScreen` has no ViewModel parameter, and `koinViewModel` is called in `LoginRoute` only (`ARCH-STATE-9`, `ARCH-STATE-10`).
 
 ### 9. The Settings hub: `:feature:settings`
-Module `:feature:settings`. Directory `feature/settings/src/main/kotlin/org/vndba/feature/settings/`. The build file gains `implementation(projects.data.session)`, `implementation(projects.core.common)`, `implementation(projects.core.logging)` and `testImplementation(libs.mockk)`.
+Module `:feature:settings`. Directory `feature/settings/src/main/kotlin/org/vndba/feature/settings/`. The build file gains `implementation(projects.data.session)`, `implementation(projects.core.common)`, `implementation(projects.core.logging)`, `testImplementation(libs.koin.test)`, `testImplementation(libs.koin.test.junit4)` and `testImplementation(libs.mockk)`.
 ```kotlin
 /** Entries: the destination receives the callback that opens the Login screen. */
 fun EntryProviderScope<NavKey>.settingsEntries(onOpenLogin: () -> Unit)
@@ -577,7 +581,7 @@ Guarantees:
 2. The screen holds no preference and no other row: the rows of the Preferences belong to lot L6.
 
 ### 10. My VN list: `:feature:vnlist`
-Module `:feature:vnlist`. Directory `feature/vnlist/src/main/kotlin/org/vndba/feature/vnlist/`. The build file gains `implementation(projects.data.session)`, `implementation(projects.core.common)`, `implementation(projects.core.logging)` and `testImplementation(libs.mockk)`.
+Module `:feature:vnlist`. Directory `feature/vnlist/src/main/kotlin/org/vndba/feature/vnlist/`. The build file gains `implementation(projects.data.session)`, `implementation(projects.core.common)`, `implementation(projects.core.logging)`, `testImplementation(libs.koin.test)`, `testImplementation(libs.koin.test.junit4)` and `testImplementation(libs.mockk)`.
 ```kotlin
 enum class VnListUiState { Loading, NotConnected, TokenRejected, Empty }
 

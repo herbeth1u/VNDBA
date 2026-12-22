@@ -19,7 +19,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 | TEST-9 | Contract tests against the real API run outside continuous integration and respect the rate policy (`API-TEST-3`, `API-TEST-8`). | Decided |
 | TEST-11 | No automated test asserts on elapsed time. A unit test is reserved for deterministic behaviour, and a time measured on a shared machine or a JVM is neither deterministic nor the need (the need is a real device, or at worst an emulator). A performance claim is checked by replaying its measurement by hand on an emulator each time the targeted function or algorithm changes, and the figures go in the pull request ([Measurement rules](#measurement-rules)). | Decided |
 | TEST-10 | A test that builds a Koin application from a top-level `val ... : Module` closes it after the test, and closes the first before it builds a second: the `Module` is one shared object and its `single` instances live until the application is closed (see [Koin tests](#koin-tests)). | Decided |
-| TEST-12 | A test of a class that depends on a Repository or a use case of another module mocks that dependency with mockk, because those classes are final and have an `internal` constructor, so no fake can be written outside their module. Everything else stays a fake: `ErrorReporter`, `AppInfo`, `AppDispatchers`, an `Aead`, a DataStore on a temporary file. | Decided |
+| TEST-12 | A test of a class that depends on a Repository or a use case of another module mocks that dependency with `declareMock` of `koin-test`, called in a `@Before` function, and gets the class under test from Koin (see [Koin tests](#koin-tests)). mockk creates the mocks. No fake can be written there, because those classes are final and have an `internal` constructor. Everything else stays a fake: `ErrorReporter`, `AppInfo`, `AppDispatchers`, an `Aead`, a DataStore on a temporary file. | Decided |
 
 ## Test pyramid
 From the base up. The base is large and fast; the top is small and slow.
@@ -92,6 +92,20 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - `verify()` needs `extraTypes` for runtime parameters such as `SavedStateHandle` and `Context`. Each module must `includes` what it needs.
 - A ViewModel created with `koinViewModel { parametersOf(key) }` is tested with the key given to Koin. Koin injects `SavedStateHandle` and combines it with the parameters; a JVM test proved it.
 - `KoinTestRule` is `org.koin.test.KoinTestRule`.
+- Mocks of the Repositories and use cases of other modules (`TEST-12`): the test class implements `KoinTest`, `KoinTestRule` loads the real Koin module of the class under test and a module with the fakes, and `MockProviderRule` tells `declareMock` to use mockk. `declareMock` replaces the definition in the running Koin application, so it is called after the rule has started it, in `@Before`, and before the class under test is resolved. The rule closes the application after each test (`TEST-10`), so each test starts with new mocks.
+  ```kotlin
+  class LogOutUseCaseTest : KoinTest {
+      @get:Rule val koinRule = KoinTestRule.create { modules(sessionDomainModule, fakesModule) }
+      @get:Rule val mockRule = MockProviderRule.create { mockkClass(it) }
+
+      private lateinit var vnListRepository: VnListRepository
+
+      @Before fun setUp() {
+          vnListRepository = declareMock { coEvery { clearList() } just runs }
+      }
+  }
+  ```
+  Measured on 2026-12-22 on JDK 21 in `:app` (Koin 4.2.2, mockk 1.14.13; prototype P6 of the [references of lot L4](../specs/L4/references.md#prototypes-and-measurements)).
 - A test that builds a `koinApplication` from a top-level `val ... : Module` closes it after the test (`KoinApplication.close()`), and closes the first before it builds a second (`TEST-10`). A top-level `Module` is one object shared by every application that loads it, and its `single` definitions keep their instance until the application is closed (errata E6 of lot L2).
 
 ## Robolectric policy

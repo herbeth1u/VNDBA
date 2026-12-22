@@ -82,7 +82,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Navigation | `LoginKey` is a destination without list-detail metadata, pushed once by `AppNavigator.navigateOnce`, on the stack of the destination that opened it; after a login the screen stays and shows the account | [contracts](contracts.md#6-the-keystore-cipher-and-the-wiring-in-app) |
 | Login screen | one column, at most 640 dp: status card, token field with an eye icon that shows and hides the text, "Create a token on VNDB", "Log in", the warning cards, "Log out" with a confirmation dialog | [behaviour](behaviour.md#the-login-screen) |
 | Failure mapping | a rejected token, an offline device, a rate limit, a server error and an unexpected error each have their own `LoginFailure` and their own text; the token never appears in a message | [behaviour](behaviour.md#specification) |
-| Mocks | mockk for the Repositories and use cases of other modules (TEST-12); every other double is a fake | [tests](tests.md#tests) |
+| Mocks | `declareMock` of `koin-test`, with mockk, in a `@Before` function for the Repositories and use cases of other modules (TEST-12); every other double is a fake | [tests](tests.md#tests) |
 | Permissions | only `listread` and `listwrite` are stored, as given by `/authinfo`; a missing one never blocks the login | `L4-I9`, `L4-I26` |
 | Settings label | the row is named "VNDB account"; the documents that said "Login" are amended by step 1 | [steps](steps.md#steps) |
 
