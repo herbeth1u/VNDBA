@@ -44,12 +44,18 @@ The figures of P1 to P3 were taken on a JVM on the development PC (Windows, Grad
 - Control: the scanner had loaded 471 code signatures. They match `com.google.android.gms` and `com.google.firebase`, and none matches Tink, `gson` or DataStore.
 - Not covered: `androidx.browser` was not in the APK, and the scanner does not read `.so` files. The job `release-build` scans the real APK in each pull request.
 
+### P6 `declareMock` with mockk on the classes of the project (TEST-12)
+- Method: a JUnit 4 test in `:app`, in the same throwaway worktree, with Koin 4.2.2, mockk 1.14.13 and JDK 21. `KoinTestRule` loads a module that includes the real `vnListDataModule` and `vnDetailsDataModule` and declares a small use case; `MockProviderRule` gives `mockkClass(it)`; `@Before` calls `declareMock` for `VnListRepository` and `VnDetailsRepository`.
+- Figures: 3 tests, 0 failure. The use case resolved by Koin gets the two mocks, and `coVerifyOrder` sees the calls in order; a second test starts with new mocks; a mocked use case replaces the `factoryOf` of its module.
+- Not covered: a ViewModel declared with `viewModelOf`. Its first use is step 7.
+
 ### Reference figure kept from another document
 The cold read of a DataStore file in this project took 104 ms with a value and 36 ms without a file on API 36, and 22 to 53 ms on API 26 (emulator, indicative; [preferences](../../product/preferences.md)). M1 of [tests](tests.md#measurements) takes 250 ms as its alert level from these figures. The replay of M1 and M2 on the emulator is the step 9.
 
 ## Rejected options
 - A `DataStore<Preferences>` as a Koin type, resolved by the Repository: rejected, because only `SessionDataStoreDataSource` may touch the file, and a Koin type of the store would let any module of the graph open it (`ARCH-MOD-12`). The DataStore is built inside the `single` definition of `SessionDataStoreDataSource`, with the directory of `AppInfo` and a scope that has the exception handler (`L4-I22`).
-- An interface in front of each Repository so that tests could use fakes: rejected, because the Repositories are final classes with an `internal` constructor by the rules of the project, and the overview says that use cases depend on the concrete Repositories. TEST-12 allows mockk for them and keeps every other double a fake.
+- An interface in front of each Repository so that tests could use fakes: rejected, because the Repositories are final classes with an `internal` constructor by the rules of the project, and the overview says that use cases depend on the concrete Repositories. TEST-12 allows mocks for them and keeps every other double a fake.
+- Mocks created by a direct call to `mockk()`: rejected by the owner in the review of the pull request 181, in favour of `declareMock`, which uses the Koin modules of the project (P6).
 - A cipher written by hand (`javax.crypto` and the Keystore API) around the token only: rejected by the owner (Q6), because `datastore-tink` does it with less code to maintain. The cost is accepted: a file that cannot be decrypted loses the list owner with the token.
 - The Tink keyset of the official sample (`AndroidKeysetManager`, a keyset in `SharedPreferences` encrypted by a Keystore key): rejected, because it adds a second file and a second key for no gain here. `AndroidKeystore` gives an `Aead` whose key is in the Keystore (`SEC-1`).
 - A check of the token format in the app (`TokenFormat`: 1 to 64 characters of `a-z`, `0-9` and `-`): rejected by the owner (Q7). VNDB judges the token, and a change of its format would lock the users out of the app.

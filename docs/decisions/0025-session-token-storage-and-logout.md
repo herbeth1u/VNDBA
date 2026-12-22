@@ -50,7 +50,7 @@ Status: Decided by the project owner on 2026-12-21 and 2026-12-22 (questions Q1 
 
 **The modules.** Three modules are created: `:domain:session` (pure JVM, `LogInUseCase` and `LogOutUseCase`), `:domain:web` (Android without Compose, `openCustomTab`) and `:feature:login`.
 
-**The tests.** A test of a class that depends on a Repository or a use case of another module mocks that dependency with mockk (`TEST-12`). Every other double stays a fake.
+**The tests.** A test of a class that depends on a Repository or a use case of another module mocks that dependency with `declareMock` of `koin-test` in a `@Before` function, and gets the class under test from Koin; mockk creates the mocks (`TEST-12`). Every other double stays a fake.
 
 ## Alternatives considered
 | Alternative | Why it was not retained |
@@ -65,6 +65,7 @@ Status: Decided by the project owner on 2026-12-21 and 2026-12-22 (questions Q1 
 | Closing the Login screen after a successful login | The user must see the account, the permissions and the warnings (Q2) |
 | Checking the stored token with `/authinfo` at startup | The startup never depends on the network (`PROD-7`) |
 | A `DataStore<Preferences>` as a Koin type | Any module of the graph could open the file (`ARCH-MOD-12`) |
+| Mocks created by a direct call to `mockk()` and given to the constructor | Rejected by the owner in the review of the pull request 181: the unit tests use Koin, through `declareMock` in a `@Before` function |
 | An interface in front of each Repository, so that tests use fakes | The Repositories are final classes by the rules of the project, and the use cases depend on them directly |
 
 ## Consequences
@@ -84,6 +85,7 @@ The prototypes were throwaway code on 2026-12-21 and 2026-12-22, with a made-up 
 - Measured (emulator, indicative, API 26 and API 36, release build with R8 and no keep rule): the value is read back after the store is closed and built again, and the file does not contain the key name. After the Keystore key is deleted, the read gives nothing, the handler is called once, and the next write and read work.
 - Measured (JVM): mockk 1.14.13 mocks a final class with an `internal` constructor on JDK 21. JDK 21 prints a harmless warning about a dynamic Java agent.
 - Measured (fdroidserver 2.4.6, APK mode): the scanner finds nothing in a debug APK that holds the classes of `datastore-tink`, `tink-android` and `gson` under their own names, nor in the release APK (`QUAL-9`).
+- Measured (JVM): `declareMock` with mockk replaces, in the real Koin modules, two Repositories that are final with an `internal` constructor, and a use case. Each test starts with new mocks.
 - Not tested: the branch that replaces an invalid Keystore key (a deleted key is a missing key, not an invalid one), and any physical phone.
 - Not measured yet: the time of the first session read with the decryption, and of the first Keystore encryption. Step 9 of the lot measures both.
 
