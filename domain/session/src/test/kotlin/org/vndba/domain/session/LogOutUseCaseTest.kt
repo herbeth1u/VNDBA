@@ -1,0 +1,111 @@
+package org.vndba.domain.session
+
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.confirmVerified
+import io.mockk.just
+import io.mockk.mockkClass
+import io.mockk.runs
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.koin.test.KoinTest
+import org.koin.test.KoinTestRule
+import org.koin.test.get
+import org.koin.test.mock.MockProviderRule
+import org.koin.test.mock.declareMock
+import org.vndba.data.session.SessionRepository
+import org.vndba.data.vndetails.VnDetailsRepository
+import org.vndba.data.vnlist.VnListRepository
+
+/** `L4-I14`. The three Repositories are mocks (TEST-12): a call that is not stubbed, such as a request, throws. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class LogOutUseCaseTest : KoinTest {
+    @get:Rule
+    val koinRule = KoinTestRule.create { modules(sessionDomainModule) }
+
+    @get:Rule
+    val mockRule = MockProviderRule.create { mockkClass(it) }
+
+    private lateinit var sessionRepository: SessionRepository
+    private lateinit var vnListRepository: VnListRepository
+    private lateinit var vnDetailsRepository: VnDetailsRepository
+
+    @Before
+    fun setUp() {
+        sessionRepository = declareMock { coEvery { clearSession() } just runs }
+        vnListRepository = declareMock { coEvery { clearList() } just runs }
+        vnDetailsRepository = declareMock { coEvery { clearDetailsCache() } just runs }
+    }
+
+    @Test
+    fun theThreeStepsRunInOrder() =
+        runTest(UnconfinedTestDispatcher()) {
+            get<LogOutUseCase>()()
+
+            verifyTheThreeSteps()
+            confirmNothingElseWasCalled()
+        }
+
+    @Test
+    fun aFailureStopsTheLaterSteps() =
+        runTest(UnconfinedTestDispatcher()) {
+            val failure = IllegalStateException("test")
+            val logOut = get<LogOutUseCase>()
+
+            coEvery { vnDetailsRepository.clearDetailsCache() } throws failure
+            assertPropagated(failure, runCatching { logOut() }.exceptionOrNull())
+            coVerify(exactly = 1) { vnListRepository.clearList() }
+            coVerify(exactly = 1) { vnDetailsRepository.clearDetailsCache() }
+            confirmNothingElseWasCalled()
+
+            coEvery { vnListRepository.clearList() } throws failure
+            assertPropagated(failure, runCatching { logOut() }.exceptionOrNull())
+            coVerify(exactly = 2) { vnListRepository.clearList() }
+            coVerify(exactly = 1) { vnDetailsRepository.clearDetailsCache() }
+            confirmNothingElseWasCalled()
+        }
+
+    @Test
+    fun theStepsFinishWhenTheCallerIsCancelled() =
+        runTest(UnconfinedTestDispatcher()) {
+            val latch = CompletableDeferred<Unit>()
+            coEvery { vnListRepository.clearList() } coAnswers { latch.await() }
+            val logOut = get<LogOutUseCase>()
+
+            val caller = launch { logOut() }
+            coVerify(exactly = 1) { vnListRepository.clearList() }
+            coVerify(exactly = 0) { vnDetailsRepository.clearDetailsCache() }
+            caller.cancel()
+            latch.complete(Unit)
+            caller.join()
+
+            assertTrue("the caller was cancelled", caller.isCancelled)
+            verifyTheThreeSteps()
+        }
+
+    /**
+     * Not `assertSame`: when assertions are on, as in a test, `withContext` rethrows a copy of the exception whose cause
+     * is the original (stack trace recovery of the coroutines library).
+     */
+    private fun assertPropagated(
+        expected: Throwable,
+        actual: Throwable?,
+    ) = assertTrue("expected $expected, got $actual", actual === expected || actual?.cause === expected)
+
+    private fun verifyTheThreeSteps() =
+        coVerifyOrder {
+            vnListRepository.clearList()
+            vnDetailsRepository.clearDetailsCache()
+            sessionRepository.clearSession()
+        }
+
+    private fun confirmNothingElseWasCalled() = confirmVerified(sessionRepository, vnListRepository, vnDetailsRepository)
+}
