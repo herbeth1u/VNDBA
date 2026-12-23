@@ -5,6 +5,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.info.AppInfo
@@ -15,6 +16,9 @@ import org.vndba.data.session.datastore.createSessionDataStore
 import org.vndba.data.session.remote.SessionRemoteDataSource
 import org.vndba.support.vndbclient.vndbClientModule
 
+/** The qualifier of the scope in which the DataStore of the session lives. A test replaces it. */
+internal const val SESSION_STORE_SCOPE: String = "session-store"
+
 /**
  * The Koin module of `:data:session` (ARCH-MOD-9). Nothing here makes a request, reads the disk or uses the Keystore
  * when it is created (`PROD-7`). `:app` provides `Aead`, `AppInfo`, `AppDispatchers` and `ErrorReporter`.
@@ -23,13 +27,16 @@ val sessionDataModule: Module =
     module {
         includes(vndbClientModule)
         singleOf(::SessionRemoteDataSource)
+        single<CoroutineScope>(named(SESSION_STORE_SCOPE)) {
+            val dispatchers = get<AppDispatchers>()
+            val handler =
+                errorReportingExceptionHandler(get<ErrorReporter>(), CoroutineScope(SupervisorJob() + dispatchers.io))
+            CoroutineScope(SupervisorJob() + dispatchers.io + handler)
+        }
         // The DataStore is not a definition of its own: only the DataSource may touch the file (ARCH-MOD-12).
         single {
-            val dispatchers = get<AppDispatchers>()
             val errorReporter = get<ErrorReporter>()
-            val handler =
-                errorReportingExceptionHandler(errorReporter, CoroutineScope(SupervisorJob() + dispatchers.io))
-            val scope = CoroutineScope(SupervisorJob() + dispatchers.io + handler)
+            val scope = get<CoroutineScope>(named(SESSION_STORE_SCOPE))
             SessionDataStoreDataSource(
                 createSessionDataStore(
                     directory = get<AppInfo>().dataStoreDirectory,
