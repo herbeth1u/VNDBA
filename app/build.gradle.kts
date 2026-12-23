@@ -14,6 +14,7 @@ android {
         // BUILD-7: literals, and nowhere else. versionCode = major * 10000 + minor * 100 + patch.
         versionCode = 50000
         versionName = "5.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // `android.util.Log` returns default values on the JVM, so a unit test can run the debug branch of AppErrorReporter.
@@ -73,4 +74,12 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
+
+    // The instrumented tests name `SessionRepository` and replace the `OkHttpClient` of the VNDB client.
+    androidTestImplementation(projects.data.session)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.okhttp)
 }
