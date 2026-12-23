@@ -9,8 +9,8 @@ data class ModuleEdge(
 }
 
 /**
- * The rules of `ARCH-DEP-1` to `ARCH-DEP-5` and `ARCH-DEP-10` as pure functions, so that they are tested without
- * Gradle. The matrix is the one of docs/architecture/dependency-rules.md. A same-root edge is allowed only for the
+ * The rules of `ARCH-DEP-1` to `ARCH-DEP-5`, `ARCH-DEP-10` and `ARCH-DEP-11` as pure functions, so that they are tested
+ * without Gradle. The matrix is the one of docs/architecture/dependency-rules.md. A same-root edge is allowed only for the
  * roots whose row says so, and never for a module towards itself.
  */
 object ModuleGraphRules {
@@ -19,6 +19,9 @@ object ModuleGraphRules {
      * module (ARCH-DEP-10, ADR 0022).
      */
     const val EXPOSED_VOCABULARY_MODULE: String = ":support:vndbmodel"
+
+    /** The modules that hold test code only (ARCH-DEP-11). */
+    val TEST_MODULES: Set<String> = setOf(":core:testing", ":support:vndbtesting")
 
     private val vocabularyRoots = setOf("app", "feature", "domain")
 
@@ -44,7 +47,7 @@ object ModuleGraphRules {
 
     fun checkEdges(edges: Collection<ModuleEdge>): List<String> {
         val unique = edges.filter { it.from != it.to }.distinctBy { it.from to it.to }
-        return (matrixViolations(unique) + cycleViolations(unique)).sorted()
+        return (matrixViolations(unique) + testModuleViolations(unique) + cycleViolations(unique)).sorted()
     }
 
     private fun matrixViolations(edges: List<ModuleEdge>): List<String> =
@@ -59,6 +62,15 @@ object ModuleGraphRules {
                 "${edge.from} -> ${edge.to} is forbidden: ${explain(fromRoot, toRoot)}${how(edge)}"
             }
         }
+
+    /** The edges come from the production classpaths only, so a `testImplementation` is never one of them. */
+    private fun testModuleViolations(edges: List<ModuleEdge>): List<String> =
+        edges
+            .filter { it.to in TEST_MODULES && it.from !in TEST_MODULES }
+            .map {
+                "${it.from} -> ${it.to} is forbidden: a module of test code is reached by test classpaths only " +
+                    "(ARCH-DEP-11)${how(it)}"
+            }
 
     private fun isExposedVocabulary(
         edge: ModuleEdge,
