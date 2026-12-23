@@ -42,14 +42,14 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Login | Token entry, permissions, logout, warnings | Yes ([L4 specification](../specs/L4/behaviour.md)) | L4 |
 | Welcome | Shown while the telemetry consent is unknown: presents the app, explains the consent, Accept and Decline | Partly (content blocks and buttons decided; texts and visuals open) | T2 |
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |
-| First run without login | What a user who is not logged in sees | Business rules yes; the My VN list message yes ([L4 specification](../specs/L4/behaviour.md#states)); the banner above the list no | L4 and L7 |
+| First run without login | What a user who is not logged in sees | Business rules yes; the My VN list message yes ([L4 specification](../specs/L4/behaviour.md#states)); the banner of a limited session yes ([L5 specification](../specs/L5/behaviour.md#the-my-vn-list-screen)); the banner of an expired session above the list no | L4, L5 and L7 |
 
 ## Not logged in (first run)
 Status: Decided (business rules from the project owner).
 - The app never forces authentication at first start. The user can discover the app, with non-blocking visual messages that tell them what they can do more by creating an account.
 - Those prompts are watermark-style messages with a login button. For example, My VN list shows such a watermark inviting the user to log in, with a button, when nobody is logged in.
 - All other public, read-only content that does not need a VNDB token (for example Search, VN details, Rankings, Statistics) is accessible without being logged in.
-- The message of My VN list and its button are specified by lot L4; the banner above the real list when the session is expired or limited is specified by lot L7.
+- The message of My VN list and its button are specified by lot L4; the banner of a limited session is specified by lot L5, and the banner of an expired session above the list by lot L7.
 
 ## Welcome screen
 Status: Decided (existence, own feature module `:feature:welcome`, equal Accept and Decline buttons); Open (texts and visuals).
@@ -100,7 +100,7 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 | Open point | Lot |
 |---|---|
 | Card content, vote chips, search scope and default sort of My VN list | L7 |
-| The banner of an expired or limited session above the list | L7 |
+| The banner of an expired session above the list (lot L5 specifies the banner of a limited session) | L7 |
 | Summary tab content details; popularity bubble (the `popularity` field is deprecated); cache budget | L8 |
 | Characters, Releases and Staff tabs | L9 |
 | Spoiler filter order, tag overlap, tags of category `ero` | L9 |

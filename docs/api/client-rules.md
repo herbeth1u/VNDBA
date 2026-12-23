@@ -65,8 +65,8 @@ Status: Measured (sizes), Recommended (the scenarios are estimates built from th
 
 | Scenario | Requests | Payload | Notes |
 |---|---|---|---|
-| First synchronisation, 527 entries | 8 (authinfo 1, labels 1, list 6 pages) | 331 KB uncompressed, about 95 KB on the wire with gzip (ratio 28 %, measured on another request), about 0.9 s of request time | 4 % of one 5-minute window. The number of list pages is the number of entries divided by 100, rounded up |
-| Optional deletion sweep | 6 | 19 KB | See [sync](sync.md) |
+| First synchronisation, 527 entries | 9 (authinfo 1, labels 1, recent changes 1, full read 6 pages) | 408 KB uncompressed, about 114 KB on the wire with gzip (ratio 28 %, measured on another request), about 1.7 s of request time | 4.5 % of one 5-minute window. The number of pages of the full read is the number of entries divided by 100, rounded up |
+| Full read of the list, 527 entries | 6 | 339 KB | See [sync](sync.md) |
 | Typical session | about 50 | 2.5 to 3 MB, about 5 s of cumulative request time | 1 incremental sync, 10 VN pages with their characters and releases (30), 5 searches with a second page (8), 4 rankings with 2 pages each (8) |
 | Heavy session | about 150 | - | 30 VN pages and 15 searches. Under 200 but close: tabs load lazily and are cached |
 

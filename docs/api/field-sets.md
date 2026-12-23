@@ -46,7 +46,6 @@ vn.released,vn.length,vn.length_minutes,vn.length_votes,vn.rating,vn.votecount
 ### Other `/ulist` sets
 | Set | Fields | Measured |
 |---|---|---|
-| `LIST_SWEEP` | `id,lastmod`, sorted by `id` (deletion sweep) or by `lastmod` descending (incremental check of the id and date only) | 3.5 KB per page, median 77 ms. 527 entries: 6 requests, 19 KB, 467 ms. Sorted by `lastmod` descending: 19 KB, 521 ms |
 | `LIST_REDUCED` | `id,lastmod,vote,labels.id,vn.title,vn.alttitle,vn.image.thumbnail,vn.image.sexual,vn.image.violence,vn.released,vn.length_minutes,vn.rating` | 30 KB per page, 508 ms for the 6 pages, 160 KB in total. Not used: the card set is the decided one |
 
 ### Labels (`GET /ulist_labels?fields=count`)
@@ -106,11 +105,10 @@ Offline column: what the app does without a network. The lifetimes are Decided (
 
 | Screen | Call | Size | Median | Pagination | Lifetime | Offline |
 |---|---|---|---|---|---|---|
-| Login | `GET /authinfo` | 0.1 KB | 37 ms | no | On login only. A `401` during a session calls nothing: it marks the session as expired ([ADR 0025](../decisions/0025-session-token-storage-and-logout.md)). Whether the first synchronisation calls it again is a question of lot L5 | Trust the stored token |
+| Login | `GET /authinfo` | 0.1 KB | 37 ms | no | On login. A `401` during a session calls nothing: it marks the session as expired ([ADR 0025](../decisions/0025-session-token-storage-and-logout.md)). Each synchronisation calls it to refresh the permissions ([ADR 0027](../decisions/0027-list-synchronisation-by-a-full-read.md)) | Trust the stored token |
 | Labels | `GET /ulist_labels?fields=count` | 3.2 KB | 41 ms | no | Each synchronisation | Local copy |
-| My VN list, first sync | `POST /ulist`, `LIST_CARD`, sort `id` | 331 KB, 61 KB per page | 89 ms | `page` and `more`, 6 pages | Once, then incremental | Local database |
 | My VN list, incremental | `POST /ulist`, `LIST_CARD`, sort `lastmod` descending | about 61 KB | 89 ms | usually 1 page | See [sync](sync.md) | Local database |
-| My VN list, deletion sweep | `POST /ulist`, `LIST_SWEEP`, sort `id` | 19 KB, 3.5 KB per page | 77 ms | 6 pages | See [sync](sync.md) | Skipped |
+| My VN list, full read | `POST /ulist`, `LIST_CARD`, sort `id`, filter `id` greater than the last one | 339 KB | 1,331 ms for the 6 pages (one run) | 6 requests | See [sync](sync.md) | Skipped |
 | VN details | `POST /vn`, the six sets | 49.5 KB (v4), 31.4 KB (v97), 0.7 KB (sparse) | 89 ms | no | 24 hours | Cached copy, otherwise "not available offline" |
 | Characters tab | `POST /character` | 134.5 KB for 30 | 156 ms | `page` and `more` | 24 hours | Cached copy |
 | Releases tab | `POST /release` | 67.1 KB for 68 | 91 ms | `page` and `more` | 24 to 72 hours | Cached copy |

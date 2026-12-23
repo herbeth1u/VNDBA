@@ -44,7 +44,7 @@ Conventions used in all documents:
 | [api/pitfalls.md](api/pitfalls.md) | Every verified trap of the API, with evidence and the required client behaviour |
 | [api/dto-nullability.md](api/dto-nullability.md) | For every DTO property, what the official documentation says about null and what the class declares |
 | [api/rankings-and-stats.md](api/rankings-and-stats.md) | The four rankings, `/stats` counters, caches |
-| [api/sync.md](api/sync.md) | First sync, incremental sync, deletion sweep, edge cases, costs |
+| [api/sync.md](api/sync.md) | Synchronisation: requests, algorithm, edge cases, costs |
 | [api/list-editing.md](api/list-editing.md) | `PATCH` and `DELETE` semantics, panel-to-API mapping, read-only mode, test policy |
 | [api/fixtures-and-tests.md](api/fixtures-and-tests.md) | Fixtures, mock engines, contract tests, token handling in tests |
 

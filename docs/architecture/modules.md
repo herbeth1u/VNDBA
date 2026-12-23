@@ -34,7 +34,8 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :domain:descriptionparser    use case parsing the VNDB BBCode (pure JVM)
 :domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs)
 :domain:session              LogInUseCase and LogOutUseCase (pure JVM)
-:domain:web                  openCustomTab (Android, without Compose)
+:domain:web                  openCustomTab, TOKEN_PAGE_URL (Android, without Compose)
+:domain:vnlist               SyncVnListUseCase (pure JVM)
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
 :data:vncards                Search and the four rankings (one card set, one DTO)

@@ -1,12 +1,12 @@
 # Data layer
 
 Purpose: define the offline-first model, the Room 3 setup and its module split, the synchronisation algorithms, the cache lifetimes and the image stack.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-23
 
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| ARCH-DATA-1 | Offline-first, one-way sync from VNDB to the local database. No column and no table holds data that the VNDB account does not hold. Cache bookkeeping (`fetched_at`, `last_accessed_at`) is not data of the account and is allowed. | Decided |
+| ARCH-DATA-1 | Offline-first, one-way sync from VNDB to the local database. No column and no table holds data that the VNDB account does not hold. Cache bookkeeping (`fetched_at`, `last_accessed_at`, the row of `list_sync`) is not data of the account and is allowed. | Decided |
 | ARCH-DATA-2 | Room 3.0.3 with KSP 2.3.15 and the bundled SQLite driver (`androidx.sqlite` 2.7.1). The framework SQLite is not used. | Decided |
 | ARCH-DATA-3 | `:data` modules that use Room are pure JVM modules with `api("androidx.room3:room3-runtime")` and no KSP and no Room plugin. KSP, the Room plugin and `schemaDirectory` are applied only in `:app`. The one exception is the `ksp` plugin with `kspTest` in `:data:vnlist` and `:data:vndetails`, for the tests of the DAOs. | Decided; Measured |
 | ARCH-DATA-4 | The `@Database` class, the builder and the driver are in `:app`. `*_Impl` classes are generated in `:app`. Koin provides the DAOs to the DataSources. | Decided; Measured |
@@ -81,7 +81,7 @@ Facts:
 ## What is persisted and by whom
 | Module | Persists | Notes |
 |---|---|---|
-| `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` are in the same module |
+| `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` and `list_sync` are in the same module |
 | `:data:vndetails` | gzip blobs per VN and section of the JSON text of database records, with `fetched_at`, a format version and a hash of the layout of the records | Any VN that was visited; least recently accessed evicted above 100 VNs |
 | `:data:vncards` | ranking pages (Search results are not persisted) | Replaces the indicative `:data:rankings`. In lot L2 it has no table: the remote DataSource and the Repository only |
 | `:data:session` | The remote `/authinfo` call (lot L2), and the session in the encrypted DataStore file `session.preferences_pb`: the token, the account, the permissions, the `expired` flag and the list owner (lot L4) | Token encryption in [security](security-and-privacy.md); the six keys are in [ADR 0025](../decisions/0025-session-token-storage-and-logout.md) |
@@ -91,19 +91,18 @@ A Repository returns models, never a DTO: the DTOs and field sets of the remote 
 Status: Decided ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md)).
 
 ## Synchronisation
-Status: Measured (sizes and timings, indicative: PC to API, 527-entry list), Recommended (algorithms), Decided (F5).
+Status: Measured (sizes and timings, indicative: PC to API, 527-entry list), Decided (ADR 0027).
 
 | Id | Algorithm |
 |---|---|
-| F1 first sync | `GET /authinfo`, `GET /ulist_labels?fields=count`, then `POST /ulist` in pages of 100 sorted by `id`. 8 requests, 331 KB uncompressed (61 to 69 KB per page), about 0.8 s in total. |
-| F2 incremental | `POST /ulist` sorted by `lastmod` descending. Stop at the first entry whose `lastmod` is strictly lower than the highest known one. No `lastmod` filter exists. |
-| F3 deletions | A sweep with `fields=id,lastmod`: 6 requests, 19 KB. Run at every manual refresh, otherwise at most once per 24 hours. |
-| F4 triggers | Return to foreground (after at least 5 minutes), pull-to-refresh, after login. No WorkManager and no background sync. |
+| F1 first sync | `GET /authinfo`, `GET /ulist_labels?fields=count`, one page of `POST /ulist` sorted by `lastmod` descending, then the full read F3. It resumes after an interruption. 9 requests, 408 KB uncompressed (`API-SYNC-2`). |
+| F2 incremental | `POST /ulist` sorted by `lastmod` descending. Stop at the first entry whose `lastmod` is strictly lower than the highest known one. No `lastmod` filter exists. The entries and the new highest `lastmod` are saved together, after the last page (`API-SYNC-3`). |
+| F3 full read | The whole list by ascending `id`, in pages of 100, each page after the last id of the one before: 6 requests, 339 KB. A local entry inside the range of a page and not in the page is deleted. Run at every manual refresh, otherwise when the last one started 24 hours ago or more (`API-SYNC-4`, `API-SYNC-5`). |
+| F4 triggers | Start of the app, login, return to the foreground, when the last success is 5 minutes old or more; and pull-to-refresh, always. No WorkManager and no background sync (`API-SYNC-7`). |
 | F5 edits | Online only, no queue: a direct `PATCH` then the local update. Disabled offline and in read-only mode. |
 
 - Label counters are computed from the local rows because the API over-counts by 1 or 2 (entries whose VN was deleted are not returned).
-- Prototype in lot L5: strict stop on `lastmod`, deletion sweep, resume after an interruption.
-- The detailed request bodies and edge cases are in [API sync](../api/sync.md), [API client rules](../api/client-rules.md) and [API pitfalls](../api/pitfalls.md). The decisions are in [ADR 0011](../decisions/0011-offline-first-one-way-sync.md), [ADR 0003](../decisions/0003-room-split-across-data-modules.md) and [ADR 0004](../decisions/0004-room-3-with-the-bundled-sqlite-driver.md).
+- The detailed request bodies and edge cases are in [API sync](../api/sync.md), [API client rules](../api/client-rules.md) and [API pitfalls](../api/pitfalls.md). The decisions are in [ADR 0011](../decisions/0011-offline-first-one-way-sync.md), [ADR 0027](../decisions/0027-list-synchronisation-by-a-full-read.md), [ADR 0003](../decisions/0003-room-split-across-data-modules.md) and [ADR 0004](../decisions/0004-room-3-with-the-bundled-sqlite-driver.md).
 
 ## Cache lifetimes
 Status: Decided.
@@ -131,7 +130,6 @@ Nine sort orders, ascending or descending: id, title (romanised), title (origina
 
 ## Open points
 - Releases lifetime: lot L9.
-- Sync prototypes: lot L5.
 - Image id reuse: not verified.
 - The replay of the list measurements on an emulator: lot L7. The replay of the details measurement: lot L8.
 - A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16.
