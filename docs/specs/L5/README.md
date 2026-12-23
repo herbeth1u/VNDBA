@@ -5,13 +5,13 @@ Status: draft, last reviewed 2026-12-23
 ## Identification
 - Needs: L4, merged. Base: `v5`.
 - Consumes: the reaction host of LA, the design system of L1, the client and the remote list of L2, the tables and the DAO of L3, the session and the instrumented test base of L4. The table is in [contracts](contracts.md#consumes).
-- Exposes: `SyncVnListUseCase`, `VnListRepository.sync`, `syncState` and `observeEntryCount`, `VnListSyncState`, `SessionRepository.refreshAccount`, `IdAfterFilter`, `StatusBanner`, and the statuses of My VN list. The signatures are in [contracts](contracts.md#exposes).
-- Risk: high, a full read deletes local entries that VNDB does not return. The deletion is limited to the range of ids of a valid page, in one transaction, and the 22 invariants are the answer.
+- Exposes: `SyncVnListUseCase`, `VnListRepository.sync`, `syncState` and `observeEntryCount`, `VnListSyncState`, `SessionRepository.refreshAccount` and `withoutOperations`, `IdAfterFilter`, `StatusBanner`, and the statuses of My VN list. The signatures are in [contracts](contracts.md#exposes).
+- Risk: high, a full read deletes local entries that VNDB does not return. The deletion is limited to the range of ids of a valid page, in one transaction, and the 23 invariants are the answer.
 
 ## Scope
 In, in order:
 1. ADR 0027 and the amended documents (step 1).
-2. The filter "id greater than" and the refresh of the stored permissions (steps 2 and 3).
+2. The filter "id greater than", the refresh of the stored permissions, and the guard that lets no operation run during a logout (steps 2 and 3).
 3. The table `list_sync`, the transactions of the synchronisation, the count of the label 0 (step 4).
 4. The incremental read, the full read, the resume, the single run, the failures, and the removal of the deletion sweep (step 5).
 5. The module `:domain:vnlist` and the first startup reaction of the app (step 6).
@@ -27,8 +27,9 @@ Out:
 | Module | Change | Edges (all checked against `ARCH-DEP-1`) |
 |---|---|---|
 | `:support:vndbclient` | `IdAfterFilter` | none |
-| `:data:session` | `refreshAccount`, `updateAccount` | none |
+| `:data:session` | `refreshAccount`, `updateAccount`, `withoutOperations`, the change of `withToken` | none |
 | `:data:vnlist` | the record, the DAO, the synchronisation, the narrower Repository | none; it does not depend on `:data:session`: the token and the permission are parameters |
+| `:domain:session` | `LogOutUseCase` and `LogInUseCase` run inside the guard | none |
 | `:domain:vnlist` (new, pure JVM) | `SyncVnListUseCase`, `vnListDomainModule` | `:data:vnlist`, `:data:session`, `:core:logging`; for its tests `:core:network` |
 | `:domain:designsystem` | `StatusBanner` | none |
 | `:feature:vnlist` | the state, the ViewModel, the screen | adds `:data:vnlist`, `:domain:vnlist` |
@@ -55,6 +56,7 @@ No library is added. Any other module or library: stop.
 | Q6 | How is a failure shown when a list exists? | By a banner above the content, with the cause, the age of the data and "Retry". It stays until a synchronisation succeeds, for an automatic one as for a manual one | owner, 2026-12-23 |
 | Q7 | Where is the use case? | In a new module, `:domain:vnlist` | owner, 2026-12-23 |
 | Q8 | Which tests go beyond the JVM? | Instrumented Compose tests in the blocking CI job, and journeys. No Robolectric | owner, 2026-12-23 |
+| Q9 | What protects a logout from the other operations? | A guard in `SessionRepository`: it blocks the new operations, cancels the running ones and waits for their end, then the data and the session are erased. A login to another account uses it too | owner, 2026-12-23, review of the pull request 190 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -66,6 +68,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Bookkeeping | one row in a new table `list_sync`; the schema version stays 1 | [contracts](contracts.md#3-the-synchronisation-record-and-the-dao-of-datavnlist) |
 | Freshness | 5 minutes since the last success; any failure, unfinished read or changed permission makes the list due | [behaviour](behaviour.md#freshness) |
 | One run | a call joins the run in progress; another account or `clearList()` cancels it | [behaviour](behaviour.md#one-run-at-a-time) |
+| End of the guard | an operation asked during the guard waits, then reads the stored session: a login is followed by its synchronisation, a logout gives `NotConnected` | [behaviour](behaviour.md#the-guard-of-the-logout) |
 | Failure | in memory, four values; a rejected token belongs to the session | [behaviour](behaviour.md#data-and-api) |
 | Public surface of `VnListRepository` | six members; the fetch and save primitives are not public any more | [contracts](contracts.md#4-the-repository-of-datavnlist) |
 | Host of the automatic triggers | one reaction of `AppViewModel` on the session, whose effect only launches the run | [contracts](contracts.md#7-the-startup-reaction-in-app) |
@@ -87,7 +90,7 @@ The owner validates these by merging the pull request that holds this specificat
 - A full read weighs 339 KB for 527 entries, 17 times a sweep, at each pull. The owner accepts it (Q1, Q2): 95 KB travel with gzip, and the list becomes exact.
 - A list of 5,000 entries needs 53 requests: 10 at once, then one per 1.6 s, 69 s in all. The recent entries are shown after the first page, and the rest arrives in the background of the screen.
 - The start of the app now waits for the first value of the session, read from an encrypted file. M1 measures it. The network is never part of the wait.
-- A synchronisation can start between the clear of the list and the clear of the session during a logout, a window of milliseconds, and leave the list of the account on the device. The dialog of the logout stops a pull, so only a return to the foreground at that moment can do it. The next login with another account erases it.
+- The guard of the logout covers the operations that go through `SessionRepository.withToken`, and no other. An operation of a later lot that writes data of the account runs inside `withToken`.
 - The table is added without a new schema version: an earlier development build crashes at its first read until its data is cleared. Pull request 3 says it.
 - The pull gesture of an instrumented test depends on the density and the size of the emulator. If it fails on one API level only, the distance is changed in the test, not the screen.
 
@@ -97,5 +100,5 @@ Stop and ask the owner if: a step needs a library or a module that this document
 ## Open points
 - Confirm at implementation: the emulator command `adb -s emulator-5554 emu network speed gsm` slows the first synchronisation enough to stop the app during it, for the state of the journey `sync_first`. Rule: use it, then set the speed back to `full`. Fallback: a temporary `delay(5_000)` before each page of the full read, on a local build that is not committed.
 - Deferred to L7: the list, and the banner of an expired session above it. Until then: a connected user sees the number of entries and the time, and an expired session shows `TokenRejected` without the list.
-- Deferred to L10: a run that reads an entry while an edit of it is being sent. Until then: the app sends no edit.
+- Deferred to L10: a run that reads an entry while an edit of it is being sent, and an edit that a logout cancels after it was sent, which VNDB can still apply. Until then: the app sends no edit.
 - Deferred to L16: the accessibility review of the banners and of the pull gesture, and the announcement of a new failure. Until then: the title and the message of a banner are plain texts, and "Retry" is a button.

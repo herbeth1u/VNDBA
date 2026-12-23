@@ -326,14 +326,25 @@ Guarantees:
 2. A run sends `GET` requests and `POST /ulist` only. It never writes to VNDB (`API-SYNC-1`).
 3. `lastSyncedAt == null` is the one mark of an incomplete local list.
 
-### 5. The account refresh of `:data:session`
-File `data/session/src/main/kotlin/org/vndba/data/session/SessionRepository.kt`, one function is added:
+### 5. The account refresh and the guard of `:data:session`
+File `data/session/src/main/kotlin/org/vndba/data/session/SessionRepository.kt`, two functions are added, and the body of `withToken` changes as [behaviour](behaviour.md#the-guard-of-the-logout) says:
 ```kotlin
 /**
  * `GET /authinfo` with [token], then stores the username and the permissions if [token] is still the stored one.
  * Returns the account that VNDB described. It never changes the token, the user id, `expired` or the list owner.
  */
 suspend fun refreshAccount(token: String): Account
+
+/**
+ * Runs [block] while no block of [withToken] runs: cancels the ones in progress, waits for their end, then calls
+ * [block]. A [withToken] called meanwhile waits for the end of [block], then reads the stored session. One guard runs at
+ * a time. A failure of [block] is rethrown, and the guard ends. Never call it from a block of [withToken], nor
+ * [withToken] from [block]: each would wait for the other for ever.
+ */
+suspend fun <T> withoutOperations(block: suspend () -> T): T
+
+/** Its signature does not change. Its KDoc gains: stopped by [withoutOperations], it throws `SessionException.NotConnected`. */
+suspend fun <T> withToken(block: suspend (token: String) -> T): T
 ```
 File `data/session/src/main/kotlin/org/vndba/data/session/datastore/SessionDataStoreDataSource.kt`, one function is added:
 ```kotlin
@@ -344,9 +355,39 @@ suspend fun updateAccount(
     permissions: Set<String>,
 )
 ```
+Module `:domain:session`, directory `domain/session/src/main/kotlin/org/vndba/domain/session/`. The signatures do not change. The bodies become:
+```kotlin
+// LogOutUseCase.kt
+suspend operator fun invoke() {
+    withContext(NonCancellable) {
+        sessionRepository.withoutOperations {
+            vnListRepository.clearList()
+            vnDetailsRepository.clearDetailsCache()
+            // The token goes last: if the process dies before this line, the user can still repeat the logout.
+            sessionRepository.clearSession()
+        }
+    }
+}
+
+// LogInUseCase.kt, the block that follows `fetchAuthInfo`
+withContext(NonCancellable) {
+    // No stored owner differs too: whose data is on the device is then unknown.
+    if (sessionRepository.listOwnerId() != authInfo.id) {
+        sessionRepository.withoutOperations {
+            vnListRepository.clearList()
+            vnDetailsRepository.clearDetailsCache()
+            sessionRepository.saveSession(token, authInfo)
+        }
+    } else {
+        sessionRepository.saveSession(token, authInfo)
+    }
+}
+```
 Guarantees:
 1. Only `listread` and `listwrite` are kept, as `saveSession` does.
 2. Equal values write no byte and give no new value of `session`.
+3. Inside a block of `withToken`, the stored account does not change: a logout and a login to another account wait for the end of the block, which they cancel.
+4. Without a guard, the blocks of `withToken` run in parallel, as before.
 
 ### 6. The use case: `:domain:vnlist` (new module)
 `settings.gradle.kts` gains `include(":domain:vnlist")` after `include(":domain:web")`. File `domain/vnlist/build.gradle.kts` (created):
@@ -374,8 +415,8 @@ dependencies {
 Directory `domain/vnlist/src/main/kotlin/org/vndba/domain/vnlist/`. File `SyncVnListUseCase.kt` (created):
 ```kotlin
 /**
- * Synchronises the list of the connected account. It does nothing without a connected session. An expected failure is
- * swallowed, because `VnListRepository.syncState` and the session already show it; anything else is rethrown.
+ * Synchronises the list of the connected account. It does nothing without a connected session. The account is read
+ * inside `withToken`, where it cannot change. An expected failure, a logout included, is swallowed, because `VnListRepository.syncState` and the session already show it; anything else is rethrown.
  */
 class SyncVnListUseCase(
     private val sessionRepository: SessionRepository,
@@ -383,9 +424,10 @@ class SyncVnListUseCase(
 ) {
     @Suppress("TooGenericExceptionCaught") // `ExpectedFailure` is an interface: it cannot be named in a catch.
     suspend operator fun invoke(trigger: VnListSyncTrigger) {
-        val account = (sessionRepository.session.first() as? Session.Connected)?.account ?: return
         try {
             sessionRepository.withToken { token ->
+                val account =
+                    (sessionRepository.session.first() as? Session.Connected)?.account ?: return@withToken
                 vnListRepository.sync(token, account.userId, account.permissions.listRead, trigger) {
                     sessionRepository.refreshAccount(token).permissions.listRead
                 }
@@ -527,3 +569,4 @@ Guarantee: lot L7 replaces the two texts of `Content` by the list, and keeps the
 | L5-I20 | A local list that is incomplete is never shown as complete | `VnListViewModelTest.everyStatusOfAConnectedSession` in [tests](tests.md#tests) |
 | L5-I21 | One refresh of the user runs at a time, and the pull indicator is shown for at least 500 ms | `VnListViewModelTest.oneRefreshRunsAtATime` in [tests](tests.md#tests) |
 | L5-I22 | The failure banner stays until a synchronisation succeeds, and the limited-access banner until the permission is back | `VnListViewModelTest.theBannersFollowTheFailureAndThePermission` in [tests](tests.md#tests) |
+| L5-I23 | During a logout, and during a login to another account, no block of `withToken` runs, from the first erase to the last write | `SessionRepositoryTest.theGuardStopsTheRunningOperations`, `SessionRepositoryTest.anOperationWaitsForTheEndOfTheGuard`, `LogOutUseCaseTest.theStepsRunInsideTheGuard`, `LogInUseCaseTest.anotherAccountIsStoredInsideTheGuard` in [tests](tests.md#tests) |
