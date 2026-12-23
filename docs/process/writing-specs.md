@@ -40,6 +40,7 @@ Lot L4 was specified without a word about Robolectric, journeys or instrumented 
 3. Fill the table. `Planned` names the tests and the step that writes them, as `step <n>`. `Not planned` says why, and which level covers the risk or that the risk is accepted. "Not needed" alone is not a reason.
 4. Specify each planned level completely: its tests in the tables of `tests.md`, its files in a step, its command or its replay in the acceptance criteria. A level used for the first time in the project also needs its libraries (validated by the owner, `DEPS-5`), its Gradle configuration and its CI job in the steps.
 5. List the `Not planned` rows in the body of the pull request, so that the owner sees them before merging.
+6. Name in `contracts.md` or `steps.md` the shared doubles that the tests use ([Shared test code](testing.md#shared-test-code)), and the file of each new double. A specification never plans a copy of a shared double.
 
 The folders L2, L3 and L4 were published before this rule and are exempt. If a level proves missing during a later lot, the implementer asks the owner (`SPEC-8`).
 
