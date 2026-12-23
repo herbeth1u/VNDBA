@@ -27,6 +27,7 @@ The API is documented in `docs/api/`. Read the document that matches the task be
 
 ## Tests
 - Unit tests use a fake HTTP layer, with public fixtures only (`API-TEST-1`, `API-TEST-2`). Every field set has a decoding test and every pitfall a test (`API-TEST-6`).
+- A Repository or a DataSource under test comes from Koin, over a fake server loaded after the real module (`TEST-13`): section "Koin tests" of `docs/process/testing.md`. Do not write another fake of the client.
 - Contract tests run against the real API, outside CI, read-only, and respect the rate policy (`API-TEST-3`, `API-TEST-4`, `API-TEST-8`).
 - Do not refetch the same live request: keep a fixture. Be gentle with the limits of 200 requests per 5 minutes and 1 second of execution time per minute.
 - Use the build and test commands documented in `docs/process/testing.md`; if none is documented yet, say so.

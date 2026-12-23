@@ -23,7 +23,7 @@ Read first: `AGENTS.md`, `docs/architecture/modules.md`, `docs/architecture/depe
 - The source folders and the package that matches the folders.
 - The line in `settings.gradle.kts` that includes the module.
 - A Koin module for it, with `includes(...)` for the modules it needs (`ARCH-MOD-9`). Add it to the root Koin module of `:app` only if it is a top-level module.
-- Its tests (see below).
+- Its tests (see below). The class under test comes from Koin, and the shared fakes are reused, not copied (`TEST-13`): section "Koin tests" of `docs/process/testing.md`.
 
 ## Extra for a `:data` module
 - A Repository and a DataSource (`ARCH-MOD-4`). No SQL across modules (`ARCH-DEP-6`).

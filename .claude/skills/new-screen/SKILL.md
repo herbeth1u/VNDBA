@@ -12,7 +12,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - `XRoute`, `XScreen`, `XViewModel`, `XUiState` (and `XMessageUiState` if the screen shows one-shot messages).
 - The navigation key and the entries extension of `EntryProviderScope` (`ARCH-NAV-11`). The feature receives navigation callbacks and does not know other features (`ARCH-MOD-8`).
 - The feature Koin module with `viewModelOf` (`ARCH-MOD-9`).
-- Previews and tests.
+- Previews and tests. A test gets the ViewModel from the Koin module of the feature, over shared fakes and mocks (`TEST-12`, `TEST-13`): section "Koin tests" of `docs/process/testing.md`.
 
 ## Route and Screen
 - Split the screen in a `Route` and a `Screen` (`ARCH-STATE-9`).
