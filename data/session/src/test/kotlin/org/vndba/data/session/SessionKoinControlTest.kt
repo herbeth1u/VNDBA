@@ -15,7 +15,8 @@ import org.koin.dsl.module
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
-import org.vndba.data.session.model.AuthInfo
+import org.vndba.data.session.model.Account
+import org.vndba.data.session.model.Permissions
 import java.io.File
 
 /**
@@ -57,7 +58,7 @@ class SessionKoinControlTest {
                 assertFalse("resolving creates no directory", directory.exists())
                 assertEquals("resolving uses no key", 0, aead.encryptions + aead.decryptions)
 
-                repository.saveSession(TEST_TOKEN, AuthInfo("u1", "alice", listOf("listread")))
+                repository.saveSession(TEST_TOKEN, Account("u1", "alice", Permissions(listRead = true, listWrite = false)))
 
                 assertTrue("the file exists after a save", File(directory, "session.preferences_pb").isFile)
             } finally {

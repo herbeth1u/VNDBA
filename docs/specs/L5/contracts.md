@@ -328,6 +328,8 @@ Guarantees:
 3. `lastSyncedAt == null` is the one mark of an incomplete local list.
 
 ### 5. The account refresh and the guard of `:data:session`
+The model `AuthInfo` of lot L2 is deleted, because `Account` holds the same information. The names of the permissions are converted in one file, `model/SessionModels.kt`. `SessionRepository.fetchAuthInfo(token): AuthInfo` becomes `fetchAccount(token): Account`, and `saveSession` takes an `Account` in place of the `AuthInfo`. `SessionRemoteDataSource.fetchAuthInfo`, which gives the DTO, does not change.
+
 File `data/session/src/main/kotlin/org/vndba/data/session/SessionRepository.kt`, two functions are added, and the body of `withToken` changes as [behaviour](behaviour.md#the-guard-of-the-logout) says:
 ```kotlin
 /**
@@ -356,7 +358,7 @@ suspend fun updateAccount(
     permissions: Set<String>,
 )
 ```
-Module `:domain:session`, directory `domain/session/src/main/kotlin/org/vndba/domain/session/`. The signatures do not change. The bodies become:
+Module `:domain:session`, directory `domain/session/src/main/kotlin/org/vndba/domain/session/`. The signatures of the two use cases do not change. The bodies become:
 ```kotlin
 // LogOutUseCase.kt
 suspend operator fun invoke() {
@@ -370,22 +372,22 @@ suspend operator fun invoke() {
     }
 }
 
-// LogInUseCase.kt, the block that follows `fetchAuthInfo`
+// LogInUseCase.kt, the block that follows `fetchAccount`
 withContext(NonCancellable) {
     // No stored owner differs too: whose data is on the device is then unknown.
-    if (sessionRepository.listOwnerId() != authInfo.id) {
+    if (sessionRepository.listOwnerId() != account.userId) {
         sessionRepository.withoutOperations {
             vnListRepository.clearList()
             vnDetailsRepository.clearDetailsCache()
-            sessionRepository.saveSession(token, authInfo)
+            sessionRepository.saveSession(token, account)
         }
     } else {
-        sessionRepository.saveSession(token, authInfo)
+        sessionRepository.saveSession(token, account)
     }
 }
 ```
 Guarantees:
-1. Only `listread` and `listwrite` are kept, as `saveSession` does.
+1. Only `listread` and `listwrite` are kept: `Permissions` holds no other.
 2. Equal values write no byte and give no new value of `session`.
 3. Inside a block of `withToken`, the stored account does not change: a logout and a login to another account wait for the end of the block, which they cancel.
 4. Without a guard, the blocks of `withToken` run in parallel, as before.

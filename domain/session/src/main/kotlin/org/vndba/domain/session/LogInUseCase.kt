@@ -4,8 +4,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
-import org.vndba.data.session.model.AuthInfo
-import org.vndba.data.session.model.Permissions
 import org.vndba.data.vndetails.VnDetailsRepository
 import org.vndba.data.vnlist.VnListRepository
 
@@ -26,26 +24,19 @@ class LogInUseCase(
     suspend operator fun invoke(rawToken: String): Account {
         val token = rawToken.trim()
         require(token.isNotEmpty()) { "The token is blank" }
-        val authInfo = sessionRepository.fetchAuthInfo(token)
+        val account = sessionRepository.fetchAccount(token)
         withContext(NonCancellable) {
             // No stored owner differs too: whose data is on the device is then unknown.
-            if (sessionRepository.listOwnerId() != authInfo.id) {
+            if (sessionRepository.listOwnerId() != account.userId) {
                 sessionRepository.withoutOperations {
                     vnListRepository.clearList()
                     vnDetailsRepository.clearDetailsCache()
-                    sessionRepository.saveSession(token, authInfo)
+                    sessionRepository.saveSession(token, account)
                 }
             } else {
-                sessionRepository.saveSession(token, authInfo)
+                sessionRepository.saveSession(token, account)
             }
         }
-        return authInfo.toAccount()
+        return account
     }
-
-    private fun AuthInfo.toAccount(): Account =
-        Account(
-            userId = id,
-            username = username,
-            permissions = Permissions(listRead = "listread" in permissions, listWrite = "listwrite" in permissions),
-        )
 }

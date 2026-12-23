@@ -27,7 +27,6 @@ import org.koin.test.mock.declareMock
 import org.vndba.core.network.NetworkException
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
-import org.vndba.data.session.model.AuthInfo
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.vndetails.VnDetailsRepository
 import org.vndba.data.vnlist.VnListRepository
@@ -42,7 +41,7 @@ class LogInUseCaseTest : KoinTest {
     @get:Rule
     val mockRule = MockProviderRule.create { mockkClass(it) }
 
-    private val authInfo = AuthInfo("u1", "alice", listOf("listread", "admin"))
+    private val account = Account("u1", "alice", Permissions(listRead = true, listWrite = false))
 
     private lateinit var sessionRepository: SessionRepository
     private lateinit var vnListRepository: VnListRepository
@@ -52,7 +51,7 @@ class LogInUseCaseTest : KoinTest {
     fun setUp() {
         sessionRepository =
             declareMock {
-                coEvery { fetchAuthInfo(any()) } returns authInfo
+                coEvery { fetchAccount(any()) } returns account
                 coEvery { listOwnerId() } returns null
                 coEvery { saveSession(any(), any()) } just runs
                 coEvery { withoutOperations(any<suspend () -> Unit>()) } coAnswers { firstArg<suspend () -> Unit>()() }
@@ -66,13 +65,13 @@ class LogInUseCaseTest : KoinTest {
         runTest(UnconfinedTestDispatcher()) {
             coEvery { sessionRepository.listOwnerId() } returns "u1"
 
-            val account = get<LogInUseCase>()("abc")
+            val loggedIn = get<LogInUseCase>()("abc")
 
-            assertEquals(Account("u1", "alice", Permissions(listRead = true, listWrite = false)), account)
+            assertEquals(account, loggedIn)
             coVerifyOrder {
-                sessionRepository.fetchAuthInfo("abc")
+                sessionRepository.fetchAccount("abc")
                 sessionRepository.listOwnerId()
-                sessionRepository.saveSession("abc", authInfo)
+                sessionRepository.saveSession("abc", account)
             }
             confirmNothingElseWasCalled()
         }
@@ -87,12 +86,12 @@ class LogInUseCaseTest : KoinTest {
                 get<LogInUseCase>()("abc")
 
                 coVerifyOrder {
-                    sessionRepository.fetchAuthInfo("abc")
+                    sessionRepository.fetchAccount("abc")
                     sessionRepository.listOwnerId()
                     sessionRepository.withoutOperations(any<suspend () -> Unit>())
                     vnListRepository.clearList()
                     vnDetailsRepository.clearDetailsCache()
-                    sessionRepository.saveSession("abc", authInfo)
+                    sessionRepository.saveSession("abc", account)
                 }
                 confirmNothingElseWasCalled()
             }
@@ -120,7 +119,7 @@ class LogInUseCaseTest : KoinTest {
 
                 coVerify(exactly = 1) { vnListRepository.clearList() }
                 coVerify(exactly = 1) { vnDetailsRepository.clearDetailsCache() }
-                coVerify(exactly = 1) { sessionRepository.saveSession("abc", authInfo) }
+                coVerify(exactly = 1) { sessionRepository.saveSession("abc", account) }
             }
 
             forgetTheCalls()
@@ -129,7 +128,7 @@ class LogInUseCaseTest : KoinTest {
             logIn("abc")
 
             coVerify(exactly = 0) { sessionRepository.withoutOperations(any<suspend () -> Unit>()) }
-            coVerify(exactly = 1) { sessionRepository.saveSession("abc", authInfo) }
+            coVerify(exactly = 1) { sessionRepository.saveSession("abc", account) }
         }
 
     @Test
@@ -143,12 +142,12 @@ class LogInUseCaseTest : KoinTest {
                 )
             for (failure in failures) {
                 forgetTheCalls()
-                coEvery { sessionRepository.fetchAuthInfo(any()) } throws failure
+                coEvery { sessionRepository.fetchAccount(any()) } throws failure
 
                 val thrown = runCatching { get<LogInUseCase>()("abc") }.exceptionOrNull()
 
                 assertSame(failure, thrown)
-                coVerify(exactly = 1) { sessionRepository.fetchAuthInfo("abc") }
+                coVerify(exactly = 1) { sessionRepository.fetchAccount("abc") }
                 confirmNothingElseWasCalled()
             }
         }
@@ -171,7 +170,7 @@ class LogInUseCaseTest : KoinTest {
             coVerifyOrder {
                 vnListRepository.clearList()
                 vnDetailsRepository.clearDetailsCache()
-                sessionRepository.saveSession("abc", authInfo)
+                sessionRepository.saveSession("abc", account)
             }
         }
 
@@ -183,8 +182,8 @@ class LogInUseCaseTest : KoinTest {
             for ((typed, sent) in listOf("  abc\n" to "abc", "ABC_1" to "ABC_1")) {
                 logIn(typed)
 
-                coVerify(exactly = 1) { sessionRepository.fetchAuthInfo(sent) }
-                coVerify(exactly = 1) { sessionRepository.saveSession(sent, authInfo) }
+                coVerify(exactly = 1) { sessionRepository.fetchAccount(sent) }
+                coVerify(exactly = 1) { sessionRepository.saveSession(sent, account) }
             }
 
             forgetTheCalls()

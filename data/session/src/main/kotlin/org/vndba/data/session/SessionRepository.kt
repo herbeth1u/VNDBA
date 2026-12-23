@@ -18,9 +18,9 @@ import org.vndba.core.network.NetworkException
 import org.vndba.data.session.datastore.SessionDataStoreDataSource
 import org.vndba.data.session.datastore.StoredSession
 import org.vndba.data.session.model.Account
-import org.vndba.data.session.model.AuthInfo
-import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
+import org.vndba.data.session.model.toNames
+import org.vndba.data.session.model.toPermissions
 import org.vndba.data.session.remote.SessionRemoteDataSource
 import org.vndba.data.session.remote.toModel
 import java.util.concurrent.ConcurrentHashMap
@@ -51,28 +51,27 @@ class SessionRepository internal constructor(
             .flowOn(dispatchers.io)
 
     /**
-     * `GET /authinfo` with [token]. It stores nothing. A token that is not sendable gives
+     * The account of [token], from `GET /authinfo`. It stores nothing. A token that is not sendable gives
      * [NetworkException.Unauthorized] without a request.
      */
-    suspend fun fetchAuthInfo(token: String): AuthInfo =
+    suspend fun fetchAccount(token: String): Account =
         withContext(dispatchers.io) { remote.fetchAuthInfo(token).toModel() }
 
     /** The `id` of the account whose data is in the local list database, or null. */
     suspend fun listOwnerId(): String? = withContext(dispatchers.io) { store.listOwnerId() }
 
     /**
-     * Stores [token] and the account of [authInfo], with `expired` false, and records `authInfo.id` as the list owner.
-     * Only `listread` and `listwrite` are kept from `authInfo.permissions`.
+     * Stores [token] and [account], with `expired` false, and records `account.userId` as the list owner.
      */
     suspend fun saveSession(
         token: String,
-        authInfo: AuthInfo,
+        account: Account,
     ) = withContext(dispatchers.io) {
         store.save(
             token = token,
-            userId = authInfo.id,
-            username = authInfo.username,
-            permissions = authInfo.knownPermissions(),
+            userId = account.userId,
+            username = account.username,
+            permissions = account.permissions.toNames(),
         )
     }
 
@@ -82,10 +81,13 @@ class SessionRepository internal constructor(
      */
     suspend fun refreshAccount(token: String): Account =
         withContext(dispatchers.io) {
-            val authInfo = remote.fetchAuthInfo(token).toModel()
-            val permissions = authInfo.knownPermissions()
-            store.updateAccount(ifToken = token, username = authInfo.username, permissions = permissions)
-            Account(authInfo.id, authInfo.username, permissions.toPermissions())
+            val account = remote.fetchAuthInfo(token).toModel()
+            store.updateAccount(
+                ifToken = token,
+                username = account.username,
+                permissions = account.permissions.toNames(),
+            )
+            account
         }
 
     /** Removes everything that the session stored, the list owner included. */
@@ -174,12 +176,3 @@ class SessionRepository internal constructor(
         var stopped = false
     }
 }
-
-private const val LIST_READ = "listread"
-private const val LIST_WRITE = "listwrite"
-
-private fun AuthInfo.knownPermissions(): Set<String> =
-    permissions.filter { it == LIST_READ || it == LIST_WRITE }.toSet()
-
-private fun Set<String>.toPermissions(): Permissions =
-    Permissions(listRead = LIST_READ in this, listWrite = LIST_WRITE in this)
