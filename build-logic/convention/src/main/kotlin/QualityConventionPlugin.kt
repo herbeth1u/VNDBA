@@ -26,7 +26,7 @@ class QualityConventionPlugin : Plugin<Project> {
                 }
                 // Hypothesis to prove at lot L0: a second Kotlin target with its own ktlint override.
                 format("kotlinTest", KotlinExtension::class.java) {
-                    target("src/test/**/*.kt")
+                    target("src/test/**/*.kt", "src/androidTest/**/*.kt")
                     ktlint(ktlintVersion).editorConfigOverride(mapOf("max_line_length" to "off"))
                 }
                 kotlinGradle {
