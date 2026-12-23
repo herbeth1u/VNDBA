@@ -269,7 +269,7 @@ fullRead(record, readPrivate, manual, token):
 
 ### The account refresh
 1. `refreshAccount(token)` calls `remote.fetchAuthInfo(token)`. A failure is rethrown and stores nothing.
-2. It keeps `listread` and `listwrite` of the answer and calls `store.updateAccount(ifToken = token, username, permissions)`.
+2. The mapper keeps `listread` and `listwrite` of the answer. `store.updateAccount(ifToken = token, username, permissions)` stores their names.
 3. It returns `Account(userId, username, permissions)` of the answer.
 
 When the values changed, `session` emits a new `Connected`, and the reaction of `AppViewModel` asks for an `Automatic` synchronisation, which joins the run in progress. When nothing changed, nothing is emitted, so the reaction cannot loop.

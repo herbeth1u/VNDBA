@@ -26,7 +26,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.vndba.core.network.NetworkException
-import org.vndba.data.session.model.AuthInfo
+import org.vndba.data.session.model.Account
+import org.vndba.data.session.model.Permissions
 
 /** The session across My VN list, Settings and Login, on the real graph with [FakeVndb] in place of the network. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -68,7 +69,7 @@ class LoginFlowTest {
     @Test
     fun aRejectedSessionIsShownOnEveryScreen() {
         runBlocking {
-            session.repository.saveSession(TEST_TOKEN, AuthInfo("u1", "alice", listOf("listread", "listwrite")))
+            session.repository.saveSession(TEST_TOKEN, Account("u1", "alice", Permissions(listRead = true, listWrite = true)))
         }
         assertThrows(NetworkException.Unauthorized::class.java) {
             runBlocking { session.repository.withToken { throw NetworkException.Unauthorized("GET /test") } }

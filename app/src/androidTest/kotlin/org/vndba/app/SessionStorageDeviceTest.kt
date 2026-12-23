@@ -9,7 +9,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.vndba.core.info.AppInfo
-import org.vndba.data.session.model.AuthInfo
+import org.vndba.data.session.model.Account
+import org.vndba.data.session.model.Permissions
 import java.io.File
 
 /** The real file of the session, encrypted by the real Android Keystore (`SEC-1`). */
@@ -21,7 +22,7 @@ class SessionStorageDeviceTest {
     /** A new cipher, not a new store: a second DataStore on the same file of one process throws. */
     @Test
     fun theSavedFileIsDecryptedByANewInstance() {
-        runBlocking { session.repository.saveSession(TEST_TOKEN, AuthInfo("u1", "alice", listOf("listread"))) }
+        runBlocking { session.repository.saveSession(TEST_TOKEN, Account("u1", "alice", Permissions(listRead = true, listWrite = false))) }
 
         val fileName = "session.preferences_pb"
         val bytes = File(GlobalContext.get().get<AppInfo>().dataStoreDirectory, fileName).readBytes()

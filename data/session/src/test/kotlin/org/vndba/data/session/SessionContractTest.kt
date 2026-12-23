@@ -10,7 +10,6 @@ import org.junit.Test
 import org.vndba.core.common.DefaultAppDispatchers
 import org.vndba.core.network.NetworkException
 import org.vndba.data.session.model.Account
-import org.vndba.data.session.model.AuthInfo
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
 import org.vndba.data.session.remote.SessionRemoteDataSource
@@ -47,11 +46,10 @@ class SessionContractTest {
             val token = requireToken()
 
             withLiveRepository { repository ->
-                val info = repository.fetchAuthInfo(token)
-                repository.saveSession(token, info)
+                val account = repository.fetchAccount(token)
+                repository.saveSession(token, account)
 
-                val permissions = Permissions("listread" in info.permissions, "listwrite" in info.permissions)
-                assertEquals(Session.Connected(Account(info.id, info.username, permissions)), repository.session.first())
+                assertEquals(Session.Connected(account), repository.session.first())
                 // Compared here, so that a failure cannot print the token.
                 assertTrue("the stored token is the one that was saved", repository.withToken { it == token })
             }
@@ -64,13 +62,13 @@ class SessionContractTest {
             requireToken()
 
             withLiveRepository { repository ->
-                repository.saveSession(UNKNOWN_TOKEN, AuthInfo("u1", "nobody", listOf("listread")))
+                val account = Account("u1", "nobody", Permissions(listRead = true, listWrite = false))
+                repository.saveSession(UNKNOWN_TOKEN, account)
 
                 val failure =
-                    runCatching { repository.withToken { repository.fetchAuthInfo(it) } }.exceptionOrNull()
+                    runCatching { repository.withToken { repository.fetchAccount(it) } }.exceptionOrNull()
 
                 assertTrue("expected Unauthorized, got $failure", failure is NetworkException.Unauthorized)
-                val account = Account("u1", "nobody", Permissions(listRead = true, listWrite = false))
                 assertEquals(Session.Expired(account), repository.session.first())
             }
         }

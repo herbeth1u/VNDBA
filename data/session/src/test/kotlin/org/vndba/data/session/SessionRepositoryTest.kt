@@ -25,7 +25,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.network.NetworkException
 import org.vndba.data.session.model.Account
-import org.vndba.data.session.model.AuthInfo
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
 import org.vndba.data.session.remote.SessionRemoteDataSource
@@ -38,7 +37,6 @@ class SessionRepositoryTest {
     private val reporter = RecordingErrorReporter()
     private val api = testApi { jsonResponse(fixture("edge-authinfo.json")) }
 
-    private val aliceInfo = AuthInfo("u1", "alice", listOf("listread", "listwrite"))
     private val alice = Account("u1", "alice", Permissions(listRead = true, listWrite = true))
 
     @After
@@ -69,9 +67,9 @@ class SessionRepositoryTest {
     @Test
     fun mapsAuthInfoToTheModel() =
         runTest {
-            val info = withRepository { it.fetchAuthInfo("test-token-value") }
+            val account = withRepository { it.fetchAccount("test-token-value") }
 
-            assertEquals(AuthInfo("u0", "fixture-user", listOf("listread", "listwrite")), info)
+            assertEquals(Account("u0", "fixture-user", Permissions(listRead = true, listWrite = true)), account)
         }
 
     @Test
@@ -81,7 +79,7 @@ class SessionRepositoryTest {
 
             val failure =
                 withRepository(api = test) { repository ->
-                    runCatching { repository.fetchAuthInfo("test-token-value") }.exceptionOrNull()
+                    runCatching { repository.fetchAccount("test-token-value") }.exceptionOrNull()
                 }
 
             assertTrue("expected Server, got $failure", failure is NetworkException.Server)
@@ -96,7 +94,7 @@ class SessionRepositoryTest {
             assertEquals("no file: nothing to decrypt", 0, aead.decryptions)
             assertEquals("no file: nothing to encrypt", 0, aead.encryptions)
 
-            withRepository { it.saveSession(TEST_TOKEN, aliceInfo) }
+            withRepository { it.saveSession(TEST_TOKEN, alice) }
             val decryptions = aead.decryptions
             val encryptions = aead.encryptions
 
@@ -116,9 +114,9 @@ class SessionRepositoryTest {
                 backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.session.toList(emitted) }
                 assertEquals(listOf<Session>(Session.NotConnected), emitted)
 
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
                 // Another token of the same account changes the file and not the session: nothing is emitted.
-                repository.saveSession("other-token", aliceInfo)
+                repository.saveSession("other-token", alice)
                 assertEquals(listOf(Session.NotConnected, Session.Connected(alice)), emitted)
 
                 repository.expire()
@@ -133,23 +131,24 @@ class SessionRepositoryTest {
     @Test
     fun onlyTheKnownPermissionsAreStored() =
         runTest {
+            val test = testApi { jsonResponse("""{"id":"u1","username":"alice","permissions":["listread","admin"]}""") }
             val scope = newStoreScope()
             val source = newDataSource(directory, scope, aead)
             val repository =
                 SessionRepository(
-                    SessionRemoteDataSource(api.api),
+                    SessionRemoteDataSource(test.api),
                     source,
                     TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)),
                 )
 
-            repository.saveSession(TEST_TOKEN, AuthInfo("u1", "alice", listOf("listread", "admin")))
+            repository.saveSession(TEST_TOKEN, repository.fetchAccount(TEST_TOKEN))
             assertEquals(setOf("listread"), source.stored.first()?.permissions)
             assertEquals(
                 Session.Connected(alice.copy(permissions = Permissions(listRead = true, listWrite = false))),
                 repository.session.first(),
             )
 
-            repository.saveSession(TEST_TOKEN, AuthInfo("u1", "alice", emptyList()))
+            repository.saveSession(TEST_TOKEN, alice.copy(permissions = Permissions(listRead = false, listWrite = false)))
             assertEquals(
                 Session.Connected(alice.copy(permissions = Permissions(listRead = false, listWrite = false))),
                 repository.session.first(),
@@ -165,7 +164,7 @@ class SessionRepositoryTest {
                 val notConnected = runCatching { repository.withToken { calls++ } }.exceptionOrNull()
                 assertTrue("got $notConnected", notConnected is SessionException.NotConnected)
 
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
                 repository.expire()
 
                 val expired = runCatching { repository.withToken { calls++ } }.exceptionOrNull()
@@ -180,7 +179,7 @@ class SessionRepositoryTest {
     fun withTokenHandsTheStoredTokenToTheBlock() =
         runTest {
             withRepository { repository ->
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
                 var received: String? = null
 
                 val result =
@@ -198,7 +197,7 @@ class SessionRepositoryTest {
     fun anUnauthorizedBlockExpiresTheSession() =
         runTest {
             withRepository { repository ->
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
 
                 listOf(
                     NetworkException.Server("GET /test", 500),
@@ -221,12 +220,12 @@ class SessionRepositoryTest {
     fun aStale401DoesNotExpireANewerSession() =
         runTest {
             withRepository { repository ->
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
 
                 val thrown =
                     runCatching {
                         repository.withToken {
-                            repository.saveSession("other-token", aliceInfo)
+                            repository.saveSession("other-token", alice)
                             throw NetworkException.Unauthorized("GET /test")
                         }
                     }.exceptionOrNull()
@@ -242,7 +241,7 @@ class SessionRepositoryTest {
             val test = testApi { jsonResponse(REFRESHED_AUTH_INFO) }
             val refreshed = Account("u1", "alicia", Permissions(listRead = false, listWrite = true))
             withRepository(api = test) { repository ->
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
                 val emitted = mutableListOf<Session>()
                 backgroundScope.launch { repository.session.toList(emitted) }
 
@@ -273,8 +272,8 @@ class SessionRepositoryTest {
                     jsonResponse(REFRESHED_AUTH_INFO, status)
                 }
             withRepository(api = test) { repository ->
-                repository.saveSession(TEST_TOKEN, aliceInfo)
-                beforeAnswer = { repository.saveSession("other-token", aliceInfo) }
+                repository.saveSession(TEST_TOKEN, alice)
+                beforeAnswer = { repository.saveSession("other-token", alice) }
 
                 repository.refreshAccount(TEST_TOKEN)
 
@@ -305,7 +304,7 @@ class SessionRepositoryTest {
     fun theGuardStopsTheRunningOperations() =
         runTest(UnconfinedTestDispatcher()) {
             withRepository { repository ->
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
                 val events = mutableListOf<String>()
                 val cleanUp = CompletableDeferred<Unit>()
                 val callers =
@@ -360,7 +359,7 @@ class SessionRepositoryTest {
     fun aCallerThatIsCancelledGetsACancellation() =
         runTest(UnconfinedTestDispatcher()) {
             withRepository { repository ->
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
                 val cleanUp = CompletableDeferred<Unit>()
                 var failure: Throwable? = null
                 val caller =
@@ -393,7 +392,7 @@ class SessionRepositoryTest {
             withRepository { repository ->
                 /** Asks for an operation during a guard on [change]. Gives the tokens of its calls and both failures. */
                 suspend fun operationDuring(change: suspend () -> Unit): Triple<List<String>, Throwable?, Throwable?> {
-                    repository.saveSession(TEST_TOKEN, aliceInfo)
+                    repository.saveSession(TEST_TOKEN, alice)
                     val tokens = mutableListOf<String>()
                     val gate = CompletableDeferred<Unit>()
                     val guard =
@@ -419,7 +418,7 @@ class SessionRepositoryTest {
                 assertNull(logoutFailure)
 
                 val (afterLogin, accepted, loginFailure) =
-                    operationDuring { repository.saveSession("other-token", AuthInfo("u2", "bob", emptyList())) }
+                    operationDuring { repository.saveSession("other-token", Account("u2", "bob", Permissions(listRead = false, listWrite = false))) }
                 assertEquals(listOf("other-token"), afterLogin)
                 assertNull(accepted)
                 assertNull(loginFailure)
@@ -434,7 +433,7 @@ class SessionRepositoryTest {
     @Test
     fun aFileOfAnotherKeyIsReplacedAndReportedOnce() =
         runTest {
-            withRepository { it.saveSession(TEST_TOKEN, aliceInfo) }
+            withRepository { it.saveSession(TEST_TOKEN, alice) }
 
             withRepository(aead = SoftwareAead()) { repository ->
                 assertEquals(Session.NotConnected, repository.session.first())
@@ -447,7 +446,7 @@ class SessionRepositoryTest {
                 assertTrue("got $reported", reported is CorruptionException)
                 assertFalse("the report holds the token", reported.stackTraceToString().contains(TEST_TOKEN))
 
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
                 assertEquals(Session.Connected(alice), repository.session.first())
                 assertEquals(1, reporter.captured.size)
             }
@@ -457,7 +456,7 @@ class SessionRepositoryTest {
     fun clearSessionRemovesEveryKey() =
         runTest {
             withRepository { repository ->
-                repository.saveSession(TEST_TOKEN, aliceInfo)
+                repository.saveSession(TEST_TOKEN, alice)
                 assertEquals("u1", repository.listOwnerId())
 
                 repository.clearSession()
