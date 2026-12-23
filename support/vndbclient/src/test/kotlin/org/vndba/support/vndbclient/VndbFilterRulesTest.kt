@@ -96,6 +96,13 @@ class VndbFilterRulesTest {
     }
 
     @Test
+    fun idAfterFilterIsForTheListOnly() {
+        val filter = IdAfterFilter(VnId(123))
+        assertEquals(setOf(VndbEndpoint.Ulist), filter.endpoints)
+        assertEquals(1, filter.predicateCount)
+    }
+
+    @Test
     fun anyOfIdsRejectsZeroAndMoreThan100() {
         assertRejected("no id") { anyOfIds(emptyList()) }
         assertRejected("101 ids") { anyOfIds(ids(101)) }
