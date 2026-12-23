@@ -25,7 +25,7 @@ import org.vndba.data.session.SessionRepository
 import org.vndba.data.vndetails.VnDetailsRepository
 import org.vndba.data.vnlist.VnListRepository
 
-/** `L4-I14`. The three Repositories are mocks (TEST-12): a call that is not stubbed, such as a request, throws. */
+/** `L4-I14` and `L5-I23`. The three Repositories are mocks (TEST-12): a call that is not stubbed, such as a request, throws. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogOutUseCaseTest : KoinTest {
     @get:Rule
@@ -40,7 +40,11 @@ class LogOutUseCaseTest : KoinTest {
 
     @Before
     fun setUp() {
-        sessionRepository = declareMock { coEvery { clearSession() } just runs }
+        sessionRepository =
+            declareMock {
+                coEvery { clearSession() } just runs
+                coEvery { withoutOperations(any<suspend () -> Unit>()) } coAnswers { firstArg<suspend () -> Unit>()() }
+            }
         vnListRepository = declareMock { coEvery { clearList() } just runs }
         vnDetailsRepository = declareMock { coEvery { clearDetailsCache() } just runs }
     }
@@ -49,6 +53,25 @@ class LogOutUseCaseTest : KoinTest {
     fun theThreeStepsRunInOrder() =
         runTest(UnconfinedTestDispatcher()) {
             get<LogOutUseCase>()()
+
+            verifyTheThreeSteps()
+            confirmNothingElseWasCalled()
+        }
+
+    @Test
+    fun theStepsRunInsideTheGuard() =
+        runTest(UnconfinedTestDispatcher()) {
+            val logOut = get<LogOutUseCase>()
+            coEvery { sessionRepository.withoutOperations(any<suspend () -> Unit>()) } returns Unit
+
+            logOut()
+
+            // The guard did not call its block, and nothing else was called.
+            confirmNothingElseWasCalled()
+
+            coEvery { sessionRepository.withoutOperations(any<suspend () -> Unit>()) } coAnswers { firstArg<suspend () -> Unit>()() }
+
+            logOut()
 
             verifyTheThreeSteps()
             confirmNothingElseWasCalled()
@@ -107,5 +130,8 @@ class LogOutUseCaseTest : KoinTest {
             sessionRepository.clearSession()
         }
 
-    private fun confirmNothingElseWasCalled() = confirmVerified(sessionRepository, vnListRepository, vnDetailsRepository)
+    private fun confirmNothingElseWasCalled() {
+        coVerify { sessionRepository.withoutOperations(any<suspend () -> Unit>()) }
+        confirmVerified(sessionRepository, vnListRepository, vnDetailsRepository)
+    }
 }

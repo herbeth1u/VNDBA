@@ -20,7 +20,8 @@ class LogInUseCase(
      * stored; a blank text throws `IllegalArgumentException` before any call. Nothing else is checked: VNDB judges the
      * token through `/authinfo`. Any exception of that call propagates and nothing was written. After the
      * verification, and without being cancellable, it clears the list and the details cache when the stored list owner
-     * is not the account of the token, then stores the session.
+     * is not the account of the token, then stores the session. For another account these steps run inside
+     * `SessionRepository.withoutOperations`, so no operation writes data of the former account after the clear.
      */
     suspend operator fun invoke(rawToken: String): Account {
         val token = rawToken.trim()
@@ -29,10 +30,14 @@ class LogInUseCase(
         withContext(NonCancellable) {
             // No stored owner differs too: whose data is on the device is then unknown.
             if (sessionRepository.listOwnerId() != authInfo.id) {
-                vnListRepository.clearList()
-                vnDetailsRepository.clearDetailsCache()
+                sessionRepository.withoutOperations {
+                    vnListRepository.clearList()
+                    vnDetailsRepository.clearDetailsCache()
+                    sessionRepository.saveSession(token, authInfo)
+                }
+            } else {
+                sessionRepository.saveSession(token, authInfo)
             }
-            sessionRepository.saveSession(token, authInfo)
         }
         return authInfo.toAccount()
     }
