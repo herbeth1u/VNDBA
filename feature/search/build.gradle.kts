@@ -21,4 +21,7 @@ dependencies {
     implementation(libs.koin.compose.viewmodel)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    // The class under test comes from the real Koin module (`TEST-13`).
+    testImplementation(libs.koin.test)
+    testImplementation(libs.koin.test.junit4)
 }

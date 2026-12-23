@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
-import org.vndba.data.vnlist.fixture
+import org.vndba.core.testing.fixture
 import org.vndba.support.vndbclient.VndbPage
 
 /** Every declared-nullable member of the DTOs of `:data:vnlist` decodes as `null` (L3-I21, `docs/api/dto-nullability.md`). */

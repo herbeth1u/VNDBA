@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
+import org.vndba.core.testing.fixture
 import org.vndba.data.vndetails.model.Birthday
 import org.vndba.data.vndetails.model.Resolution
 import org.vndba.data.vndetails.remote.CharacterDto

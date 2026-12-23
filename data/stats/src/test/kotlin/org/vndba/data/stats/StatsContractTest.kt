@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.data.stats.remote.StatsRemoteDataSource
+import org.vndba.support.vndbtesting.liveApi
 
 /** Runs against the real API, only by `./gradlew contractTest` (`API-TEST-3`). No token needed. */
 class StatsContractTest {

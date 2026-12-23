@@ -24,6 +24,7 @@ import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpCaller
+import org.vndba.core.testing.FakeAppInfo
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.vndetails.VnDetailsAccessEntity
 import org.vndba.data.vndetails.VnDetailsBlobEntity

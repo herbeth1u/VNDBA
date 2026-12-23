@@ -2,7 +2,6 @@ package org.vndba.feature.settings
 
 import io.mockk.every
 import io.mockk.mockkClass
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +25,8 @@ import org.koin.test.mock.MockProviderRule
 import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.testing.RecordingErrorReporter
+import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
@@ -34,13 +35,15 @@ import org.vndba.data.session.model.Session
 /** TEST-3 and TEST-12: the Repository is a mock, everything else is a fake. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest : KoinTest {
+    private val errorReporter = RecordingErrorReporter()
+
     @get:Rule
     val koinRule =
         KoinTestRule.create {
             modules(
                 settingsFeatureModule,
                 module {
-                    single<ErrorReporter> { FailingErrorReporter }
+                    single<ErrorReporter> { errorReporter }
                     // Created on the first use, so after `Dispatchers.setMain`.
                     single<AppDispatchers> { TestAppDispatchers() }
                 },
@@ -61,7 +64,10 @@ class SettingsViewModelTest : KoinTest {
     }
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        Dispatchers.resetMain()
+        assertEquals("nothing is reported", emptyList<Throwable>(), errorReporter.captured)
+    }
 
     private fun TestScope.collectedViewModel(): SettingsViewModel {
         val viewModel = get<SettingsViewModel>()
@@ -99,16 +105,4 @@ class SettingsViewModelTest : KoinTest {
         listRead: Boolean,
         listWrite: Boolean,
     ) = Account("u1", "alice", Permissions(listRead, listWrite))
-}
-
-/** Nothing is reported in these tests. */
-private object FailingErrorReporter : ErrorReporter {
-    override suspend fun capture(throwable: Throwable) = throw AssertionError("Unexpected report", throwable)
-}
-
-/** Both dispatchers share the scheduler of `Dispatchers.Main`: create it after `Dispatchers.setMain` (TEST-3). */
-@OptIn(ExperimentalCoroutinesApi::class)
-private class TestAppDispatchers : AppDispatchers {
-    override val io: CoroutineDispatcher = UnconfinedTestDispatcher()
-    override val default: CoroutineDispatcher = UnconfinedTestDispatcher()
 }

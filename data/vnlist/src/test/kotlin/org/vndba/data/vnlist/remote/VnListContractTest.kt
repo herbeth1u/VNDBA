@@ -5,12 +5,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.vndba.data.vnlist.liveApi
-import org.vndba.data.vnlist.requireToken
 import org.vndba.support.vndbclient.UlistSort
 import org.vndba.support.vndbclient.VndbAuth
 import org.vndba.support.vndbclient.ulistQuery
 import org.vndba.support.vndbmodel.VnId
+import org.vndba.support.vndbtesting.liveApi
+import org.vndba.support.vndbtesting.requireToken
 
 /**
  * Runs against the real API, only by `./gradlew contractTest` (`API-TEST-3`). Every test reads the token of the

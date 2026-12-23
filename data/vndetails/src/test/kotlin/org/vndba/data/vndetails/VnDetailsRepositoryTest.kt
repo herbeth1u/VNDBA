@@ -11,6 +11,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.CountingDispatcher
+import org.vndba.core.testing.fixture
+import org.vndba.core.testing.jsonResponse
 import org.vndba.support.vndbmodel.VnId
 
 /** The functions of lot L2 behave as before, with the Repository of lot L3 (`L2-I16`). */

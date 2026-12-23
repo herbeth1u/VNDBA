@@ -14,11 +14,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.vndba.core.testing.RecordingErrorReporter
 
 /** ARCH-STATE-19: an exception that no coroutine caught is reported and the app does not crash. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ErrorReportingExceptionHandlerTest {
-    private val errorReporter = FakeErrorReporter()
+    private val errorReporter = RecordingErrorReporter()
 
     @Test
     fun anUncaughtExceptionIsReportedAndTheScopeStaysAlive() =

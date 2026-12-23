@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.vndba.core.testing.fixture
 import org.vndba.data.vncards.remote.RANK_CARD
 import org.vndba.data.vncards.remote.VnCardsRemoteDataSource
 import org.vndba.support.vndbclient.SearchFilter
@@ -16,6 +17,7 @@ import org.vndba.support.vndbclient.vnQuery
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.ReleasedFilterValue
 import org.vndba.support.vndbmodel.VnId
+import org.vndba.support.vndbtesting.liveApi
 
 /** Runs against the real API, only by `./gradlew contractTest` (`API-TEST-3`). No token needed, 8 requests. */
 class VnCardsContractTest {

@@ -9,10 +9,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.common.DefaultAppDispatchers
 import org.vndba.core.network.NetworkException
+import org.vndba.data.session.datastore.SessionDataStoreDataSource
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
 import org.vndba.data.session.remote.SessionRemoteDataSource
+import org.vndba.support.vndbtesting.liveApi
+import org.vndba.support.vndbtesting.requireToken
 
 /** Runs against the real API, only by `./gradlew contractTest` (`API-TEST-3`). Needs `VNDB_TOKEN`. */
 class SessionContractTest {
@@ -21,7 +24,7 @@ class SessionContractTest {
         val directory = newTemporaryDirectory()
         val scope = CoroutineScope(SupervisorJob() + DefaultAppDispatchers.io)
         try {
-            val source = newDataSource(directory, scope)
+            val source = SessionDataStoreDataSource(newSessionStore(directory, scope))
             block(SessionRepository(SessionRemoteDataSource(liveApi()), source, DefaultAppDispatchers))
         } finally {
             scope.closeStore()

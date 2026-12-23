@@ -24,6 +24,7 @@ dependencies {
     implementation(libs.koin.core.viewmodel)
     implementation(libs.koin.compose.viewmodel)
 
+    testImplementation(projects.core.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)

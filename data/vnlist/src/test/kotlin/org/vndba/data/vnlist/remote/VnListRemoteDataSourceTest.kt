@@ -1,6 +1,5 @@
 package org.vndba.data.vnlist.remote
 
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
@@ -20,25 +19,25 @@ import org.junit.Test
 import org.koin.test.KoinTest
 import org.koin.test.KoinTestRule
 import org.koin.test.inject
+import org.vndba.core.testing.bodyJson
+import org.vndba.core.testing.fixture
+import org.vndba.core.testing.jsonResponse
 import org.vndba.data.vnlist.TEST_TOKEN
-import org.vndba.data.vnlist.bodyJson
-import org.vndba.data.vnlist.fakeVndbModule
-import org.vndba.data.vnlist.fixture
-import org.vndba.data.vnlist.jsonResponse
 import org.vndba.data.vnlist.vnListDataModule
 import org.vndba.support.vndbmodel.VnId
+import org.vndba.support.vndbtesting.FakeVndbServer
 
 class VnListRemoteDataSourceTest : KoinTest {
+    private val server = FakeVndbServer { request -> answerTo(request) }
+
     @get:Rule
     val koinRule =
         KoinTestRule.create {
             modules(vnListDataModule)
-            modules(fakeVndbModule { request -> answerTo(request) })
+            modules(server.module)
         }
 
     private val remote: VnListRemoteDataSource by inject()
-    private val engine: MockEngine by inject()
-    private val requests: List<HttpRequestData> get() = engine.requestHistory
 
     private val lastPage = """{"results":[],"more":false}"""
 
@@ -69,7 +68,7 @@ class VnListRemoteDataSourceTest : KoinTest {
         runTest {
             val labels = remote.fetchLabels(TEST_TOKEN)
 
-            val request = requests.single()
+            val request = server.requests.single()
             assertEquals(HttpMethod.Get, request.method)
             assertEquals("/kana/ulist_labels", request.url.encodedPath)
             assertEquals("count", request.url.parameters["fields"])
@@ -84,14 +83,14 @@ class VnListRemoteDataSourceTest : KoinTest {
 
             assertEquals(5, first.results.size)
             assertTrue(first.more)
-            assertEquals(listOf(HttpMethod.Post, HttpMethod.Post), requests.map { it.method })
-            assertEquals(listOf("/kana/ulist", "/kana/ulist"), requests.map { it.url.encodedPath })
+            assertEquals(listOf(HttpMethod.Post, HttpMethod.Post), server.requests.map { it.method })
+            assertEquals(listOf("/kana/ulist", "/kana/ulist"), server.requests.map { it.url.encodedPath })
             assertEquals(
                 listOf(
                     expected(LIST_CARD.value, "id", reverse = false, page = 1),
                     expected(LIST_CARD.value, "id", reverse = false, page = 1, filters = """["id",">","v123"]"""),
                 ),
-                requests.map { it.bodyJson() },
+                server.requests.map { it.bodyJson() },
             )
         }
 
@@ -107,7 +106,7 @@ class VnListRemoteDataSourceTest : KoinTest {
                     expected(LIST_CARD.value, "lastmod", reverse = true, page = 1),
                     expected(LIST_CARD.value, "lastmod", reverse = true, page = 2),
                 ),
-                requests.map { it.bodyJson() },
+                server.requests.map { it.bodyJson() },
             )
         }
 
@@ -118,8 +117,8 @@ class VnListRemoteDataSourceTest : KoinTest {
             remote.entriesAfter(TEST_TOKEN, after = null)
             remote.recentEntryPages(TEST_TOKEN).toList()
 
-            assertTrue(requests.isNotEmpty())
-            requests.forEach {
+            assertTrue(server.requests.isNotEmpty())
+            server.requests.forEach {
                 assertEquals("Token $TEST_TOKEN", it.headers[HttpHeaders.Authorization])
             }
         }
@@ -131,7 +130,7 @@ class VnListRemoteDataSourceTest : KoinTest {
             remote.recentEntryPages(TEST_TOKEN).toList()
 
             // `count` on `/ulist` fails with a 400 (`API-PIT-22`): no body has such a member.
-            requests.forEach {
+            server.requests.forEach {
                 assertFalse(it.bodyJson().jsonObject.containsKey("count"))
             }
         }
@@ -141,9 +140,9 @@ class VnListRemoteDataSourceTest : KoinTest {
         runTest {
             val pages = remote.recentEntryPages(TEST_TOKEN)
 
-            assertTrue("no request before the flow is collected", requests.isEmpty())
+            assertTrue("no request before the flow is collected", server.requests.isEmpty())
             pages.toList()
-            assertEquals(2, requests.size)
+            assertEquals(2, server.requests.size)
         }
 
     @Test
@@ -157,6 +156,6 @@ class VnListRemoteDataSourceTest : KoinTest {
                 )
 
             assertTrue(failures.all { it is IllegalArgumentException })
-            assertTrue(requests.isEmpty())
+            assertTrue(server.requests.isEmpty())
         }
 }

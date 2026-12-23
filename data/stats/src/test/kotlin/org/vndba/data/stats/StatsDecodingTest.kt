@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
+import org.vndba.core.testing.fixture
 import org.vndba.data.stats.remote.StatsDto
 
 class StatsDecodingTest {

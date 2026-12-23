@@ -10,8 +10,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.koin.test.KoinTest
+import org.koin.test.KoinTestRule
+import org.koin.test.inject
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.bodyJson
+import org.vndba.core.testing.fixture
+import org.vndba.core.testing.jsonResponse
 import org.vndba.data.vndetails.remote.CHARACTER_DETAILS
 import org.vndba.data.vndetails.remote.RELEASE_DETAILS
 import org.vndba.data.vndetails.remote.VN_DETAILS
@@ -24,8 +31,20 @@ import org.vndba.data.vndetails.remote.VN_TAGS
 import org.vndba.data.vndetails.remote.VnDetailsRemoteDataSource
 import org.vndba.support.vndbclient.FieldSet
 import org.vndba.support.vndbmodel.VnId
+import org.vndba.support.vndbtesting.FakeVndbServer
 
-class VnDetailsRemoteDataSourceTest {
+class VnDetailsRemoteDataSourceTest : KoinTest {
+    private val server = FakeVndbServer()
+
+    @get:Rule
+    val koinRule =
+        KoinTestRule.create {
+            modules(vnDetailsDataModule)
+            modules(server.module)
+        }
+
+    private val remote: VnDetailsRemoteDataSource by inject()
+
     private val v4 = VnId(4)
 
     private fun expected(
@@ -42,13 +61,13 @@ class VnDetailsRemoteDataSourceTest {
     @Test
     fun fetchDetailsSendsOnePostWithTheSixSets() =
         runTest {
-            val test = testApi { jsonResponse(fixture("real-vn-v4-details.json")) }
+            server.answer = { jsonResponse(fixture("real-vn-v4-details.json")) }
 
-            val details = VnDetailsRemoteDataSource(test.api).fetchDetails(v4)
+            val details = remote.fetchDetails(v4)
 
             assertNotNull(details)
             assertEquals(v4, details!!.summary.id)
-            val request = test.requests.single()
+            val request = server.requests.single()
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("/kana/vn", request.url.encodedPath)
             assertNull(request.headers[HttpHeaders.Authorization])
@@ -58,10 +77,10 @@ class VnDetailsRemoteDataSourceTest {
     @Test
     fun fetchDetailsReturnsNullForAnEmptyResult() =
         runTest {
-            val test = testApi { jsonResponse("""{"results":[],"more":false}""") }
+            server.answer = { jsonResponse("""{"results":[],"more":false}""") }
 
-            assertNull(VnDetailsRemoteDataSource(test.api).fetchDetails(VnId(999_999_999)))
-            assertEquals(1, test.requests.size)
+            assertNull(remote.fetchDetails(VnId(999_999_999)))
+            assertEquals(1, server.requests.size)
         }
 
     @Test
@@ -69,46 +88,45 @@ class VnDetailsRemoteDataSourceTest {
         runTest {
             // The summary decodes; the relations part misses its required `title` and `relation`.
             val body = """{"results":[{"id":"v1","title":"T","relations":[{"id":"v2"}]}],"more":false}"""
-            val test = testApi { jsonResponse(body) }
+            server.answer = { jsonResponse(body) }
 
-            val failure = runCatching { VnDetailsRemoteDataSource(test.api).fetchDetails(VnId(1)) }.exceptionOrNull()
+            val failure = runCatching { remote.fetchDetails(VnId(1)) }.exceptionOrNull()
 
             assertTrue("expected Malformed, got $failure", failure is NetworkException.Malformed)
             assertEquals("MissingFieldException", (failure as NetworkException.Malformed).reason)
-            assertEquals("a Malformed error is reported once", listOf<Throwable>(failure), test.reporter.captured)
+            assertEquals("a Malformed error is reported once", listOf<Throwable>(failure), server.reporter.captured)
         }
 
     @Test
     fun characterPagesSendsTheVnFilterAndFollowsMore() =
         runTest {
             var calls = 0
-            val test =
-                testApi {
-                    calls++
-                    jsonResponse(fixture(if (calls == 1) "real-characters-v4.json" else "edge-characters-shapes.json"))
-                }
+            server.answer = {
+                calls++
+                jsonResponse(fixture(if (calls == 1) "real-characters-v4.json" else "edge-characters-shapes.json"))
+            }
 
-            val pages = VnDetailsRemoteDataSource(test.api).characterPages(v4).toList()
+            val pages = remote.characterPages(v4).toList()
 
             assertEquals(listOf(3, 2), pages.map { it.results.size })
             assertEquals(listOf(true, false), pages.map { it.more })
-            assertEquals(listOf("/kana/character", "/kana/character"), test.requests.map { it.url.encodedPath })
+            assertEquals(listOf("/kana/character", "/kana/character"), server.requests.map { it.url.encodedPath })
             assertEquals(
                 listOf(1, 2).map { expected("""["vn","=",["id","=","v4"]]""", CHARACTER_DETAILS, "id", 100, it) },
-                test.requests.map { it.bodyJson() },
+                server.requests.map { it.bodyJson() },
             )
         }
 
     @Test
     fun releasePagesSortsByReleased() =
         runTest {
-            val test = testApi { jsonResponse(fixture("edge-releases-shapes.json")) }
+            server.answer = { jsonResponse(fixture("edge-releases-shapes.json")) }
 
-            val pages = VnDetailsRemoteDataSource(test.api).releasePages(v4).toList()
+            val pages = remote.releasePages(v4).toList()
 
             assertEquals(1, pages.size)
             assertFalse(pages.single().more)
-            val request = test.requests.single()
+            val request = server.requests.single()
             assertEquals("/kana/release", request.url.encodedPath)
             assertEquals(
                 expected("""["vn","=",["id","=","v4"]]""", RELEASE_DETAILS, "released", results = 100),
@@ -119,13 +137,12 @@ class VnDetailsRemoteDataSourceTest {
     @Test
     fun theFlowsAreCold() =
         runTest {
-            val test = testApi { jsonResponse(fixture("edge-characters-shapes.json")) }
-            val remote = VnDetailsRemoteDataSource(test.api)
+            server.answer = { jsonResponse(fixture("edge-characters-shapes.json")) }
 
             remote.characterPages(v4)
             remote.releasePages(v4)
 
-            assertTrue("nothing is sent before a collector starts", test.requests.isEmpty())
+            assertTrue("nothing is sent before a collector starts", server.requests.isEmpty())
         }
 
     @Test

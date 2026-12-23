@@ -7,12 +7,31 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.koin.test.KoinTest
+import org.koin.test.KoinTestRule
+import org.koin.test.inject
+import org.vndba.core.testing.bodyJson
+import org.vndba.core.testing.fixture
+import org.vndba.core.testing.jsonResponse
 import org.vndba.data.vncards.remote.RANK_CARD
 import org.vndba.data.vncards.remote.VnCardsRemoteDataSource
 import org.vndba.support.vndbmodel.ReleasedFilterValue
+import org.vndba.support.vndbtesting.FakeVndbServer
 
-class VnCardsRemoteDataSourceTest {
+class VnCardsRemoteDataSourceTest : KoinTest {
+    private val server = FakeVndbServer()
+
+    @get:Rule
+    val koinRule =
+        KoinTestRule.create {
+            modules(vnCardsDataModule)
+            modules(server.module)
+        }
+
+    private val remote: VnCardsRemoteDataSource by inject()
+
     private fun expected(
         filters: String,
         sort: String,
@@ -24,16 +43,18 @@ class VnCardsRemoteDataSourceTest {
             """"results":$results,"page":$page}""",
     )
 
-    private fun cardsApi() = testApi { jsonResponse(fixture("edge-card-states.json")) }
+    private fun answerWithCards() {
+        server.answer = { jsonResponse(fixture("edge-card-states.json")) }
+    }
 
     @Test
     fun searchSendsTheDocumentedBody() =
         runTest {
-            val test = cardsApi()
+            answerWithCards()
 
-            VnCardsRemoteDataSource(test.api).search("clannad")
+            remote.search("clannad")
 
-            val request = test.requests.single()
+            val request = server.requests.single()
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("/kana/vn", request.url.encodedPath)
             assertNull(request.headers[HttpHeaders.Authorization])
@@ -46,19 +67,18 @@ class VnCardsRemoteDataSourceTest {
     @Test
     fun searchWithBlankTextThrows() =
         runTest {
-            val test = cardsApi()
+            answerWithCards()
 
-            val failure = runCatching { VnCardsRemoteDataSource(test.api).search("  ") }.exceptionOrNull()
+            val failure = runCatching { remote.search("  ") }.exceptionOrNull()
 
             assertTrue("expected IllegalArgumentException, got $failure", failure is IllegalArgumentException)
-            assertTrue(test.requests.isEmpty())
+            assertTrue(server.requests.isEmpty())
         }
 
     @Test
     fun eachRankingSendsTheDocumentedBody() =
         runTest {
-            val test = cardsApi()
-            val remote = VnCardsRemoteDataSource(test.api)
+            answerWithCards()
 
             remote.top()
             remote.mostVoted()
@@ -70,15 +90,14 @@ class VnCardsRemoteDataSourceTest {
                     expected("[]", "votecount", reverse = true, results = 25),
                     expected("[]", "id", reverse = true, results = 25),
                 ),
-                test.requests.map { it.bodyJson() },
+                server.requests.map { it.bodyJson() },
             )
         }
 
     @Test
     fun newlyReleasedWritesADateTodayOrUnknown() =
         runTest {
-            val test = cardsApi()
-            val remote = VnCardsRemoteDataSource(test.api)
+            answerWithCards()
 
             remote.newlyReleased(ReleasedFilterValue.OfDate("2026-12-16"))
             remote.newlyReleased(ReleasedFilterValue.Today)
@@ -88,15 +107,14 @@ class VnCardsRemoteDataSourceTest {
                 listOf("2026-12-16", "today", "unknown").map {
                     expected("""["released","<=","$it"]""", "released", reverse = true, results = 25)
                 },
-                test.requests.map { it.bodyJson() },
+                server.requests.map { it.bodyJson() },
             )
         }
 
     @Test
     fun pageIsPassedThrough() =
         runTest {
-            val test = cardsApi()
-            val remote = VnCardsRemoteDataSource(test.api)
+            answerWithCards()
 
             remote.search("clannad", page = 3)
             remote.top(page = 4)
@@ -106,16 +124,16 @@ class VnCardsRemoteDataSourceTest {
                     expected("""["search","=","clannad"]""", "searchrank", reverse = false, results = 20, page = 3),
                     expected("[]", "rating", reverse = true, results = 25, page = 4),
                 ),
-                test.requests.map { it.bodyJson() },
+                server.requests.map { it.bodyJson() },
             )
         }
 
     @Test
     fun moreIsKept() =
         runTest {
-            val test = testApi { jsonResponse(fixture("real-top.json")) }
+            server.answer = { jsonResponse(fixture("real-top.json")) }
 
-            val page = VnCardsRemoteDataSource(test.api).top()
+            val page = remote.top()
 
             assertEquals(3, page.results.size)
             assertTrue(page.more)
@@ -124,8 +142,7 @@ class VnCardsRemoteDataSourceTest {
     @Test
     fun noRankingSendsAFilterExceptNewlyReleased() =
         runTest {
-            val test = cardsApi()
-            val remote = VnCardsRemoteDataSource(test.api)
+            answerWithCards()
 
             remote.top()
             remote.mostVoted()
@@ -133,7 +150,7 @@ class VnCardsRemoteDataSourceTest {
             remote.newlyReleased(ReleasedFilterValue.Today)
 
             val filters =
-                test.requests.map {
+                server.requests.map {
                     it
                         .bodyJson()
                         .toString()

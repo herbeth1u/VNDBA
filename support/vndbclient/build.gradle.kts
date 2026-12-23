@@ -19,10 +19,7 @@ dependencies {
 
     implementation(libs.koin.core)
 
-    // A `MockEngine` client of the tests installs the same `ContentNegotiation` as `createHttpClient` (errata E5).
-    testImplementation(libs.ktor.client.content.negotiation)
-    testImplementation(libs.ktor.serialization.kotlinx.json)
-    testImplementation(libs.ktor.client.mock)
+    testImplementation(projects.support.vndbtesting)
     testImplementation(libs.mockwebserver3)
     testImplementation(libs.kotlinx.coroutines.test)
 }

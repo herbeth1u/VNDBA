@@ -17,6 +17,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.vndba.core.testing.CountingDispatcher
+import org.vndba.core.testing.fixture
+import org.vndba.core.testing.jsonResponse
 import org.vndba.data.vndetails.database.CorruptDetailsCacheException
 import org.vndba.data.vndetails.database.DETAILS_BLOB_FORMAT
 import org.vndba.data.vndetails.database.DetailsSection
@@ -144,7 +147,7 @@ class VnDetailsRepositoryCacheTest {
             val refreshed = harness.repository.refreshDetails(v4)!!
             assertEquals(CACHE_EPOCH.toEpochMilli(), harness.accessTime())
 
-            harness.clock.now = CACHE_EPOCH.plusSeconds(1_000)
+            harness.clock.instant = CACHE_EPOCH.plusSeconds(1_000)
             val hit = harness.repository.cachedDetails(v4)
 
             assertEquals(refreshed.fetchedAt, hit!!.fetchedAt)
@@ -214,7 +217,7 @@ class VnDetailsRepositoryCacheTest {
             harness.repository.refreshCharacters(v4)
             val stored = harness.repository.cachedCharacters(v4)!!
             val storedAt = harness.dao.blob(v4.number, DetailsSection.Characters.code)!!.fetchedAt
-            harness.clock.now = CACHE_EPOCH.plusSeconds(500)
+            harness.clock.instant = CACHE_EPOCH.plusSeconds(500)
 
             val failures =
                 mapOf<String, MockRequestHandler>(

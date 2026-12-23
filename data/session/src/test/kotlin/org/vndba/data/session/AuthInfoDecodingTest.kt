@@ -4,6 +4,7 @@ import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
+import org.vndba.core.testing.fixture
 import org.vndba.data.session.remote.AuthInfoDto
 
 class AuthInfoDecodingTest {
