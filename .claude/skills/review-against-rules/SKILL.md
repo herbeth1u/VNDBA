@@ -8,11 +8,11 @@ description: Use to review a VNDBA diff or pull request against the documented r
 Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff touches. Cite rule IDs in every finding. Never renumber or reword an ID.
 
 ## Rule IDs to verify, by area
-- Modules and dependencies (`docs/architecture/dependency-rules.md`, `docs/architecture/modules.md`): `ARCH-OVR-1`, `ARCH-DEP-1` to `ARCH-DEP-10`, `ARCH-MOD-1` to `ARCH-MOD-11`.
-- State and Compose (`docs/architecture/state-and-viewmodels.md`): `ARCH-STATE-1` to `ARCH-STATE-14`.
+- Modules and dependencies (`docs/architecture/dependency-rules.md`, `docs/architecture/modules.md`): `ARCH-OVR-1`, `ARCH-DEP-1` to `ARCH-DEP-11`, `ARCH-MOD-1` to `ARCH-MOD-12`.
+- State and Compose (`docs/architecture/state-and-viewmodels.md`): `ARCH-STATE-1` to `ARCH-STATE-20`.
 - Navigation and adaptive (`docs/architecture/navigation-and-adaptive.md`): `ARCH-NAV-1` to `ARCH-NAV-13`.
-- UI (`docs/product/ui-principles.md`): `UI-1` to `UI-9`.
-- Data layer (`docs/architecture/data-layer.md`): `ARCH-DATA-1` to `ARCH-DATA-14`.
+- UI (`docs/product/ui-principles.md`): `UI-1` to `UI-10`.
+- Data layer (`docs/architecture/data-layer.md`): `ARCH-DATA-1` to `ARCH-DATA-16`.
 - API use (`docs/api/`): `API-OVR-*`, `API-CLI-*`, `API-FLD-*`, `API-FLT-*`, `API-PIT-*`, `API-SYNC-*`, `API-RNK-*`, `API-EDIT-*`, `API-TEST-*`.
 - Build and toolchain (`docs/architecture/build-and-toolchain.md`): `BUILD-1` to `BUILD-13`.
 - Dependencies (`docs/architecture/dependencies.md`): `DEPS-1` to `DEPS-10`.
@@ -32,6 +32,7 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 8. Local-only data, offline edits, a startup blocked by preferences or the network (`PROD-2`, `PROD-3`, `PROD-7`, `PREF-1`).
 9. A gap filled with a guess instead of a question, a missing decision record, non-English text (`PROC-6`, `PROC-7`, `PROC-9`).
 10. A new guard without a faulty sample that makes it fail (`QUAL-7`).
+11. A unit test that calls the constructor of a class that a Koin module defines, a private copy of a shared test double, a module of test code in a production configuration (`TEST-13`, `ARCH-DEP-11`).
 
 ## Output format
 Write the review in English, with two sections, most serious first. Each finding has: file and line, the rule ID, what is wrong, and what to do.
