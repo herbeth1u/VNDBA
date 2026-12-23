@@ -20,7 +20,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 | TEST-11 | No automated test asserts on elapsed time. A unit test is reserved for deterministic behaviour, and a time measured on a shared machine or a JVM is neither deterministic nor the need (the need is a real device, or at worst an emulator). A performance claim is checked by replaying its measurement by hand on an emulator each time the targeted function or algorithm changes, and the figures go in the pull request ([Measurement rules](#measurement-rules)). | Decided |
 | TEST-10 | A test that builds a Koin application from a top-level `val ... : Module` closes it after the test, and closes the first before it builds a second: the `Module` is one shared object and its `single` instances live until the application is closed (see [Koin tests](#koin-tests)). | Decided |
 | TEST-12 | A test of a class that depends on a Repository or a use case of another module mocks that dependency with `declareMock` of `koin-test`, called in a `@Before` function, and gets the class under test from Koin (see [Koin tests](#koin-tests)). mockk creates the mocks. No fake can be written there, because those classes are final and have an `internal` constructor. Everything else stays a fake: `ErrorReporter`, `AppInfo`, `AppDispatchers`, an `Aead`, a DataStore on a temporary file. One exception: the static functions of a library that needs the Android platform (`AndroidKeystore` of Tink) are mocked with `mockkStatic` in a `@Before` function and restored with `unmockkStatic` in an `@After` function. | Decided |
-| TEST-13 | A unit test never calls the constructor of a class that a Koin module of the project defines (a Repository, a DataSource, a use case, a ViewModel). It loads the real Koin module, replaces only the edges with fakes, or with the mocks of `TEST-12`, and gets the class under test from Koin (see [Koin tests](#koin-tests)). A fake is a definition of a test module, and Koin builds what depends on it: a `VndbApi` comes from Koin over a `MockEngine`. Only what no Koin module defines is built by hand, such as a model or a fake. The contract tests are not unit tests and are not concerned. Step 6 of [lot L5](../specs/L5/steps.md#steps) moves the tests written before the rule and adds the Konsist test that enforces it. | Decided (owner, review of the pull request 193) |
+| TEST-13 | A unit test never calls the constructor of a class that a Koin module of the project defines (a Repository, a DataSource, a use case, a ViewModel). It loads the real Koin module, replaces only the edges with fakes, or with the mocks of `TEST-12`, and gets the class under test from Koin (see [Koin tests](#koin-tests)). A fake is a definition of a test module, and Koin builds what depends on it: a `VndbApi` comes from Koin over a `MockEngine`. Only what no Koin module defines is built by hand, such as a model or a fake. The contract tests are not unit tests and are not concerned. The architecture test 21 enforces it. Two classes of `:app` are built by hand in their own test, because their definition calls the constructor itself: `AppErrorReporter` and `AndroidKeystoreAead`. The shared fakes: [Shared test code](#shared-test-code). | Decided (owner, review of the pull request 193) |
 
 ## Test pyramid
 From the base up. The base is large and fast; the top is small and slow.
@@ -109,7 +109,7 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - `verify()` needs `extraTypes` for runtime parameters such as `SavedStateHandle` and `Context`. Each module must `includes` what it needs.
 - A ViewModel created with `koinViewModel { parametersOf(key) }` is tested with the key given to Koin. Koin injects `SavedStateHandle` and combines it with the parameters; a JVM test proved it.
 - `KoinTestRule` is `org.koin.test.KoinTestRule`.
-- The class under test comes from Koin (`TEST-13`): `KoinTestRule` loads the real module and a module with the fakes, and the test calls `get()` or `by inject()`. The network is replaced at its lowest level: a test module defines a `MockEngine`, the client over it and `single { VndbApi(get(), get(), get(), get()) }`, and is loaded after the real module (`fakeVndbModule` of `:data:vnlist`). A test that needs several instances, or a dispatcher made from its `testScheduler`, opens a `koinApplication` in a helper that closes it (`SyncHarness` of `:data:vnlist`).
+- The class under test comes from Koin (`TEST-13`): `KoinTestRule` loads the real module and a module with the fakes, and the test calls `get()` or `by inject()`. The network is replaced at its lowest level: `FakeVndbServer` of `:support:vndbtesting` gives a module, loaded after the real one, over which Koin builds the `VndbApi`. A test that needs several instances, or a dispatcher made from its `testScheduler`, opens a `koinApplication` in a helper that closes it (`SyncHarness` of `:data:vnlist`).
 - Mocks of the Repositories and use cases of other modules (`TEST-12`): the test class implements `KoinTest`, `KoinTestRule` loads the real Koin module of the class under test and a module with the fakes, and `MockProviderRule` tells `declareMock` to use mockk. `declareMock` replaces the definition in the running Koin application, so it is called after the rule has started it, in `@Before`, and before the class under test is resolved. The rule closes the application after each test (`TEST-10`), so each test starts with new mocks.
   ```kotlin
   class LogOutUseCaseTest : KoinTest {
@@ -125,6 +125,46 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
   ```
   Measured on 2026-12-22 on JDK 21 in `:app` (Koin 4.2.2, mockk 1.14.13; prototype P6 of the [references of lot L4](../specs/L4/references.md#prototypes-and-measurements)).
 - A test that builds a `koinApplication` from a top-level `val ... : Module` closes it after the test (`KoinApplication.close()`), and closes the first before it builds a second (`TEST-10`). A top-level `Module` is one object shared by every application that loads it, and its `single` definitions keep their instance until the application is closed (errata E6 of lot L2).
+
+### Shared test code
+Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [ADR 0028](../decisions/0028-shared-test-modules.md)). Use them, and do not write a private copy of what they hold.
+
+| Module under test | Declares | Gets |
+|---|---|---|
+| A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveApi`, `requireToken`, and all of `:core:testing` |
+| Any other module | `testImplementation(projects.core.testing)` | `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
+
+- A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the two modules makes `checkModuleGraph` fail.
+- The standard test of a class that calls VNDB. `server.module` is loaded after the real module, because the last definition wins:
+  ```kotlin
+  class StatsRemoteDataSourceTest : KoinTest {
+      private val server = FakeVndbServer()
+
+      @get:Rule val koinRule =
+          KoinTestRule.create {
+              modules(statsDataModule)
+              modules(server.module)
+          }
+
+      private val dataSource: StatsRemoteDataSource by inject()
+
+      @Test
+      fun getsStatsWithoutAToken() =
+          runTest {
+              server.answer = { jsonResponse(fixture("real-stats.json")) }
+
+              dataSource.fetchStats()
+
+              assertNull(server.requests.single().headers[HttpHeaders.Authorization])
+          }
+  }
+  ```
+- A request that the test did not prepare fails: `server.answer` throws until the test sets it. `server.reporter.captured` holds what was reported.
+- A ViewModel test loads the Koin module of the feature, mocks the Repositories and use cases (`TEST-12`), and calls `get()` in the test method, after `Dispatchers.setMain`. `TestAppDispatchers()` is created after `Dispatchers.setMain` too: a Koin definition does it, a field of the test class does not.
+- A test that needs more than one instance, or the dispatcher of its `testScheduler`, opens a `koinApplication` in a harness that closes it (`TEST-10`). `SyncHarness` of `:data:vnlist` is the example.
+- A contract test takes its client from `liveApi()` and its token from `requireToken()`.
+- A new double stays in `TestSupport.kt` of its module while one module uses it. The pull request in which a second module needs it moves it: to `:core:testing` if it is generic, to `:support:vndbtesting` if it knows VNDB (`ARCH-DEP-3`).
+- `FakeVndb` of `:app` is not one of these doubles: it is the server of the instrumented tests, over the real HTTP stack.
 
 ## Robolectric policy
 - The default is no Robolectric. A test that can use a fake or the JVM driver does.

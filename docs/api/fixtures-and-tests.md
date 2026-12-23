@@ -8,7 +8,7 @@ The test stack is in [quality gates](../architecture/quality-gates.md) (`QUAL-8`
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| API-TEST-1 | Unit and integration tests of the client use a fake HTTP layer, never the real API: `MockEngine` of `ktor-client-mock`, or `mockwebserver3` 5.5.1 when the test must go through the real OkHttp stack. The split is Decided in lot L2: `MockEngine` proves everything above the wire (`HttpCaller`, `VndbApi`, the DataSources, the DTOs); `mockwebserver3` proves the OkHttp stack (the factory, the `User-Agent`, gzip, redirects, the `Authorization` header on the wire). | Decided |
+| API-TEST-1 | Unit and integration tests of the client use a fake HTTP layer, never the real API: `MockEngine` of `ktor-client-mock`, or `mockwebserver3` 5.5.1 when the test must go through the real OkHttp stack. The split is Decided in lot L2: `MockEngine` proves everything above the wire (`HttpCaller`, `VndbApi`, the DataSources, the DTOs); `mockwebserver3` proves the OkHttp stack (the factory, the `User-Agent`, gzip, redirects, the `Authorization` header on the wire). A unit test gets its `MockEngine` from `FakeVndbServer` ([Shared test code](../process/testing.md#shared-test-code)). | Decided |
 | API-TEST-2 | Fixtures contain only public VN data: public entries of VNDB (VN, character, release, ranking and search results). A fixture never contains a user's list, a user name, a user id, a token or a note. | Decided |
 | API-TEST-3 | Contract tests run the real client against the real API with the token of the test account. They run on a developer machine or on demand, never in continuous integration. A contract test is a class whose name ends with `ContractTest`; the Gradle task `test` excludes these classes and the task `contractTest` runs only them, so `check` never runs one. | Decided |
 | API-TEST-4 | The token of the contract tests is read from the environment variable `VNDB_TOKEN` only. It is never put in a file, never printed, never logged, never part of a test name or an assertion message (`SEC-2`, `SEC-8`). A test that needs the token and does not find it is skipped with a message that does not contain the variable value. | Decided |
@@ -43,14 +43,14 @@ The test stack is in [quality gates](../architecture/quality-gates.md) (`QUAL-8`
 
 ## Fixtures (lot L2)
 Status: Decided.
-- Fixtures live in `src/test/resources/fixtures/` of the module that owns the DTO they decode. There is no shared fixture module.
+- Fixtures live in `src/test/resources/fixtures/` of the module that owns the DTO they decode. There is no shared fixture module. The function `fixture(name)` of `:core:testing` reads a file of the module that runs the test.
 - Three kinds, told apart by the file prefix. `real-*` is the exact bytes of one response of the public API, recorded once with `curl.exe --compressed` and no token, with `results` set small (1 to 3). `edge-*` is written by hand to hold one pitfall of [pitfalls](pitfalls.md) and nothing else. An invented file (for example the `/authinfo` and `/ulist` ones, which need a token) holds only `u0`, `fixture-user`, titles of public VNs and made-up numbers (`API-TEST-2`).
 - A fixture is refreshed by recording the request again and replacing the file. A contract test that finds a shape the fixture does not have adds an `edge-*` case, fixes the DTO and writes the change in the errata of the lot.
 - The specification of lot L2 lists every fixture and the contents of the hand-made ones ([behaviour](../specs/L2/behaviour.md#fixtures)).
 
 ## Contract tests (lot L2)
 Status: Decided.
-- Run with `./gradlew contractTest`, never part of `check` or of continuous integration. A test that needs the token reads `VNDB_TOKEN` and is skipped with the message `VNDB_TOKEN is not set` when it is missing.
+- Run with `./gradlew contractTest`, never part of `check` or of continuous integration. A test that needs the token reads `VNDB_TOKEN` and is skipped with the message `VNDB_TOKEN is not set` when it is missing. `liveApi()` and `requireToken()` of `:support:vndbtesting` do both.
 - A class sends at most 20 requests, only reads, and uses the same DataSource and `VndbApi` as the app, with the `User-Agent` `VNDBA-contract-test`.
 
 ## Open points
