@@ -2,6 +2,7 @@
 
 package org.vndba.data.vnlist
 
+import org.vndba.data.vnlist.model.ListSyncRecord
 import org.vndba.data.vnlist.model.UlistEntry
 import org.vndba.data.vnlist.model.UlistLabel
 import org.vndba.data.vnlist.model.VnLabel
@@ -106,3 +107,26 @@ private fun String?.toLabelIds(): List<Int> =
         .orEmpty()
 
 internal fun LabelRow.toModel(): VnLabel = VnLabel(id = id, isPrivate = isPrivate, label = label, count = entryCount)
+
+internal fun ListSyncEntity.toModel(): ListSyncRecord =
+    ListSyncRecord(
+        ownerId = ownerId,
+        listRead = listRead,
+        watermark = watermark,
+        fullReadStartedAt = fullReadStartedAt,
+        fullReadCursor = fullReadCursor?.let(::VnId),
+        fullReadAt = fullReadAt,
+        syncedAt = syncedAt,
+    )
+
+internal fun ListSyncRecord.toEntity(): ListSyncEntity =
+    ListSyncEntity(
+        id = LIST_SYNC_ROW_ID,
+        ownerId = ownerId,
+        listRead = listRead,
+        watermark = watermark,
+        fullReadStartedAt = fullReadStartedAt,
+        fullReadCursor = fullReadCursor?.number,
+        fullReadAt = fullReadAt,
+        syncedAt = syncedAt,
+    )

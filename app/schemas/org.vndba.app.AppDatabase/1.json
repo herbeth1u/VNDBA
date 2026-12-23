@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "9687173dfcfa2d549e381c647077c8ac",
+    "identityHash": "79a436524d334dfa926188b6956ff9ae",
     "entities": [
       {
         "tableName": "vn",
@@ -206,6 +206,61 @@
         "withoutRowId": true
       },
       {
+        "tableName": "list_sync",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `owner_id` TEXT NOT NULL, `list_read` INTEGER NOT NULL, `watermark` INTEGER, `full_read_started_at` INTEGER, `full_read_cursor` INTEGER, `full_read_at` INTEGER, `synced_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ownerId",
+            "columnName": "owner_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "listRead",
+            "columnName": "list_read",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "watermark",
+            "columnName": "watermark",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fullReadStartedAt",
+            "columnName": "full_read_started_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fullReadCursor",
+            "columnName": "full_read_cursor",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fullReadAt",
+            "columnName": "full_read_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "syncedAt",
+            "columnName": "synced_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
         "tableName": "vn_details_blob",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`vn_id` INTEGER NOT NULL, `section` INTEGER NOT NULL, `format` INTEGER NOT NULL, `layout_hash` TEXT NOT NULL, `fetched_at` INTEGER NOT NULL, `body` BLOB NOT NULL, PRIMARY KEY(`vn_id`, `section`))",
         "fields": [
@@ -281,7 +336,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9687173dfcfa2d549e381c647077c8ac')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '79a436524d334dfa926188b6956ff9ae')"
     ]
   }
 }

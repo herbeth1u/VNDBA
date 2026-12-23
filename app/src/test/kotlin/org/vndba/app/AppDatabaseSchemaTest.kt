@@ -41,10 +41,10 @@ class AppDatabaseSchemaTest {
     }
 
     @Test
-    fun theExportedSchemaIsVersionOneWithTheSixTables() {
+    fun theExportedSchemaIsVersionOneWithTheSevenTables() {
         assertEquals(APP_DATABASE_VERSION, database().getValue("version").jsonPrimitive.int)
         assertEquals(
-            setOf("vn", "ulist", "label", "ulist_label", "vn_details_blob", "vn_details_access"),
+            setOf("vn", "ulist", "label", "ulist_label", "list_sync", "vn_details_blob", "vn_details_access"),
             entities()
                 .map {
                     it.jsonObject

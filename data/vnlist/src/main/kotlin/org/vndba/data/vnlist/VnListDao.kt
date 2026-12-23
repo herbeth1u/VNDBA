@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 internal const val DELETE_CHUNK_SIZE: Int = 500
 
 /** The DAO references only the tables of its own module (ARCH-DEP-6). No read query uses `SELECT *` (ARCH-DATA-15). */
-@Suppress("TooManyFunctions") // The contract of lot L3 lists every statement: one function per query.
+@Suppress("TooManyFunctions") // The contracts of lots L3 and L5 list every statement: one function per query.
 @Dao
 interface VnListDao {
     @Upsert
@@ -23,6 +23,9 @@ interface VnListDao {
 
     @Upsert
     suspend fun upsertLabels(labels: List<LabelEntity>)
+
+    @Upsert
+    suspend fun upsertSyncRecord(record: ListSyncEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUlistLabels(links: List<UlistLabelEntity>)
@@ -51,6 +54,25 @@ interface VnListDao {
     @Query("DELETE FROM vn")
     suspend fun deleteAllVns()
 
+    @Query("DELETE FROM list_sync")
+    suspend fun deleteSyncRecord()
+
+    @Query(
+        """
+        SELECT id, owner_id, list_read, watermark, full_read_started_at, full_read_cursor, full_read_at, synced_at
+        FROM list_sync WHERE id = 0
+        """,
+    )
+    suspend fun syncRecord(): ListSyncEntity?
+
+    @Query(
+        """
+        SELECT id, owner_id, list_read, watermark, full_read_started_at, full_read_cursor, full_read_at, synced_at
+        FROM list_sync WHERE id = 0
+        """,
+    )
+    fun observeSyncRecord(): Flow<ListSyncEntity?>
+
     @Query("SELECT vn_id FROM ulist ORDER BY vn_id")
     suspend fun entryIds(): List<Int>
 
@@ -59,6 +81,15 @@ interface VnListDao {
 
     @Query("SELECT COUNT(*) FROM ulist")
     suspend fun entryCount(): Int
+
+    @Query("SELECT COUNT(*) FROM ulist")
+    fun observeEntryCount(): Flow<Int>
+
+    @Query("SELECT vn_id FROM ulist WHERE vn_id > :afterId AND vn_id <= :throughId ORDER BY vn_id")
+    suspend fun entryIdsBetween(
+        afterId: Int,
+        throughId: Int,
+    ): List<Int>
 
     @Query(
         """
@@ -75,19 +106,23 @@ interface VnListDao {
     )
     fun observeCards(): Flow<List<VnListRow>>
 
+    /** The label 0 counts the entries whose only label, if any, is 7, as VNDB does (`API-PIT-23`). */
     @Query(
         """
         SELECT l.id AS id, l.is_private AS is_private, l.label AS label,
-               (SELECT COUNT(*) FROM ulist_label ul WHERE ul.label_id = l.id) AS entry_count
+               CASE WHEN l.id = 0
+                    THEN (SELECT COUNT(*) FROM ulist u WHERE NOT EXISTS
+                             (SELECT 1 FROM ulist_label ul WHERE ul.vn_id = u.vn_id AND ul.label_id <> 7))
+                    ELSE (SELECT COUNT(*) FROM ulist_label ul WHERE ul.label_id = l.id)
+               END AS entry_count
         FROM label l
         ORDER BY l.id
         """,
     )
     fun observeLabels(): Flow<List<LabelRow>>
 
-    /** Replaces the label links of every entry of [entries], then writes the rows. One transaction. */
-    @Transaction
-    suspend fun saveEntries(
+    /** Writes the rows of the entries and replaces their label links. It opens no transaction: its callers do. */
+    suspend fun writeRows(
         vns: List<VnEntity>,
         entries: List<UlistEntity>,
         links: List<UlistLabelEntity>,
@@ -98,14 +133,57 @@ interface VnListDao {
         insertUlistLabels(links)
     }
 
-    /** Removes the entries, their VN rows and their label links. One transaction. */
-    @Transaction
-    suspend fun deleteEntries(vnIds: List<Int>) {
+    /** Removes the entries, their VN rows and their label links. It opens no transaction: its callers do. */
+    suspend fun removeRows(vnIds: List<Int>) {
         vnIds.chunked(DELETE_CHUNK_SIZE).forEach {
             deleteUlistLabelsOf(it)
             deleteUlistOf(it)
             deleteVnsOf(it)
         }
+    }
+
+    /** Replaces the label links of every entry of [entries], then writes the rows. One transaction. */
+    @Transaction
+    suspend fun saveEntries(
+        vns: List<VnEntity>,
+        entries: List<UlistEntity>,
+        links: List<UlistLabelEntity>,
+    ) {
+        writeRows(vns, entries, links)
+    }
+
+    /** Removes the entries, their VN rows and their label links. One transaction. */
+    @Transaction
+    suspend fun deleteEntries(vnIds: List<Int>) {
+        removeRows(vnIds)
+    }
+
+    /** The result of an incremental read and the record that goes with it. One transaction. */
+    @Transaction
+    suspend fun saveRecentEntries(
+        vns: List<VnEntity>,
+        entries: List<UlistEntity>,
+        links: List<UlistLabelEntity>,
+        record: ListSyncEntity,
+    ) {
+        writeRows(vns, entries, links)
+        upsertSyncRecord(record)
+    }
+
+    /** One page of a full read: its rows, the removal of the ids of the range that it does not hold, the record. */
+    @Suppress("LongParameterList") // The signature is fixed by the contract of lot L5: one transaction writes it all.
+    @Transaction
+    suspend fun saveFullReadPage(
+        vns: List<VnEntity>,
+        entries: List<UlistEntity>,
+        links: List<UlistLabelEntity>,
+        afterId: Int,
+        throughId: Int,
+        record: ListSyncEntity,
+    ) {
+        writeRows(vns, entries, links)
+        removeRows(entryIdsBetween(afterId, throughId) - entries.map { it.vnId }.toSet())
+        upsertSyncRecord(record)
     }
 
     /** After the call, the table `label` holds exactly [labels]. One transaction. */
@@ -119,12 +197,13 @@ interface VnListDao {
         }
     }
 
-    /** Empties the four tables. One transaction. */
+    /** Empties the five tables. One transaction. */
     @Transaction
     suspend fun clearList() {
         deleteAllUlistLabels()
         deleteAllUlist()
         deleteAllVns()
         deleteAllLabels()
+        deleteSyncRecord()
     }
 }
