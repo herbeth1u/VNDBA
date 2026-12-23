@@ -2,16 +2,13 @@ package org.vndba.feature.settings
 
 import io.mockk.every
 import io.mockk.mockkClass
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -25,6 +22,7 @@ import org.koin.test.mock.MockProviderRule
 import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.session.SessionRepository
@@ -38,13 +36,16 @@ class SettingsViewModelTest : KoinTest {
     private val errorReporter = RecordingErrorReporter()
 
     @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    @get:Rule
     val koinRule =
         KoinTestRule.create {
             modules(
                 settingsFeatureModule,
                 module {
                     single<ErrorReporter> { errorReporter }
-                    // Created on the first use, so after `Dispatchers.setMain`.
+                    // Created on the first use, so after `MainDispatcherRule` has started.
                     single<AppDispatchers> { TestAppDispatchers() }
                 },
             )
@@ -58,14 +59,12 @@ class SettingsViewModelTest : KoinTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         val sessions = session.filterNotNull()
         declareMock<SessionRepository> { every { session } returns sessions }
     }
 
     @After
     fun tearDown() {
-        Dispatchers.resetMain()
         assertEquals("nothing is reported", emptyList<Throwable>(), errorReporter.captured)
     }
 

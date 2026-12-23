@@ -50,7 +50,7 @@ Timings are wall-clock on a small spike, indicative only.
 
 ### Koin tests
 - Pattern: `koinApplication { allowOverride(true); modules(appModule); modules(testOverrides) }` and `koin.get<...>()` for each Repository and ViewModel; `includes` of the same module twice creates no duplicate.
-- `KoinTestRule` is `org.koin.test.KoinTestRule`. ViewModel tests need `Dispatchers.setMain(UnconfinedTestDispatcher())`.
+- `KoinTestRule` is `org.koin.test.KoinTestRule`. ViewModel tests need `Dispatchers.setMain(UnconfinedTestDispatcher())`, which `MainDispatcherRule` of `:core:testing` does.
 
 ## Where each check runs
 | Check | Local while working | Pull request CI (`checks`) | Release CI (tag) |

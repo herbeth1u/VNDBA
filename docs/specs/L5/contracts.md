@@ -561,7 +561,7 @@ Guarantee: lot L7 replaces the two texts of `Content` by the list, and keeps the
 ### 10. The shared test code (step 6)
 Two new pure JVM modules hold test code only. They are two because `:app`, `:feature` and `:domain` may not depend on a `:support` module (`ARCH-DEP-10`), and because `:core` holds nothing specific to VNDB (`ARCH-DEP-3`).
 
-Module `:core:testing`, package `org.vndba.core.testing`, directory `core/testing/src/main/kotlin/org/vndba/core/testing/`. `core/testing/build.gradle.kts` applies `vndba.jvm.library` and declares `api` on `projects.core.common`, `projects.core.info`, `projects.core.logging`, `libs.kotlinx.coroutines.test`, `libs.kotlinx.serialization.json` and `libs.ktor.client.mock`, and nothing else.
+Module `:core:testing`, package `org.vndba.core.testing`, directory `core/testing/src/main/kotlin/org/vndba/core/testing/`. `core/testing/build.gradle.kts` applies `vndba.jvm.library` and declares `api` on `projects.core.common`, `projects.core.info`, `projects.core.logging`, `libs.kotlinx.coroutines.test`, `libs.kotlinx.serialization.json`, `libs.ktor.client.mock` and `libs.junit`, and nothing else.
 
 File `TestDoubles.kt`:
 ```kotlin
@@ -576,7 +576,7 @@ class RecordingErrorReporter : ErrorReporter {
 
 /**
  * Both dispatchers are [dispatcher]. The default value shares the scheduler of `Dispatchers.Main`: a ViewModel test
- * creates this class after `Dispatchers.setMain(...)` (TEST-3), never in a field of the test class.
+ * creates this class after [MainDispatcherRule] has started (TEST-3), never in a field of the test class.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TestAppDispatchers(
@@ -613,6 +613,19 @@ class MutableClock(
     override fun withZone(zone: ZoneId): Clock = this
 
     override fun instant(): Instant = instant
+}
+```
+File `MainDispatcherRule.kt`:
+```kotlin
+/**
+ * Replaces `Dispatchers.Main` by an unconfined test dispatcher during each test (TEST-3). Every test that creates a
+ * ViewModel declares it. The rules run before the `@Before` functions.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainDispatcherRule : TestWatcher() {
+    override fun starting(description: Description) = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    override fun finished(description: Description) = Dispatchers.resetMain()
 }
 ```
 File `HttpFixtures.kt`:
@@ -770,7 +783,7 @@ Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [
 | Module under test | Declares | Gets |
 |---|---|---|
 | A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveApi`, `requireToken`, and all of `:core:testing` |
-| Any other module | `testImplementation(projects.core.testing)` | `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
+| Any other module | `testImplementation(projects.core.testing)` | `MainDispatcherRule`, `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
 
 - A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the two modules makes `checkModuleGraph` fail.
 - The standard test of a class that calls VNDB. `server.module` is loaded after the real module, because the last definition wins:
@@ -798,7 +811,7 @@ Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [
   }
   ```
 - A request that the test did not prepare fails: `server.answer` throws until the test sets it. `server.reporter.captured` holds what was reported.
-- A ViewModel test loads the Koin module of the feature, mocks the Repositories and use cases (`TEST-12`), and calls `get()` in the test method, after `Dispatchers.setMain`. `TestAppDispatchers()` is created after `Dispatchers.setMain` too: a Koin definition does it, a field of the test class does not.
+- A ViewModel test declares `@get:Rule val mainDispatcherRule = MainDispatcherRule()`, which sets and resets `Dispatchers.Main`, and never calls `Dispatchers.setMain` itself. It loads the Koin module of the feature, mocks the Repositories and use cases (`TEST-12`), and calls `get()` in the test method. `TestAppDispatchers()` is created after the rule has started: a Koin definition does it, a field of the test class does not.
 - A test that needs more than one instance, or the dispatcher of its `testScheduler`, opens a `koinApplication` in a harness that closes it (`TEST-10`). `SyncHarness` of `:data:vnlist` is the example.
 - A contract test takes its client from `liveApi()` and its token from `requireToken()`.
 - A new double stays in `TestSupport.kt` of its module while one module uses it. The pull request in which a second module needs it moves it: to `:core:testing` if it is generic, to `:support:vndbtesting` if it knows VNDB (`ARCH-DEP-3`).
