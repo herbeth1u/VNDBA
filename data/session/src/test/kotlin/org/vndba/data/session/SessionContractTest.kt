@@ -1,33 +1,28 @@
 package org.vndba.data.session
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.koin.core.Koin
 import org.vndba.core.common.DefaultAppDispatchers
 import org.vndba.core.network.NetworkException
-import org.vndba.data.session.datastore.SessionDataStoreDataSource
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
 import org.vndba.data.session.remote.SessionRemoteDataSource
-import org.vndba.support.vndbtesting.liveApi
+import org.vndba.support.vndbtesting.liveVndbModule
 import org.vndba.support.vndbtesting.requireToken
 
 /** Runs against the real API, only by `./gradlew contractTest` (`API-TEST-3`). Needs `VNDB_TOKEN`. */
 class SessionContractTest {
     /** The real client over a temporary encrypted file, which is deleted at the end. */
-    private suspend fun withLiveRepository(block: suspend (SessionRepository) -> Unit) {
+    private suspend fun withLiveSession(block: suspend (Koin) -> Unit) {
         val directory = newTemporaryDirectory()
-        val scope = CoroutineScope(SupervisorJob() + DefaultAppDispatchers.io)
         try {
-            val source = SessionDataStoreDataSource(newSessionStore(directory, scope))
-            block(SessionRepository(SessionRemoteDataSource(liveApi()), source, DefaultAppDispatchers))
+            sessionLife(directory, SoftwareAead(), listOf(liveVndbModule()), DefaultAppDispatchers, block)
         } finally {
-            scope.closeStore()
             directory.deleteRecursively()
         }
     }
@@ -37,10 +32,12 @@ class SessionContractTest {
         runBlocking {
             val token = requireToken()
 
-            val info = SessionRemoteDataSource(liveApi()).fetchAuthInfo(token)
+            withLiveSession { koin ->
+                val info = koin.get<SessionRemoteDataSource>().fetchAuthInfo(token)
 
-            assertTrue("the user id is not empty", info.id.isNotBlank())
-            assertTrue("the user name is not empty", info.username.isNotBlank())
+                assertTrue("the user id is not empty", info.id.isNotBlank())
+                assertTrue("the user name is not empty", info.username.isNotBlank())
+            }
         }
 
     @Test
@@ -48,7 +45,8 @@ class SessionContractTest {
         runBlocking {
             val token = requireToken()
 
-            withLiveRepository { repository ->
+            withLiveSession { koin ->
+                val repository = koin.get<SessionRepository>()
                 val account = repository.fetchAccount(token)
                 repository.saveSession(token, account)
 
@@ -64,7 +62,8 @@ class SessionContractTest {
             // The token is not used: the test is skipped with the other authenticated ones.
             requireToken()
 
-            withLiveRepository { repository ->
+            withLiveSession { koin ->
+                val repository = koin.get<SessionRepository>()
                 val account = Account("u1", "nobody", Permissions(listRead = true, listWrite = false))
                 repository.saveSession(UNKNOWN_TOKEN, account)
 

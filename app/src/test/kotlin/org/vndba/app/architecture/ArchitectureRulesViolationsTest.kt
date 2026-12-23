@@ -538,8 +538,9 @@ class ArchitectureRulesViolationsTest {
                 koinProduction,
                 "$dataTest/ListsTest.kt" to
                     "class ListsTest {\n    val parser = Parser()\n    val repository = ListsRepository(parser)\n    val api = VndbApi(caller)\n}",
+                "$dataTest/ListsContractTest.kt" to "class ListsContractTest {\n    val repository = ListsRepository(get())\n}",
             )
-        assertViolations(ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(bad), 3, "TEST-13")
+        assertViolations(ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(bad), 4, "TEST-13")
     }
 
     @Test
@@ -551,7 +552,6 @@ class ArchitectureRulesViolationsTest {
                     "class ListsTest {\n    // ListsRepository(parser) in a comment\n    val repository = get<ListsRepository>()\n" +
                     "    val definitions = module { singleOf(::ListsRepository) }\n" +
                     "    val fake = FakeListsRepository()\n    val model = FakeModel()\n}",
-                "$dataTest/ListsContractTest.kt" to "class ListsContractTest {\n    val repository = ListsRepository(Parser())\n}",
             )
         assertEquals(emptyList<String>(), ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(good))
     }

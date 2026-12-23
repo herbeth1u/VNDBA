@@ -399,14 +399,14 @@ object ArchitectureRules {
             databaseViolations + remoteViolations
         }
 
-    // Test 21 (TEST-13): a unit test takes a class of Koin from Koin
+    // Test 21 (TEST-13): a unit test or a contract test takes a class of Koin from Koin
     private val unitTestPattern = Regex(""".*?/(app|(?:feature|domain|data|support|core)/[^/]+)/src/test/.*\.kt""")
 
-    /** The unit tests, without the contract tests, which `TEST-13` does not concern, and without the rules themselves. */
+    /** The unit tests and the contract tests, without the rules themselves. */
     fun unitTestFiles(scope: KoScope): List<KoFileDeclaration> =
         scope.files.filter { file ->
             val path = file.path.replace('\\', '/')
-            unitTestPattern.matches(path) && "/build/" !in path && !path.endsWith("ContractTest.kt") && "/app/architecture/" !in path
+            unitTestPattern.matches(path) && "/build/" !in path && "/app/architecture/" !in path
         }
 
     private val constructorDefinition = Regex("""\b(?:single|factory|scoped|viewModel)Of\(\s*::(\w+)""")

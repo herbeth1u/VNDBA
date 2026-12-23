@@ -688,8 +688,18 @@ class FakeVndbServer(
 ```
 File `LiveVndb.kt`:
 ```kotlin
-/** The real client of the contract tests (`API-TEST-3`): the same code as the app, a test `User-Agent`. */
-fun liveApi(): VndbApi = createVndbApi(createOkHttpClient(userAgent = "VNDBA-contract-test"), RecordingErrorReporter())
+/**
+ * The real VNDB of a contract test (`API-TEST-3`), loaded after the real Koin module. It gives only what `:app`
+ * provides, and an HTTP client with a test `User-Agent`: Koin builds the `VndbApi` with the code of the app (TEST-13).
+ */
+fun liveVndbModule(): Module =
+    module {
+        single<AppInfo> { FakeAppInfo() }
+        single<ErrorReporter> { RecordingErrorReporter() }
+        single(named(VNDB_OKHTTP_CLIENT)) {
+            createOkHttpClient(userAgent = "VNDBA-contract-test", callTimeout = Duration.ZERO)
+        }
+    }
 
 /** The token of the environment, or a skipped test (`API-TEST-4`). It is never printed or put in a message. */
 fun requireToken(): String {
@@ -745,13 +755,13 @@ private fun testModuleViolations(edges: List<ModuleEdge>): List<String> =
 
 The architecture test 21. File `app/src/test/kotlin/org/vndba/app/architecture/ArchitectureRules.kt`:
 ```kotlin
-// Test 21 (TEST-13): a unit test takes a class of Koin from Koin
+// Test 21 (TEST-13): a unit test or a contract test takes a class of Koin from Koin
 private val unitTestPattern = Regex(""".*?/(app|(?:feature|domain|data|support|core)/[^/]+)/src/test/.*\.kt""")
 
 fun unitTestFiles(scope: KoScope): List<KoFileDeclaration> =
     scope.files.filter { file ->
         val path = file.path.replace('\\', '/')
-        unitTestPattern.matches(path) && "/build/" !in path && !path.endsWith("ContractTest.kt") && "/app/architecture/" !in path
+        unitTestPattern.matches(path) && "/build/" !in path && "/app/architecture/" !in path
     }
 
 private val constructorDefinition = Regex("""\b(?:single|factory|scoped|viewModel)Of\(\s*::(\w+)""")
@@ -782,7 +792,7 @@ Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [
 
 | Module under test | Declares | Gets |
 |---|---|---|
-| A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveApi`, `requireToken`, and all of `:core:testing` |
+| A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveVndbModule`, `requireToken`, and all of `:core:testing` |
 | Any other module | `testImplementation(projects.core.testing)` | `MainDispatcherRule`, `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
 
 - A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the two modules makes `checkModuleGraph` fail.
@@ -813,7 +823,7 @@ Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [
 - A request that the test did not prepare fails: `server.answer` throws until the test sets it. `server.reporter.captured` holds what was reported.
 - A ViewModel test declares `@get:Rule val mainDispatcherRule = MainDispatcherRule()`, which sets and resets `Dispatchers.Main`, and never calls `Dispatchers.setMain` itself. It loads the Koin module of the feature, mocks the Repositories and use cases (`TEST-12`), and calls `get()` in the test method. `TestAppDispatchers()` is created after the rule has started: a Koin definition does it, a field of the test class does not.
 - A test that needs more than one instance, or the dispatcher of its `testScheduler`, opens a `koinApplication` in a harness that closes it (`TEST-10`). `SyncHarness` of `:data:vnlist` is the example.
-- A contract test takes its client from `liveApi()` and its token from `requireToken()`.
+- A contract test follows the same pattern, with `modules(liveVndbModule())` in place of `modules(server.module)`: Koin builds the `VndbApi` of the app over the real network. It takes its token from `requireToken()`.
 - A new double stays in `TestSupport.kt` of its module while one module uses it. The pull request in which a second module needs it moves it: to `:core:testing` if it is generic, to `:support:vndbtesting` if it knows VNDB (`ARCH-DEP-3`).
 - `FakeVndb` of `:app` is not one of these doubles: it is the server of the instrumented tests, over the real HTTP stack.
 ````
