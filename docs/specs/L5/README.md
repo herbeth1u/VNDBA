@@ -28,6 +28,7 @@ Out:
 |---|---|---|
 | `:support:vndbclient` | `IdAfterFilter` | none |
 | `:data:session` | `refreshAccount`, `updateAccount`, `withoutOperations`, the change of `withToken` | none |
+| `:core:common` | `Clock.epochSecond()` ([errata](errata.md), E3) | none |
 | `:data:vnlist` | the record, the DAO, the synchronisation, the narrower Repository | none; it does not depend on `:data:session`: the token and the permission are parameters |
 | `:domain:session` | `LogOutUseCase` and `LogInUseCase` run inside the guard | none |
 | `:domain:vnlist` (new, pure JVM) | `SyncVnListUseCase`, `vnListDomainModule` | `:data:vnlist`, `:data:session`, `:core:logging`; for its tests `:core:network` |

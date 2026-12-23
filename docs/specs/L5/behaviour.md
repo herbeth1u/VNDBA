@@ -181,7 +181,7 @@ clearList() = withContext(io) { mutex.withLock {
 4. A manual call that joins a run is answered by its full read, whether that read is to come or in progress. When the run had already decided to do none, the manual call starts again and makes its own run: a pull always gives a full read. A run that failed or was cancelled before the decision is not repeated, because `skippedFullRead` is false.
 
 ### The run
-`now` is `clock.instant().epochSecond`, read again at each use.
+`now` is `clock.epochSecond()`, an extension of `:core:common`, read again at each use.
 ```
 execute(run, token, canReadPrivate, refreshCanReadPrivate):
  1  record = local.syncRecord()
