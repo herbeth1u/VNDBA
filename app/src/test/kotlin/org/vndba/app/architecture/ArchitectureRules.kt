@@ -11,7 +11,7 @@ import com.lemonappdev.konsist.api.declaration.KoFunctionDeclaration
  * return nothing) and on a violating sample (it must return something): QUAL-7.
  *
  * Only production sources of the six module roots are looked at: [productionFiles] ignores tests, `build-logic`, build
- * output and the analysis folder.
+ * output and the analysis folder. Test 21 is the exception: it reads the unit tests ([unitTestFiles]).
  */
 object ArchitectureRules {
     private val modulePattern = Regex(""".*?/(app|(?:feature|domain|data|support|core)/[^/]+)/src/main/.*\.kt""")
@@ -398,6 +398,35 @@ object ArchitectureRules {
                 }
             databaseViolations + remoteViolations
         }
+
+    // Test 21 (TEST-13): a unit test takes a class of Koin from Koin
+    private val unitTestPattern = Regex(""".*?/(app|(?:feature|domain|data|support|core)/[^/]+)/src/test/.*\.kt""")
+
+    /** The unit tests, without the contract tests, which `TEST-13` does not concern, and without the rules themselves. */
+    fun unitTestFiles(scope: KoScope): List<KoFileDeclaration> =
+        scope.files.filter { file ->
+            val path = file.path.replace('\\', '/')
+            unitTestPattern.matches(path) && "/build/" !in path && !path.endsWith("ContractTest.kt") && "/app/architecture/" !in path
+        }
+
+    private val constructorDefinition = Regex("""\b(?:single|factory|scoped|viewModel)Of\(\s*::(\w+)""")
+    private val injectedSuffix = Regex(""".+(Repository|DataSource|UseCase|ViewModel)""")
+
+    /** The classes of the production code that Koin creates: by a constructor definition, by their suffix, and `VndbApi`. */
+    fun classesDefinedInKoin(scope: KoScope): Set<String> =
+        productionFiles(scope)
+            .flatMap { file ->
+                constructorDefinition.findAll(file.code()).map { it.groupValues[1] }.toList() +
+                    file.allClasses().map { it.name }.filter { injectedSuffix.matches(it) }
+            }.toSet() + "VndbApi"
+
+    // The lookbehind lets `singleOf(::VnListRepository)` pass: a test module can define a class, Koin still creates it.
+    fun classesOfKoinBuiltByHandInUnitTests(scope: KoScope): List<String> {
+        val call = Regex("(?<![\\w:])(" + classesDefinedInKoin(scope).joinToString("|") + ")\\s*\\(")
+        return unitTestFiles(scope).flatMap { file ->
+            call.findAll(file.code()).map { "${file.path}: ${it.groupValues[1]} is built by hand, get it from Koin (TEST-13)" }.toList()
+        }
+    }
 
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }

@@ -523,4 +523,36 @@ class ArchitectureRulesViolationsTest {
             )
         assertEquals(emptyList<String>(), ArchitectureRules.dataSourcesDoNotShareFormats(good))
     }
+
+    // Test 21
+    private val koinProduction =
+        "$data/Lists.kt" to
+            "class Parser\nclass ListsRepository(val parser: Parser)\nclass Model\n" +
+            "val listsModule = module {\n    singleOf(::Parser)\n    single { ListsRepository(get()) }\n}"
+    private val dataTest = "data/lists/src/test/kotlin"
+
+    @Test
+    fun aClassOfKoinBuiltByHandFails() {
+        val bad =
+            sample(
+                koinProduction,
+                "$dataTest/ListsTest.kt" to
+                    "class ListsTest {\n    val parser = Parser()\n    val repository = ListsRepository(parser)\n    val api = VndbApi(caller)\n}",
+            )
+        assertViolations(ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(bad), 3, "TEST-13")
+    }
+
+    @Test
+    fun classesTakenFromKoinPass() {
+        val good =
+            sample(
+                koinProduction,
+                "$dataTest/ListsTest.kt" to
+                    "class ListsTest {\n    // ListsRepository(parser) in a comment\n    val repository = get<ListsRepository>()\n" +
+                    "    val definitions = module { singleOf(::ListsRepository) }\n" +
+                    "    val fake = FakeListsRepository()\n    val model = FakeModel()\n}",
+                "$dataTest/ListsContractTest.kt" to "class ListsContractTest {\n    val repository = ListsRepository(Parser())\n}",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(good))
+    }
 }
