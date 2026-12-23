@@ -498,6 +498,17 @@ fun StatusBanner(
 )
 ```
 
+File `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/icons/AppIcon.kt`: the entry `Info(R.drawable.ds_ic_info)` is added after `Offline(R.drawable.ds_ic_cloud_off)`. The drawable `ds_ic_info.xml` is a copy of `ds_ic_error.xml` with the path data `M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,17h-2v-6h2v6zM13,9h-2L11,7h2v2z`.
+
+Module `:domain:web`, file `domain/web/src/main/kotlin/org/vndba/domain/web/VndbLinks.kt` (created). The constant leaves `LoginRoute.kt`, whose call does not change:
+```kotlin
+/**
+ * The page of VNDB that lists and creates the tokens of the user. To migrate to the remote configuration in telemetry
+ * lot T5, with this value as the default (docs/telemetry/lot-5.md, "Open points").
+ */
+const val TOKEN_PAGE_URL: String = "https://vndb.org/u/tokens"
+```
+
 ### 9. My VN list: `:feature:vnlist`
 Directory `feature/vnlist/src/main/kotlin/org/vndba/feature/vnlist/`. File `VnListUiState.kt` (replaced):
 ```kotlin
@@ -540,7 +551,7 @@ class VnListViewModel(
     fun onRefresh()
 }
 ```
-File `VnListScreen.kt`: `fun VnListScreen(uiState: VnListUiState, onOpenLogin: () -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier)`. `VnListRoute(onOpenLogin, modifier)` keeps its signature and passes `viewModel::onRefresh`. `vnListFeatureModule` includes `sessionDataModule`, `vnListDataModule` and `vnListDomainModule`. The build file gains `implementation(projects.data.vnlist)`, `implementation(projects.domain.vnlist)`.
+File `VnListScreen.kt`: `fun VnListScreen(uiState: VnListUiState, onOpenLogin: () -> Unit, onOpenTokens: () -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier)`. `VnListRoute(onOpenLogin, modifier)` keeps its signature, reads `val context = LocalContext.current`, and passes `onOpenTokens = { context.openCustomTab(TOKEN_PAGE_URL) }` and `viewModel::onRefresh`. `vnListFeatureModule` includes `sessionDataModule`, `vnListDataModule` and `vnListDomainModule`. The build file gains `implementation(projects.data.vnlist)`, `implementation(projects.domain.vnlist)`, `implementation(projects.domain.web)`.
 
 Guarantee: lot L7 replaces the two texts of `Content` by the list, and keeps the statuses, the banners, `onRefresh` and `formatSyncTime`.
 

@@ -78,7 +78,7 @@ In these tests `refreshCanReadPrivate` returns `list.canReadPrivate`, and the sy
 | `SyncFlowTest.theListIsDownloadedAfterALogin` | `app/src/androidTest/kotlin/org/vndba/app/SyncFlowTest.kt` | With 250 entries on the fake: log in as `LoginFlowTest` does, go back to My VN list, "250 visual novels" is shown | `L5-I1` |
 | `SyncFlowTest.aPullRemovesADeletedEntry` | the same | From "250 visual novels", one entry is removed from the fake, a pull is made: "249 visual novels" | `L5-I1` |
 | `SyncFlowTest.aFailureIsShownUntilARetrySucceeds` | the same | From "250 visual novels", the fake goes offline, a pull is made: "No connection" and "250 visual novels" are shown; the fake comes back, "Retry" is tapped: "No connection" disappears | `L5-I22` |
-| `SyncFlowTest.aTokenWithoutReadAccessShowsThePublicPart` | the same | With 50 private entries of 250 and no permission `listread`: "200 visual novels" and "Limited access" are shown | `L5-I14`, `L5-I22` |
+| `SyncFlowTest.aTokenWithoutReadAccessShowsThePublicPart` | the same | With 50 private entries of 250 and no permission `listread`: "200 visual novels", "Limited access" and the button "Manage tokens on VNDB" are shown. The button is not tapped: the browser is outside the app | `L5-I14`, `L5-I22` |
 
 The instrumented tests use the real graph, database, Keystore and client, with these additions:
 - `FakeVndb` answers `/ulist_labels` and `/ulist` for `TEST_TOKEN` and 401 for another token. Its members: `data class Entry(val id: Int, val lastmod: Long, val isPrivate: Boolean = false)`, `@Volatile var entries: List<Entry> = emptyList()`, `@Volatile var permissions: List<String> = listOf("listread", "listwrite")`, `@Volatile var isOffline: Boolean = false`. When `isOffline`, `intercept` throws `IOException("offline")`. It applies the filter, the sort, the page and `more` as `FakeVndbList` does, reads the body with `org.json` of Android, and hides the private entries without `listread`. `reset()` sets the four members back. No library is added.
@@ -109,6 +109,7 @@ Not covered by an instrumented test: the return to the foreground after 5 minute
 | A logout during a synchronisation | the run is cancelled, then the data is erased; no failure is shown or reported | `SessionRepositoryTest.theGuardStopsTheRunningOperations`, `SyncVnListUseCaseTest.onlyUnexpectedFailuresAreThrown` |
 | A logout that fails after the list was erased | the user is still logged in, `FirstSync` is shown, and the next trigger or a pull downloads the list again | `SessionRepositoryTest.anOperationWaitsForTheEndOfTheGuard` for the guard, `VnListViewModelTest.everyStatusOfAConnectedSession` for the screen |
 | The token is refused, then the user logs in again to the same account less than 5 minutes after the last success, with no full read in progress | the list is fresh: no request, and the time of the last success is shown | `VnListSyncTest.anAutomaticSyncOfAFreshListSendsNoRequest` |
+| No browser on the device, "Manage tokens on VNDB" is tapped | nothing happens and nothing is reported, as on the login screen | none: accepted, `openCustomTab` of lot L4 is unchanged |
 | 0 entries and 1 entry | "Your list is empty"; "1 visual novel" | `VnListViewModelTest.everyStatusOfAConnectedSession` |
 | A label that no entry has, a label absent from the table | unchanged from lot L3 | `VnListDatabaseDataSourceTest` |
 
@@ -132,7 +133,8 @@ Criteria 1 to 6 are commands. The others are replayed on `emulator-5554`, with e
 9. The previews of `VnListScreen.kt` and `StatusBanner.kt` listed in [behaviour](behaviour.md#the-strings) render in light and dark, and `VnListScreenContentWithBanners` shows the two banners in their order without a text cut.
 10. After a logout, `adb -s emulator-5554 shell run-as org.vndba.app` gives a copy of `databases/vndba.db` whose five list tables are empty, or the pull request says which tool could not read it.
 11. `logcat` of the whole replay does not contain the token.
-12. The measurements M1 to M3 are in the pull request, with the unit and "emulator, indicative".
+12. `git grep -n "TOKEN_PAGE_URL" -- "*.kt"` finds the definition in `VndbLinks.kt` and its use in `LoginRoute.kt` and `VnListRoute.kt`, and nothing else in code; on the emulator, "Create a token on VNDB" of the login screen still opens the page in a custom tab.
+13. The measurements M1 to M3 are in the pull request, with the unit and "emulator, indicative".
 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |
