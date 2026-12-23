@@ -49,6 +49,24 @@ The figures of P1 to P3 were taken on a JVM on the development PC (Windows, Grad
 - Figures: 3 tests, 0 failure. The use case resolved by Koin gets the two mocks, and `coVerifyOrder` sees the calls in order; a second test starts with new mocks; a mocked use case replaces the `factoryOf` of its module.
 - Not covered: a ViewModel declared with `viewModelOf`. Its first use is step 7.
 
+### P7 Proposal for the instrumented Compose tests (step 10)
+Read on 2026-12-23 in Maven metadata, POMs, documentation and the code of the pull request 186. Nothing was built or run.
+- Need: the journeys are run by an agent and never in CI, and the JVM tests replace the Keystore, the navigation and the screens. Nothing in CI proves that they work together on Android.
+- Libraries, all on Google Maven, test scope only, so nothing is added to the release APK:
+
+| Library | Latest stable | Licence (POM) | Why |
+|---|---|---|---|
+| `androidx.compose.ui:ui-test-junit4` | 1.13.1, from the BOM 2026.12.00 | Apache-2.0 | `createAndroidComposeRule`, finders, actions. A hand-written equivalent is not small (`DEPS-4`) |
+| `androidx.test:runner` | 1.7.0 | Apache-2.0 | `AndroidJUnitRunner`, named in the build file |
+| `androidx.test.ext:junit` | 1.3.0 | Apache-2.0 | `AndroidJUnit4`. `ui-test-junit4` alone asks for 1.1.5 |
+
+- `ui-test-junit4` brings `espresso-core` 3.7.0 (Apache-2.0), which brings `hamcrest`, `javax.inject`, `jsr305` and `error_prone_annotations`. The licences of these four were not read.
+- `ui-test-manifest` is not needed: it declares an empty Activity for `createComposeRule`, and the tests start `MainActivity`.
+- The fake: `VndbConfig` is in `:support:vndbclient`, which `:app` cannot depend on (`ARCH-DEP-10`). `checkModuleGraph` does not read test classpaths, so it would not catch that edge: the rule is respected by the design. An `OkHttpClient` is a type of OkHttp, so `:app` can replace it by its Koin name. An interceptor also avoids a cleartext local server, which `usesCleartextTraffic="false"` and `MODERN_TLS` refuse.
+- The reopened store: the scope of the DataStore is private to `sessionDataModule`, so a test in one process cannot close the store and open another. The test decrypts the file with a new `AndroidKeystoreAead` instead.
+- The emulator in CI: Gradle managed devices need API 27 or higher, and `minSdk` is 26. The image `system-images;android-26;default;x86_64` exists. `android-emulator-runner` v2.38.0 (2026-07-05) is Apache-2.0; its tag points to the commit `a421e43855164a8197daf9d8d40fe71c6996bb0d`.
+- Known behaviour of the emulators (lot L4, pull request 6): the AOSP API 26 image has no browser, so no test opens the token page; a Gradle build during an emulator run gave an ANR on the machine of the owner (16 GB of memory), so assemble first with `:app:assembleDebugAndroidTest`, then run; in landscape the debug button "Open sample detail" covers the right end of "Log in", so the tests stay in portrait.
+
 ### Reference figure kept from another document
 The cold read of a DataStore file in this project took 104 ms with a value and 36 ms without a file on API 36, and 22 to 53 ms on API 26 (emulator, indicative; [preferences](../../product/preferences.md)). M1 of [tests](tests.md#measurements) takes 250 ms as its alert level from these figures. The replay of M1 and M2 on the emulator is the step 9.
 
@@ -65,6 +83,12 @@ The cold read of a DataStore file in this project took 104 ms with a value and 3
 - Closing the Login screen after a successful login: rejected, because the user must see the account, the permissions and the warning cards (Q2); the up arrow is the way back.
 - Reading the stored token at startup to check it with `/authinfo`: rejected, because the startup is never blocked by the network (`PROD-7`) and the stored token is trusted until a request gets a 401 ([field sets](../../api/field-sets.md)).
 - Adding `SinglePaneSceneStrategy` to the `sceneStrategies` of `AppShell`: rejected, because `NavDisplay` already falls back to it (H6).
+- Robolectric for the tests of step 10: rejected (Q8, `TEST-6`), because it does not run the real Keystore, and the JVM tests already cover the ViewModels and the storage.
+- Espresso used directly: rejected, because the app has no View to test; the Compose test API uses it internally.
+- Tests against the real VNDB API in CI: rejected, because they need a secret and a network (`TEST-9`).
+- `androidx.test:orchestrator`, one process per test: rejected, because it adds a library and time for six tests; the rule that clears the session is enough.
+- A shell script that installs and starts the emulator in place of the action: rejected, because it would have to handle the boot, the retries and the shutdown.
+- A job in `checks.yml`: rejected, because a failure would turn the whole required workflow red.
 
 ## Sources
 - VNDB API documentation (kana v2: tokens, `/authinfo`, permissions): https://api.vndb.org/kana
@@ -80,3 +104,7 @@ The cold read of a DataStore file in this project took 104 ms with a value and 3
 - Navigation 3 release notes: https://developer.android.com/jetpack/androidx/releases/navigation3
 - Navigation 3 UI sources, version 1.2.2: https://dl.google.com/dl/android/maven2/androidx/navigation3/navigation3-ui-android/1.2.2/navigation3-ui-android-1.2.2-sources.jar
 - Material 3 adaptive release notes: https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive
+- AndroidX Test release notes: https://developer.android.com/jetpack/androidx/releases/test
+- Compose UI release notes: https://developer.android.com/jetpack/androidx/releases/compose-ui
+- Gradle managed devices: https://developer.android.com/studio/test/gradle-managed-devices
+- Emulator action, with the udev rule for `/dev/kvm`: https://github.com/ReactiveCircus/android-emulator-runner

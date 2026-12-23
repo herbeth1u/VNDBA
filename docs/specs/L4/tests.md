@@ -62,6 +62,24 @@ A test that restarts the app builds a second store on the same file after cancel
 | `ArchitectureTest` (all tests) | `app/src/test/kotlin/org/vndba/app/architecture/ArchitectureTest.kt` | The existing architecture tests pass with the three new modules: every text field uses a `TextFieldState`, no `Dispatchers.IO`, a handler on every `viewModelScope`, `*UiState` classes are data classes or enums, no composable takes a ViewModel, DataSources are `internal` and named after their source | `L4-I23`, `ARCH-STATE-3`, `ARCH-STATE-4`, `ARCH-STATE-18`, `ARCH-STATE-19` |
 | `checkModuleGraph` | task | The edges of the three new modules and of the changed ones: `:app` to `:feature:login`, and to `:domain:session` for its tests; `:feature:login` to `:domain:session`, `:domain:web`, `:data:session`, `:domain:designsystem` and the three `:core` modules; `:domain:session` to three `:data` modules, and to `:core:network` for its tests; `:feature:settings` and `:feature:vnlist` to `:data:session` | `L4-I23`, `ARCH-DEP-1` |
 
+### Instrumented tests (step 10)
+They live in `app/src/androidTest/kotlin/org/vndba/app/`, run on the debug build on an emulator, and use the real `appModule`, the real Keystore and the real files. Only the HTTP exchange is fake. The one token is `TEST_TOKEN`, the constant above, copied; `VNDB_TOKEN` is never read (`SEC-8`).
+- `internal object FakeVndb : Interceptor` (OkHttp) answers without calling `chain.proceed`, so no request leaves the device: `GET /authinfo` with the header `Authorization: Token <TEST_TOKEN>` gives 200 and `{"id":"u1","username":"alice","permissions":["listread","listwrite"]}`; `/authinfo` with any other token gives 401; any other path gives 500 and is added to `val unexpectedPaths: List<String>`. `fun reset()` empties that list.
+- `internal class SessionTestRule : ExternalResource()`: `before` loads, once per process, a Koin module that replaces the `OkHttpClient` named `"vndb"` by a client whose only interceptor is `FakeVndb`, then calls `FakeVndb.reset()` and `SessionRepository.clearSession()`; `after` calls `clearSession()` and asserts that `unexpectedPaths` is empty. The name is written as a literal, because `:app` cannot depend on `:support` (`ARCH-DEP-10`).
+- The Koin application is never stopped and started again: a second `DataStore` on the same file in one process throws. `TEST-10` concerns the JVM tests.
+- `SessionTestRule` has `@get:Rule(order = 0)` and `createAndroidComposeRule<MainActivity>()` has `@get:Rule(order = 1)`, so that the fake is in place before the Activity starts. Nodes are found by their visible text, their role and `hasClickAction()`: "Log in" is both a title and a button.
+
+| Test | File | Verifies | Cites |
+|---|---|---|---|
+| `AndroidKeystoreAeadDeviceTest.aSecondInstanceDecryptsWhatTheFirstEncrypted` | `app/src/androidTest/kotlin/org/vndba/app/AndroidKeystoreAeadDeviceTest.kt` | On the real Keystore, a new `AndroidKeystoreAead` decrypts what another one encrypted, and other associated data gives `GeneralSecurityException` | `SEC-1` |
+| `AndroidKeystoreAeadDeviceTest.aDeletedKeyGivesAGeneralSecurityException` | the same | After `AndroidKeystore.deleteKey(KEY_ALIAS)`, a new instance throws `GeneralSecurityException` on `decrypt`; its `encrypt` then creates a key, and its `decrypt` works | `L4-I7`, `SEC-1` |
+| `SessionStorageDeviceTest.theSavedFileIsDecryptedByANewInstance` | `app/src/androidTest/kotlin/org/vndba/app/SessionStorageDeviceTest.kt` | After `saveSession`, the bytes of `session.preferences_pb` do not contain `TEST_TOKEN`; a new `AndroidKeystoreAead` decrypts them, with the file name as associated data, into bytes that contain it | `L4-I2`, `SEC-1` |
+| `LoginFlowTest.aLoginThenALogoutAreShownOnEveryScreen` | `app/src/androidTest/kotlin/org/vndba/app/LoginFlowTest.kt` | From "You are not logged in" of My VN list: "Log in", the token, "Log in"; the Login screen and Settings show "Logged in as alice"; "Log out" and its confirmation; Settings shows "Not logged in" and My VN list "You are not logged in" | `L4-I18`, `L4-I19`, `L4-I20`, `L4-I21` |
+| `LoginFlowTest.aRejectedSessionIsShownOnEveryScreen` | the same | With a saved session, `withToken` with a block that throws `NetworkException.Unauthorized`: My VN list shows "Log in again", Settings "Token rejected, log in again", Login "Token rejected" | `L4-I5`, `L4-I18`, `L4-I19`, `L4-I20` |
+| `LoginFlowTest.theTypedTokenSurvivesARecreatedActivity` | the same | `TEST_TOKEN` is typed and shown with the eye icon; after `activityRule.scenario.recreate()` the text is still there (the ViewModel holds it, criterion 11) | `L4-I15` |
+
+Not covered, on purpose: the loss of the typed token when the process dies, and the session read back by a new process (`recreate()` keeps the process, and a test cannot kill its own); R8 (the tests run the debug build); the layout and the browser. The criteria 7, 11 and 13 and the journeys keep them.
+
 ## Edge cases
 | Case | Expected behaviour | Test |
 |---|---|---|
@@ -129,11 +147,15 @@ Criteria 1 to 5 are commands; criteria 6 to 13 are replayed on the emulator `emu
 
     The real token never enters a journey, because the report of a journey lists its commands and shows its screenshots (`SEC-2`, `SEC-9`). A journey types made-up tokens only, and no journey starts while the real token is in the field. The real token is typed outside, from `VNDB_TOKEN`, and is never shown with the eye icon. The reports and the screenshots are not committed: the pull request gives the result of each journey for each API level and each APK.
 
+14. (Step 10.) With `$env:ANDROID_SERIAL = "emulator-5554"` set in the same command, `./gradlew :app:connectedDebugAndroidTest` passes the six instrumented tests, three runs in a row, on API 26 and on API 36. Without the variable the task installs on every attached device, the phone of the owner included. The task uninstalls the app at its end, so a session saved on that emulator is lost. No test needs a network: the six pass in airplane mode too.
+15. (Step 10.) The workflow `instrumented-tests` passes on the pull request with six tests run and none skipped; it holds no secret and is not a required check. On a commit pushed for this check and reverted before the review, a wrong expected text makes the job red, and the pull request can still be merged. `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` lists nothing of `androidx.test` nor `ui-test`.
+
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |
 |---|---|---|---|
 | M1: time from the creation of `LoginViewModel` to the first value of `uiState` other than `LoginUiState.Loading`, cold process | A temporary, uncommitted `Log.d` with `SystemClock.elapsedRealtime()` in the ViewModel and in the `combine`; `adb -s emulator-5554 shell am force-stop org.vndba.app`, open Settings then Login; one warm-up run, then 5 runs, median and p95 in ms ([testing](../../process/testing.md#measurement-rules), `TEST-8`) | Alert level: a median above 250 ms, 2.4 times the cold read of 104 ms in [preferences](../../product/preferences.md); the replay reports it to the owner and fails nothing | 9 |
 | M2: first `AndroidKeystoreAead.encrypt` of a process (it creates the key when the alias is absent) and the next `decrypt` | The same temporary log around the bodies of the two functions of `AndroidKeystoreAead`; `pm clear` before the first run so that the key is created, then 5 runs of `decrypt` on a warm process, in ms | None: it is the first measurement of the Keystore in the project, and the figures become the reference of the next replay | 9 |
+| M3: duration of the CI job `instrumented-tests` | The duration that GitHub shows, 5 runs of the finished pull request 7 (`gh run rerun`), median and maximum in minutes, with the state of the cache | Alert level: a median above 15 min, 3 times the 4 min 59 s of `checks` on the pull request 186 | 10 |
 
 ## Gates
 | Gate | Check | Fallback |
