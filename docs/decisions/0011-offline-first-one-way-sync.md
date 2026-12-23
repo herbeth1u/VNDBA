@@ -56,8 +56,7 @@ Measured with the test account, PC to API, 2026-12-10 (a 527-entry list). These 
 - No write call was made during the analysis. The `PATCH` and `DELETE` semantics are taken from the VNDB documentation only.
 
 ## Open points
-- Prototypes at lot L5: strict stop on `lastmod`, deletion sweep, resume after an interruption, and whether a label-only change updates `lastmod`.
-- The unexplained label count difference (22 against 9): to investigate at lot L5.
+- Answered by [ADR 0027](0027-list-synchronisation-by-a-full-read.md).
 - Behaviour on a 401 during a session (token revoked): lot L4.
 - The write semantics, which are verified by the list-editing lot (L10) on the test account only.
 - The releases cache lifetime (24 to 72 hours): lot L9.
