@@ -52,6 +52,7 @@ Evidence: see "How to read the evidence" in [overview](overview.md). `Live` mean
 | Combination | `["or",["label","=",1],["label","=",2]]`, `["and",["label","=",2],["label","!=",6]]` | OK |
 | Title search | `["search","=","clannad"]` (a VN-level filter) | OK, 3 rows |
 | VN-level filters | `["lang","=","en"]`, `["rating",">=",80]`, `["length","=",3]` | OK |
+| Entries after an id | `["id",">","v123"]` | OK. `v0` is refused with a 400 |
 | Vote range, has a vote | `["vote",">=",80]`, `["vote","=",null]` | Error `Invalid 'vote' filter: Unknown field`. Use label 7 for "has a vote", or filter locally |
 | Entries changed since a time | `["lastmod",">",T]` | Error: unknown field. The same for `added` |
 

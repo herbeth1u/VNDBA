@@ -27,7 +27,7 @@ The test stack is in [quality gates](../architecture/quality-gates.md) (`QUAL-8`
 | Throttling | The token bucket spaces requests, a `429` backs off, the timeout is at least 10 seconds. Use a test clock, not a real wait |
 | Compression | One layer decodes gzip (`API-CLI-6`) |
 | Pagination | A list read across pages follows `more` and stops at the end |
-| Sync | First sync, incremental stop at a strictly lower `lastmod`, equal `lastmod` kept, deletion sweep ([sync](sync.md)) |
+| Sync | First sync, incremental stop at a strictly lower `lastmod`, equal `lastmod` kept, full read by id, resume, removals ([sync](sync.md)) |
 | Headers | The `Authorization` header is sent only to the VNDB host, and the token does not appear in any log line |
 
 ## Contract tests

@@ -38,12 +38,12 @@ Evidence: see "How to read the evidence" in [overview](overview.md). `Live` is a
 | ID | Pitfall | Evidence | What the client must do |
 |---|---|---|---|
 | API-PIT-22 | `count: true` on `/ulist` fails with `Missing "user" parameter and not authenticated`, with or without `user`. | Live: HTTP 400. On `/vn`, `count` works (for example 192 for `lang=en` and `rating>=80`, 105 ms) | Never use `count` on `/ulist`. Count rows locally, and use `GET /ulist_labels?fields=count` only for what the API owns |
-| API-PIT-23 | The counts of `/ulist_labels` exceed the rows that `/ulist` returns by 1 or 2. | Live: Voted 364 against 362 rows, Finished 150 against 149, Wishlist-Medium 45 against 44. The documentation says entries whose VN was deleted from the database are not returned by `/ulist`. Also unexplained: label 0 reported 22 entries while 9 rows had no label | Compute the displayed label counts from the local rows (`ARCH-DATA-12`) |
+| API-PIT-23 | The counts of `/ulist_labels` exceed the rows that `/ulist` returns by 1 or 2. | Live: Voted 364 against 362 rows, Finished 150 against 149, Wishlist-Medium 45 against 44. The documentation says entries whose VN was deleted from the database are not returned by `/ulist`. The label 0 counts the entries whose only label, if any, is 7: 9 rows with none and 13 with 7 only gave 22 | Compute the displayed label counts from the local rows (`ARCH-DATA-12`) |
 | API-PIT-24 | `count` of a label appears only when `fields=count` is requested. | Live | Always send `fields=count` when counts are wanted |
-| API-PIT-25 | Entries whose VN was deleted from the database are not returned by `/ulist`, although they are on the website. They look like entries removed by the user. | VNDB docs | The deletion sweep removes them locally. This is accepted (see [sync](sync.md)) |
+| API-PIT-25 | Entries whose VN was deleted from the database are not returned by `/ulist`, although they are on the website. They look like entries removed by the user. | VNDB docs | The full read removes them locally. This is accepted (see [sync](sync.md)) |
 | API-PIT-26 | Labels 0 ("No label") and 7 ("Voted") are virtual. Label 7 is always included, even when private. Ids 8 and 9 are not used. | Live (ids 0 to 7 and 10 to 62 seen); VNDB docs | Never offer labels 0 and 7 for editing. Predefined ids below 10 are the same for everyone |
 | API-PIT-27 | Custom labels have ids of 10 and more, and these ids are per user. The test account had labels named Wishlist-High, Wishlist-Medium and Wishlist-Low with ids 10, 11 and 12. | Live | Never hard-code an id of 10 or more. A custom label is a label like any other: the app has no notion of priority (`ARCH-DATA-1`) |
-| API-PIT-28 | Private labels are returned only when the request is authenticated with `listread`. | VNDB docs | Read the labels with the token |
+| API-PIT-28 | Private labels are returned only when the request is authenticated with `listread`. Without `listread`, `/ulist` answers 200 with the public entries only, and the label 0 is absent. | VNDB docs; VNDB source code (without `listread`) | Read the labels with the token |
 
 ## The API surface
 | ID | Pitfall | Evidence | What the client must do |
@@ -57,6 +57,8 @@ Evidence: see "How to read the evidence" in [overview](overview.md). `Live` is a
 | API-PIT-35 | The API accepts a `PATCH` that adds a VN to the list even when the intent is only to remove a vote, accepts label ids that do not exist, and does not enforce that only one of Playing, Finished, Stalled and Dropped is set. | VNDB docs. Not run live | See [list editing](list-editing.md) |
 | API-PIT-36 | The ids of the entries grow with creation, but there is no `added` sort on `/vn`. | Live: sort by `id` descending gives the newest | The Newly added ranking sorts by `id` descending |
 | API-PIT-37 | A `released` filter with a value must match the type of the date: a full date string. The value `"today"` exists in the documentation. | VNDB docs. Live requests used an explicit date string | See [rankings and stats](rankings-and-stats.md) for the open point |
+| API-PIT-38 | `lastmod` does not change when a label is added to a VN from its page on the website, nor when a label is deleted. | VNDB source code | The full read corrects the labels |
+| API-PIT-39 | The filter `id` of `/ulist` refuses `v0` with a 400. | Live | The first page of a read by id has no filter |
 
 ## Open points
 - Whether `Retry-After` is sent on a `429`: not observed.

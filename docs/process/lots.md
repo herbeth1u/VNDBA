@@ -157,23 +157,16 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 
 ## L5 - Synchronisation
 **Specification.** [docs/specs/L5/](../specs/L5/README.md).
-**Scope.** The rules `API-SYNC-1` to `API-SYNC-9` ([sync](../api/sync.md)): first synchronisation, incremental synchronisation, deletion sweep, triggers, `SyncState`, distinct errors, the stale-data message.
-**Modules touched.** `:data:vnlist`, `:data:session`, `:app`, `:feature:vnlist` (state display).
+**Scope.** The rules `API-SYNC-1` to `API-SYNC-9` ([sync](../api/sync.md)): first synchronisation, incremental synchronisation, full read, triggers, `VnListSyncState`, distinct errors, the stale-data message.
+**Modules touched.** `:support:vndbclient`, `:data:session`, `:data:vnlist`, `:domain:session`, `:domain:vnlist` (new), `:domain:designsystem`, `:domain:web`, `:feature:login`, `:feature:vnlist`, `:app`.
 **Needs.** L4.
 
-**To specify before starting.** Prototypes to run first:
-- The strict stop on `lastmod` (an entry whose `lastmod` is strictly lower than the known maximum).
-- The deletion sweep.
-- The resume after an interruption, and how an interrupted first synchronisation is marked so that a partial mirror does not look complete.
-- Whether a change of labels alone updates the `lastmod` of an entry (not verified; if not, a label change made elsewhere is missed by the incremental sync until a full read).
-- The unexplained label count difference (22 against 9) recorded in [ADR 0011](../decisions/0011-offline-first-one-way-sync.md).
-- The `SyncState` type, the distinct error states and the stale-data message.
-- The public surface of `VnListRepository` for the synchronisation. Lot L3 merged the fetch and the save only where nothing happens between them (`refreshLabels`, `refreshAllEntries`, errata E2 of L3). `recentEntryPages`, `sweepPages`, `saveEntries`, `deleteEntries`, `entryIds`, `highestLastmod`, `entryCount` and `clearList` are still public separate primitives. Decide whether L5 can narrow their visibility (for example `internal`, with one refresh and one state entry for the features) and simplify the public functions, once the place of the synchronisation is known. Check first that saving each page of the incremental read before the end cannot hide older changed entries after an interruption.
+**To specify before starting.** Specified in [docs/specs/L5](../specs/L5/README.md).
 
 **Acceptance criteria.** The prototypes are run and their results written; the first synchronisation never blocks startup (`API-SYNC-9`); no local column that VNDB does not hold (`API-SYNC-8`).
-**Tests required.** Synchronisation algorithms against a fake API; interruption and resume; deletion sweep; offline behaviour.
+**Tests required.** Synchronisation algorithms against a fake API; interruption and resume; full read; offline behaviour.
 **Gates.** None.
-**Known risks.** The algorithms are Recommended and were not run against live writes. Cost of the first synchronisation: 8 requests, 331 KB, about 0.8 s from a PC.
+**Known risks.** The algorithms were not run against live writes. Cost of the first synchronisation: 9 requests, 408 KB ([sync](../api/sync.md#costs)).
 
 ## L6 - Settings and Preferences
 **Scope.** The Settings hub (Preferences, Login), theme, default spoiler level, "Spoil me if finished", NSFW (blur), "reset filters at startup", titles language. The preferences snapshot at startup (`PROD-7`). Default values everywhere ([preferences](../product/preferences.md)).
