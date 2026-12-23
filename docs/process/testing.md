@@ -56,7 +56,7 @@ Status: Decided (owner, 2026-12-23). The specification of a lot decides on every
 | While working | The tests of the modules touched, and the architecture tests when a module edge or a rule-sensitive file changes |
 | Before the pull request | All tests and all guards, including the Compose stability task with `--no-build-cache` and the scanner in APK mode |
 | Pull request CI (`checks`, `release-build`) | Spotless, Detekt, the architecture tests alone, all unit tests, the stability task, the specification check (job `specs`, `python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>`), the unsigned release build and the scanner |
-| Pull request CI (`instrumented-tests`, from lot L4, step 10) | All instrumented tests, on an emulator, in a blocking job (`QUAL-10`) |
+| Pull request CI (`instrumented-tests`) | All instrumented tests, on an emulator, in a blocking job (`QUAL-10`) |
 | Tag CI (`release`) | The signed release build, the release asset, the reproducibility job |
 | On request | Contract tests (`./gradlew contractTest`, never part of `check`), instrumented tests, journeys |
 The Gradle task names are fixed in lot L0.
@@ -73,6 +73,7 @@ Run from the repository root, with the wrapper (`./gradlew` on Linux and macOS, 
 | All unit tests (pure JVM modules, Android unit tests, and the `build-logic` tests of the guards) | `./gradlew test` |
 | Unit tests of one module | `./gradlew :core:common:test` |
 | Contract tests against the real VNDB API (from lot L2). Read-only. The authenticated classes need `VNDB_TOKEN` in the environment of the shell and are skipped without it; never type the token in a command line that is logged | `./gradlew contractTest` |
+| Instrumented tests (`:app`), on an emulator only | In PowerShell, in one command: `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest`. Without the variable the task installs on every attached device, the phone of the owner included. It uninstalls the app at its end, so a session saved on that emulator is lost |
 | Architecture tests (Konsist, `:app`) | `./gradlew :app:testDebugUnitTest --tests "*architecture*"` |
 | Module graph (`ARCH-DEP-8`) | `./gradlew checkModuleGraph` |
 | Compose stability (`ARCH-STATE-12`) | `./gradlew checkComposeStability` (add `--strict` for the failing mode of CI, `QUAL-6`) |
