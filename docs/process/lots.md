@@ -28,7 +28,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 - Detekt 1.23.8 on Kotlin 2.4 and 2.5 syntax, and whether the type-resolution tasks are used.
 - Visibility of `internal` entities and DAOs from the code generated in `:app` (the check of `ARCH-DEP-7` forbids them until it is tested).
 - Data extraction rules for backup and device transfer, written with the hardened manifest (`SEC-4`).
-- Whether instrumented tests on an emulator run in a first non-blocking job, and whether GitHub Actions are pinned by commit hash.
+- Whether instrumented tests on an emulator run in a first non-blocking job (answered on 2026-12-23: no, the job blocks from the start, `QUAL-10`; lot L4 writes it), and whether GitHub Actions are pinned by commit hash.
 - The names of the GitHub secrets the `release` workflow refers to ([release](release.md), open points).
 - Whether a protected GitHub `environment` is available for the release secrets.
 

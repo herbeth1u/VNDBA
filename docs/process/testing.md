@@ -33,7 +33,7 @@ From the base up. The base is large and fast; the top is small and slow.
 | Koin tests | Every module resolves | `koin-test`, `Module.verify()` | With the unit tests |
 | Contract tests | The real API still behaves as documented | The real client with `VNDB_TOKEN` | Local only, never CI |
 | Robolectric tests | Behaviour that needs the Android framework and is not worth an emulator | Robolectric | Only when justified |
-| Instrumented Compose tests | UI on a real Android runtime | `androidTest` on an emulator | Local; CI in a non-blocking job first |
+| Instrumented Compose tests | UI on a real Android runtime | `androidTest` on an emulator | Local, and CI in a blocking job (`QUAL-10`) |
 | Journeys | A critical user journey seen by an agent | The `android` CLI and an agent | Local only |
 
 ## Choosing the levels of a lot
@@ -56,6 +56,7 @@ Status: Decided (owner, 2026-12-23). The specification of a lot decides on every
 | While working | The tests of the modules touched, and the architecture tests when a module edge or a rule-sensitive file changes |
 | Before the pull request | All tests and all guards, including the Compose stability task with `--no-build-cache` and the scanner in APK mode |
 | Pull request CI (`checks`, `release-build`) | Spotless, Detekt, the architecture tests alone, all unit tests, the stability task, the specification check (job `specs`, `python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>`), the unsigned release build and the scanner |
+| Pull request CI (`instrumented-tests`, from lot L4, step 10) | All instrumented tests, on an emulator, in a blocking job (`QUAL-10`) |
 | Tag CI (`release`) | The signed release build, the release asset, the reproducibility job |
 | On request | Contract tests (`./gradlew contractTest`, never part of `check`), instrumented tests, journeys |
 The Gradle task names are fixed in lot L0.
@@ -136,7 +137,7 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - Frame times of a scroll or a drag (lot L1, pull request 5): `adb -s emulator-5554 shell dumpsys gfxinfo <package> reset`, then the gesture with `adb shell input swipe x1 y1 x2 y2 <ms>`, then `dumpsys gfxinfo <package>`. It prints the frames rendered, the janky frames and the 50th, 90th, 95th and 99th percentiles of the frame time. The percentiles are buckets of the platform (for example 69, 73, 81, 85, 101, 117, 150 ms), not exact times. Start every run from a fresh process (`am force-stop`, `am start -S -W`), wait, discard one warm-up run, and measure a baseline of the same list without the gesture under test: an absolute figure on the software GPU says little alone. A gesture that has to start on a control that fades needs a short swipe just before it, in the same shell command. Read the control's bounds from a log of the fixture, not from the layout dump.
 - `adb exec-out screencap -p > file.png` from PowerShell corrupts the PNG. Run `screencap -p /sdcard/x.png` on the device and `adb pull` it.
 - `uiautomator dump` lists only what accessibility services can see. A node that is fully transparent (layer alpha 0) is absent from it; this is how a faded scroller was found to be hidden from accessibility.
-- Whether instrumented tests block merges, and the CI duration of an emulator job, are Open (not measured on GitHub).
+- Instrumented tests run in CI in a blocking job (owner, 2026-12-23, `QUAL-10`). The duration of that job is measured by lot L4 (step 10).
 - No physical phone is available. Predictive back, foldables and API 26 behaviours are not verified.
 
 ## Journeys
@@ -157,4 +158,3 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 
 ## Open points
 - The Gradle task names and test filters (lot L0).
-- Whether instrumented tests run in CI, and in a blocking job (not decided).

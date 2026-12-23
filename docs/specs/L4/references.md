@@ -88,7 +88,8 @@ The cold read of a DataStore file in this project took 104 ms with a value and 3
 - Tests against the real VNDB API in CI: rejected, because they need a secret and a network (`TEST-9`).
 - `androidx.test:orchestrator`, one process per test: rejected, because it adds a library and time for six tests; the rule that clears the session is enough.
 - A shell script that installs and starts the emulator in place of the action: rejected, because it would have to handle the boot, the retries and the shutdown.
-- A job in `checks.yml`: rejected, because a failure would turn the whole required workflow red.
+- A job in `checks.yml`: rejected, because a failure caused by the emulator is rerun alone in its own workflow.
+- A job that does not block at first, made required after 20 runs without a failure caused by the emulator: rejected by the owner (2026-12-23, errata E12).
 
 ## Sources
 - VNDB API documentation (kana v2: tokens, `/authinfo`, permissions): https://api.vndb.org/kana
