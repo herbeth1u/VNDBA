@@ -3,7 +3,6 @@ package org.vndba.data.vnlist.remote
 import org.vndba.data.vnlist.model.UlistEntry
 import org.vndba.data.vnlist.model.UlistEntryLabel
 import org.vndba.data.vnlist.model.UlistLabel
-import org.vndba.data.vnlist.model.UlistSweepEntry
 import org.vndba.data.vnlist.model.UlistVn
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.nullIfBlank
@@ -41,6 +40,3 @@ internal fun UlistVnDto.toModel(): UlistVn =
         rating = rating,
         votecount = votecount,
     )
-
-internal fun UlistSweepDto.toModel(): UlistSweepEntry =
-    UlistSweepEntry(id = id, lastmod = Instant.ofEpochSecond(lastmod))

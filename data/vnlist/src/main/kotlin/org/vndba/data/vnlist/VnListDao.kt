@@ -76,9 +76,6 @@ interface VnListDao {
     @Query("SELECT vn_id FROM ulist ORDER BY vn_id")
     suspend fun entryIds(): List<Int>
 
-    @Query("SELECT MAX(lastmod) FROM ulist")
-    suspend fun highestLastmod(): Long?
-
     @Query("SELECT COUNT(*) FROM ulist")
     suspend fun entryCount(): Int
 

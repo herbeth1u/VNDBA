@@ -1,11 +1,13 @@
 package org.vndba.data.vnlist.remote
 
 import kotlinx.coroutines.flow.Flow
+import org.vndba.support.vndbclient.IdAfterFilter
 import org.vndba.support.vndbclient.UlistSort
 import org.vndba.support.vndbclient.VndbApi
 import org.vndba.support.vndbclient.VndbAuth
 import org.vndba.support.vndbclient.VndbPage
 import org.vndba.support.vndbclient.ulistQuery
+import org.vndba.support.vndbmodel.VnId
 
 private const val PAGE_SIZE = 100
 
@@ -20,9 +22,19 @@ internal class VnListRemoteDataSource(
     suspend fun fetchLabels(token: String): UlistLabelsDto =
         api.get<UlistLabelsDto>("/ulist_labels", mapOf("fields" to "count"), VndbAuth.Token(token))
 
-    /** [LIST_CARD], sort `id` ascending, 100 results per page (first synchronisation). */
-    fun entryPages(token: String): Flow<VndbPage<UlistEntryDto>> =
-        api.pages<UlistEntryDto>(ulistQuery(LIST_CARD, null, UlistSort.Id, false, PAGE_SIZE, 1), VndbAuth.Token(token))
+    /**
+     * [LIST_CARD], sort `id` ascending, at most 100 entries: those whose id is strictly greater than [after], or the
+     * first ones when [after] is null (`v0` is refused, `API-PIT-39`). `more` says whether an entry with a greater id
+     * remains.
+     */
+    suspend fun entriesAfter(
+        token: String,
+        after: VnId?,
+    ): VndbPage<UlistEntryDto> =
+        api.query<UlistEntryDto>(
+            ulistQuery(LIST_CARD, after?.let(::IdAfterFilter), UlistSort.Id, false, PAGE_SIZE, 1),
+            VndbAuth.Token(token),
+        )
 
     /** [LIST_CARD], sort `lastmod` descending, 100 results per page (incremental synchronisation). */
     fun recentEntryPages(token: String): Flow<VndbPage<UlistEntryDto>> =
@@ -30,8 +42,4 @@ internal class VnListRemoteDataSource(
             ulistQuery(LIST_CARD, null, UlistSort.LastMod, true, PAGE_SIZE, 1),
             VndbAuth.Token(token),
         )
-
-    /** [LIST_SWEEP], sort `id` ascending, 100 results per page (deletion sweep). */
-    fun sweepPages(token: String): Flow<VndbPage<UlistSweepDto>> =
-        api.pages<UlistSweepDto>(ulistQuery(LIST_SWEEP, null, UlistSort.Id, false, PAGE_SIZE, 1), VndbAuth.Token(token))
 }

@@ -98,7 +98,7 @@ The documentation gives an example response and no table of members.
 | `UlistLabelDto` | `count` | `labels[].count` | Integer, present only with `fields=count` | not marked | `Int? = null` | ok |
 
 ### `POST /ulist`
-`UlistEntryDto` is the entry of `LIST_CARD` and `UlistSweepDto` the entry of `LIST_SWEEP`. The `vn` object carries the fields of `POST /vn`.
+`UlistEntryDto` is the entry of `LIST_CARD`. The `vn` object carries the fields of `POST /vn`.
 
 | DTO | Property | JSON path | Official type | Official nullability | Declared | Verdict |
 |---|---|---|---|---|---|---|
@@ -123,8 +123,6 @@ The documentation gives an example response and no table of members.
 | `UlistVnDto` | `lengthVotes` | `vn.length_votes` | Integer | not marked | `Int? = null` | ok |
 | `UlistVnDto` | `rating` | `vn.rating` | Number, null if nobody voted | null allowed | `Double? = null` | ok |
 | `UlistVnDto` | `votecount` | `vn.votecount` | Integer | not marked | `Int? = null` | ok |
-| `UlistSweepDto` | `id` | `id` | VN identifier | not marked | `VnId` | ok |
-| `UlistSweepDto` | `lastmod` | `lastmod` | Integer, unix timestamp | not marked | `Long` | ok |
 
 ### `POST /vn` for the cards of the rankings and of the search
 | DTO | Property | JSON path | Official type | Official nullability | Declared | Verdict |
