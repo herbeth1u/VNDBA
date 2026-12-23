@@ -142,6 +142,7 @@ Criteria 1 to 6 are commands. The others are replayed on `emulator-5554`, with e
 13. The measurements M1 to M3 are in the pull request, with the unit and "emulator, indicative".
 14. After step 6, `git grep -nE "class (CountingDispatcher|FakeAppInfo|FakeErrorReporter|MutableClock|RecordingErrorReporter|TestAppDispatchers)\b" -- "*.kt"` finds five lines, all in `core/testing/src/main`, and `git grep -nE "fakeVndbModule|fun (fixture|liveApi|requireToken)\(" -- "*/src/test/*"` finds nothing.
 15. After step 6, each module runs at least as many unit tests as before it, in the reports of `./gradlew test`: `:app` 115, `:core:logging` 6, `:data:session` 34, `:data:stats` 6, `:data:vncards` 23, `:data:vndetails` 98, `:data:vnlist` 105, `:feature:explore` 1, `:feature:login` 7, `:feature:search` 4, `:feature:settings` 2, `:feature:vnlist` 1, `:support:vndbclient` 122. `./gradlew contractTest` with `VNDB_TOKEN` passes.
+16. After step 6, `git grep -l "#shared-test-code" -- AGENTS.md docs/api docs/process` lists exactly `AGENTS.md`, `docs/api/fixtures-and-tests.md`, `docs/process/testing.md` and `docs/process/writing-specs.md`.
 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |
