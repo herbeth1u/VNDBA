@@ -111,6 +111,22 @@ class ModuleGraphRulesTest {
     }
 
     @Test
+    fun aTestModuleOnAProductionClasspathFails() {
+        listOf(":core:testing", ":support:vndbtesting").forEach { testModule ->
+            ModuleEdge.Kind.entries.forEach { kind ->
+                val violation = ModuleGraphRules.checkEdges(listOf(ModuleEdge(":data:a", testModule, kind))).single()
+                assertTrue(violation, "ARCH-DEP-11" in violation)
+            }
+        }
+        val edges =
+            listOf(
+                declared(":support:vndbtesting", ":core:testing"),
+                declared(":support:vndbtesting", ":support:vndbclient"),
+            )
+        assertEquals(emptyList<String>(), ModuleGraphRules.checkEdges(edges))
+    }
+
+    @Test
     fun aCycleBetweenDataModulesFails() {
         val edges = listOf(declared(":data:a", ":data:b"), declared(":data:b", ":data:c"), declared(":data:c", ":data:a"))
         val violation = ModuleGraphRules.checkEdges(edges).single()

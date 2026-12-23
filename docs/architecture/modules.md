@@ -43,6 +43,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
                              each = Repository + DataSource (+ the Room entities and DAOs it owns)
 :support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models
 :support:vndbclient          VNDB protocol: VndbApi, settings, queries, typed filters, pagination, authentication, reporting, Koin module
+:support:vndbtesting         FakeVndbServer, liveApi, requireToken (test code only)
 :support:...                 other modules on demand, see ARCH-MOD-6
 :core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, retry policy, generic HTTP errors, JSON
 :core:media                  image loading (Coil), with its own OkHttpClient
@@ -50,6 +51,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :core:info                   AppInfo (isDebug), implemented in :app
 :core:logging                ErrorReporter, ExpectedFailure and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
 :core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
+:core:testing                fakes and helpers of the unit tests, generic (test code only)
 ```
 
 Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARCH-MOD-5`); the feature module is `:feature:statistics`.

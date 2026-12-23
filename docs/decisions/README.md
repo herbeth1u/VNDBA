@@ -61,3 +61,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0025](0025-session-token-storage-and-logout.md) | The session is one DataStore file encrypted by Tink, the token is read through `withToken`, and logout erases the list, the details cache and the token | Accepted. Amended by 0027 | 2026-12-22 |
 | [0026](0026-text-field-state-in-the-view-model.md) | The state of a text field is a `TextFieldState`, owned by the ViewModel in its own `StateFlow` | Accepted. Amends 0006 | 2026-12-22 |
 | [0027](0027-list-synchronisation-by-a-full-read.md) | The list is synchronised by an incremental read and a full read by id, which replaces the deletion sweep | Accepted. Amends 0011 and 0025 | 2026-12-23 |
+| [0028](0028-shared-test-modules.md) | Shared test code lives in two test modules, and a unit test gets the class under test from Koin | Accepted | 2026-12-23 |

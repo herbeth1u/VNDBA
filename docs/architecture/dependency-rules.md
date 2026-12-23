@@ -16,6 +16,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-DEP-8 | Architecture rules are enforced by tests: Konsist rules for source rules, and a Gradle task that reads the real module graph for module edges. | Decided (tools), Recommended (the graph task, to prototype in L0) |
 | ARCH-DEP-9 | Reusable generic building blocks of these checks (for example the graph task) go to `build-logic`. The rules specific to VNDBA stay in the tests of `:app`. | Recommended |
 | ARCH-DEP-10 | `:support` modules are used only by `:data` modules and by other `:support` modules. `:app`, `:feature` and `:domain` never declare a dependency on a `:support` module. The one exception: a `:data` module exposes `:support:vndbmodel` with `api`, and the modules above it then see it transitively. `:support:vndbclient` stays reachable only from `:data` and `:support` modules, and a `:data` module declares it with `implementation` ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). | Decided |
+| ARCH-DEP-11 | `:core:testing` and `:support:vndbtesting` hold test code only. A module reaches them from a test configuration, never from a production one; the one exception is `:support:vndbtesting`, which depends on `:core:testing`. The matrix holds for them too: the tests of `:app`, `:feature` and `:domain` use `:core:testing` only. | Decided ([ADR 0028](../decisions/0028-shared-test-modules.md)) |
 
 ## Edge matrix
 Rows are the module that depends, columns the module depended on. "yes" means allowed.
@@ -50,7 +51,7 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 
 | # | Test | Source |
 |---|---|---|
-| 1 | Module edges follow the matrix (graph task) | `ARCH-DEP-1`, `ARCH-DEP-2`, `ARCH-DEP-5` |
+| 1 | Module edges follow the matrix (graph task) | `ARCH-DEP-1`, `ARCH-DEP-2`, `ARCH-DEP-5`, `ARCH-DEP-11` |
 | 2 | `:core` contains no type or package named after VN, Vndb or Vndba | `ARCH-DEP-3` |
 | 3 | `@Entity` and `@Dao` only in `:data`; `@Database` only in `:app` | `ARCH-DEP-7` |
 | 4 | Every `@Entity` appears in the `entities` list of the `@Database` | `ARCH-DEP-7` |
@@ -70,6 +71,7 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 18 | No `@Query` of a `:data` module reads with `SELECT *` | `ARCH-DATA-15` |
 | 19 | Every DataSource is `internal` and named `<Module><Source>DataSource` | `ARCH-MOD-12` |
 | 20 | A `*DatabaseDataSource` imports no DTO and a `*RemoteDataSource` imports no entity, row or record | `ARCH-DATA-16` |
+| 21 | A unit test does not call the constructor of a class that Koin creates | `TEST-13` |
 
 `WITHOUT ROWID` on pure junction tables is not an architecture test: each `:data` module that owns such a table asserts it in a DAO test on its own test database (`ARCH-DATA-6`, `ARCH-DATA-5`).
 
