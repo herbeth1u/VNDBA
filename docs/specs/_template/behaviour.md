@@ -10,6 +10,8 @@ Status: <draft | validated by the owner>, last reviewed <YYYY-MM-DD>
 |---|---|---|---|---|
 | <NAME> | <value> | <unit> | <meaning> | <constant and file, preference key, or remote key> |
 
+<The parameters that stay constants, each with the reason why it is not a remote key (SPEC-16).>
+
 ## States
 | State | Behaviour |
 |---|---|
