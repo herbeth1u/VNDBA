@@ -10,11 +10,12 @@ import org.vndba.data.vnlist.requireToken
 import org.vndba.support.vndbclient.UlistSort
 import org.vndba.support.vndbclient.VndbAuth
 import org.vndba.support.vndbclient.ulistQuery
+import org.vndba.support.vndbmodel.VnId
 
 /**
  * Runs against the real API, only by `./gradlew contractTest` (`API-TEST-3`). Every test reads the token of the
  * environment (`VNDB_TOKEN`) and is skipped without it (`API-TEST-4`). Read requests only: nothing is written to the
- * list. At most 4 requests.
+ * list. Three requests, and one per 100 entries of the list for the read by id.
  *
  * `countOnUlistStillFails` of the specification is not here: `VndbQuery` never sends a `count` member (`API-PIT-22`),
  * and a raw request would write the `Authorization` header outside `:support:vndbclient`. See errata E9.
@@ -42,6 +43,23 @@ class VnListContractTest {
             val page = api.query<UlistEntryDto>(query, VndbAuth.Token(token))
 
             assertTrue("at most 3 results", page.results.size <= 3)
+        }
+
+    @Test
+    fun theReadByIdStillWorks() =
+        runBlocking {
+            val token = requireToken()
+            val remote = VnListRemoteDataSource(api)
+
+            // Over all the pages, so each page starts after the last id of the one before.
+            val ids = mutableListOf<VnId>()
+            do {
+                val page = remote.entriesAfter(token, ids.lastOrNull())
+                ids += page.results.map { it.id }
+            } while (page.more && page.results.isNotEmpty())
+
+            assertTrue("strictly increasing ids", ids.zipWithNext().all { (previous, next) -> previous.number < next.number })
+            println("Entries of the list: ${ids.size}")
         }
 
     @Test

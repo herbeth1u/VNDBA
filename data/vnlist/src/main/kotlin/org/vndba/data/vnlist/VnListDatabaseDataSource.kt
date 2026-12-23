@@ -8,7 +8,6 @@ import org.vndba.data.vnlist.model.UlistLabel
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListCard
 import org.vndba.support.vndbmodel.VnId
-import java.time.Instant
 
 /**
  * The database source of this module (ARCH-MOD-4, ARCH-MOD-12). It takes and returns models, converts them to and from
@@ -90,8 +89,6 @@ internal class VnListDatabaseDataSource(
     }
 
     suspend fun entryIds(): Set<VnId> = dao.entryIds().map(::VnId).toSet()
-
-    suspend fun highestLastmod(): Instant? = dao.highestLastmod()?.let(Instant::ofEpochSecond)
 
     suspend fun entryCount(): Int = dao.entryCount()
 

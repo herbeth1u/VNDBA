@@ -2,7 +2,6 @@ package org.vndba.data.vnlist.remote
 
 import kotlinx.serialization.decodeFromString
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,15 +78,6 @@ class UlistDecodingTest {
         assertEquals(listOf(false, false, true), labels.map { it.isPrivate })
         assertEquals(listOf("No label", "Playing", "Custom A"), labels.map { it.label })
         assertEquals(listOf(2, 1, null), labels.map { it.count })
-    }
-
-    @Test
-    fun decodesASweepPage() {
-        val page = NetworkJson.decodeFromString<VndbPage<UlistSweepDto>>(fixture("edge-ulist-sweep-page.json"))
-
-        assertFalse(page.more)
-        assertEquals(listOf(VnId(1), VnId(2)), page.results.map { it.id })
-        assertEquals(listOf(1_700_000_100L, 1_700_000_300L), page.results.map { it.lastmod })
     }
 
     @Test

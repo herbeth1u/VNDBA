@@ -48,8 +48,9 @@ class VnListRemoteDataSourceTest {
         sort: String,
         reverse: Boolean,
         page: Int,
+        filters: String = "[]",
     ) = Json.parseToJsonElement(
-        """{"filters":[],"fields":"$fields","sort":"$sort","reverse":$reverse,"results":100,"page":$page}""",
+        """{"filters":$filters,"fields":"$fields","sort":"$sort","reverse":$reverse,"results":100,"page":$page}""",
     )
 
     @Test
@@ -67,22 +68,22 @@ class VnListRemoteDataSourceTest {
         }
 
     @Test
-    fun entryPagesSendsTheDocumentedBodyAndFollowsMore() =
+    fun entriesAfterAsksForTheIdsThatFollow() =
         runTest {
             val test = pagedApi(fixture("edge-ulist-page.json"))
+            val remote = VnListRemoteDataSource(test.api)
 
-            val pages = VnListRemoteDataSource(test.api).entryPages(TEST_TOKEN).toList()
+            val first = remote.entriesAfter(TEST_TOKEN, after = null)
+            remote.entriesAfter(TEST_TOKEN, after = VnId(123))
 
-            assertEquals(2, pages.size)
-            assertEquals(5, pages[0].results.size)
-            assertTrue(pages[0].more)
-            assertFalse(pages[1].more)
+            assertEquals(5, first.results.size)
+            assertTrue(first.more)
             assertEquals(listOf(HttpMethod.Post, HttpMethod.Post), test.requests.map { it.method })
             assertEquals(listOf("/kana/ulist", "/kana/ulist"), test.requests.map { it.url.encodedPath })
             assertEquals(
                 listOf(
                     expected(LIST_CARD.value, "id", reverse = false, page = 1),
-                    expected(LIST_CARD.value, "id", reverse = false, page = 2),
+                    expected(LIST_CARD.value, "id", reverse = false, page = 1, filters = """["id",">","v123"]"""),
                 ),
                 test.requests.map { it.bodyJson() },
             )
@@ -93,7 +94,9 @@ class VnListRemoteDataSourceTest {
         runTest {
             val test = pagedApi(fixture("edge-ulist-page.json"))
 
-            VnListRemoteDataSource(test.api).recentEntryPages(TEST_TOKEN).toList()
+            val pages = VnListRemoteDataSource(test.api).recentEntryPages(TEST_TOKEN).toList()
+
+            assertEquals(listOf(true, false), pages.map { it.more })
 
             assertEquals(
                 listOf(
@@ -105,30 +108,14 @@ class VnListRemoteDataSourceTest {
         }
 
     @Test
-    fun sweepPagesUsesTheSweepSet() =
-        runTest {
-            val test = testApi { jsonResponse(fixture("edge-ulist-sweep-page.json")) }
-
-            val pages = VnListRemoteDataSource(test.api).sweepPages(TEST_TOKEN).toList()
-
-            assertEquals(1, pages.size)
-            assertEquals(listOf(VnId(1), VnId(2)), pages.single().results.map { it.id })
-            assertEquals(
-                listOf(expected("id,lastmod", "id", reverse = false, page = 1)),
-                test.requests.map { it.bodyJson() },
-            )
-        }
-
-    @Test
     fun everyCallCarriesTheToken() =
         runTest {
             val test = pagedApi(fixture("edge-ulist-page.json"))
             val remote = VnListRemoteDataSource(test.api)
 
             remote.fetchLabels(TEST_TOKEN)
-            remote.entryPages(TEST_TOKEN).toList()
+            remote.entriesAfter(TEST_TOKEN, after = null)
             remote.recentEntryPages(TEST_TOKEN).toList()
-            remote.sweepPages(TEST_TOKEN).toList()
 
             assertTrue(test.requests.isNotEmpty())
             test.requests.forEach {
@@ -142,9 +129,8 @@ class VnListRemoteDataSourceTest {
             val test = pagedApi(fixture("edge-ulist-page.json"))
             val remote = VnListRemoteDataSource(test.api)
 
-            remote.entryPages(TEST_TOKEN).toList()
+            remote.entriesAfter(TEST_TOKEN, after = null)
             remote.recentEntryPages(TEST_TOKEN).toList()
-            remote.sweepPages(TEST_TOKEN).toList()
 
             // `count` on `/ulist` fails with a 400 (`API-PIT-22`): no body has such a member.
             test.requests.forEach {
@@ -153,19 +139,16 @@ class VnListRemoteDataSourceTest {
         }
 
     @Test
-    fun theFlowsAreCold() =
+    fun theFlowIsCold() =
         runTest {
             val test = pagedApi(fixture("edge-ulist-page.json"))
             val remote = VnListRemoteDataSource(test.api)
 
-            val flows = listOf(remote.entryPages(TEST_TOKEN), remote.recentEntryPages(TEST_TOKEN))
-            val sweep = remote.sweepPages(TEST_TOKEN)
+            val pages = remote.recentEntryPages(TEST_TOKEN)
 
-            assertTrue("no request before a flow is collected", test.requests.isEmpty())
-            flows.first().toList()
+            assertTrue("no request before the flow is collected", test.requests.isEmpty())
+            pages.toList()
             assertEquals(2, test.requests.size)
-            sweep.toList()
-            assertEquals(4, test.requests.size)
         }
 
     @Test
@@ -177,7 +160,8 @@ class VnListRemoteDataSourceTest {
             val failures =
                 listOf(
                     runCatching { remote.fetchLabels(" ") }.exceptionOrNull(),
-                    runCatching { remote.entryPages(" ") }.exceptionOrNull(),
+                    runCatching { remote.entriesAfter(" ", after = null) }.exceptionOrNull(),
+                    runCatching { remote.recentEntryPages(" ") }.exceptionOrNull(),
                 )
 
             assertTrue(failures.all { it is IllegalArgumentException })

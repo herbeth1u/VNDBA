@@ -17,9 +17,4 @@ class UlistFieldSetsTest {
         assertFalse(LIST_CARD.value.any { it.isWhitespace() })
         assertFalse(LIST_CARD.value.split(',').any { it.isEmpty() })
     }
-
-    @Test
-    fun listSweepEqualsTheDocumentedString() {
-        assertEquals("id,lastmod", LIST_SWEEP.value)
-    }
 }

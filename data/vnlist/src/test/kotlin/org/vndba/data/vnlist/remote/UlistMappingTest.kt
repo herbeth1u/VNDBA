@@ -8,7 +8,6 @@ import org.vndba.core.network.NetworkJson
 import org.vndba.data.vnlist.fixture
 import org.vndba.data.vnlist.model.UlistEntryLabel
 import org.vndba.data.vnlist.model.UlistLabel
-import org.vndba.data.vnlist.model.UlistSweepEntry
 import org.vndba.support.vndbclient.VndbPage
 import org.vndba.support.vndbmodel.DisplayTitles
 import org.vndba.support.vndbmodel.ImageSize
@@ -95,14 +94,6 @@ class UlistMappingTest {
                 UlistLabel(10, isPrivate = true, label = "Custom A", count = null),
             ),
             labels,
-        )
-    }
-
-    @Test
-    fun sweepEntryMapsTheLastmod() {
-        assertEquals(
-            UlistSweepEntry(VnId(1), Instant.ofEpochSecond(1_700_000_100)),
-            UlistSweepDto(VnId(1), 1_700_000_100).toModel(),
         )
     }
 

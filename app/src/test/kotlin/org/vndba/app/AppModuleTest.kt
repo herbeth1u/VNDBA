@@ -98,8 +98,6 @@ class AppModuleTest {
 
             override suspend fun entryIds(): List<Int> = unsupported()
 
-            override suspend fun highestLastmod(): Long? = unsupported()
-
             override suspend fun entryCount(): Int = unsupported()
 
             override fun observeEntryCount(): Flow<Int> = unsupported()

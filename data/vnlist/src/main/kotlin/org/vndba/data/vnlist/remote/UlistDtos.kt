@@ -53,10 +53,3 @@ internal data class UlistVnDto(
     val rating: Double? = null,
     val votecount: Int? = null,
 )
-
-/** One entry of `POST /ulist` with `LIST_SWEEP`. */
-@Serializable
-internal data class UlistSweepDto(
-    val id: VnId,
-    val lastmod: Long,
-)

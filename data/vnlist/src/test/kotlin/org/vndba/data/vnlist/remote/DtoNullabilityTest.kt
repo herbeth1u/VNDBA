@@ -6,7 +6,6 @@ import org.junit.Test
 import org.vndba.core.network.NetworkJson
 import org.vndba.data.vnlist.fixture
 import org.vndba.support.vndbclient.VndbPage
-import org.vndba.support.vndbmodel.VnId
 
 /** Every declared-nullable member of the DTOs of `:data:vnlist` decodes as `null` (L3-I21, `docs/api/dto-nullability.md`). */
 class DtoNullabilityTest {
@@ -57,15 +56,5 @@ class DtoNullabilityTest {
 
         assertEquals(1, label.id)
         assertNull(label.count)
-    }
-
-    @Test
-    fun aSweepEntryHasNoNullableValue() {
-        val page =
-            NetworkJson.decodeFromString<VndbPage<UlistSweepDto>>(
-                """{"results":[{"id":"v1","lastmod":1700000000}],"more":false}""",
-            )
-
-        assertEquals(UlistSweepDto(VnId(1), 1_700_000_000L), page.results.single())
     }
 }

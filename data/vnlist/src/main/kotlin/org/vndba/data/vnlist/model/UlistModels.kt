@@ -49,8 +49,3 @@ data class UlistVn(
     /** The two titles to show (`API-FLD-3`). */
     val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
 }
-
-data class UlistSweepEntry(
-    val id: VnId,
-    val lastmod: Instant,
-)

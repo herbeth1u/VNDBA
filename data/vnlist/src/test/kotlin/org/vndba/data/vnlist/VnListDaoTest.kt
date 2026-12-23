@@ -310,19 +310,17 @@ class VnListDaoTest {
         }
 
     @Test
-    fun highestLastmodAndEntryCount() =
+    fun entryCountFollowsTheRows() =
         runTest {
-            assertNull(dao.highestLastmod())
             assertEquals(0, dao.entryCount())
             assertEquals(emptyList<Int>(), dao.entryIds())
 
             dao.saveEntries(
                 vns = listOf(vn(7), vn(4)),
-                entries = listOf(ulist(7, lastmod = 50), ulist(4, lastmod = 90)),
+                entries = listOf(ulist(7), ulist(4)),
                 links = emptyList(),
             )
 
-            assertEquals(90L, dao.highestLastmod())
             assertEquals(2, dao.entryCount())
             assertEquals(listOf(4, 7), dao.entryIds())
         }
