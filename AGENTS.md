@@ -84,6 +84,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 - Do not use a text field with `value` and `onValueChange`, `TextFieldValue` or `rememberTextFieldState`: the only state of a text field is a `TextFieldState` of the ViewModel (`ARCH-STATE-3`).
 - Do not assume that ViewModels take no parameters: `koinViewModel { parametersOf(key) }` is allowed and is the way to pass a navigation key.
 - Do not add a library without a validated proposal (see [dependencies](docs/architecture/dependencies.md)).
+- Do not call, in a unit test, the constructor of a class that a Koin module defines: get it from Koin, over fakes of its edges (`TEST-13`, [testing](docs/process/testing.md#koin-tests)).
 - Do not use `com.posthog:posthog-android`; use the core artifact behind the wrapper.
 - Do not put anything specific to VNDB in `:core`, and do not create a catch-all module.
 - Do not copy the 3.x UI strictly: keep its ideas and avoid its flaws (see [UI principles](docs/product/ui-principles.md)).
