@@ -762,6 +762,49 @@ The lookbehind lets `singleOf(::VnListRepository)` pass: a test module can defin
 
 Guarantee: every later lot uses `FakeVndbServer` and the doubles of `:core:testing`. A double that a second module needs moves to one of the two modules in the pull request that needs it.
 
+The guide for the later lots. Step 6 adds this text to `docs/process/testing.md`, at the end of the section "Koin tests":
+````markdown
+### Shared test code
+Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [ADR 0028](../decisions/0028-shared-test-modules.md)). Use them, and do not write a private copy of what they hold.
+
+| Module under test | Declares | Gets |
+|---|---|---|
+| A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveApi`, `requireToken`, and all of `:core:testing` |
+| Any other module | `testImplementation(projects.core.testing)` | `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
+
+- A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the two modules makes `checkModuleGraph` fail.
+- The standard test of a class that calls VNDB. `server.module` is loaded after the real module, because the last definition wins:
+  ```kotlin
+  class StatsRemoteDataSourceTest : KoinTest {
+      private val server = FakeVndbServer()
+
+      @get:Rule val koinRule =
+          KoinTestRule.create {
+              modules(statsDataModule)
+              modules(server.module)
+          }
+
+      private val dataSource: StatsRemoteDataSource by inject()
+
+      @Test
+      fun getsStatsWithoutAToken() =
+          runTest {
+              server.answer = { jsonResponse(fixture("real-stats.json")) }
+
+              dataSource.fetchStats()
+
+              assertNull(server.requests.single().headers[HttpHeaders.Authorization])
+          }
+  }
+  ```
+- A request that the test did not prepare fails: `server.answer` throws until the test sets it. `server.reporter.captured` holds what was reported.
+- A ViewModel test loads the Koin module of the feature, mocks the Repositories and use cases (`TEST-12`), and calls `get()` in the test method, after `Dispatchers.setMain`. `TestAppDispatchers()` is created after `Dispatchers.setMain` too: a Koin definition does it, a field of the test class does not.
+- A test that needs more than one instance, or the dispatcher of its `testScheduler`, opens a `koinApplication` in a harness that closes it (`TEST-10`). `SyncHarness` of `:data:vnlist` is the example.
+- A contract test takes its client from `liveApi()` and its token from `requireToken()`.
+- A new double stays in `TestSupport.kt` of its module while one module uses it. The pull request in which a second module needs it moves it: to `:core:testing` if it is generic, to `:support:vndbtesting` if it knows VNDB (`ARCH-DEP-3`).
+- `FakeVndb` of `:app` is not one of these doubles: it is the server of the instrumented tests, over the real HTTP stack.
+````
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
