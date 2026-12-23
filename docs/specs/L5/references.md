@@ -11,6 +11,10 @@ Status: draft, last reviewed 2026-12-23
 | H4 | The label 0 counts something other than the entries without a label | One rule explains 22 against 9 | Measured and read in the source (2026-12-23): it counts the entries with no label or with 7 only, 9 + 13 = 22. Decided |
 | H5 | A token without `listread` gets an error on `/ulist` | The source or a call shows an error | Read in the source (2026-12-23): false. The answer is 200 with the public entries, without the private labels and the label 0. Not run live: the test account has both permissions. Decided |
 | H6 | The permissions of a token never change | VNDB has no way to edit them | Read in the source (2026-12-23): false, a page of the profile edits an existing token. This is why each run calls `/authinfo`. Decided |
+| H7 | A module can test itself with a module that depends on it | `:support:vndbclient` compiles and passes with a `testImplementation` of `:support:vndbtesting` | Confirmed (P2). Decided |
+| H8 | Koin can build the classes of `:data:session` and simulate the death of the process | The tests that write a file in one life and read it in the next pass | Confirmed (P2), once the scope of the store is a definition. Decided |
+| H9 | One Konsist rule finds the classes built by hand and nothing else | On a half-migrated project, it lists the classes not yet moved, without a false positive | Confirmed (P2). Decided |
+| H10 | A `koinApplication` can stay open at the end of a test | The next test class gets its own instances | False (P2): the instances of the first one are given to the next class. Decided: every application is closed |
 
 ## Prototypes and measurements
 ### P1 The reads of the list on the real API (H1, H2, H4)
@@ -26,6 +30,23 @@ Status: draft, last reviewed 2026-12-23
 - `added` and `voted` were never after `lastmod`.
 - Not tested: a list that changes during a read, a token without `listread`, a list above 527 entries.
 
+### P2 The shared test code and the architecture test (H7 to H10)
+- Method: a throwaway worktree of the commit eaa8ffe8 outside the repository, 2026-12-23, deleted at the end of the work. The two modules, `:support:vndbclient`, `:data:session`, `:data:stats` and `:data:vndetails` were moved; the other modules were left as they were, as violating samples.
+- Duplicates found in the project before the step: `RecordingErrorReporter` or `FakeErrorReporter` 9 times, `TestAppDispatchers` 7, `jsonResponse` 6, `fixture` 5, `liveApi` 5, `bodyJson` 4, `FakeAppInfo` 3, and a `VndbApi` over a `MockEngine` 6 times.
+
+| Module | Tests before | Tests after | Failures |
+|---|---|---|---|
+| `:support:vndbclient` | 122 | 122 | 0 |
+| `:data:session` | 34 | 34 | 0 |
+| `:data:stats` | 6 | 6 | 0 |
+| `:data:vndetails` | 98 | 98 | 0 |
+| `:app`, `AppModuleTest` and `Module.verify()` included | 115 | 115, and the prototype of test 21 | 0 |
+| `build-logic` | 91 | 91, and the prototype of the guard | 0 |
+
+- The Konsist rule, run before `:data:vndetails` was moved, found 22 class names and read 111 files. It reported 28 calls, each one a real constructor call to remove, and no false positive.
+- One run failed in 1 test of `:data:stats`, and the next one in no test of `:data:stats` and 3 of `:data:session`: applications that the prototype left open gave their instances to the next class (H10). Once they were closed, every test passed.
+- Not tested: `:data:vncards`, the features and `AppViewModelTest`, which use the pattern of `:data:stats` or of `LoginViewModelTest`; the contract tests.
+
 ## Rejected options
 - A deletion sweep of `id,lastmod` (the earlier plan): rejected by the owner (Q1). It takes 0.5 s less and 320 KB less, but it cannot see a label change without a new `lastmod` (H3).
 - A sweep, plus a weekly full read: rejected, two algorithms and two bounds for the same result.
@@ -37,6 +58,10 @@ Status: draft, last reviewed 2026-12-23
 - A snackbar for a failure: rejected by the owner (Q6), it goes away while the data stays old.
 - The use case in `:domain:session` or in `:app`: rejected by the owner (Q7).
 - Robolectric: rejected by the owner (Q8), the instrumented tests run in CI.
+- The test fixtures of Gradle (`java-test-fixtures`) in place of the two test modules: rejected, each module would publish its own set, and the generic doubles would still need a home that `:feature` and `:app` can reach.
+- One test module: rejected. In `:core` it would know VNDB, against `ARCH-DEP-3`; in `:support`, `:app`, `:feature` and `:domain` could not use it, against `ARCH-DEP-10`.
+- Mocks of the DataSources with `declareMock`: rejected, the tests of a Repository would no longer read the real decoding and the real database. `TEST-12` keeps the mocks for the classes of other modules.
+- An architecture test with a list of the classes written by hand: rejected, a new class would be forgotten.
 
 ## Sources
 - VNDB API documentation: https://api.vndb.org/kana
