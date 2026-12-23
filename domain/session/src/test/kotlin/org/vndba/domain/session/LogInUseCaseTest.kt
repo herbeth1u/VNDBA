@@ -33,7 +33,7 @@ import org.vndba.data.vndetails.VnDetailsRepository
 import org.vndba.data.vnlist.VnListRepository
 import java.io.IOException
 
-/** `L4-I12` and `L4-I13`. The three Repositories are mocks (TEST-12), so nothing that `:app` provides is resolved. */
+/** `L4-I12`, `L4-I13` and `L5-I23`. The three Repositories are mocks (TEST-12), so nothing that `:app` provides is resolved. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogInUseCaseTest : KoinTest {
     @get:Rule
@@ -55,6 +55,7 @@ class LogInUseCaseTest : KoinTest {
                 coEvery { fetchAuthInfo(any()) } returns authInfo
                 coEvery { listOwnerId() } returns null
                 coEvery { saveSession(any(), any()) } just runs
+                coEvery { withoutOperations(any<suspend () -> Unit>()) } coAnswers { firstArg<suspend () -> Unit>()() }
             }
         vnListRepository = declareMock { coEvery { clearList() } just runs }
         vnDetailsRepository = declareMock { coEvery { clearDetailsCache() } just runs }
@@ -88,12 +89,47 @@ class LogInUseCaseTest : KoinTest {
                 coVerifyOrder {
                     sessionRepository.fetchAuthInfo("abc")
                     sessionRepository.listOwnerId()
+                    sessionRepository.withoutOperations(any<suspend () -> Unit>())
                     vnListRepository.clearList()
                     vnDetailsRepository.clearDetailsCache()
                     sessionRepository.saveSession("abc", authInfo)
                 }
                 confirmNothingElseWasCalled()
             }
+        }
+
+    @Test
+    fun anotherAccountIsStoredInsideTheGuard() =
+        runTest(UnconfinedTestDispatcher()) {
+            val logIn = get<LogInUseCase>()
+            for (owner in listOf("u9", null)) {
+                forgetTheCalls()
+                coEvery { sessionRepository.listOwnerId() } returns owner
+                coEvery { sessionRepository.withoutOperations(any<suspend () -> Unit>()) } returns Unit
+
+                logIn("abc")
+
+                // The guard did not call its block: neither the clears nor the save are outside it.
+                coVerify(exactly = 0) { vnListRepository.clearList() }
+                coVerify(exactly = 0) { vnDetailsRepository.clearDetailsCache() }
+                coVerify(exactly = 0) { sessionRepository.saveSession(any(), any()) }
+
+                coEvery { sessionRepository.withoutOperations(any<suspend () -> Unit>()) } coAnswers { firstArg<suspend () -> Unit>()() }
+
+                logIn("abc")
+
+                coVerify(exactly = 1) { vnListRepository.clearList() }
+                coVerify(exactly = 1) { vnDetailsRepository.clearDetailsCache() }
+                coVerify(exactly = 1) { sessionRepository.saveSession("abc", authInfo) }
+            }
+
+            forgetTheCalls()
+            coEvery { sessionRepository.listOwnerId() } returns "u1"
+
+            logIn("abc")
+
+            coVerify(exactly = 0) { sessionRepository.withoutOperations(any<suspend () -> Unit>()) }
+            coVerify(exactly = 1) { sessionRepository.saveSession("abc", authInfo) }
         }
 
     @Test

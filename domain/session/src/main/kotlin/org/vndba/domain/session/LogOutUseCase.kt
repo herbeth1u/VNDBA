@@ -13,15 +13,18 @@ class LogOutUseCase(
     private val vnDetailsRepository: VnDetailsRepository,
 ) {
     /**
-     * Clears the list, then the details cache, then the session, without being cancellable. A failure stops the later
-     * steps and propagates. No request is made: VNDB has no call that revokes a token.
+     * Clears the list, then the details cache, then the session, without being cancellable. The three steps run inside
+     * `SessionRepository.withoutOperations`: the running operations are stopped first, and none starts before the end.
+     * A failure stops the later steps and propagates. No request is made: VNDB has no call that revokes a token.
      */
     suspend operator fun invoke() {
         withContext(NonCancellable) {
-            vnListRepository.clearList()
-            vnDetailsRepository.clearDetailsCache()
-            // The token goes last: if the process dies before this line, the user can still repeat the logout.
-            sessionRepository.clearSession()
+            sessionRepository.withoutOperations {
+                vnListRepository.clearList()
+                vnDetailsRepository.clearDetailsCache()
+                // The token goes last: if the process dies before this line, the user can still repeat the logout.
+                sessionRepository.clearSession()
+            }
         }
     }
 }
