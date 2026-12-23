@@ -50,7 +50,7 @@ Status: Decided.
 
 ## Contract tests (lot L2)
 Status: Decided.
-- Run with `./gradlew contractTest`, never part of `check` or of continuous integration. A test that needs the token reads `VNDB_TOKEN` and is skipped with the message `VNDB_TOKEN is not set` when it is missing. `liveApi()` and `requireToken()` of `:support:vndbtesting` do both.
+- Run with `./gradlew contractTest`, never part of `check` or of continuous integration. A test that needs the token reads `VNDB_TOKEN` and is skipped with the message `VNDB_TOKEN is not set` when it is missing. Its classes come from Koin over `liveVndbModule()`, and its token from `requireToken()`, both of `:support:vndbtesting`.
 - A class sends at most 20 requests, only reads, and uses the same DataSource and `VndbApi` as the app, with the `User-Agent` `VNDBA-contract-test`.
 
 ## Open points

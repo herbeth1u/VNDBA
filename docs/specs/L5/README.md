@@ -39,7 +39,7 @@ Out:
 | `:feature:vnlist` | the state, the ViewModel, the screen | adds `:data:vnlist`, `:domain:vnlist`, `:domain:web` |
 | `:app` | the entity in `@Database`, the reaction, `appModule`, the instrumented tests | adds `:data:session`, `:domain:vnlist` |
 | `:core:testing` (new, pure JVM) | the generic test doubles | `:core:common`, `:core:info`, `:core:logging` |
-| `:support:vndbtesting` (new, pure JVM) | `FakeVndbServer`, `liveApi`, `requireToken` | `:core:testing`, `:support:vndbclient` |
+| `:support:vndbtesting` (new, pure JVM) | `FakeVndbServer`, `liveVndbModule`, `requireToken` | `:core:testing`, `:support:vndbclient` |
 | `:core:logging`, `:data:stats`, `:data:vncards`, `:data:vndetails`, `:feature:explore`, `:feature:search`, `:feature:settings` | their unit tests only | none in production |
 | `build-logic` | `ModuleGraphRules`, the guard of the two test modules | not a module of the matrix |
 

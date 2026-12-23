@@ -18,7 +18,7 @@ Status: Decided by the project owner on 2026-12-23 (questions Q12 and Q13 of lot
 
 **Two modules (`ARCH-DEP-11`).**
 - `:core:testing` holds the generic doubles and helpers: `MainDispatcherRule`, `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson` and `fixture`.
-- `:support:vndbtesting` holds what knows VNDB: `FakeVndbServer`, `liveApi` and `requireToken`. It depends on `:core:testing`.
+- `:support:vndbtesting` holds what knows VNDB: `FakeVndbServer`, `liveVndbModule` and `requireToken`. It depends on `:core:testing`.
 - They are two because no single place works: in `:core` the module would know VNDB, and in `:support` the modules `:app`, `:feature` and `:domain` could not use it.
 - A module reaches them from a test configuration only. `checkModuleGraph` rejects a production edge to either of them, except the one from `:support:vndbtesting` to `:core:testing`.
 - A double stays in its module while one module uses it. The pull request in which a second module needs it moves it to one of the two.
@@ -27,7 +27,7 @@ Status: Decided by the project owner on 2026-12-23 (questions Q12 and Q13 of lot
 
 **The scope of the session store.** It becomes a definition of `sessionDataModule`, with the qualifier `SESSION_STORE_SCOPE`. A test replaces it and ends it as the death of the process does. The scope of the app is the same as before.
 
-**The enforcement (Q13).** A Konsist architecture test, number 21 of the [dependency rules](../architecture/dependency-rules.md), rejects a constructor call in a unit test. It covers every class of a constructor definition (`singleOf`, `factoryOf`, `scopedOf`, `viewModelOf`), every class named as a Repository, a DataSource, a use case or a ViewModel, and `VndbApi`. The contract tests are not concerned.
+**The enforcement (Q13).** A Konsist architecture test, number 21 of the [dependency rules](../architecture/dependency-rules.md), rejects a constructor call in a unit test or a contract test. It covers every class of a constructor definition (`singleOf`, `factoryOf`, `scopedOf`, `viewModelOf`), every class named as a Repository, a DataSource, a use case or a ViewModel, and `VndbApi`. The contract tests were exempt in the specification. The project owner included them on 2026-12-24, in the review of the pull request 194: Koin builds their classes over `liveVndbModule`, which replaces only what `:app` provides and the `User-Agent`.
 
 ## Alternatives considered
 | Alternative | Why it was not retained |

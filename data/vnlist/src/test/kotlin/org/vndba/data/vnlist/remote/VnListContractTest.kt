@@ -4,12 +4,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.koin.test.KoinTest
+import org.koin.test.KoinTestRule
+import org.koin.test.inject
+import org.vndba.data.vnlist.vnListDataModule
 import org.vndba.support.vndbclient.UlistSort
+import org.vndba.support.vndbclient.VndbApi
 import org.vndba.support.vndbclient.VndbAuth
 import org.vndba.support.vndbclient.ulistQuery
 import org.vndba.support.vndbmodel.VnId
-import org.vndba.support.vndbtesting.liveApi
+import org.vndba.support.vndbtesting.liveVndbModule
 import org.vndba.support.vndbtesting.requireToken
 
 /**
@@ -20,15 +26,23 @@ import org.vndba.support.vndbtesting.requireToken
  * `countOnUlistStillFails` of the specification is not here: `VndbQuery` never sends a `count` member (`API-PIT-22`),
  * and a raw request would write the `Authorization` header outside `:support:vndbclient`. See errata E9.
  */
-class VnListContractTest {
-    private val api = liveApi()
+class VnListContractTest : KoinTest {
+    @get:Rule
+    val koinRule =
+        KoinTestRule.create {
+            modules(vnListDataModule)
+            modules(liveVndbModule())
+        }
+
+    private val api: VndbApi by inject()
+    private val remote: VnListRemoteDataSource by inject()
 
     @Test
     fun labelsStillDecode() =
         runBlocking {
             val token = requireToken()
 
-            val labels = VnListRemoteDataSource(api).fetchLabels(token).labels
+            val labels = remote.fetchLabels(token).labels
 
             assertTrue("the built-in labels exist", labels.any { it.id == 1 })
         }
@@ -49,7 +63,6 @@ class VnListContractTest {
     fun theReadByIdStillWorks() =
         runBlocking {
             val token = requireToken()
-            val remote = VnListRemoteDataSource(api)
 
             // Over all the pages, so each page starts after the last id of the one before.
             val ids = mutableListOf<VnId>()
@@ -66,7 +79,6 @@ class VnListContractTest {
     fun lastmodSortStillWorks() =
         runBlocking {
             val token = requireToken()
-            val remote = VnListRemoteDataSource(api)
 
             val first = remote.recentEntryPages(token).first()
 

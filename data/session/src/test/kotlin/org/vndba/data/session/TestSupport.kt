@@ -11,6 +11,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.koin.core.Koin
+import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -114,16 +115,31 @@ internal suspend fun <T> TestScope.sessionLife(
     server: FakeVndbServer = FakeVndbServer(),
     block: suspend (Koin) -> T,
 ): T {
-    val storeScope = newStoreScope()
+    val dispatchers = TestAppDispatchers(UnconfinedTestDispatcher(testScheduler))
+    val edges = listOf(server.module, module { single<ErrorReporter> { reporter } })
+    return sessionLife(directory, aead, edges, dispatchers, block)
+}
+
+/**
+ * The same over any [edges], which give the network and the `ErrorReporter`. A contract test needs it: the real network
+ * waits for real time, not for a scheduler.
+ */
+internal suspend fun <T> sessionLife(
+    directory: File,
+    aead: Aead,
+    edges: List<Module>,
+    dispatchers: AppDispatchers,
+    block: suspend (Koin) -> T,
+): T {
+    val storeScope = CoroutineScope(dispatchers.io + SupervisorJob())
     val application =
         koinApplication {
             modules(sessionDataModule)
+            modules(edges)
             modules(
-                server.module,
                 module {
                     single<AppInfo> { FakeAppInfo(dataStoreDirectory = directory) }
-                    single<AppDispatchers> { TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)) }
-                    single<ErrorReporter> { reporter }
+                    single<AppDispatchers> { dispatchers }
                     single<Aead> { aead }
                     single<CoroutineScope>(named(SESSION_STORE_SCOPE)) { storeScope }
                 },
