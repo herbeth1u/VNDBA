@@ -1,5 +1,6 @@
 package org.vndba.app
 
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertTextContains
@@ -40,7 +41,7 @@ class LoginFlowTest {
      * splash. The default dispatcher runs no effect before the launch returns, so the launch would never end.
      */
     @get:Rule(order = 1)
-    val compose = createAndroidComposeRule<MainActivity>(effectContext = UnconfinedTestDispatcher())
+    val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = UnconfinedTestDispatcher()))
 
     @Test
     fun aLoginThenALogoutAreShownOnEveryScreen() {
