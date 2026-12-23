@@ -54,12 +54,12 @@ Wall-clock on a small spike (indicative).
 - Compose stability task: 15 to 30 s, needs a fresh Kotlin compile. A restartable but not skippable composable fails, a parameter line not starting with `stable` fails, and a `*UiState` reported `unstable` fails. The report writes no `unstable` for `List<String>`, so the prefix `stable` is required.
 - Without a per-task report directory, the unit-test compile overwrote the main report.
 - The F-Droid scanner in APK mode caught what the source mode does not.
-- Not measured: CI durations on GitHub (estimates: `checks` 8 to 15 minutes), and whether instrumented tests block merges.
+- Not measured: CI durations on GitHub (estimates: `checks` 8 to 15 minutes).
 
 ## Open points
 - Per-source-set `max-line-length`.
 - Detekt on newer Kotlin syntax and type-resolution tasks: lot L0.
-- Whether instrumented tests on an emulator block merges. Decided by the owner on 2026-12-23: yes, they run in CI in a blocking job, with no non-blocking period first.
+- Whether instrumented tests on an emulator block merges. Decided by the owner on 2026-12-23: yes, they run in CI in a blocking job, with no non-blocking period first. The job is `instrumented-tests` (lot L4, step 10): median 3.0 min, maximum 6.2 min (5 runs on GitHub, 2026-12-23: 374 s without the Gradle cache, then 178, 173, 159 and 207 s with it).
 - CI durations.
 - Pinning GitHub Actions by commit hash. Decided in the specification of lot L0: by commit hash, with the version in a comment.
 - Gates G2 to G6 are checked at the lots that list them (see [quality gates](../architecture/quality-gates.md)).

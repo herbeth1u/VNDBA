@@ -64,9 +64,9 @@ Timings are wall-clock on a small spike, indicative only.
 | Unsigned release build and scanner in APK mode (`release-build`) | on request | yes | no |
 | Signed release build, release asset | never | no | yes |
 | Reproducibility job (`fdroid build` and `apksigcopier`) | no | no | yes, and on demand |
-| Instrumented tests on an emulator | on request | yes, blocking, in its own workflow `instrumented-tests` (written by lot L4, step 10) | not decided |
+| Instrumented tests on an emulator | on request | yes, blocking, in its own workflow `instrumented-tests` (lot L4, step 10), on API 26 | not decided |
 | Journeys (agent-driven) | yes, local | no | no |
-Status: Recommended for this distribution. The three workflows `checks`, `release-build` and `release` are written (lot L0). `release` passes `actionlint` and has not run yet.
+Status: Recommended for this distribution. The three workflows `checks`, `release-build` and `release` are written (lot L0), and `instrumented-tests` (lot L4). Measured: `instrumented-tests` lasts median 3.0 min, maximum 6.2 min (5 runs on GitHub, 2026-12-23: 374 s without the Gradle cache, then 178, 173, 159 and 207 s with it). `release` passes `actionlint` and has not run yet.
 
 ## Gates
 | Gate | What | Where checked | If it fails | Status |
@@ -83,4 +83,4 @@ A gate applies to the lot that lists it; the [roadmap](../roadmap.md) repeats th
 ## Open points
 - Per-source-set `max-line-length`.
 - Detekt on newer Kotlin syntax and type-resolution tasks.
-- Whether the release CI runs the instrumented tests, the CI duration of `instrumented-tests` (measured by lot L4, step 10), and the CI durations of `checks` and `release-build` (not measured on GitHub; the durations of `release` are in [release](../process/release.md)).
+- Whether the release CI runs the instrumented tests, and the CI durations of `checks` and `release-build` (not measured on GitHub; the durations of `release` are in [release](../process/release.md)).
