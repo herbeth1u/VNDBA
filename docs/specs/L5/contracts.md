@@ -249,6 +249,7 @@ data class VnListSyncState(
 ```
 File `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/VnListSyncPlan.kt` (created). Pure functions, no I/O:
 ```kotlin
+// To migrate to the remote configuration in telemetry lot T5, with these values as the defaults.
 internal const val FRESH_SECONDS: Long = 300L
 internal const val FULL_READ_SECONDS: Long = 86_400L
 
