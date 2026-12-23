@@ -1,12 +1,12 @@
 # Workflow
 
 Purpose: define how work is organised: who does what, discussions per lot, branches, commits, pull requests, review and the definition of done.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-23
 
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| PROC-1 | Hybrid workflow. Specifications, documentation and review are written in the architect chat. Implementation, builds, emulator runs and agent journeys happen in Claude Agent inside Android Studio. The repository is the shared memory: nothing that is not in the repository can be relied on. The conduct of the architect chat (how questions are asked, prototypes, task lists) is not part of the repository: the repository only fixes the method, the format and the storage of specifications ([writing specs](writing-specs.md)). | Decided |
+| PROC-1 | Hybrid workflow. Specifications, documentation and review are written in the architect chat. Implementation, builds, emulator runs and agent journeys happen in Claude Agent inside Android Studio. The repository is the shared memory: nothing that is not in the repository can be relied on. The method, the format and the storage of specifications are in [writing specs](writing-specs.md); the conduct of the architect chat (how questions are asked, prototypes, task lists) is in the skill [vndba-specs](../../.claude/skills/vndba-specs/SKILL.md). | Decided |
 | PROC-2 | One lot is one or more discussions and one or more pull requests. Do not start a lot whose specification is not merged in `docs/specs/`. | Decided |
 | PROC-3 | Pull requests are opened against `v5`. Nobody pushes to `v5` directly. Nobody merges except the project owner, or an agent the owner explicitly tells to merge. Merges are always by rebase. No force-push, unless the owner asks for it (for example to remove information from the history). | Decided |
 | PROC-4 | Commit messages follow Conventional Commits, in English, for example `feat(vnlist): add advanced filters panel`. | Decided |
