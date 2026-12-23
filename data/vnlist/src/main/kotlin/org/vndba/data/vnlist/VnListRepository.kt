@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
+import org.vndba.core.common.epochSecond
 import org.vndba.core.logging.ExpectedFailure
 import org.vndba.core.network.NetworkException
 import org.vndba.data.vnlist.model.ListSyncRecord
@@ -141,8 +142,6 @@ class VnListRepository internal constructor(
             }
         }
 
-    private fun now(): Long = clock.instant().epochSecond
-
     @Suppress("TooGenericExceptionCaught") // Every failure is shown by `syncState`, then rethrown unchanged.
     private suspend fun execute(
         run: Run,
@@ -153,7 +152,7 @@ class VnListRepository internal constructor(
         val stored = local.syncRecord()?.takeIf { it.ownerId == run.ownerId }
         // No record, or the one of another account: whose rows are on the device is then unknown.
         if (stored == null) local.clear()
-        val isFresh = stored != null && isFresh(stored, canReadPrivate, status.value.failure, now())
+        val isFresh = stored != null && isFresh(stored, canReadPrivate, status.value.failure, clock.epochSecond())
         if (isFresh && !run.fullReadRequested) {
             run.skippedFullRead = true
             return
@@ -164,7 +163,7 @@ class VnListRepository internal constructor(
             local.saveLabels(remote.fetchLabels(token).labels.map { it.toModel() })
             val recent = incrementalRead(stored ?: ListSyncRecord(run.ownerId, listRead = readPrivate), token)
             val complete = fullRead(run, recent, readPrivate, token)
-            local.saveSyncRecord(complete.copy(syncedAt = now()))
+            local.saveSyncRecord(complete.copy(syncedAt = clock.epochSecond()))
             status.value = RunStatus()
         } catch (e: CancellationException) {
             status.update { it.copy(isSyncing = false) }
@@ -208,7 +207,7 @@ class VnListRepository internal constructor(
         token: String,
     ): ListSyncRecord {
         var current =
-            when (planFullRead(record, readPrivate, run.fullReadRequested, now())) {
+            when (planFullRead(record, readPrivate, run.fullReadRequested, clock.epochSecond())) {
                 FullReadPlan.Skip -> {
                     run.skippedFullRead = true
                     return record
@@ -216,7 +215,7 @@ class VnListRepository internal constructor(
 
                 FullReadPlan.Restart -> {
                     record
-                        .copy(listRead = readPrivate, fullReadStartedAt = now(), fullReadCursor = null)
+                        .copy(listRead = readPrivate, fullReadStartedAt = clock.epochSecond(), fullReadCursor = null)
                         .also { local.saveSyncRecord(it) }
                 }
 

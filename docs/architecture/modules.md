@@ -46,7 +46,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :support:...                 other modules on demand, see ARCH-MOD-6
 :core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, retry policy, generic HTTP errors, JSON
 :core:media                  image loading (Coil), with its own OkHttpClient
-:core:common                 combineMore, AppDispatchers (injected dispatchers), gzip of a text, hash of the layout of a serializable class, generic utilities
+:core:common                 combineMore, AppDispatchers (injected dispatchers), gzip of a text, hash of the layout of a serializable class, current second of a Clock, generic utilities
 :core:info                   AppInfo (isDebug), implemented in :app
 :core:logging                ErrorReporter, ExpectedFailure and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
 :core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
