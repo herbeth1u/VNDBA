@@ -96,6 +96,11 @@ jobs:
             if printf '%s\n' "$changed" | grep -Eq '^(config/specs/|docs/specs/_template/|docs/process/writing-specs\.md$)'; then
               template=1
             fi
+            # The test pyramid of testing.md is the list of levels that every specification decides on (SPEC-15).
+            if printf '%s\n' "$changed" | grep -qx 'docs/process/testing.md'; then
+              lots=$(find docs/specs -mindepth 1 -maxdepth 1 -type d ! -name '_template' -printf '%f\n' | sort)
+              template=1
+            fi
           else
             lots=$(find docs/specs -mindepth 1 -maxdepth 1 -type d ! -name '_template' -printf '%f\n' | sort)
             template=1

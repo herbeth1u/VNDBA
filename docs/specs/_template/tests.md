@@ -3,6 +3,20 @@ Purpose: list the tests, the edge cases, the acceptance criteria, the measuremen
 Status: <draft | validated by the owner>, last reviewed <YYYY-MM-DD>
 
 ## Tests
+### Test levels
+| Level | Decision | Tests and step, or reason |
+|---|---|---|
+| Architecture tests | <Planned or Not planned> | <Planned: the tests and `step <n>`. Not planned: the reason, and the level that covers the risk or "risk accepted"> |
+| Guards | <Planned or Not planned> | <the same> |
+| JVM unit tests | <Planned or Not planned> | <the same> |
+| DAO tests on the JVM | <Planned or Not planned> | <the same> |
+| Koin tests | <Planned or Not planned> | <the same> |
+| Contract tests | <Planned or Not planned> | <the same> |
+| Robolectric tests | <Planned or Not planned> | <the same> |
+| Instrumented Compose tests | <Planned or Not planned> | <the same> |
+| Journeys | <Planned or Not planned> | <the same> |
+
+### Test list
 | Test | File | Verifies | Cites |
 |---|---|---|---|
 | `<TestName>` | `<path>` | <what it proves> | <lot invariant or rule ID> |
