@@ -129,6 +129,17 @@ A token without `listread` receives HTTP 200 with the public entries only, and t
 The table `list_sync` is new in the schema version 1. An installation of a development build with the earlier schema fails when it opens its database, because the version did not change: the developer clears the data of the app. No release exists (`ARCH-DATA-10`).
 
 ## Specification
+### The coroutines
+In the pseudo-code of this lot, `launch` is the real function of `kotlinx.coroutines`, and it starts a coroutine that nobody awaits for a result. `async` is not used. The lot has these four calls and no other:
+| Call | Scope | Context passed to `launch` | Dispatcher | A failure goes to |
+|---|---|---|---|---|
+| the effect of `sessionReaction`, `AppViewModel` | `viewModelScope` | `exceptionHandler + dispatchers.io` | io | `exceptionHandler`, which reports it (`ARCH-STATE-19`) |
+| `onRefresh`, `VnListViewModel` | `viewModelScope` | `exceptionHandler + dispatchers.io` | io | the same |
+| `shown`, inside `onRefresh` | the coroutine of `onRefresh` | nothing: it inherits | io | it only calls `delay`, so it cannot fail; it is cancelled with its parent |
+| `run.job`, inside `sync` | the `coroutineScope` of `sync` | nothing: it inherits | io, from the `withContext` of `sync` | the `coroutineScope`, which rethrows it to the caller of `sync`, and so to the handler of one of the two first rows |
+
+The two child calls pass no handler, because the library ignores the handler of a child coroutine.
+
 ### One run at a time
 `sync` runs in `withContext(dispatchers.io)`. The class holds a `Mutex`, the current `Run` and a `MutableStateFlow<RunStatus>`.
 ```
@@ -148,7 +159,7 @@ sync(token, ownerId, canReadPrivate, trigger, refreshCanReadPrivate) = withConte
         } else {
             current?.job?.cancelAndJoin()
             val run = Run(ownerId, fullReadRequested = manual)
-            run.job = launch { execute(run, token, canReadPrivate, refreshCanReadPrivate) }   // child of this coroutineScope
+            run.job = launch { execute(run, token, canReadPrivate, refreshCanReadPrivate) }   // child of this coroutineScope: io, no handler
             running = run
             null
         }
@@ -306,7 +317,7 @@ withoutOperations(block) = withContext(io) { guard.withLock {
 onRefresh():
     if (!refreshing.compareAndSet(expect = false, update = true)) return
     viewModelScope.launch(exceptionHandler + dispatchers.io) {
-        val shown = launch { delay(REFRESH_INDICATOR_MIN_MS) }
+        val shown = launch { delay(REFRESH_INDICATOR_MIN_MS) }      // child of this coroutine: io, no handler
         try { syncVnList(VnListSyncTrigger.Manual) }
         finally { withContext(NonCancellable) { shown.join() }; refreshing.update { false } }
     }
