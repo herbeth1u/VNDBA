@@ -3,13 +3,19 @@ package org.vndba.data.session
 import androidx.datastore.core.CorruptionException
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +29,7 @@ import org.vndba.data.session.model.AuthInfo
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
 import org.vndba.data.session.remote.SessionRemoteDataSource
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionRepositoryTest {
@@ -230,6 +237,201 @@ class SessionRepositoryTest {
         }
 
     @Test
+    fun refreshAccountUpdatesTheStoredAccount() =
+        runTest(UnconfinedTestDispatcher()) {
+            val test = testApi { jsonResponse(REFRESHED_AUTH_INFO) }
+            val refreshed = Account("u1", "alicia", Permissions(listRead = false, listWrite = true))
+            withRepository(api = test) { repository ->
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                val emitted = mutableListOf<Session>()
+                backgroundScope.launch { repository.session.toList(emitted) }
+
+                assertEquals(refreshed, repository.refreshAccount(TEST_TOKEN))
+
+                testScheduler.runCurrent()
+                assertEquals(listOf<Session>(Session.Connected(alice), Session.Connected(refreshed)), emitted)
+                assertEquals("the token is unchanged", TEST_TOKEN, repository.withToken { it })
+                assertEquals("the list owner is unchanged", "u1", repository.listOwnerId())
+
+                val encryptions = aead.encryptions
+                assertEquals(refreshed, repository.refreshAccount(TEST_TOKEN))
+
+                testScheduler.runCurrent()
+                assertEquals("the same answer emits nothing", 2, emitted.size)
+                assertEquals("the same answer writes nothing", encryptions, aead.encryptions)
+            }
+        }
+
+    @Test
+    fun refreshAccountOfAReplacedTokenWritesNothing() =
+        runTest(UnconfinedTestDispatcher()) {
+            var beforeAnswer: suspend () -> Unit = {}
+            var status = HttpStatusCode.OK
+            val test =
+                testApi {
+                    beforeAnswer()
+                    jsonResponse(REFRESHED_AUTH_INFO, status)
+                }
+            withRepository(api = test) { repository ->
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                beforeAnswer = { repository.saveSession("other-token", aliceInfo) }
+
+                repository.refreshAccount(TEST_TOKEN)
+
+                assertEquals("the new session is kept", Session.Connected(alice), repository.session.first())
+                assertEquals("other-token", repository.withToken { it })
+
+                status = HttpStatusCode.Unauthorized
+                beforeAnswer = {}
+                val unauthorized = runCatching { repository.refreshAccount("other-token") }.exceptionOrNull()
+                assertTrue("got $unauthorized", unauthorized is NetworkException.Unauthorized)
+                assertEquals("after a 401", Session.Connected(alice), repository.session.first())
+
+                beforeAnswer = { throw IOException("test") }
+                val offline = runCatching { repository.refreshAccount("other-token") }.exceptionOrNull()
+                assertTrue("got $offline", offline is NetworkException.Offline)
+                assertEquals("without a connection", Session.Connected(alice), repository.session.first())
+
+                status = HttpStatusCode.OK
+                beforeAnswer = {}
+                repository.expire()
+                repository.refreshAccount("other-token")
+                val session = repository.session.first()
+                assertTrue("an expired session stays expired, got $session", session is Session.Expired)
+            }
+        }
+
+    @Test
+    fun theGuardStopsTheRunningOperations() =
+        runTest(UnconfinedTestDispatcher()) {
+            withRepository { repository ->
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                val events = mutableListOf<String>()
+                val cleanUp = CompletableDeferred<Unit>()
+                val callers =
+                    List(2) { number ->
+                        async {
+                            runCatching {
+                                repository.withToken {
+                                    events += "start $number"
+                                    try {
+                                        awaitCancellation()
+                                    } finally {
+                                        withContext(NonCancellable) { cleanUp.await() }
+                                        events += "end $number"
+                                    }
+                                }
+                            }.exceptionOrNull()
+                        }
+                    }
+                val started = events.toList()
+                events.clear()
+
+                val endOfTheFirst = CompletableDeferred<Unit>()
+                val first =
+                    launch {
+                        repository.withoutOperations {
+                            events += "guard 1"
+                            endOfTheFirst.await()
+                            events += "end of guard 1"
+                        }
+                    }
+                val second = launch { repository.withoutOperations { events += "guard 2" } }
+                testScheduler.runCurrent()
+                val duringTheCleanUp = events.toList()
+
+                // Before any assertion: the clean-up cannot be cancelled, so a failure would leave the test waiting for it.
+                cleanUp.complete(Unit)
+                assertEquals("the operations run in parallel", listOf("start 0", "start 1"), started)
+                assertEquals("the guard waits for the clean-up", emptyList<String>(), duringTheCleanUp)
+                callers.awaitAll().forEach { assertTrue("got $it", it is SessionException.NotConnected) }
+                testScheduler.runCurrent()
+                assertEquals(setOf("end 0", "end 1"), events.take(2).toSet())
+                assertEquals("the second guard waits for the first", listOf("guard 1"), events.drop(2))
+
+                endOfTheFirst.complete(Unit)
+                first.join()
+                second.join()
+                assertEquals(listOf("guard 1", "end of guard 1", "guard 2"), events.drop(2))
+            }
+        }
+
+    @Test
+    fun aCallerThatIsCancelledGetsACancellation() =
+        runTest(UnconfinedTestDispatcher()) {
+            withRepository { repository ->
+                repository.saveSession(TEST_TOKEN, aliceInfo)
+                val cleanUp = CompletableDeferred<Unit>()
+                var failure: Throwable? = null
+                val caller =
+                    launch {
+                        failure =
+                            runCatching {
+                                repository.withToken {
+                                    try {
+                                        awaitCancellation()
+                                    } finally {
+                                        withContext(NonCancellable) { cleanUp.await() }
+                                    }
+                                }
+                            }.exceptionOrNull()
+                    }
+                // Cancelled by its own caller and by a guard: the first one wins.
+                caller.cancel()
+                val guard = launch { repository.withoutOperations { } }
+                cleanUp.complete(Unit)
+                caller.join()
+                guard.join()
+
+                assertTrue("got $failure", failure is CancellationException)
+            }
+        }
+
+    @Test
+    fun anOperationWaitsForTheEndOfTheGuard() =
+        runTest(UnconfinedTestDispatcher()) {
+            withRepository { repository ->
+                /** Asks for an operation during a guard on [change]. Gives the tokens of its calls and both failures. */
+                suspend fun operationDuring(change: suspend () -> Unit): Triple<List<String>, Throwable?, Throwable?> {
+                    repository.saveSession(TEST_TOKEN, aliceInfo)
+                    val tokens = mutableListOf<String>()
+                    val gate = CompletableDeferred<Unit>()
+                    val guard =
+                        async {
+                            runCatching {
+                                repository.withoutOperations {
+                                    gate.await()
+                                    change()
+                                }
+                            }.exceptionOrNull()
+                        }
+                    val operation = async { runCatching { repository.withToken { tokens += it } }.exceptionOrNull() }
+                    testScheduler.runCurrent()
+                    assertTrue("no block is called during the guard", tokens.isEmpty())
+                    assertTrue("the operation waits", operation.isActive)
+                    gate.complete(Unit)
+                    return Triple(tokens, operation.await(), guard.await())
+                }
+
+                val (afterLogout, refused, logoutFailure) = operationDuring { repository.clearSession() }
+                assertEquals(emptyList<String>(), afterLogout)
+                assertTrue("got $refused", refused is SessionException.NotConnected)
+                assertNull(logoutFailure)
+
+                val (afterLogin, accepted, loginFailure) =
+                    operationDuring { repository.saveSession("other-token", AuthInfo("u2", "bob", emptyList())) }
+                assertEquals(listOf("other-token"), afterLogin)
+                assertNull(accepted)
+                assertNull(loginFailure)
+
+                val (afterFailure, resumed, guardFailure) = operationDuring { throw IllegalStateException("test") }
+                assertEquals(listOf(TEST_TOKEN), afterFailure)
+                assertNull(resumed)
+                assertTrue("got $guardFailure", guardFailure is IllegalStateException)
+            }
+        }
+
+    @Test
     fun aFileOfAnotherKeyIsReplacedAndReportedOnce() =
         runTest {
             withRepository { it.saveSession(TEST_TOKEN, aliceInfo) }
@@ -264,4 +466,9 @@ class SessionRepositoryTest {
                 assertNull(repository.listOwnerId())
             }
         }
+
+    private companion object {
+        /** Another username, `listread` lost, and a permission that the app does not know. */
+        const val REFRESHED_AUTH_INFO = """{"id":"u1","username":"alicia","permissions":["listwrite","admin"]}"""
+    }
 }

@@ -47,6 +47,20 @@ internal class SessionDataStoreDataSource(
         }
     }
 
+    /** Writes the two values when the stored `TOKEN` equals [ifToken]; does nothing otherwise. One `edit`. */
+    suspend fun updateAccount(
+        ifToken: String,
+        username: String,
+        permissions: Set<String>,
+    ) {
+        store.edit {
+            if (it[SessionPreferenceKeys.TOKEN] == ifToken) {
+                it[SessionPreferenceKeys.USERNAME] = username
+                it[SessionPreferenceKeys.PERMISSIONS] = permissions
+            }
+        }
+    }
+
     /**
      * Sets `EXPIRED` to true when the stored `TOKEN` equals [ifToken]; does nothing otherwise. The comparison is inside
      * the `edit`, so a late 401 of a replaced token cannot expire the newer session.
