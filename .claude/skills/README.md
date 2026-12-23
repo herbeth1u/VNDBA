@@ -1,15 +1,15 @@
 # Project skills
 
 Purpose: explain what the project skills in this folder are, how they are kept in sync with the documents, and how they are changed.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-23
 
 ## What these files are
-- Seven project skills for work on VNDBA: [new-module](new-module/SKILL.md), [new-screen](new-screen/SKILL.md), [vndb-api](vndb-api/SKILL.md), [add-dependency](add-dependency/SKILL.md), [lot-workflow](lot-workflow/SKILL.md), [review-against-rules](review-against-rules/SKILL.md) and [resolve-review-threads](resolve-review-threads/SKILL.md).
+- Eight project skills for work on VNDBA: [new-module](new-module/SKILL.md), [new-screen](new-screen/SKILL.md), [vndb-api](vndb-api/SKILL.md), [add-dependency](add-dependency/SKILL.md), [lot-workflow](lot-workflow/SKILL.md), [review-against-rules](review-against-rules/SKILL.md), [resolve-review-threads](resolve-review-threads/SKILL.md) and [vndba-specs](vndba-specs/SKILL.md).
 - `resolve-review-threads` starts by itself when the owner says that a pull request has been reviewed. `review-against-rules` writes a review; `resolve-review-threads` answers one.
 - Claude loads project skills from `.claude/skills/<name>/SKILL.md`. This folder is that location.
 - Writing under `.claude` is rejected for agents. Changes to a skill are made by the owner by hand, after a pull request or a review in the architect chat proposes the new text.
 
-A user-level skill for the specification method ("specs par lots", which writes lot specifications) is not in this folder. It is written in the architect chat.
+`vndba-specs` writes the specification of a lot; `lot-workflow` implements it. Since 2026-12-23 the version of this folder is the only source of `vndba-specs`: a copy in a Claude account is not maintained. The generic user-level skill "specs par lots" is not in this folder, and `vndba-specs` wins over it.
 
 ## Design rules
 - Each skill has a `name` and a `description` that says precisely when to use it.

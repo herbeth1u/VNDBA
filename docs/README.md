@@ -67,7 +67,7 @@ Conventions used in all documents:
 | [branding/app-icon/README.md](branding/app-icon/README.md) | The icon originals, their licence, how the app uses them, and the store image of lot L16 |
 | [process/fdroid.md](process/fdroid.md) | Signing path B, metadata fields, how F-Droid verifies the APK, the `fdroiddata` procedure, known unknowns |
 | [process/machine-setup.md](process/machine-setup.md) | Developer machine checklist: JDK 21, Android Studio, emulator, Linux environment for fdroidserver, `VNDB_TOKEN`, shell pitfalls |
-| [../.claude/skills/README.md](../.claude/skills/README.md) | The project skills (`new-module`, `new-screen`, `vndb-api`, `add-dependency`, `lot-workflow`, `review-against-rules`, `resolve-review-threads`) and how they are kept in sync |
+| [../.claude/skills/README.md](../.claude/skills/README.md) | The project skills (`new-module`, `new-screen`, `vndb-api`, `add-dependency`, `lot-workflow`, `review-against-rules`, `resolve-review-threads`, `vndba-specs`) and how they are kept in sync |
 
 ## Telemetry
 The code is not written yet; lots T1 to T6 are scheduled in the roadmap.

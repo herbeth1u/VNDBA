@@ -13,7 +13,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 | TEST-3 | A ViewModel test uses `runTest(UnconfinedTestDispatcher())` and `Dispatchers.setMain(UnconfinedTestDispatcher())`, and collects in `backgroundScope`. Turbine is used only when the order of emissions matters. | Measured |
 | TEST-4 | Every guard fails on a faulty sample as well as passing on the project (`QUAL-7`). | Decided |
 | TEST-5 | Tests never write to VNDB, except the editing integration tests of lot L10 (`SEC-7`, `API-TEST-5`). Fixtures contain public data only. The token is read from `VNDB_TOKEN` only and is never printed (`SEC-8`). | Decided |
-| TEST-6 | Robolectric is used only when it is justified in the specification of the lot, in its table of test levels (`SPEC-15`). | Decided (policy); Recommended (what justifies it) |
+| TEST-6 | Robolectric is used only when it is justified in the specification of the lot, in its table of test levels (`SPEC-15`). | Decided |
 | TEST-7 | Agent journeys are local checks, not blocking CI tests (`QUAL-10`). | Measured |
 | TEST-8 | A measurement reports its unit, the warm-up, the number of runs, the median and the p95, cold or warm, the device, and "emulator, indicative" on an emulator. | Decided |
 | TEST-9 | Contract tests against the real API run outside continuous integration and respect the rate policy (`API-TEST-3`, `API-TEST-8`). | Decided |
@@ -37,7 +37,7 @@ From the base up. The base is large and fast; the top is small and slow.
 | Journeys | A critical user journey seen by an agent | The `android` CLI and an agent | Local only |
 
 ## Choosing the levels of a lot
-Status: Recommended. The specification of a lot decides on every level of the table above (`SPEC-15`, [writing specs](writing-specs.md#planning-the-test-levels-spec-15)). `config/specs/lint_specs.py` reads the first column of that table: a specification repeats these names exactly.
+Status: Decided (owner, 2026-12-23). The specification of a lot decides on every level of the table above (`SPEC-15`, [writing specs](writing-specs.md#planning-the-test-levels-spec-15)). `config/specs/lint_specs.py` reads the first column of that table: a specification repeats these names exactly.
 
 | Level | Plan it when the lot |
 |---|---|
@@ -124,7 +124,7 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 
 ## Robolectric policy
 - The default is no Robolectric. A test that can use a fake or the JVM driver does.
-- Recommended justification: the test needs Android framework classes that cannot be faked, and an emulator test would be out of proportion. The specification of the lot states it (`SPEC-15`).
+- Justification: the test needs Android framework classes that cannot be faked, and an emulator test would be out of proportion. The specification of the lot states it (`SPEC-15`).
 - Robolectric is not the way to verify layouts or insets: those are checked by screenshot on the emulator.
 
 ## Emulator tests
@@ -158,4 +158,3 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 ## Open points
 - The Gradle task names and test filters (lot L0).
 - Whether instrumented tests run in CI, and in a blocking job (not decided).
-- What justifies a Robolectric test, beyond the recommendation above.
