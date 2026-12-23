@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-23
 ## Identification
 - Needs: L4, merged. Base: `v5`.
 - Consumes: the reaction host of LA, the design system of L1, the client and the remote list of L2, the tables and the DAO of L3, the session and the instrumented test base of L4. The table is in [contracts](contracts.md#consumes).
-- Exposes: `SyncVnListUseCase`, `VnListRepository.sync`, `syncState` and `observeEntryCount`, `VnListSyncState`, `SessionRepository.refreshAccount` and `withoutOperations`, `IdAfterFilter`, `StatusBanner`, and the statuses of My VN list. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `SyncVnListUseCase`, `VnListRepository.sync`, `syncState` and `observeEntryCount`, `VnListSyncState`, `SessionRepository.refreshAccount` and `withoutOperations`, `IdAfterFilter`, `StatusBanner`, `AppIcon.Info`, `TOKEN_PAGE_URL`, and the statuses of My VN list. The signatures are in [contracts](contracts.md#exposes).
 - Risk: high, a full read deletes local entries that VNDB does not return. The deletion is limited to the range of ids of a valid page, in one transaction, and the 23 invariants are the answer.
 
 ## Scope
@@ -31,8 +31,10 @@ Out:
 | `:data:vnlist` | the record, the DAO, the synchronisation, the narrower Repository | none; it does not depend on `:data:session`: the token and the permission are parameters |
 | `:domain:session` | `LogOutUseCase` and `LogInUseCase` run inside the guard | none |
 | `:domain:vnlist` (new, pure JVM) | `SyncVnListUseCase`, `vnListDomainModule` | `:data:vnlist`, `:data:session`, `:core:logging`; for its tests `:core:network` |
-| `:domain:designsystem` | `StatusBanner` | none |
-| `:feature:vnlist` | the state, the ViewModel, the screen | adds `:data:vnlist`, `:domain:vnlist` |
+| `:domain:designsystem` | `StatusBanner`, `AppIcon.Info` | none |
+| `:domain:web` | `TOKEN_PAGE_URL`, moved from `:feature:login` | none |
+| `:feature:login` | reads `TOKEN_PAGE_URL` from `:domain:web` | none |
+| `:feature:vnlist` | the state, the ViewModel, the screen | adds `:data:vnlist`, `:domain:vnlist`, `:domain:web` |
 | `:app` | the entity in `@Database`, the reaction, `appModule`, the instrumented tests | adds `:data:session`, `:domain:vnlist` |
 
 No library is added. Any other module or library: stop.
@@ -57,6 +59,7 @@ No library is added. Any other module or library: stop.
 | Q7 | Where is the use case? | In a new module, `:domain:vnlist` | owner, 2026-12-23 |
 | Q8 | Which tests go beyond the JVM? | Instrumented Compose tests in the blocking CI job, and journeys. No Robolectric | owner, 2026-12-23 |
 | Q9 | What protects a logout from the other operations? | A guard in `SessionRepository`: it blocks the new operations, cancels the running ones and waits for their end, then the data and the session are erased. A login to another account uses it too | owner, 2026-12-23, review of the pull request 190 |
+| Q10 | What does the limited-access banner offer? | An info icon, and an action that opens the page of the tokens of VNDB in a custom tab | owner, 2026-12-23, review of the pull request 190 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.

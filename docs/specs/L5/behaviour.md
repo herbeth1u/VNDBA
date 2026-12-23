@@ -20,7 +20,7 @@ The app does not synchronise in the background, does not watch the connectivity,
 The top bar and the insets are unchanged. For `Loading`, `NotConnected` and `TokenRejected` the content is the one of lot L4, without pull-to-refresh. `TokenRejected` hides the list that is on the device: the banner above the list is lot L7.
 
 For the four other statuses the content of the `Scaffold` is a Material 3 `PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = onRefresh, modifier = Modifier.padding(innerPadding).fillMaxSize())` that holds a `LazyColumn(Modifier.fillMaxSize())`. Its items, in order:
-1. key `limited`, when `showLimitedAccess`: `StatusBanner`, tone `Info`, no icon, no action, title `vnlist_limited_title`, message `vnlist_limited_message`.
+1. key `limited`, when `showLimitedAccess`: `StatusBanner`, tone `Info`, icon `AppIcon.Info`, title `vnlist_limited_title`, message `vnlist_limited_message`, action `StateAction(stringResource(R.string.vnlist_limited_action), onOpenTokens)`. The Route opens `TOKEN_PAGE_URL` in a custom tab (`SEC-12`).
 2. key `failure`, when `failure != null` and the status is not `FirstSyncFailed`: `StatusBanner`, tone `Error`, icon `AppIcon.Offline` when `isOffline`, else `AppIcon.Error`, title and message of `failure`, action `StateAction(stringResource(R.string.vnlist_retry), onRefresh)`.
 3. key `body`, always: a `Box` with `Modifier.fillParentMaxSize()` that holds the body of the status.
 
@@ -71,6 +71,7 @@ All in `feature/vnlist/src/main/res/values/strings.xml`. The existing strings ar
 | `vnlist_first_sync_failed_message` | "Your list was not downloaded yet." |
 | `vnlist_limited_title` | "Limited access" |
 | `vnlist_limited_message` | "Your token cannot read your private lists, so only the public part is synchronised. Allow the token to read your list on VNDB, then pull down to refresh." |
+| `vnlist_limited_action` | "Manage tokens on VNDB" |
 | `vnlist_failure_offline_title` | "No connection" |
 | `vnlist_failure_rate_limited_title` | "VNDB receives too many requests" |
 | `vnlist_failure_server_title` | "VNDB has a problem" |
