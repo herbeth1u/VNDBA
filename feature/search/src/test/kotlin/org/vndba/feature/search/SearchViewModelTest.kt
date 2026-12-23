@@ -12,11 +12,18 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.koin.test.KoinTest
+import org.koin.test.KoinTestRule
+import org.koin.test.get
 
 /** TEST-3: `Dispatchers.setMain(UnconfinedTestDispatcher())`, collection in `backgroundScope`, assertion on `.value`. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class SearchViewModelTest {
+class SearchViewModelTest : KoinTest {
+    @get:Rule
+    val koinRule = KoinTestRule.create { modules(searchFeatureModule) }
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -26,7 +33,7 @@ class SearchViewModelTest {
     @Test
     fun theDestinationStartsAsAnEmptyState() =
         runTest(UnconfinedTestDispatcher()) {
-            val viewModel = SearchViewModel()
+            val viewModel = get<SearchViewModel>()
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             assertEquals(SearchUiState.Empty, viewModel.uiState.value)
@@ -34,12 +41,12 @@ class SearchViewModelTest {
 
     @Test
     fun theQueryStartsEmpty() {
-        assertEquals("", SearchViewModel().text)
+        assertEquals("", get<SearchViewModel>().text)
     }
 
     @Test
     fun anEditIsVisibleAtOnceWithoutAnyCoroutine() {
-        val viewModel = SearchViewModel()
+        val viewModel = get<SearchViewModel>()
 
         for (text in listOf("steins", "steins;gate", "")) {
             viewModel.query.value.setTextAndPlaceCursorAtEnd(text)
@@ -50,7 +57,7 @@ class SearchViewModelTest {
     @Test
     fun theQueryDoesNotChangeTheUiState() =
         runTest(UnconfinedTestDispatcher()) {
-            val viewModel = SearchViewModel()
+            val viewModel = get<SearchViewModel>()
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             viewModel.query.value.setTextAndPlaceCursorAtEnd("novel 2")

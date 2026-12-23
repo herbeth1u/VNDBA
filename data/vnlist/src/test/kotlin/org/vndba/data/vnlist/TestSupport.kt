@@ -2,87 +2,34 @@ package org.vndba.data.vnlist
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.MockRequestHandler
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
-import io.ktor.client.request.HttpResponseData
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.content.TextContent
-import io.ktor.http.headersOf
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.Assume.assumeTrue
-import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.vndba.core.common.AppDispatchers
-import org.vndba.core.logging.ErrorReporter
-import org.vndba.core.network.HttpCaller
-import org.vndba.core.network.NetworkJson
-import org.vndba.core.network.RetryPolicy
-import org.vndba.core.network.TokenBucket
-import org.vndba.core.network.createOkHttpClient
+import org.vndba.core.testing.MutableClock
+import org.vndba.core.testing.TestAppDispatchers
+import org.vndba.core.testing.bodyJson
+import org.vndba.core.testing.jsonResponse
 import org.vndba.data.vnlist.model.VnListSyncState
 import org.vndba.data.vnlist.model.VnListSyncTrigger
-import org.vndba.support.vndbclient.VndbApi
-import org.vndba.support.vndbclient.VndbClientSettings
-import org.vndba.support.vndbclient.createVndbApi
+import org.vndba.support.vndbtesting.FakeVndbServer
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.coroutines.CoroutineContext
 
 /** The token of the tests. It is made up: no real token is ever written in the repository (`SEC-2`). */
 const val TEST_TOKEN: String = "test-token-value"
-
-/** Keeps what was reported (`ErrorReporter` fake: no mocking library). */
-class RecordingErrorReporter : ErrorReporter {
-    val captured = mutableListOf<Throwable>()
-
-    override suspend fun capture(throwable: Throwable) {
-        captured += throwable
-    }
-}
-
-/** Both dispatchers are the one of the test. */
-class TestAppDispatchers(
-    dispatcher: CoroutineDispatcher,
-) : AppDispatchers {
-    override val io: CoroutineDispatcher = dispatcher
-    override val default: CoroutineDispatcher = dispatcher
-}
-
-/** Counts how many times a block was dispatched on it, and runs the block at once. */
-class CountingDispatcher : CoroutineDispatcher() {
-    var count = 0
-        private set
-
-    override fun dispatch(
-        context: CoroutineContext,
-        block: Runnable,
-    ) {
-        count++
-        block.run()
-    }
-}
 
 /** The small database of the module, in memory, with the bundled driver (ARCH-DATA-5). The caller closes it. */
 fun inMemoryListDatabase(): ListTestDatabase =
@@ -90,66 +37,6 @@ fun inMemoryListDatabase(): ListTestDatabase =
         .inMemoryDatabaseBuilder<ListTestDatabase>()
         .setDriver(BundledSQLiteDriver())
         .build()
-
-/**
- * Replaces the network of `vndbClientModule` by a [MockEngine] that answers with [handler] (`TEST-13`). Koin builds the
- * `VndbApi` over it, with the settings of the real module. It is loaded after the real module, which it overrides. The
- * client has the same `ContentNegotiation` as `createHttpClient`.
- */
-fun fakeVndbModule(handler: MockRequestHandler): Module =
-    module {
-        single { MockEngine(handler) }
-        single<ErrorReporter> { RecordingErrorReporter() }
-        single {
-            HttpClient(get<MockEngine>()) {
-                expectSuccess = false
-                followRedirects = false
-                install(ContentNegotiation) { json(NetworkJson) }
-            }
-        }
-        single {
-            val settings = get<VndbClientSettings>()
-            HttpCaller(
-                client = get(),
-                bucket = TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval),
-                retryPolicy = RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter),
-                maxErrorBodyChars = settings.maxErrorBodyChars,
-            )
-        }
-        // Not `singleOf`: it would ask Koin for the `Json`, which has a default value.
-        single { VndbApi(get(), get(), get(), get()) }
-    }
-
-fun MockRequestHandleScope.jsonResponse(
-    body: String,
-    status: HttpStatusCode = HttpStatusCode.OK,
-): HttpResponseData = respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
-
-fun HttpRequestData.bodyJson(): JsonElement = Json.parseToJsonElement((body as TextContent).text)
-
-/** The text of a file of `src/test/resources/fixtures/`. */
-fun fixture(name: String): String = requireNotNull(RecordingErrorReporter::class.java.classLoader.getResource("fixtures/$name")) { "Missing fixture $name" }.readText()
-
-/** The real client of the contract tests (`API-TEST-3`): the same code as the app, a test `User-Agent`. */
-fun liveApi(): VndbApi = createVndbApi(createOkHttpClient(userAgent = "VNDBA-contract-test"), RecordingErrorReporter())
-
-/** The token of the environment, or a skipped test (`API-TEST-4`). It is never printed or put in a message. */
-fun requireToken(): String {
-    val token = System.getenv("VNDB_TOKEN")
-    assumeTrue("VNDB_TOKEN is not set", !token.isNullOrBlank())
-    return token
-}
-
-/** A clock that the test moves. */
-class MutableClock(
-    var instant: Instant,
-) : Clock() {
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-
-    override fun withZone(zone: ZoneId): Clock = this
-
-    override fun instant(): Instant = instant
-}
 
 /** The first instant of the tests of the synchronisation. */
 val SYNC_START: Instant = Instant.ofEpochSecond(1_800_000_000)
@@ -261,6 +148,7 @@ internal class SyncHarness(
     clockOf: (MutableClock) -> Clock = { it },
 ) : AutoCloseable {
     val list = FakeVndbList(entries)
+    private val server = FakeVndbServer(answer = list.handler)
     val clock = MutableClock(SYNC_START)
     val database = inMemoryListDatabase()
     private val application =
@@ -268,7 +156,7 @@ internal class SyncHarness(
             allowOverride(true)
             modules(vnListDataModule)
             modules(
-                fakeVndbModule(list.handler),
+                server.module,
                 module {
                     single { database.vnListDao() }
                     single<AppDispatchers> { TestAppDispatchers(dispatcher) }

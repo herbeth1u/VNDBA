@@ -10,7 +10,6 @@ import io.mockk.mockkClass
 import io.mockk.runs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +37,8 @@ import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.RecordingErrorReporter
+import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
@@ -312,20 +313,4 @@ private fun LoginViewModel.undo() = token.value.undoState.undo()
 private fun LoginViewModel.type(text: String) {
     token.value.setTextAndPlaceCursorAtEnd(text)
     Snapshot.sendApplyNotifications()
-}
-
-/** Keeps what was reported. */
-private class RecordingErrorReporter : ErrorReporter {
-    val captured = mutableListOf<Throwable>()
-
-    override suspend fun capture(throwable: Throwable) {
-        captured += throwable
-    }
-}
-
-/** Both dispatchers share the scheduler of `Dispatchers.Main`: create it after `Dispatchers.setMain` (TEST-3). */
-@OptIn(ExperimentalCoroutinesApi::class)
-private class TestAppDispatchers : AppDispatchers {
-    override val io: CoroutineDispatcher = UnconfinedTestDispatcher()
-    override val default: CoroutineDispatcher = UnconfinedTestDispatcher()
 }

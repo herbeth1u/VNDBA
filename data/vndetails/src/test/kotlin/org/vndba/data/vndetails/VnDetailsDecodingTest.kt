@@ -12,6 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
+import org.vndba.core.testing.fixture
 import org.vndba.data.vndetails.remote.VnLinksDto
 import org.vndba.data.vndetails.remote.VnRelationsDto
 import org.vndba.data.vndetails.remote.VnScreenshotsDto

@@ -1,6 +1,6 @@
 package org.vndba.data.session
 
-import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -15,6 +15,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.data.session.datastore.SESSION_FILE_NAME
 import org.vndba.data.session.datastore.SessionDataStoreDataSource
 import org.vndba.data.session.datastore.SessionPreferenceKeys
@@ -26,7 +27,8 @@ class SessionDataStoreDataSourceTest {
     private val directory = newTemporaryDirectory()
     private val file = File(directory, SESSION_FILE_NAME)
     private val aead = SoftwareAead()
-    private val corruptions = mutableListOf<CorruptionException>()
+    private val reporter = RecordingErrorReporter()
+    private val corruptions = reporter.captured
 
     private val permissions = setOf("listread", "listwrite")
     private val alice = StoredSession(TEST_TOKEN, "u1", "alice", permissions, expired = false)
@@ -37,10 +39,13 @@ class SessionDataStoreDataSourceTest {
     }
 
     /** One life of the app: a store on the same file, closed at the end. */
-    private suspend fun <T> TestScope.withDataSource(block: suspend (SessionDataStoreDataSource) -> T): T {
+    private suspend fun <T> TestScope.withDataSource(block: suspend (SessionDataStoreDataSource) -> T): T = sessionLife(directory, aead, reporter) { block(it.get()) }
+
+    /** The raw store on the same file, in a life of its own: DataStore allows one store on a file at a time. */
+    private suspend fun <T> TestScope.withRawStore(block: suspend (DataStore<Preferences>) -> T): T {
         val scope = newStoreScope()
         return try {
-            block(newDataSource(directory, scope, aead) { corruptions += it })
+            block(newSessionStore(directory, scope, aead))
         } finally {
             scope.closeStore()
         }
@@ -101,17 +106,15 @@ class SessionDataStoreDataSourceTest {
                     SessionPreferenceKeys.USER_ID,
                     SessionPreferenceKeys.USERNAME,
                 )
-            val scope = newStoreScope()
-            val store = newSessionStore(directory, scope, aead)
-            val source = SessionDataStoreDataSource(store)
 
             required.forEach { missing ->
-                source.saveAlice()
-                assertNotNull(source.stored.first())
-                store.edit { it.remove(missing) }
-                assertNull("without ${missing.name}", source.stored.first())
+                withDataSource { source ->
+                    source.saveAlice()
+                    assertNotNull(source.stored.first())
+                }
+                withRawStore { store -> store.edit { it.remove(missing) } }
+                assertNull("without ${missing.name}", withDataSource { it.stored.first() })
             }
-            scope.closeStore()
         }
 
     @Test
@@ -165,17 +168,15 @@ class SessionDataStoreDataSourceTest {
     @Test
     fun clearRemovesEveryKey() =
         runTest {
-            val scope = newStoreScope()
-            val store = newSessionStore(directory, scope, aead)
-            val source = SessionDataStoreDataSource(store)
-            source.saveAlice()
+            withDataSource { source ->
+                source.saveAlice()
 
-            source.clear()
+                source.clear()
 
-            assertNull(source.stored.first())
-            assertNull(source.listOwnerId())
-            assertEquals("no key is left", emptyPreferences(), store.data.first())
-            scope.closeStore()
+                assertNull(source.stored.first())
+                assertNull(source.listOwnerId())
+            }
+            assertEquals("no key is left", emptyPreferences(), withRawStore { it.data.first() })
         }
 
     @Test

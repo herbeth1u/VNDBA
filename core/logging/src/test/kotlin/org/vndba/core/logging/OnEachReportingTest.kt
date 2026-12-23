@@ -11,11 +11,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.vndba.core.testing.RecordingErrorReporter
 
 /** The effect of a startup reaction (ARCH-STATE-17): before the value, never fatal, never swallowing cancellation. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OnEachReportingTest {
-    private val errorReporter = FakeErrorReporter()
+    private val errorReporter = RecordingErrorReporter()
 
     @Test
     fun theEffectCompletesBeforeTheValueGoesDownstream() =

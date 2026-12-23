@@ -16,6 +16,7 @@ import org.vndba.support.vndbclient.VnOfFilter
 import org.vndba.support.vndbclient.characterQuery
 import org.vndba.support.vndbclient.releaseQuery
 import org.vndba.support.vndbmodel.VnId
+import org.vndba.support.vndbtesting.liveApi
 
 /** Runs against the real API, only by `./gradlew contractTest` (`API-TEST-3`). No token needed, 5 requests. */
 class VnDetailsContractTest {

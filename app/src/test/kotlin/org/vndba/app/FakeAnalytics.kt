@@ -1,7 +1,9 @@
-package org.vndba.core.logging
+package org.vndba.app
 
-/** Keeps what was reported, so that a test can assert on it. */
-class FakeErrorReporter : ErrorReporter {
+import org.vndba.core.logging.Analytics
+
+/** A backend that keeps what it received. */
+class FakeAnalytics : Analytics {
     val captured = mutableListOf<Throwable>()
 
     override suspend fun capture(throwable: Throwable) {

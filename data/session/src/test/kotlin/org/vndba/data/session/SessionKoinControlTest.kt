@@ -15,6 +15,9 @@ import org.koin.dsl.module
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.testing.FakeAppInfo
+import org.vndba.core.testing.RecordingErrorReporter
+import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 import java.io.File
@@ -25,12 +28,6 @@ import java.io.File
  * resolves with `get()`.
  */
 class SessionKoinControlTest {
-    private class FakeAppInfo(
-        override val dataStoreDirectory: File,
-        override val isDebug: Boolean = false,
-        override val versionName: String = "5.0.0",
-    ) : AppInfo
-
     private val parent = newTemporaryDirectory()
 
     @After
@@ -46,7 +43,7 @@ class SessionKoinControlTest {
             val aead = SoftwareAead()
             val fakes =
                 module {
-                    single<AppInfo> { FakeAppInfo(directory) }
+                    single<AppInfo> { FakeAppInfo(dataStoreDirectory = directory) }
                     single<AppDispatchers> { TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)) }
                     single<ErrorReporter> { RecordingErrorReporter() }
                     single<Aead> { aead }

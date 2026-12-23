@@ -31,6 +31,9 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.RecordingErrorReporter
+import org.vndba.core.testing.bodyJson
+import org.vndba.core.testing.jsonResponse
 import org.vndba.support.vndbmodel.Page
 import org.vndba.support.vndbmodel.VnId
 import java.io.IOException

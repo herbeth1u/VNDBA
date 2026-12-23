@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
-import org.vndba.data.vnlist.fixture
+import org.vndba.core.testing.fixture
 import org.vndba.data.vnlist.model.UlistEntryLabel
 import org.vndba.data.vnlist.model.UlistLabel
 import org.vndba.support.vndbclient.VndbPage

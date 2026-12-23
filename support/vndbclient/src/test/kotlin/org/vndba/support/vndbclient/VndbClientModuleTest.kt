@@ -22,18 +22,13 @@ import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpLogSink
 import org.vndba.core.network.createOkHttpClient
-import java.io.File
+import org.vndba.core.testing.FakeAppInfo
+import org.vndba.core.testing.RecordingErrorReporter
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 
 class VndbClientModuleTest {
-    private class FakeAppInfo(
-        override val isDebug: Boolean = false,
-        override val versionName: String = "5.0.0",
-        override val dataStoreDirectory: File = File(System.getProperty("java.io.tmpdir"), "vndba-fake-datastore"),
-    ) : AppInfo
-
     private val servers = mutableListOf<MockWebServer>()
     private val apps = mutableListOf<KoinApplication>()
     private val logged = CopyOnWriteArrayList<String>()

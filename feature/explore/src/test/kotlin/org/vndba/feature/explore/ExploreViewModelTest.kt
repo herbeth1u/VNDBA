@@ -10,11 +10,18 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.koin.test.KoinTest
+import org.koin.test.KoinTestRule
+import org.koin.test.get
 
 /** TEST-3: `Dispatchers.setMain(UnconfinedTestDispatcher())`, collection in `backgroundScope`, assertion on `.value`. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ExploreViewModelTest {
+class ExploreViewModelTest : KoinTest {
+    @get:Rule
+    val koinRule = KoinTestRule.create { modules(exploreFeatureModule) }
+
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -24,7 +31,7 @@ class ExploreViewModelTest {
     @Test
     fun theDestinationStartsAsAnEmptyState() =
         runTest(UnconfinedTestDispatcher()) {
-            val viewModel = ExploreViewModel()
+            val viewModel = get<ExploreViewModel>()
             backgroundScope.launch { viewModel.uiState.collect {} }
 
             assertEquals(ExploreUiState.Empty, viewModel.uiState.value)

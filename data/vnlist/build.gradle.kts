@@ -22,10 +22,7 @@ dependencies {
     implementation(libs.koin.core)
 
     testImplementation(libs.sqlite.bundled)
-    // A `MockEngine` client of the tests installs the same `ContentNegotiation` as `createHttpClient` (errata E5).
-    testImplementation(libs.ktor.client.content.negotiation)
-    testImplementation(libs.ktor.serialization.kotlinx.json)
-    testImplementation(libs.ktor.client.mock)
+    testImplementation(projects.support.vndbtesting)
     testImplementation(libs.kotlinx.coroutines.test)
     // The class under test comes from the real Koin module (`TEST-13`).
     testImplementation(libs.koin.test)

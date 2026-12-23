@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.vndba.core.logging.ExpectedFailure
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.FakeAppInfo
 import java.io.IOException
 
 /** `android.util.Log` returns default values on the JVM (`isReturnDefaultValues`), so the debug branch can run. */

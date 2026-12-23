@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
+import org.vndba.core.testing.fixture
 import org.vndba.data.vncards.remote.VnCardDto
 import org.vndba.support.vndbclient.VndbPage
 import org.vndba.support.vndbmodel.ImageDto

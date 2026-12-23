@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.network.NetworkException
 import org.vndba.core.network.createOkHttpClient
+import org.vndba.core.testing.RecordingErrorReporter
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
 

@@ -1,45 +1,26 @@
 package org.vndba.data.session
 
-import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.google.crypto.tink.Aead
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.MockRequestHandleScope
-import io.ktor.client.engine.mock.MockRequestHandler
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.request.HttpRequestData
-import io.ktor.client.request.HttpResponseData
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
-import io.ktor.serialization.kotlinx.json.json
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import org.junit.Assume.assumeTrue
+import org.koin.core.Koin
+import org.koin.core.qualifier.named
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 import org.vndba.core.common.AppDispatchers
+import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
-import org.vndba.core.network.HttpCaller
-import org.vndba.core.network.NetworkJson
-import org.vndba.core.network.RetryPolicy
-import org.vndba.core.network.TokenBucket
-import org.vndba.core.network.createOkHttpClient
-import org.vndba.data.session.datastore.SessionDataStoreDataSource
+import org.vndba.core.testing.FakeAppInfo
+import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.session.datastore.createSessionDataStore
-import org.vndba.data.session.remote.SessionRemoteDataSource
-import org.vndba.support.vndbclient.VndbApi
-import org.vndba.support.vndbclient.VndbClientSettings
-import org.vndba.support.vndbclient.VndbConfig
-import org.vndba.support.vndbclient.createVndbApi
+import org.vndba.support.vndbtesting.FakeVndbServer
 import java.io.File
 import java.nio.file.Files
 import java.security.GeneralSecurityException
@@ -48,56 +29,9 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import kotlin.coroutines.ContinuationInterceptor
 
 /** Made up, in the shape of a VNDB token: never the value of `VNDB_TOKEN`, never a token that was issued. */
 const val TEST_TOKEN = "tttt-sssss-rrrrr-qqqq-ppppp-ooooo-nnnn"
-
-/** Keeps what was reported (`ErrorReporter` fake: no mocking library). */
-class RecordingErrorReporter : ErrorReporter {
-    val captured = mutableListOf<Throwable>()
-
-    override suspend fun capture(throwable: Throwable) {
-        captured += throwable
-    }
-}
-
-/** A `VndbApi` over a `MockEngine`, with the same `ContentNegotiation` as `createHttpClient`. */
-class TestApi(
-    val api: VndbApi,
-    val engine: MockEngine,
-    val reporter: RecordingErrorReporter,
-) {
-    val requests: List<HttpRequestData> get() = engine.requestHistory
-}
-
-fun testApi(handler: MockRequestHandler): TestApi {
-    val settings = VndbClientSettings()
-    val reporter = RecordingErrorReporter()
-    val engine = MockEngine(handler)
-    val client =
-        HttpClient(engine) {
-            expectSuccess = false
-            followRedirects = false
-            install(ContentNegotiation) { json(NetworkJson) }
-        }
-    val caller =
-        HttpCaller(
-            client = client,
-            bucket = TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval),
-            retryPolicy = RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter),
-            maxErrorBodyChars = settings.maxErrorBodyChars,
-        )
-    return TestApi(VndbApi(caller, VndbConfig(), settings, reporter), engine, reporter)
-}
-
-fun MockRequestHandleScope.jsonResponse(
-    body: String,
-    status: HttpStatusCode = HttpStatusCode.OK,
-): HttpResponseData = respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
-
-/** The text of a file of `src/test/resources/fixtures/`. */
-fun fixture(name: String): String = requireNotNull(TestApi::class.java.classLoader.getResource("fixtures/$name")) { "Missing fixture $name" }.readText()
 
 /**
  * An [Aead] of `javax.crypto` in place of the Android Keystore: AES-256 in GCM mode, a random nonce in front of the
@@ -161,50 +95,44 @@ fun TestScope.newStoreScope(): CoroutineScope = CoroutineScope(UnconfinedTestDis
 /** Ends the store of this scope as a process death does: DataStore allows a second store on a file only after that. */
 suspend fun CoroutineScope.closeStore() = coroutineContext.job.cancelAndJoin()
 
+/** A raw store on the file of the session. DataStore allows one store on a file at a time. */
 fun newSessionStore(
     directory: File,
     scope: CoroutineScope,
     aead: Aead = SoftwareAead(),
-    onCorruption: (CorruptionException) -> Unit = {},
-): DataStore<Preferences> = createSessionDataStore(directory, scope, aead, onCorruption)
+): DataStore<Preferences> = createSessionDataStore(directory, scope, aead, onCorruption = {})
 
-internal fun newDataSource(
+/**
+ * One life of the app: the classes that the real [sessionDataModule] builds on the file of [directory] (`TEST-13`). At
+ * the end the application is closed (`TEST-10`), and the store ends as the death of the process does.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal suspend fun <T> TestScope.sessionLife(
     directory: File,
-    scope: CoroutineScope,
-    aead: Aead = SoftwareAead(),
-    onCorruption: (CorruptionException) -> Unit = {},
-): SessionDataStoreDataSource = SessionDataStoreDataSource(newSessionStore(directory, scope, aead, onCorruption))
-
-/** Both dispatchers are the one of the test. */
-class TestAppDispatchers(
-    dispatcher: CoroutineDispatcher,
-) : AppDispatchers {
-    override val io: CoroutineDispatcher = dispatcher
-    override val default: CoroutineDispatcher = dispatcher
-}
-
-/** A Repository over one store of [scope]. A corruption is reported as `sessionDataModule` does it. */
-@Suppress("LongParameterList") // The last three have a default: a test names only the double that it checks.
-fun newRepository(
-    api: TestApi,
-    directory: File,
-    scope: CoroutineScope,
-    aead: Aead = SoftwareAead(),
-    reporter: ErrorReporter = RecordingErrorReporter(),
-    dispatchers: AppDispatchers = TestAppDispatchers(scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher),
-): SessionRepository =
-    SessionRepository(
-        SessionRemoteDataSource(api.api),
-        newDataSource(directory, scope, aead) { scope.launch { reporter.capture(it) } },
-        dispatchers,
-    )
-
-/** The real client of the contract tests (`API-TEST-3`): the same code as the app, a test `User-Agent`. */
-fun liveApi(): VndbApi = createVndbApi(createOkHttpClient(userAgent = "VNDBA-contract-test"), RecordingErrorReporter())
-
-/** The token of the environment, or a skipped test (`API-TEST-4`). It is never printed or put in a message. */
-fun requireToken(): String {
-    val token = System.getenv("VNDB_TOKEN")
-    assumeTrue("VNDB_TOKEN is not set", !token.isNullOrBlank())
-    return token
+    aead: Aead,
+    reporter: ErrorReporter,
+    server: FakeVndbServer = FakeVndbServer(),
+    block: suspend (Koin) -> T,
+): T {
+    val storeScope = newStoreScope()
+    val application =
+        koinApplication {
+            modules(sessionDataModule)
+            modules(
+                server.module,
+                module {
+                    single<AppInfo> { FakeAppInfo(dataStoreDirectory = directory) }
+                    single<AppDispatchers> { TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)) }
+                    single<ErrorReporter> { reporter }
+                    single<Aead> { aead }
+                    single<CoroutineScope>(named(SESSION_STORE_SCOPE)) { storeScope }
+                },
+            )
+        }
+    return try {
+        block(application.koin)
+    } finally {
+        application.close()
+        storeScope.closeStore()
+    }
 }

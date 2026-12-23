@@ -24,10 +24,14 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.RecordingErrorReporter
+import org.vndba.core.testing.fixture
+import org.vndba.core.testing.jsonResponse
+import org.vndba.data.session.datastore.SessionDataStoreDataSource
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
-import org.vndba.data.session.remote.SessionRemoteDataSource
+import org.vndba.support.vndbtesting.FakeVndbServer
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,7 +39,7 @@ class SessionRepositoryTest {
     private val directory = newTemporaryDirectory()
     private val aead = SoftwareAead()
     private val reporter = RecordingErrorReporter()
-    private val api = testApi { jsonResponse(fixture("edge-authinfo.json")) }
+    private val server = FakeVndbServer { jsonResponse(fixture("edge-authinfo.json")) }
 
     private val alice = Account("u1", "alice", Permissions(listRead = true, listWrite = true))
 
@@ -46,17 +50,9 @@ class SessionRepositoryTest {
 
     /** One life of the app: a repository on the same file, whose store is closed at the end. */
     private suspend fun <T> TestScope.withRepository(
-        api: TestApi = this@SessionRepositoryTest.api,
         aead: SoftwareAead = this@SessionRepositoryTest.aead,
         block: suspend (SessionRepository) -> T,
-    ): T {
-        val scope = newStoreScope()
-        return try {
-            block(newRepository(api, directory, scope, aead, reporter))
-        } finally {
-            scope.closeStore()
-        }
-    }
+    ): T = sessionLife(directory, aead, reporter, server) { block(it.get()) }
 
     /** A 401 on a call that carries the stored token. */
     private suspend fun SessionRepository.expire() {
@@ -75,10 +71,10 @@ class SessionRepositoryTest {
     @Test
     fun anErrorOfTheDataSourceIsRethrownUnchanged() =
         runTest {
-            val test = testApi { jsonResponse("{}", HttpStatusCode.InternalServerError) }
+            server.answer = { jsonResponse("{}", HttpStatusCode.InternalServerError) }
 
             val failure =
-                withRepository(api = test) { repository ->
+                withRepository { repository ->
                     runCatching { repository.fetchAccount("test-token-value") }.exceptionOrNull()
                 }
 
@@ -131,29 +127,24 @@ class SessionRepositoryTest {
     @Test
     fun onlyTheKnownPermissionsAreStored() =
         runTest {
-            val test = testApi { jsonResponse("""{"id":"u1","username":"alice","permissions":["listread","admin"]}""") }
-            val scope = newStoreScope()
-            val source = newDataSource(directory, scope, aead)
-            val repository =
-                SessionRepository(
-                    SessionRemoteDataSource(test.api),
-                    source,
-                    TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)),
+            server.answer = { jsonResponse("""{"id":"u1","username":"alice","permissions":["listread","admin"]}""") }
+            sessionLife(directory, aead, reporter, server) { koin ->
+                val source = koin.get<SessionDataStoreDataSource>()
+                val repository = koin.get<SessionRepository>()
+
+                repository.saveSession(TEST_TOKEN, repository.fetchAccount(TEST_TOKEN))
+                assertEquals(setOf("listread"), source.stored.first()?.permissions)
+                assertEquals(
+                    Session.Connected(alice.copy(permissions = Permissions(listRead = true, listWrite = false))),
+                    repository.session.first(),
                 )
 
-            repository.saveSession(TEST_TOKEN, repository.fetchAccount(TEST_TOKEN))
-            assertEquals(setOf("listread"), source.stored.first()?.permissions)
-            assertEquals(
-                Session.Connected(alice.copy(permissions = Permissions(listRead = true, listWrite = false))),
-                repository.session.first(),
-            )
-
-            repository.saveSession(TEST_TOKEN, alice.copy(permissions = Permissions(listRead = false, listWrite = false)))
-            assertEquals(
-                Session.Connected(alice.copy(permissions = Permissions(listRead = false, listWrite = false))),
-                repository.session.first(),
-            )
-            scope.closeStore()
+                repository.saveSession(TEST_TOKEN, alice.copy(permissions = Permissions(listRead = false, listWrite = false)))
+                assertEquals(
+                    Session.Connected(alice.copy(permissions = Permissions(listRead = false, listWrite = false))),
+                    repository.session.first(),
+                )
+            }
         }
 
     @Test
@@ -172,7 +163,7 @@ class SessionRepositoryTest {
                 assertFalse("the text holds the token", expired.toString().contains(TEST_TOKEN))
             }
             assertEquals("the block is not called", 0, calls)
-            assertTrue("no request is made", api.requests.isEmpty())
+            assertTrue("no request is made", server.requests.isEmpty())
         }
 
     @Test
@@ -238,9 +229,9 @@ class SessionRepositoryTest {
     @Test
     fun refreshAccountUpdatesTheStoredAccount() =
         runTest(UnconfinedTestDispatcher()) {
-            val test = testApi { jsonResponse(REFRESHED_AUTH_INFO) }
+            server.answer = { jsonResponse(REFRESHED_AUTH_INFO) }
             val refreshed = Account("u1", "alicia", Permissions(listRead = false, listWrite = true))
-            withRepository(api = test) { repository ->
+            withRepository { repository ->
                 repository.saveSession(TEST_TOKEN, alice)
                 val emitted = mutableListOf<Session>()
                 backgroundScope.launch { repository.session.toList(emitted) }
@@ -266,12 +257,11 @@ class SessionRepositoryTest {
         runTest(UnconfinedTestDispatcher()) {
             var beforeAnswer: suspend () -> Unit = {}
             var status = HttpStatusCode.OK
-            val test =
-                testApi {
-                    beforeAnswer()
-                    jsonResponse(REFRESHED_AUTH_INFO, status)
-                }
-            withRepository(api = test) { repository ->
+            server.answer = {
+                beforeAnswer()
+                jsonResponse(REFRESHED_AUTH_INFO, status)
+            }
+            withRepository { repository ->
                 repository.saveSession(TEST_TOKEN, alice)
                 beforeAnswer = { repository.saveSession("other-token", alice) }
 

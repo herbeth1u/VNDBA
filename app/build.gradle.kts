@@ -68,6 +68,7 @@ dependencies {
 
     // `AppModuleTest` names the Repository and the two use cases of the session.
     testImplementation(projects.domain.session)
+    testImplementation(projects.core.testing)
     testImplementation(libs.konsist)
     testImplementation(libs.koin.test)
     testImplementation(libs.koin.test.junit4)
