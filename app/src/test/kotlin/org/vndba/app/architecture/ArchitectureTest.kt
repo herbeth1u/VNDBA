@@ -190,4 +190,13 @@ class ArchitectureTest {
         assertFound("*RemoteDataSource class", ArchitectureRules.classesOf(scope).count { it.name.endsWith("RemoteDataSource") })
         assertNone(ArchitectureRules.dataSourcesDoNotShareFormats(scope))
     }
+
+    // Test 21 (TEST-13)
+    @Test
+    fun unitTestsGetTheirClassesFromKoin() {
+        assertFound("unit test file", ArchitectureRules.unitTestFiles(scope).size)
+        val expected = setOf("VnListRepository", "LogInUseCase", "AppViewModel", "SessionRemoteDataSource", "VndbApi")
+        assertEquals("The rule does not see these classes", emptySet<String>(), expected - ArchitectureRules.classesDefinedInKoin(scope))
+        assertNone(ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(scope))
+    }
 }
