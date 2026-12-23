@@ -65,7 +65,9 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | mockk | 1.14.13 | Apache-2.0 | Tests | Prefer fakes. Used where a fake cannot be written (`TEST-12`). In the catalog since lot L4 (step 2) |
 | Robolectric | 4.18.1 | MIT | Tests | Only if justified |
 | JUnit | 4.13.2 | EPL-1.0 | Tests | Test only, not shipped |
-| `androidx.test.ext:junit` and Espresso | 1.3.0 and 3.7.0 | Not read | Instrumented tests | Candidates; licences not read, validate before first use |
+| `androidx.compose.ui:ui-test-junit4` | 1.13.1, from the Compose BOM | Apache-2.0 (POM) | Instrumented tests: the Compose test rule, finders and actions | Test only, not shipped. Validated by the owner with the specification of the step 10 of lot L4 (`DEPS-5`). In the catalog since lot L4 (step 10). Brings `espresso-core` 3.7.0 (Apache-2.0), which is transitive: it is not declared in the catalog and no test uses it directly |
+| `androidx.test:runner` | 1.7.0 | Apache-2.0 (POM) | Instrumented tests: `AndroidJUnitRunner` | Test only, not shipped. Validated by the owner with the specification of the step 10 of lot L4 (`DEPS-5`). In the catalog since lot L4 (step 10) |
+| `androidx.test.ext:junit` | 1.3.0 | Apache-2.0 (POM) | Instrumented tests: `AndroidJUnit4` | Test only, not shipped. Validated by the owner with the specification of the step 10 of lot L4 (`DEPS-5`). In the catalog since lot L4 (step 10) |
 | fdroidserver | 2.4.6 | Not recorded | CI scanner and `fdroid build` | Tool, not shipped |
 | apksigcopier | 1.1.1 | GPL-3.0-or-later | `release` workflow, reproducibility job (`REL-6`): copies the release signature onto the F-Droid build | Tool, not shipped; a pip install in a CI virtual environment (its one dependency is `click`); added in lot L0 pull request 4, to be confirmed by the owner |
 
@@ -85,6 +87,6 @@ The Konsist and Detekt configurations are not changed to accommodate a library.
 ## Open points
 - Transitive YAML stack: closed by measurement (2026-12-20, scratch project, indicative). `ktor-serialization-kotlinx-json` brings `kaml` and `snakeyaml-engine-kmp` (both Apache-2.0) into the dependency tree, and R8 leaves 0 class of them in the release dex. The plugin costs about 41 KB of APK. The F-Droid scanner was not run on this build: it runs on the real APK in lot L2 ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).
 - The F-Droid scanner in APK mode on the libraries that lot L1 added to the catalog (step 4 of "Adding a library"): the source scan does not read the catalog, and the APK has nothing to scan until a module uses them. Not done in the pull request of lot L1 that first uses them (the shell): `fdroidserver` is not installed on the machine used, so the scan is left to the `release-build` job of continuous integration. Still open.
-- Licences of `androidx.test` libraries and fdroidserver.
+- Licence of fdroidserver.
 - Reuse of image ids (decides whether `coil-network-cache-control` is needed).
 - PostHog events upload under OkHttp 5.5.1 is unverified (gate G4, lot T3); fallback: pin OkHttp 4.12.1.
