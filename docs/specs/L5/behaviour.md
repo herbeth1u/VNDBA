@@ -260,6 +260,44 @@ fullRead(record, readPrivate, manual, token):
 
 When the values changed, `session` emits a new `Connected`, and the reaction of `AppViewModel` asks for an `Automatic` synchronisation, which joins the run in progress. When nothing changed, nothing is emitted, so the reaction cannot loop.
 
+### The guard of the logout
+`SessionRepository` holds `guard: Mutex` and `operations: MutableSet<Operation>`, made by `ConcurrentHashMap.newKeySet()`.
+```
+private class Operation(val job: Job) {
+    @Volatile var stopped = false
+}
+
+withToken(block) = withContext(io) {
+    var operation: Operation? = null
+    try {
+        coroutineScope {
+            val own = Operation(coroutineContext.job)
+            operation = own
+            try {
+                val token = guard.withLock { operations += own; usableToken() }     // waits while a guard runs
+                try { block(token) }
+                catch (e: NetworkException.Unauthorized) { store.markExpired(ifToken = token); throw e }
+            } finally { operations -= own }
+        }
+    } catch (e: CancellationException) {
+        ensureActive()                                                  // the caller itself is cancelled: rethrown
+        if (operation?.stopped == true) throw SessionException.NotConnected()
+        throw e
+    }
+}
+
+withoutOperations(block) = withContext(io) { guard.withLock {
+    val running = operations.toList()
+    running.forEach { it.stopped = true; it.job.cancel() }
+    running.forEach { it.job.join() }
+    block()
+} }
+```
+1. The lock of the guard is held for the read of the token only, never during a block of `withToken`: operations run in parallel, and a guard waits for no request, because it cancels it.
+2. An operation asked during a guard waits, then reads the stored session. After a logout it throws `SessionException.NotConnected` without a call of its block. After a login it gets the new token: this is how the `Automatic` synchronisation that the new session starts is not lost. After a guard that failed it goes on with the old session.
+3. A stopped operation throws `SessionException.NotConnected`, an `ExpectedFailure`: nothing is reported, and `syncState.failure` keeps its value, because the run itself was cancelled.
+4. `VnListRepository.clearList()` keeps its own cancel: it is correct when it is called without the guard too.
+
 ### The refresh of the user
 ```
 onRefresh():
