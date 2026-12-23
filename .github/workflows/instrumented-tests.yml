@@ -1,0 +1,75 @@
+# The instrumented tests of `:app` on an emulator with the minSdk, on every pull request (QUAL-10).
+# No secret is used, and no test calls VNDB. This workflow never uses `pull_request_target` (SEC-9).
+# `instrumented-tests` is a required check of `v5`: no `paths` filter and no `if` on the job, because a required check
+# that does not run leaves the pull request pending.
+name: instrumented-tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - v5
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instrumented-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  instrumented-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # BUILD-3: gradle/gradle-daemon-jvm.properties is the one source of the JDK version. The `tr` removes the
+      # carriage return that a Windows checkout would leave in the value.
+      - name: Read the JDK version
+        id: jdk
+        run: echo "version=$(sed -n 's/^toolchainVersion=//p' gradle/gradle-daemon-jvm.properties | tr -d '\r')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ steps.jdk.outputs.version }}
+          # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
+          # The key hashes this workflow too: it resolves the test libraries of `androidTest`, which `checks` never does.
+          cache: gradle
+          cache-dependency-path: |
+            **/*.gradle*
+            **/gradle-wrapper.properties
+            gradle/*.versions.toml
+            .github/workflows/instrumented-tests.yml
+
+      # BUILD-2, gate G2: compileSdk is 37.2, which the runner image may not have.
+      - name: Install the Android platform 37.2
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
+
+      # Without access to /dev/kvm the emulator has no hardware acceleration.
+      - name: Open /dev/kvm to the runner user
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the instrumented tests
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 26
+          target: default
+          arch: x86_64
+          script: ./gradlew --no-build-cache --console=plain :app:connectedDebugAndroidTest
+
+      - name: Upload the test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: instrumented-tests-reports
+          path: app/build/reports/androidTests/
+          retention-days: 14
