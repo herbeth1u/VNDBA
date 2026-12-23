@@ -26,6 +26,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assume.assumeTrue
+import org.koin.core.module.Module
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpCaller
@@ -35,10 +38,8 @@ import org.vndba.core.network.TokenBucket
 import org.vndba.core.network.createOkHttpClient
 import org.vndba.data.vnlist.model.VnListSyncState
 import org.vndba.data.vnlist.model.VnListSyncTrigger
-import org.vndba.data.vnlist.remote.VnListRemoteDataSource
 import org.vndba.support.vndbclient.VndbApi
 import org.vndba.support.vndbclient.VndbClientSettings
-import org.vndba.support.vndbclient.VndbConfig
 import org.vndba.support.vndbclient.createVndbApi
 import java.io.IOException
 import java.time.Clock
@@ -90,34 +91,34 @@ fun inMemoryListDatabase(): ListTestDatabase =
         .setDriver(BundledSQLiteDriver())
         .build()
 
-/** A `VndbApi` over a `MockEngine`, with the same `ContentNegotiation` as `createHttpClient`. */
-class TestApi(
-    val api: VndbApi,
-    val engine: MockEngine,
-    val reporter: RecordingErrorReporter,
-) {
-    val requests: List<HttpRequestData> get() = engine.requestHistory
-}
-
-fun testApi(handler: MockRequestHandler): TestApi {
-    val settings = VndbClientSettings()
-    val reporter = RecordingErrorReporter()
-    val engine = MockEngine(handler)
-    val client =
-        HttpClient(engine) {
-            expectSuccess = false
-            followRedirects = false
-            install(ContentNegotiation) { json(NetworkJson) }
+/**
+ * Replaces the network of `vndbClientModule` by a [MockEngine] that answers with [handler] (`TEST-13`). Koin builds the
+ * `VndbApi` over it, with the settings of the real module. It is loaded after the real module, which it overrides. The
+ * client has the same `ContentNegotiation` as `createHttpClient`.
+ */
+fun fakeVndbModule(handler: MockRequestHandler): Module =
+    module {
+        single { MockEngine(handler) }
+        single<ErrorReporter> { RecordingErrorReporter() }
+        single {
+            HttpClient(get<MockEngine>()) {
+                expectSuccess = false
+                followRedirects = false
+                install(ContentNegotiation) { json(NetworkJson) }
+            }
         }
-    val caller =
-        HttpCaller(
-            client = client,
-            bucket = TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval),
-            retryPolicy = RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter),
-            maxErrorBodyChars = settings.maxErrorBodyChars,
-        )
-    return TestApi(VndbApi(caller, VndbConfig(), settings, reporter), engine, reporter)
-}
+        single {
+            val settings = get<VndbClientSettings>()
+            HttpCaller(
+                client = get(),
+                bucket = TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval),
+                retryPolicy = RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter),
+                maxErrorBodyChars = settings.maxErrorBodyChars,
+            )
+        }
+        // Not `singleOf`: it would ask Koin for the `Json`, which has a default value.
+        single { VndbApi(get(), get(), get(), get()) }
+    }
 
 fun MockRequestHandleScope.jsonResponse(
     body: String,
@@ -127,7 +128,7 @@ fun MockRequestHandleScope.jsonResponse(
 fun HttpRequestData.bodyJson(): JsonElement = Json.parseToJsonElement((body as TextContent).text)
 
 /** The text of a file of `src/test/resources/fixtures/`. */
-fun fixture(name: String): String = requireNotNull(TestApi::class.java.classLoader.getResource("fixtures/$name")) { "Missing fixture $name" }.readText()
+fun fixture(name: String): String = requireNotNull(RecordingErrorReporter::class.java.classLoader.getResource("fixtures/$name")) { "Missing fixture $name" }.readText()
 
 /** The real client of the contract tests (`API-TEST-3`): the same code as the app, a test `User-Agent`. */
 fun liveApi(): VndbApi = createVndbApi(createOkHttpClient(userAgent = "VNDBA-contract-test"), RecordingErrorReporter())
@@ -249,19 +250,11 @@ fun pageJson(
     more: Boolean,
 ): String = """{"results":[${entries.joinToString(",") { it.toJson() }}],"more":$more}"""
 
-/** The Repository over [list] and [database]. The delays of the rate limit are virtual when [dispatcher] is a test one. */
-internal fun newRepository(
-    list: FakeVndbList,
-    database: ListTestDatabase,
-    clock: Clock,
-    dispatcher: CoroutineDispatcher,
-): Pair<VnListRepository, TestApi> {
-    val test = testApi(list.handler)
-    val local = VnListDatabaseDataSource(database.vnListDao())
-    return VnListRepository(VnListRemoteDataSource(test.api), local, TestAppDispatchers(dispatcher), clock) to test
-}
-
-/** A Repository, the list that VNDB holds, the local database and the clock of one test. The test closes it. */
+/**
+ * The Repository that the real [vnListDataModule] builds, over fakes of its edges only: the list that VNDB holds, a
+ * database in memory, the clock and the dispatchers (`TEST-13`). The delays of the rate limit are virtual when the
+ * dispatcher is a test one. The test closes it, which closes the Koin application (`TEST-10`).
+ */
 internal class SyncHarness(
     entries: List<FakeListEntry>,
     dispatcher: CoroutineDispatcher,
@@ -270,8 +263,21 @@ internal class SyncHarness(
     val list = FakeVndbList(entries)
     val clock = MutableClock(SYNC_START)
     val database = inMemoryListDatabase()
-    val local = VnListDatabaseDataSource(database.vnListDao())
-    val repository: VnListRepository = newRepository(list, database, clockOf(clock), dispatcher).first
+    private val application =
+        koinApplication {
+            allowOverride(true)
+            modules(vnListDataModule)
+            modules(
+                fakeVndbModule(list.handler),
+                module {
+                    single { database.vnListDao() }
+                    single<AppDispatchers> { TestAppDispatchers(dispatcher) }
+                    single<Clock> { clockOf(clock) }
+                },
+            )
+        }
+    val local: VnListDatabaseDataSource = application.koin.get()
+    val repository: VnListRepository = application.koin.get()
 
     suspend fun sync(
         trigger: VnListSyncTrigger = VnListSyncTrigger.Automatic,
@@ -301,5 +307,8 @@ internal class SyncHarness(
         list.beforeAnswer = { if (it == lost) throw IOException("offline") }
     }
 
-    override fun close() = database.close()
+    override fun close() {
+        application.close()
+        database.close()
+    }
 }

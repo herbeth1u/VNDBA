@@ -46,7 +46,7 @@ No library is added. Any other module or library: stop.
 - Modules: `ARCH-DEP-1`, `ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DEP-10`, `ARCH-MOD-4`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-MOD-10`, `ARCH-MOD-12`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
 - State: `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-11`, `ARCH-STATE-12`, `ARCH-STATE-16`, `ARCH-STATE-17`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-20`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - Product, UI and security: `PROD-2`, `PROD-3`, `PROD-5`, `PROD-7`, `UI-1`, `UI-6`, `UI-7`, `UI-8`, `UI-9`, `SEC-2`, `SEC-5`, `SEC-6`, `SEC-7`, `SEC-8`. Owners: [overview](../../product/overview.md), [UI principles](../../product/ui-principles.md), [security and privacy](../../architecture/security-and-privacy.md).
-- Tests and quality: `TEST-3`, `TEST-7`, `TEST-8`, `TEST-10`, `TEST-11`, `TEST-12`, `QUAL-2`, `QUAL-6`, `QUAL-10`, `SPEC-14`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md), [writing specs](../../process/writing-specs.md).
+- Tests and quality: `TEST-3`, `TEST-7`, `TEST-8`, `TEST-10`, `TEST-11`, `TEST-12`, `TEST-13`, `QUAL-2`, `QUAL-6`, `QUAL-10`, `SPEC-14`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md), [writing specs](../../process/writing-specs.md).
 
 ## Questions answered
 | ID | Question | Answer (final) | Decided by |

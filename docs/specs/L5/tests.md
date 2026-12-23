@@ -17,13 +17,14 @@ Status: draft, last reviewed 2026-12-23
 | Journeys | Planned | `sync_first`, `sync_offline`, `sync_foreground`, and the changed first action of `login_session` (step 7 and step 8) |
 
 ### Test list
-The conventions are those of [testing](../../process/testing.md): JUnit 4, `runTest(UnconfinedTestDispatcher())`, `Dispatchers.setMain(UnconfinedTestDispatcher())` for a ViewModel (`TEST-3`), a collection in `backgroundScope`, `declareMock` for the Repositories and use cases of other modules (`TEST-12`), fakes for the rest. No test asserts on elapsed time (`TEST-11`). An exception that crosses `coroutineScope` is compared by its class, because the test runtime can copy it.
+The conventions are those of [testing](../../process/testing.md): JUnit 4, `runTest(UnconfinedTestDispatcher())`, `Dispatchers.setMain(UnconfinedTestDispatcher())` for a ViewModel (`TEST-3`), a collection in `backgroundScope`, `declareMock` for the Repositories and use cases of other modules (`TEST-12`), fakes for the rest, the class under test from Koin (`TEST-13`). No test asserts on elapsed time (`TEST-11`). An exception that crosses `coroutineScope` is compared by its class, because the test runtime can copy it.
 
 Helpers added to `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/TestSupport.kt`:
 - `class MutableClock(var instant: Instant) : Clock()`, the same as the one of `:data:vndetails`. The tests start at `Instant.ofEpochSecond(1_800_000_000)`.
 - `data class FakeListEntry(val id: Int, val lastmod: Long, val isPrivate: Boolean = false, val labels: List<Int> = emptyList())`.
 - `class FakeVndbList(var entries: List<FakeListEntry>)`: `var canReadPrivate = true`; `val handler: MockRequestHandler`, which answers `GET /ulist_labels` with the labels 0, 1 and 7 and `POST /ulist` as VNDB does: it hides the private entries when `canReadPrivate` is false, applies the filter `["id",">","v<n>"]` when there is one, sorts by `id` ascending or by `lastmod` descending, cuts the page `page` of `results` entries, and sets `more`. Any other request fails the test. `var beforeAnswer: suspend (index: Int) -> Unit = {}` runs before the answer to the request number `index`, from 0, and can throw, suspend or change `entries`.
-- `internal fun newRepository(list: FakeVndbList, database: ListTestDatabase, clock: Clock, dispatcher: CoroutineDispatcher): Pair<VnListRepository, TestApi>`.
+- `fun fakeVndbModule(handler: MockRequestHandler): Module`: defines a `MockEngine`, the client over it and the `VndbApi` that Koin builds from them; it replaces `testApi` and `TestApi`.
+- `internal class SyncHarness(entries: List<FakeListEntry>, dispatcher: CoroutineDispatcher, clockOf: (MutableClock) -> Clock = { it }) : AutoCloseable`: opens a `koinApplication` with the real `vnListDataModule` and fakes of its edges only (`fakeVndbModule` over `FakeVndbList`, the DAO of a `ListTestDatabase` in memory, `AppDispatchers`, `Clock`), gives `repository` and `local` from it, and closes it (`TEST-10`, `TEST-13`).
 In these tests `refreshCanReadPrivate` returns `list.canReadPrivate`, and the synthetic list of n entries has the ids 1 to n and the `lastmod` 1,700,000,000 + id.
 
 | Test | File | Verifies | Cites |

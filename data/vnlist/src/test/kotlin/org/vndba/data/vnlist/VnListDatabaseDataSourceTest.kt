@@ -5,7 +5,12 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
+import org.koin.dsl.module
+import org.koin.test.KoinTest
+import org.koin.test.KoinTestRule
+import org.koin.test.inject
 import org.vndba.data.vnlist.model.ListSyncRecord
 import org.vndba.data.vnlist.model.UlistEntryLabel
 import org.vndba.data.vnlist.model.UlistLabel
@@ -15,9 +20,13 @@ import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
 
 /** The database source, over the in-memory database of the module (`L3-I10` to `L3-I12`, ARCH-DATA-16). */
-class VnListDatabaseDataSourceTest {
+class VnListDatabaseDataSourceTest : KoinTest {
     private val database = inMemoryListDatabase()
-    private val local = VnListDatabaseDataSource(database.vnListDao())
+
+    @get:Rule
+    val koinRule = KoinTestRule.create { modules(vnListDataModule, module { single { database.vnListDao() } }) }
+
+    private val local: VnListDatabaseDataSource by inject()
 
     @After
     fun tearDown() {

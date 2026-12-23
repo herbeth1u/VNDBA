@@ -27,7 +27,8 @@ dependencies {
     testImplementation(libs.ktor.serialization.kotlinx.json)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlinx.coroutines.test)
-    // `Module.verify()` for the negative controls of the includes (QUAL-2, errata E9).
+    // The class under test comes from the real Koin module (`TEST-13`).
     testImplementation(libs.koin.test)
+    testImplementation(libs.koin.test.junit4)
     kspTest(libs.room3.compiler)
 }
