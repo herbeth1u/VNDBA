@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-23
 ## Identification
 - Needs: L4, merged. Base: `v5`.
 - Consumes: the reaction host of LA, the design system of L1, the client and the remote list of L2, the tables and the DAO of L3, the session and the instrumented test base of L4. The table is in [contracts](contracts.md#consumes).
-- Exposes: `SyncVnListUseCase`, `VnListRepository.sync`, `syncState` and `observeEntryCount`, `VnListSyncState`, `SessionRepository.refreshAccount` and `withoutOperations`, `IdAfterFilter`, `StatusBanner`, `AppIcon.Info`, `TOKEN_PAGE_URL`, and the statuses of My VN list. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `SyncVnListUseCase`, `VnListRepository.sync`, `syncState` and `observeEntryCount`, `VnListSyncState`, `SessionRepository.refreshAccount` and `withoutOperations`, `IdAfterFilter`, `StatusBanner`, `AppIcon.Info`, `TOKEN_PAGE_URL`, the statuses of My VN list, and the shared test code of `:core:testing` and `:support:vndbtesting`. The signatures are in [contracts](contracts.md#exposes).
 - Risk: high, a full read deletes local entries that VNDB does not return. The deletion is limited to the range of ids of a valid page, in one transaction, and the 23 invariants are the answer.
 
 ## Scope
@@ -14,9 +14,10 @@ In, in order:
 2. The filter "id greater than", the refresh of the stored permissions, and the guard that lets no operation run during a logout (steps 2 and 3).
 3. The table `list_sync`, the transactions of the synchronisation, the count of the label 0 (step 4).
 4. The incremental read, the full read, the resume, the single run, the failures, and the removal of the deletion sweep (step 5).
-5. The module `:domain:vnlist` and the first startup reaction of the app (step 6).
-6. The screen: count and time, banners, failure states, pull-to-refresh (step 7).
-7. Four instrumented tests, three journeys, the closing (steps 8 and 9).
+5. The shared test code, the older unit tests moved to Koin, and the architecture test of `TEST-13` (step 6).
+6. The module `:domain:vnlist` and the first startup reaction of the app (step 7).
+7. The screen: count and time, banners, failure states, pull-to-refresh (step 8).
+8. Four instrumented tests, three journeys, the closing (steps 9 and 10).
 
 Out:
 - The list itself, its cards, sorts and filters, and the banner of an expired session above it: lot L7.
@@ -27,7 +28,7 @@ Out:
 | Module | Change | Edges (all checked against `ARCH-DEP-1`) |
 |---|---|---|
 | `:support:vndbclient` | `IdAfterFilter` | none |
-| `:data:session` | `refreshAccount`, `updateAccount`, `withoutOperations`, the change of `withToken` | none |
+| `:data:session` | `refreshAccount`, `updateAccount`, `withoutOperations`, the change of `withToken`, the scope of the store as a definition | none |
 | `:core:common` | `Clock.epochSecond()` ([errata](errata.md), E3) | none |
 | `:data:vnlist` | the record, the DAO, the synchronisation, the narrower Repository | none; it does not depend on `:data:session`: the token and the permission are parameters |
 | `:domain:session` | `LogOutUseCase` and `LogInUseCase` run inside the guard | none |
@@ -37,16 +38,20 @@ Out:
 | `:feature:login` | reads `TOKEN_PAGE_URL` from `:domain:web` | none |
 | `:feature:vnlist` | the state, the ViewModel, the screen | adds `:data:vnlist`, `:domain:vnlist`, `:domain:web` |
 | `:app` | the entity in `@Database`, the reaction, `appModule`, the instrumented tests | adds `:data:session`, `:domain:vnlist` |
+| `:core:testing` (new, pure JVM) | the generic test doubles | `:core:common`, `:core:info`, `:core:logging` |
+| `:support:vndbtesting` (new, pure JVM) | `FakeVndbServer`, `liveApi`, `requireToken` | `:core:testing`, `:support:vndbclient` |
+| `:core:logging`, `:data:stats`, `:data:vncards`, `:data:vndetails`, `:feature:explore`, `:feature:search`, `:feature:settings` | their unit tests only | none in production |
+| `build-logic` | `ModuleGraphRules`, the guard of the two test modules | not a module of the matrix |
 
-No library is added. Any other module or library: stop.
+The two test modules are reached by test configurations only, which `checkModuleGraph` enforces from step 6. No library is added. Any other module or library: stop.
 
 ## Rules applied
 - Synchronisation and API: `API-SYNC-1`, `API-SYNC-2`, `API-SYNC-3`, `API-SYNC-4`, `API-SYNC-5`, `API-SYNC-6`, `API-SYNC-7`, `API-SYNC-8`, `API-SYNC-9`, `API-CLI-2`, `API-CLI-4`, `API-CLI-13`, `API-PIT-22`, `API-PIT-23`, `API-PIT-25`, `API-PIT-28`. Step 1 amends `API-SYNC-2` to `API-SYNC-5` and `API-SYNC-7`. Owners: [sync](../../api/sync.md), [client rules](../../api/client-rules.md), [pitfalls](../../api/pitfalls.md).
 - Data: `ARCH-DATA-1`, `ARCH-DATA-3`, `ARCH-DATA-4`, `ARCH-DATA-10`, `ARCH-DATA-12`, `ARCH-DATA-15`, `ARCH-DATA-16`. Step 1 amends `ARCH-DATA-1`. Owner: [data layer](../../architecture/data-layer.md).
-- Modules: `ARCH-DEP-1`, `ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DEP-10`, `ARCH-MOD-4`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-MOD-10`, `ARCH-MOD-12`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
+- Modules: `ARCH-DEP-1`, `ARCH-DEP-3`, `ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DEP-10`, `ARCH-MOD-4`, `ARCH-MOD-6`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-MOD-10`, `ARCH-MOD-12`. Step 6 adds ARCH-DEP-11. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
 - State: `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-11`, `ARCH-STATE-12`, `ARCH-STATE-16`, `ARCH-STATE-17`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-20`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - Product, UI and security: `PROD-2`, `PROD-3`, `PROD-5`, `PROD-7`, `UI-1`, `UI-6`, `UI-7`, `UI-8`, `UI-9`, `SEC-2`, `SEC-5`, `SEC-6`, `SEC-7`, `SEC-8`. Owners: [overview](../../product/overview.md), [UI principles](../../product/ui-principles.md), [security and privacy](../../architecture/security-and-privacy.md).
-- Tests and quality: `TEST-3`, `TEST-7`, `TEST-8`, `TEST-10`, `TEST-11`, `TEST-12`, `TEST-13`, `QUAL-2`, `QUAL-6`, `QUAL-10`, `SPEC-14`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md), [writing specs](../../process/writing-specs.md).
+- Tests and quality: `TEST-3`, `TEST-7`, `TEST-8`, `TEST-10`, `TEST-11`, `TEST-12`, `TEST-13`, `QUAL-1`, `QUAL-2`, `QUAL-6`, `QUAL-7`, `QUAL-10`, `SPEC-14`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md), [writing specs](../../process/writing-specs.md).
 
 ## Questions answered
 | ID | Question | Answer (final) | Decided by |
@@ -62,6 +67,8 @@ No library is added. Any other module or library: stop.
 | Q9 | What protects a logout from the other operations? | A guard in `SessionRepository`: it blocks the new operations, cancels the running ones and waits for their end, then the data and the session are erased. A login to another account uses it too | owner, 2026-12-23, review of the pull request 190 |
 | Q10 | What does the limited-access banner offer? | An info icon, and an action that opens the page of the tokens of VNDB in a custom tab | owner, 2026-12-23, review of the pull request 190 |
 | Q11 | Which parameters go to the remote configuration? | `FRESH_SECONDS` and `FULL_READ_SECONDS`, in telemetry lot T5. They are constants until then | owner, 2026-12-23, review of the pull request 190 |
+| Q12 | When do the unit tests written before `TEST-13` get their classes from Koin? | In a step of this lot, before the use case. A module for the shared test code is allowed | owner, 2026-12-23, review of the pull request 193 |
+| Q13 | What enforces `TEST-13`? | A Konsist architecture test | owner, 2026-12-23, review of the pull request 193 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -79,6 +86,9 @@ The owner validates these by merging the pull request that holds this specificat
 | Host of the automatic triggers | one reaction of `AppViewModel` on the session, whose effect only launches the run | [contracts](contracts.md#7-the-startup-reaction-in-app) |
 | Pull indicator | for the refresh of the user only, at least 500 ms | [behaviour](behaviour.md#the-refresh-of-the-user) |
 | Count of the label 0 | the entries whose only label, if any, is 7, as VNDB counts | `L5-I16` |
+| Shared test code | two modules, `:core:testing` (generic) and `:support:vndbtesting` (VNDB) | [contracts](contracts.md#10-the-shared-test-code-step-6) |
+| Classes that the architecture test covers | every class of a constructor definition, every class named as a Repository, DataSource, use case or ViewModel, and `VndbApi` | [contracts](contracts.md#10-the-shared-test-code-step-6) |
+| Scope of the session store | a definition with a qualifier, which a test replaces | [contracts](contracts.md#10-the-shared-test-code-step-6) |
 
 ## Reading order
 | Order | File | Read when |
@@ -98,6 +108,7 @@ The owner validates these by merging the pull request that holds this specificat
 - The guard of the logout covers the operations that go through `SessionRepository.withToken`, and no other. An operation of a later lot that writes data of the account runs inside `withToken`.
 - The table is added without a new schema version: an earlier development build crashes at its first read until its data is cleared. Pull request 3 says it.
 - The pull gesture of an instrumented test depends on the density and the size of the emulator. If it fails on one API level only, the distance is changed in the test, not the screen.
+- The architecture test of `TEST-13` reads names in the source. It does not see a class that is created through an alias, nor a class that a definition creates in a lambda and whose name has none of the four suffixes. The reviews check the rest.
 
 ## Stop conditions
 Stop and ask the owner if: a step needs a library or a module that this document does not list; the contract test shows that the filter `>` or the order by id changed; a test shows a local entry deleted that VNDB still returns; the token appears in a log, a report or a screenshot; a write request is sent; a rule of `AGENTS.md` blocks a step; a measurement exceeds its alert level; the only attached device is a physical phone.

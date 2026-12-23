@@ -558,6 +558,210 @@ File `VnListScreen.kt`: `fun VnListScreen(uiState: VnListUiState, onOpenLogin: (
 
 Guarantee: lot L7 replaces the two texts of `Content` by the list, and keeps the statuses, the banners, `onRefresh` and `formatSyncTime`.
 
+### 10. The shared test code (step 6)
+Two new pure JVM modules hold test code only. They are two because `:app`, `:feature` and `:domain` may not depend on a `:support` module (`ARCH-DEP-10`), and because `:core` holds nothing specific to VNDB (`ARCH-DEP-3`).
+
+Module `:core:testing`, package `org.vndba.core.testing`, directory `core/testing/src/main/kotlin/org/vndba/core/testing/`. `core/testing/build.gradle.kts` applies `vndba.jvm.library` and declares `api` on `projects.core.common`, `projects.core.info`, `projects.core.logging`, `libs.kotlinx.coroutines.test`, `libs.kotlinx.serialization.json` and `libs.ktor.client.mock`, and nothing else.
+
+File `TestDoubles.kt`:
+```kotlin
+/** Keeps what was reported. */
+class RecordingErrorReporter : ErrorReporter {
+    val captured = mutableListOf<Throwable>()
+
+    override suspend fun capture(throwable: Throwable) {
+        captured += throwable
+    }
+}
+
+/**
+ * Both dispatchers are [dispatcher]. The default value shares the scheduler of `Dispatchers.Main`: a ViewModel test
+ * creates this class after `Dispatchers.setMain(...)` (TEST-3), never in a field of the test class.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TestAppDispatchers(
+    dispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(),
+) : AppDispatchers {
+    override val io: CoroutineDispatcher = dispatcher
+    override val default: CoroutineDispatcher = dispatcher
+}
+
+/** A release build unless a test asks for a debug build. */
+class FakeAppInfo(
+    override val isDebug: Boolean = false,
+    override val versionName: String = "5.0.0",
+    override val dataStoreDirectory: File = File(System.getProperty("java.io.tmpdir"), "fake-datastore"),
+) : AppInfo
+
+/** Counts how many times a block was dispatched on it, and runs the block at once. */
+class CountingDispatcher : CoroutineDispatcher() {
+    var count = 0
+        private set
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        count++
+        block.run()
+    }
+}
+
+/** A clock that the test moves. Its zone is UTC. */
+class MutableClock(
+    var instant: Instant,
+) : Clock() {
+    override fun getZone(): ZoneId = ZoneOffset.UTC
+
+    override fun withZone(zone: ZoneId): Clock = this
+
+    override fun instant(): Instant = instant
+}
+```
+File `HttpFixtures.kt`:
+```kotlin
+fun MockRequestHandleScope.jsonResponse(
+    body: String,
+    status: HttpStatusCode = HttpStatusCode.OK,
+): HttpResponseData = respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+
+fun HttpRequestData.bodyJson(): JsonElement = Json.parseToJsonElement((body as TextContent).text)
+
+/** The text of a file of `src/test/resources/fixtures/` of the module that runs the test. */
+fun fixture(name: String): String =
+    requireNotNull(RecordingErrorReporter::class.java.classLoader.getResource("fixtures/$name")) { "Missing fixture $name" }.readText()
+```
+
+Module `:support:vndbtesting`, package `org.vndba.support.vndbtesting`, directory `support/vndbtesting/src/main/kotlin/org/vndba/support/vndbtesting/`. `support/vndbtesting/build.gradle.kts` applies `vndba.jvm.library` and declares `api` on `projects.core.testing`, `projects.support.vndbclient` and `libs.koin.core`, and `implementation` on `libs.junit`, `libs.ktor.client.content.negotiation` and `libs.ktor.serialization.kotlinx.json`, and nothing else.
+
+File `FakeVndbServer.kt`:
+```kotlin
+/**
+ * VNDB for a unit test. [module] is loaded after the real Koin module, whose network it replaces by a [MockEngine]: Koin
+ * then builds the `VndbApi`, and every class above it, from the real definitions (TEST-13).
+ */
+class FakeVndbServer(
+    settings: VndbClientSettings = VndbClientSettings(),
+    timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    /** What Koin gives as `ErrorReporter`. Null: [reporter]. */
+    errorReporter: ErrorReporter? = null,
+    /** The answer to the next requests. A test can replace it at any time. */
+    @Volatile var answer: MockRequestHandler = { error("This test must not send a request") },
+) {
+    val reporter: RecordingErrorReporter = RecordingErrorReporter()
+    val engine: MockEngine = MockEngine { request -> answer(request) }
+    val requests: List<HttpRequestData> get() = engine.requestHistory
+
+    val module: Module =
+        module {
+            single { settings }
+            single<ErrorReporter> { errorReporter ?: reporter }
+            single {
+                // The same `ContentNegotiation` as `createHttpClient`.
+                val client =
+                    HttpClient(engine) {
+                        expectSuccess = false
+                        followRedirects = false
+                        install(ContentNegotiation) { json(NetworkJson) }
+                    }
+                HttpCaller(
+                    client = client,
+                    bucket = TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource),
+                    retryPolicy = RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter),
+                    maxErrorBodyChars = settings.maxErrorBodyChars,
+                )
+            }
+            // Not `singleOf`: it would ask Koin for the `Json`, which has a default value.
+            single { VndbApi(get(), get(), get(), get()) }
+        }
+}
+```
+File `LiveVndb.kt`:
+```kotlin
+/** The real client of the contract tests (`API-TEST-3`): the same code as the app, a test `User-Agent`. */
+fun liveApi(): VndbApi = createVndbApi(createOkHttpClient(userAgent = "VNDBA-contract-test"), RecordingErrorReporter())
+
+/** The token of the environment, or a skipped test (`API-TEST-4`). It is never printed or put in a message. */
+fun requireToken(): String {
+    val token = System.getenv("VNDB_TOKEN")
+    assumeTrue("VNDB_TOKEN is not set", !token.isNullOrBlank())
+    return token
+}
+```
+
+The one change of production code. Module `:data:session`, file `SessionDataModule.kt`: the scope of the store becomes a definition, so that a test replaces it and ends it as the death of the process does. The scope is the same as before.
+```kotlin
+/** The qualifier of the scope in which the DataStore of the session lives. A test replaces it. */
+internal const val SESSION_STORE_SCOPE: String = "session-store"
+
+val sessionDataModule: Module =
+    module {
+        includes(vndbClientModule)
+        singleOf(::SessionRemoteDataSource)
+        single<CoroutineScope>(named(SESSION_STORE_SCOPE)) {
+            val dispatchers = get<AppDispatchers>()
+            val handler =
+                errorReportingExceptionHandler(get<ErrorReporter>(), CoroutineScope(SupervisorJob() + dispatchers.io))
+            CoroutineScope(SupervisorJob() + dispatchers.io + handler)
+        }
+        // The DataStore is not a definition of its own: only the DataSource may touch the file (ARCH-MOD-12).
+        single {
+            val errorReporter = get<ErrorReporter>()
+            val scope = get<CoroutineScope>(named(SESSION_STORE_SCOPE))
+            SessionDataStoreDataSource(
+                createSessionDataStore(
+                    directory = get<AppInfo>().dataStoreDirectory,
+                    scope = scope,
+                    aead = get(),
+                    onCorruption = { scope.launch { errorReporter.capture(it) } },
+                ),
+            )
+        }
+        singleOf(::SessionRepository)
+    }
+```
+
+The guard of the module graph. File `build-logic/convention/src/main/kotlin/ModuleGraphRules.kt`: `checkEdges` returns `(matrixViolations(unique) + testModuleViolations(unique) + cycleViolations(unique)).sorted()`, with:
+```kotlin
+/** The modules that hold test code only (ARCH-DEP-11). */
+val TEST_MODULES: Set<String> = setOf(":core:testing", ":support:vndbtesting")
+
+private fun testModuleViolations(edges: List<ModuleEdge>): List<String> =
+    edges
+        .filter { it.to in TEST_MODULES && it.from !in TEST_MODULES }
+        .map { "${it.from} -> ${it.to} is forbidden: a module of test code is reached by test classpaths only (ARCH-DEP-11)${how(it)}" }
+```
+`checkModuleGraph` reads the production classpaths only, so a `testImplementation` is never an edge.
+
+The architecture test 21. File `app/src/test/kotlin/org/vndba/app/architecture/ArchitectureRules.kt`:
+```kotlin
+// Test 21 (TEST-13): a unit test takes a class of Koin from Koin
+private val unitTestPattern = Regex(""".*?/(app|(?:feature|domain|data|support|core)/[^/]+)/src/test/.*\.kt""")
+
+fun unitTestFiles(scope: KoScope): List<KoFileDeclaration> =
+    scope.files.filter { file ->
+        val path = file.path.replace('\\', '/')
+        unitTestPattern.matches(path) && "/build/" !in path && !path.endsWith("ContractTest.kt") && "/app/architecture/" !in path
+    }
+
+private val constructorDefinition = Regex("""\b(?:single|factory|scoped|viewModel)Of\(\s*::(\w+)""")
+private val injectedSuffix = Regex(""".+(Repository|DataSource|UseCase|ViewModel)""")
+
+/** The classes of the production code that Koin creates: by a constructor definition, by their suffix, and `VndbApi`. */
+fun classesDefinedInKoin(scope: KoScope): Set<String> =
+    productionFiles(scope).flatMap { file ->
+        constructorDefinition.findAll(file.code()).map { it.groupValues[1] }.toList() +
+            file.allClasses().map { it.name }.filter { injectedSuffix.matches(it) }
+    }.toSet() + "VndbApi"
+
+fun classesOfKoinBuiltByHandInUnitTests(scope: KoScope): List<String> {
+    val call = Regex("(?<![\\w:])(" + classesDefinedInKoin(scope).joinToString("|") + ")\\s*\\(")
+    return unitTestFiles(scope).flatMap { file ->
+        call.findAll(file.code()).map { "${file.path}: ${it.groupValues[1]} is built by hand, get it from Koin (TEST-13)" }.toList()
+    }
+}
+```
+The lookbehind lets `singleOf(::VnListRepository)` pass: a test module can define a class, Koin still creates it.
+
+Guarantee: every later lot uses `FakeVndbServer` and the doubles of `:core:testing`. A double that a second module needs moves to one of the two modules in the pull request that needs it.
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
