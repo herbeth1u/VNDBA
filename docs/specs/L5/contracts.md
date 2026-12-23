@@ -1,0 +1,529 @@
+# Lot L5 - Contracts
+Purpose: define exactly what lot L5 consumes and what it exposes, so that later lots depend on these names and on nothing else.
+Status: draft, last reviewed 2026-12-23
+
+## Consumes
+| Source lot | Contract used | Where it is defined |
+|---|---|---|
+| LA | `AppViewModel`, `AppUiState`, `onEachReporting`, `errorReportingExceptionHandler`, `ErrorReporter`, `ExpectedFailure`, `AppDispatchers` | [LA](../LA.md) |
+| L1 | `EmptyState`, `ErrorState`, `OfflineState`, `StateAction`, `LoadingBar`, `AppTopBar`, `AppIcon`, `UiText` and `asString()`, `PreviewSurface`, `VndbaTheme`. Real names and paths are read in the code, under `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/` | [L1](../L1.md) |
+| L2 | `VndbApi.get`, `VndbApi.query`, `VndbApi.pages`, `ulistQuery`, `UlistSort`, `VndbAuth.Token`, `VndbPage`, `toPage`, `Page`, `VnId`, `VndbFilter`; the types of `NetworkException`; `LIST_CARD`, `UlistEntryDto`, `VnListRemoteDataSource`; the client-side rate limit and the retries | [L2 contracts](../L2/contracts.md#exposes) |
+| L3 | the tables `vn`, `ulist`, `label`, `ulist_label`, `VnListDao`, `VnListDatabaseDataSource`, `VnListRepository`, `AppDatabase`, `inMemoryListDatabase()` | [L3 contracts](../L3/contracts.md#exposes) |
+| L4 | `SessionRepository.session`, `SessionRepository.withToken`, `SessionRepository.fetchAuthInfo`, `Session`, `Account`, `Permissions`, `SessionException`; `LogInUseCase` and `LogOutUseCase`, which call `VnListRepository.clearList()`; `VnListRoute(onOpenLogin)` and the states of My VN list; `FakeVndb`, `SessionTestRule` | [L4 contracts](../L4/contracts.md#exposes) |
+
+## Exposes
+Every block gives the module, the file path from the repository root, the exact code, then the guarantees. Visibility is public unless the code says `internal` or `private`. Imports are not written. Names that a block does not list (private helpers) are the implementer's, and no other file may depend on them. A code block that ends a signature without a body leaves the body to [behaviour](behaviour.md#specification).
+
+### 1. The id filter of `:support:vndbclient`
+Module `:support:vndbclient`, file `support/vndbclient/src/main/kotlin/org/vndba/support/vndbclient/VndbFilter.kt`. One class is added after `IdFilter`.
+```kotlin
+/** The entries of the list whose VN id is strictly greater than [id]: the next page of a read by id. */
+class IdAfterFilter(
+    val id: VnId,
+) : VndbFilter() {
+    override val endpoints: Set<VndbEndpoint> = ULIST_ONLY
+    override val predicateCount: Int = 1
+
+    override fun toJson(): JsonElement = predicate("id", ">", JsonPrimitive(id.toString()))
+}
+```
+Guarantees:
+1. `IdAfterFilter(VnId(123))` gives `["id",">","v123"]`.
+2. It is refused on every endpoint other than `/ulist`, by the check that already exists in the queries.
+
+### 2. The remote source of `:data:vnlist`
+Module `:data:vnlist`, file `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/remote/VnListRemoteDataSource.kt`. `fetchLabels` and `recentEntryPages` are unchanged. `entryPages` and `sweepPages` are deleted. One function is added:
+```kotlin
+/**
+ * [LIST_CARD], sort `id` ascending, at most 100 entries: those whose id is strictly greater than [after], or the first
+ * ones when [after] is null. `more` says whether an entry with a greater id remains.
+ */
+suspend fun entriesAfter(
+    token: String,
+    after: VnId?,
+): VndbPage<UlistEntryDto> =
+    api.query<UlistEntryDto>(
+        ulistQuery(LIST_CARD, after?.let(::IdAfterFilter), UlistSort.Id, false, PAGE_SIZE, 1),
+        VndbAuth.Token(token),
+    )
+```
+Deleted with the sweep, because nothing uses them after this lot: `LIST_SWEEP` (`UlistFieldSets.kt`), `UlistSweepDto` (`UlistDtos.kt`), `UlistSweepDto.toModel` (`UlistMappers.kt`), `UlistSweepEntry` (`model/UlistModels.kt`).
+
+Guarantee: with `after == null` the request has no filter. VNDB answers 400 to `["id",">","v0"]` ([references](references.md#prototypes-and-measurements), P1).
+
+### 3. The synchronisation record and the DAO of `:data:vnlist`
+Module `:data:vnlist`, directory `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/`.
+
+File `VnListEntities.kt`, one entity is added:
+```kotlin
+/** The id of the only row of `list_sync`. */
+internal const val LIST_SYNC_ROW_ID: Int = 0
+
+/** The bookkeeping of the mirror (`ARCH-DATA-1`): one row, or none. Instants are epoch seconds. */
+@Entity(tableName = "list_sync")
+data class ListSyncEntity(
+    @PrimaryKey val id: Int,
+    @ColumnInfo(name = "owner_id") val ownerId: String,
+    @ColumnInfo(name = "list_read") val listRead: Boolean,
+    val watermark: Long?,
+    @ColumnInfo(name = "full_read_started_at") val fullReadStartedAt: Long?,
+    @ColumnInfo(name = "full_read_cursor") val fullReadCursor: Int?,
+    @ColumnInfo(name = "full_read_at") val fullReadAt: Long?,
+    @ColumnInfo(name = "synced_at") val syncedAt: Long?,
+)
+```
+
+File `model/ListSyncRecord.kt` (created):
+```kotlin
+/** The model of `list_sync`. Every instant is in epoch seconds. */
+internal data class ListSyncRecord(
+    /** The `id` of the account that the mirror belongs to, for example `u2`. */
+    val ownerId: String,
+    /** Whether the full read in progress, or else the last one that ended, was allowed to read the private entries. */
+    val listRead: Boolean,
+    /** The highest `lastmod` up to which every change is saved, or null before the first incremental read. */
+    val watermark: Long? = null,
+    /** When the full read in progress started, or null when none is in progress. */
+    val fullReadStartedAt: Long? = null,
+    /** The last id that the full read in progress saved, or null when it saved no page. */
+    val fullReadCursor: VnId? = null,
+    /** When the last full read that ended had started, or null when none ended. */
+    val fullReadAt: Long? = null,
+    /** When the last synchronisation that succeeded ended. Null means that the mirror is incomplete. */
+    val syncedAt: Long? = null,
+)
+```
+`VnListMappers.kt` gains `internal fun ListSyncEntity.toModel(): ListSyncRecord` and `internal fun ListSyncRecord.toEntity(): ListSyncEntity`, member by member, with `id = LIST_SYNC_ROW_ID`.
+
+File `VnListDao.kt`. Deleted: `highestLastmod()`. Added:
+```kotlin
+@Upsert
+suspend fun upsertSyncRecord(record: ListSyncEntity)
+
+@Query("DELETE FROM list_sync")
+suspend fun deleteSyncRecord()
+
+@Query(
+    """
+    SELECT id, owner_id, list_read, watermark, full_read_started_at, full_read_cursor, full_read_at, synced_at
+    FROM list_sync WHERE id = 0
+    """,
+)
+suspend fun syncRecord(): ListSyncEntity?
+
+@Query(
+    """
+    SELECT id, owner_id, list_read, watermark, full_read_started_at, full_read_cursor, full_read_at, synced_at
+    FROM list_sync WHERE id = 0
+    """,
+)
+fun observeSyncRecord(): Flow<ListSyncEntity?>
+
+@Query("SELECT COUNT(*) FROM ulist")
+fun observeEntryCount(): Flow<Int>
+
+@Query("SELECT vn_id FROM ulist WHERE vn_id > :afterId AND vn_id <= :throughId ORDER BY vn_id")
+suspend fun entryIdsBetween(
+    afterId: Int,
+    throughId: Int,
+): List<Int>
+
+/** Writes the rows of the entries and replaces their label links. It opens no transaction: its callers do. */
+suspend fun writeRows(
+    vns: List<VnEntity>,
+    entries: List<UlistEntity>,
+    links: List<UlistLabelEntity>,
+) {
+    upsertVns(vns)
+    upsertUlist(entries)
+    entries.map { it.vnId }.chunked(DELETE_CHUNK_SIZE).forEach { deleteUlistLabelsOf(it) }
+    insertUlistLabels(links)
+}
+
+/** Removes the entries, their VN rows and their label links. It opens no transaction: its callers do. */
+suspend fun removeRows(vnIds: List<Int>) {
+    vnIds.chunked(DELETE_CHUNK_SIZE).forEach {
+        deleteUlistLabelsOf(it)
+        deleteUlistOf(it)
+        deleteVnsOf(it)
+    }
+}
+
+/** The result of an incremental read and the record that goes with it. One transaction. */
+@Transaction
+suspend fun saveRecentEntries(
+    vns: List<VnEntity>,
+    entries: List<UlistEntity>,
+    links: List<UlistLabelEntity>,
+    record: ListSyncEntity,
+) {
+    writeRows(vns, entries, links)
+    upsertSyncRecord(record)
+}
+
+/** One page of a full read: its rows, the removal of the ids of the range that it does not hold, the record. */
+@Transaction
+suspend fun saveFullReadPage(
+    vns: List<VnEntity>,
+    entries: List<UlistEntity>,
+    links: List<UlistLabelEntity>,
+    afterId: Int,
+    throughId: Int,
+    record: ListSyncEntity,
+) {
+    writeRows(vns, entries, links)
+    removeRows(entryIdsBetween(afterId, throughId) - entries.map { it.vnId }.toSet())
+    upsertSyncRecord(record)
+}
+```
+The bodies of `saveEntries` and `deleteEntries` become one call of `writeRows` and of `removeRows`. `clearList` also calls `deleteSyncRecord()`. The query of `observeLabels` becomes:
+```sql
+SELECT l.id AS id, l.is_private AS is_private, l.label AS label,
+       CASE WHEN l.id = 0
+            THEN (SELECT COUNT(*) FROM ulist u WHERE NOT EXISTS
+                     (SELECT 1 FROM ulist_label ul WHERE ul.vn_id = u.vn_id AND ul.label_id <> 7))
+            ELSE (SELECT COUNT(*) FROM ulist_label ul WHERE ul.label_id = l.id)
+       END AS entry_count
+FROM label l
+ORDER BY l.id
+```
+
+File `VnListDatabaseDataSource.kt`. Deleted: `highestLastmod()`. Unchanged: `observeCards`, `observeLabels`, `saveEntries`, `deleteEntries`, `saveLabels`, `entryIds`, `entryCount`, `clear`. Added:
+```kotlin
+fun observeEntryCount(): Flow<Int>
+
+fun observeSyncRecord(): Flow<ListSyncRecord?>
+
+suspend fun syncRecord(): ListSyncRecord?
+
+suspend fun saveSyncRecord(record: ListSyncRecord)
+
+/** Writes [entries] (they can be empty) and [record] in one transaction. A repeated id: the later entry wins. */
+suspend fun saveRecentEntries(
+    entries: List<UlistEntry>,
+    record: ListSyncRecord,
+)
+
+/**
+ * Writes [entries], removes the local entries whose id is greater than [after] (null: every id) and at most [through]
+ * (null: every id) and that are not in [entries], and writes [record]. One transaction.
+ */
+suspend fun saveFullReadPage(
+    entries: List<UlistEntry>,
+    after: VnId?,
+    through: VnId?,
+    record: ListSyncRecord,
+)
+```
+`after == null` is passed to the DAO as `0`, and `through == null` as `Int.MAX_VALUE`.
+
+Module `:app`, file `app/src/main/kotlin/org/vndba/app/AppDatabase.kt`: `ListSyncEntity::class` is added after `UlistLabelEntity::class`. `APP_DATABASE_VERSION` stays 1 (`ARCH-DATA-10`), and the build writes `app/schemas/org.vndba.app.AppDatabase/1.json` again. The test database `ListTestDatabase` gains the same entity.
+
+Guarantees:
+1. The table `list_sync` holds no data of the VNDB account that VNDB does not have: it is bookkeeping (`ARCH-DATA-1`, amended by step 1).
+2. `clearList()` empties five tables.
+
+### 4. The Repository of `:data:vnlist`
+File `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/model/VnListSyncModels.kt` (created):
+```kotlin
+/** Why a synchronisation is asked for. */
+enum class VnListSyncTrigger {
+    /** The app decides: a start, a login, a return to the foreground. Skipped while the list is fresh. */
+    Automatic,
+
+    /** The user asks: always runs, and reads the whole list. */
+    Manual,
+}
+
+/** Why the last synchronisation failed. */
+enum class VnListSyncFailure { Offline, RateLimited, Server, Unexpected }
+
+/** What a screen knows of the synchronisation. */
+data class VnListSyncState(
+    val isSyncing: Boolean,
+    /** When the last synchronisation that succeeded ended. Null means that the local list is incomplete. */
+    val lastSyncedAt: Instant?,
+    /** The failure of the last synchronisation of this process, or null after a success. */
+    val failure: VnListSyncFailure?,
+)
+```
+File `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/VnListSyncPlan.kt` (created). Pure functions, no I/O:
+```kotlin
+internal const val FRESH_SECONDS: Long = 300L
+internal const val FULL_READ_SECONDS: Long = 86_400L
+
+internal sealed interface FullReadPlan {
+    data object Skip : FullReadPlan
+
+    data object Restart : FullReadPlan
+
+    /** Goes on after the last saved id, or from the start when no page was saved. */
+    data class Resume(
+        val after: VnId?,
+    ) : FullReadPlan
+}
+
+internal fun isFresh(
+    record: ListSyncRecord,
+    canReadPrivate: Boolean,
+    lastFailure: VnListSyncFailure?,
+    now: Long,
+): Boolean
+
+internal fun planFullRead(
+    record: ListSyncRecord,
+    canReadPrivate: Boolean,
+    manual: Boolean,
+    now: Long,
+): FullReadPlan
+```
+File `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/VnListRepository.kt`. The public surface after the lot is this and nothing else:
+```kotlin
+class VnListRepository internal constructor(
+    private val remote: VnListRemoteDataSource,
+    private val local: VnListDatabaseDataSource,
+    private val dispatchers: AppDispatchers,
+    private val clock: Clock,
+) {
+    /** The state of the synchronisation. A cold flow that emits the current state, then every change. */
+    val syncState: Flow<VnListSyncState>
+
+    /**
+     * Mirrors the list of the account [ownerId] into the local database, and returns when the run has ended. One run
+     * exists at a time: a second call for the same account waits for it and returns normally, whatever its result. A
+     * call for another account cancels it.
+     *
+     * [canReadPrivate] is the stored permission `listread`. [refreshCanReadPrivate] reads it from VNDB: it is called
+     * once, before the first request of the list, and never when the list is fresh.
+     *
+     * The call that started the run rethrows its failure, after [syncState] shows it.
+     */
+    suspend fun sync(
+        token: String,
+        ownerId: String,
+        canReadPrivate: Boolean,
+        trigger: VnListSyncTrigger,
+        refreshCanReadPrivate: suspend () -> Boolean,
+    )
+
+    /** The number of local entries, then every change of it. */
+    fun observeEntryCount(): Flow<Int>
+
+    /** Every entry as a card, ordered by id ascending. Unchanged since lot L3. */
+    fun observeCards(): Flow<List<VnListCard>>
+
+    /** Every label with its local count, ordered by id ascending. The label 0 counts as VNDB does (`API-PIT-23`). */
+    fun observeLabels(): Flow<List<VnLabel>>
+
+    /** Cancels the run in progress, waits for its end, then erases the five tables and forgets the last failure. */
+    suspend fun clearList()
+}
+```
+Removed from the Repository: `refreshLabels`, `refreshAllEntries`, `fetchLabels`, `entryPages`, `recentEntryPages`, `sweepPages`, `saveEntries`, `saveLabels`, `deleteEntries`, `entryIds`, `highestLastmod`, `entryCount`. The functions `saveEntries` and `deleteEntries` stay in `VnListDatabaseDataSource`, for lot L10. `vnListDataModule` is unchanged in code: `singleOf(::VnListRepository)` also resolves the `Clock` that `:app` provides; its KDoc names the `Clock`.
+
+Guarantees:
+1. Every function and flow runs on `dispatchers.io` (`ARCH-STATE-18`).
+2. A run sends `GET` requests and `POST /ulist` only. It never writes to VNDB (`API-SYNC-1`).
+3. `lastSyncedAt == null` is the one mark of an incomplete local list.
+
+### 5. The account refresh of `:data:session`
+File `data/session/src/main/kotlin/org/vndba/data/session/SessionRepository.kt`, one function is added:
+```kotlin
+/**
+ * `GET /authinfo` with [token], then stores the username and the permissions if [token] is still the stored one.
+ * Returns the account that VNDB described. It never changes the token, the user id, `expired` or the list owner.
+ */
+suspend fun refreshAccount(token: String): Account
+```
+File `data/session/src/main/kotlin/org/vndba/data/session/datastore/SessionDataStoreDataSource.kt`, one function is added:
+```kotlin
+/** Writes the two values when the stored `TOKEN` equals [ifToken]; does nothing otherwise. One `edit`. */
+suspend fun updateAccount(
+    ifToken: String,
+    username: String,
+    permissions: Set<String>,
+)
+```
+Guarantees:
+1. Only `listread` and `listwrite` are kept, as `saveSession` does.
+2. Equal values write no byte and give no new value of `session`.
+
+### 6. The use case: `:domain:vnlist` (new module)
+`settings.gradle.kts` gains `include(":domain:vnlist")` after `include(":domain:web")`. File `domain/vnlist/build.gradle.kts` (created):
+```kotlin
+plugins {
+    id("vndba.jvm.library")
+}
+
+dependencies {
+    // `api`: `VnListSyncTrigger` and `VnListRepository` are in the public signatures.
+    api(projects.data.vnlist)
+    // `api`: `SessionRepository` is in the public constructor.
+    api(projects.data.session)
+    implementation(projects.core.logging)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.koin.core)
+
+    testImplementation(projects.core.network)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.koin.test.junit4)
+    testImplementation(libs.mockk)
+}
+```
+Directory `domain/vnlist/src/main/kotlin/org/vndba/domain/vnlist/`. File `SyncVnListUseCase.kt` (created):
+```kotlin
+/**
+ * Synchronises the list of the connected account. It does nothing without a connected session. An expected failure is
+ * swallowed, because `VnListRepository.syncState` and the session already show it; anything else is rethrown.
+ */
+class SyncVnListUseCase(
+    private val sessionRepository: SessionRepository,
+    private val vnListRepository: VnListRepository,
+) {
+    @Suppress("TooGenericExceptionCaught") // `ExpectedFailure` is an interface: it cannot be named in a catch.
+    suspend operator fun invoke(trigger: VnListSyncTrigger) {
+        val account = (sessionRepository.session.first() as? Session.Connected)?.account ?: return
+        try {
+            sessionRepository.withToken { token ->
+                vnListRepository.sync(token, account.userId, account.permissions.listRead, trigger) {
+                    sessionRepository.refreshAccount(token).permissions.listRead
+                }
+            }
+        } catch (e: Exception) {
+            if (e !is ExpectedFailure) throw e
+        }
+    }
+}
+```
+File `VnListDomainModule.kt` (created):
+```kotlin
+val vnListDomainModule: Module =
+    module {
+        includes(sessionDataModule, vnListDataModule)
+        factoryOf(::SyncVnListUseCase)
+    }
+```
+
+### 7. The startup reaction in `:app`
+File `app/src/main/kotlin/org/vndba/app/AppViewModel.kt`. The constructor and `uiState` become:
+```kotlin
+class AppViewModel(
+    sessionRepository: SessionRepository,
+    private val syncVnList: SyncVnListUseCase,
+    errorReporter: ErrorReporter,
+    private val dispatchers: AppDispatchers,
+) : ViewModel() {
+    // `exceptionHandler` and `screen` are unchanged.
+
+    /** The effect only starts the synchronisation, so the gate never waits for the network (`ARCH-STATE-17`). */
+    private val sessionReaction: Flow<Session> =
+        sessionRepository.session.onEachReporting(errorReporter) { session ->
+            if (session is Session.Connected) {
+                viewModelScope.launch(exceptionHandler + dispatchers.io) { syncVnList(VnListSyncTrigger.Automatic) }
+            }
+        }
+
+    val uiState: StateFlow<AppUiState> =
+        combine(screen, sessionReaction) { screen, _ -> AppUiState(screen = screen) }
+            .flowOn(dispatchers.io)
+            .stateIn(
+                scope = viewModelScope + exceptionHandler,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = AppUiState(screen = AppScreen.Loading),
+            )
+}
+```
+`appModule` gains `vnListDomainModule` at the end of its `includes`. `app/build.gradle.kts` gains `implementation(projects.data.session)` and `implementation(projects.domain.vnlist)`, and loses `androidTestImplementation(projects.data.session)`, which the first one covers.
+
+### 8. The banner of `:domain:designsystem`
+File `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/components/StatusBanner.kt` (created):
+```kotlin
+enum class StatusBannerTone { Info, Error }
+
+/**
+ * A persistent message above the content of a screen. The texts are prepared by the caller (`ARCH-STATE-11`). The
+ * layout is in the behaviour of lot L5.
+ */
+@Composable
+fun StatusBanner(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    tone: StatusBannerTone = StatusBannerTone.Info,
+    icon: AppIcon? = null,
+    action: StateAction? = null,
+)
+```
+
+### 9. My VN list: `:feature:vnlist`
+Directory `feature/vnlist/src/main/kotlin/org/vndba/feature/vnlist/`. File `VnListUiState.kt` (replaced):
+```kotlin
+/** What the body of the screen shows. */
+enum class VnListScreenStatus { Loading, NotConnected, TokenRejected, FirstSync, FirstSyncFailed, Empty, Content }
+
+/** The failure of the last synchronisation, ready to be shown. */
+data class VnListFailureUi(
+    val isOffline: Boolean,
+    val title: UiText,
+    val message: UiText,
+)
+
+data class VnListUiState(
+    val status: VnListScreenStatus,
+    val isRefreshing: Boolean = false,
+    val showLimitedAccess: Boolean = false,
+    val failure: VnListFailureUi? = null,
+    /** The number of entries. Not null for [VnListScreenStatus.Content] only. */
+    val count: UiText? = null,
+    /** The age of the list, or why it is incomplete. Not null for `Content` only. */
+    val detail: UiText? = null,
+)
+```
+File `SyncTimeFormat.kt` (created): `internal fun formatSyncTime(syncedAt: Instant, now: Instant, zone: ZoneId): String`.
+
+File `VnListViewModel.kt`:
+```kotlin
+class VnListViewModel(
+    sessionRepository: SessionRepository,
+    vnListRepository: VnListRepository,
+    private val syncVnList: SyncVnListUseCase,
+    private val clock: Clock,
+    errorReporter: ErrorReporter,
+    private val dispatchers: AppDispatchers,
+) : ViewModel() {
+    val uiState: StateFlow<VnListUiState>
+
+    /** Pull-to-refresh and the "Retry" buttons. Ignored while a refresh asked by this function runs. */
+    fun onRefresh()
+}
+```
+File `VnListScreen.kt`: `fun VnListScreen(uiState: VnListUiState, onOpenLogin: () -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier)`. `VnListRoute(onOpenLogin, modifier)` keeps its signature and passes `viewModel::onRefresh`. `vnListFeatureModule` includes `sessionDataModule`, `vnListDataModule` and `vnListDomainModule`. The build file gains `implementation(projects.data.vnlist)`, `implementation(projects.domain.vnlist)`.
+
+Guarantee: lot L7 replaces the two texts of `Content` by the list, and keeps the statuses, the banners, `onRefresh` and `formatSyncTime`.
+
+## Invariants
+| ID | Invariant (always true) | Tested by |
+|---|---|---|
+| L5-I1 | When a run that did a full read succeeds, the local entries are exactly the entries that VNDB returned | `VnListSyncTest.aFirstSyncMirrorsTheWholeList`, `VnListSyncTest.aManualSyncRemovesWhatVndbNoLongerReturns` in [tests](tests.md#tests) |
+| L5-I2 | `lastSyncedAt` is null until a run has succeeded, and never changes when a run fails | `VnListSyncTest.aFirstSyncThatFailsLeavesAnIncompleteList` in [tests](tests.md#tests) |
+| L5-I3 | The entries of an incremental read and the new watermark are written together or not at all | `VnListSyncTest.anInterruptedIncrementalReadSavesNothing` in [tests](tests.md#tests) |
+| L5-I4 | The incremental read stops at the first entry whose `lastmod` is strictly lower than the watermark, and saves every entry before it, the equal ones included | `VnListSyncTest.theIncrementalReadStopsAtAStrictlyLowerLastmod` in [tests](tests.md#tests) |
+| L5-I5 | A page of a full read removes local entries only inside its own range of ids | `VnListDaoTest.aFullReadPageRemovesOnlyInsideItsRange` in [tests](tests.md#tests) |
+| L5-I6 | An interrupted first synchronisation goes on after the last saved id | `VnListSyncTest.anInterruptedFirstSyncResumesAfterTheLastSavedPage` in [tests](tests.md#tests) |
+| L5-I7 | The full read is skipped, resumed or restarted as the table of [behaviour](behaviour.md#the-full-read-plan) says | `VnListSyncPlanTest.everyCaseOfTheFullReadPlan` in [tests](tests.md#tests) |
+| L5-I8 | An automatic synchronisation of a fresh list sends no request | `VnListSyncPlanTest.theBoundsOfFreshness`, `VnListSyncTest.anAutomaticSyncOfAFreshListSendsNoRequest` in [tests](tests.md#tests) |
+| L5-I9 | One run exists at a time | `VnListSyncConcurrencyTest.twoCallsShareOneRun` in [tests](tests.md#tests) |
+| L5-I10 | The local list never mixes two accounts | `VnListSyncConcurrencyTest.anotherOwnerCancelsTheRunAndClearsTheList` in [tests](tests.md#tests) |
+| L5-I11 | After `clearList()` the five tables are empty and no run writes again | `VnListSyncConcurrencyTest.clearListStopsTheRun` in [tests](tests.md#tests) |
+| L5-I12 | Every failure has one state, and a rejected token or a cancellation is not a failure of the synchronisation | `VnListSyncTest.everyFailureMapsToOneState`, `VnListSyncConcurrencyTest.aCancelledRunIsNotAFailure` in [tests](tests.md#tests) |
+| L5-I13 | A page that breaks the order of the ids, or that is empty while `more` is true, removes nothing | `VnListSyncTest.anInvalidPageRemovesNothing` in [tests](tests.md#tests) |
+| L5-I14 | A change of the permission `listread` causes a full read from the start | `VnListSyncTest.theMirrorFollowsThePermission` in [tests](tests.md#tests) |
+| L5-I15 | A synchronisation sends no request other than `GET` and `POST /ulist` | `VnListSyncTest.aFirstSyncMirrorsTheWholeList` in [tests](tests.md#tests) |
+| L5-I16 | The label 0 counts the entries whose only label, if any, is 7 | `VnListDaoTest.labelZeroCountsTheEntriesWithoutALabelOtherThanVoted` in [tests](tests.md#tests) |
+| L5-I17 | `refreshAccount` changes the username and the permissions of the stored token only | `SessionRepositoryTest.refreshAccountUpdatesTheStoredAccount`, `SessionRepositoryTest.refreshAccountOfAReplacedTokenWritesNothing` in [tests](tests.md#tests) |
+| L5-I18 | Nothing is synchronised without a connected session | `SyncVnListUseCaseTest.nothingRunsWithoutAConnectedSession` in [tests](tests.md#tests) |
+| L5-I19 | The start of the app never waits for a synchronisation | `AppViewModelTest.theGateDoesNotWaitForTheSync` in [tests](tests.md#tests) |
+| L5-I20 | A local list that is incomplete is never shown as complete | `VnListViewModelTest.everyStatusOfAConnectedSession` in [tests](tests.md#tests) |
+| L5-I21 | One refresh of the user runs at a time, and the pull indicator is shown for at least 500 ms | `VnListViewModelTest.oneRefreshRunsAtATime` in [tests](tests.md#tests) |
+| L5-I22 | The failure banner stays until a synchronisation succeeds, and the limited-access banner until the permission is back | `VnListViewModelTest.theBannersFollowTheFailureAndThePermission` in [tests](tests.md#tests) |

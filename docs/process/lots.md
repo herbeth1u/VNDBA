@@ -156,6 +156,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Known risks.** Not recorded beyond the open points above.
 
 ## L5 - Synchronisation
+**Specification.** [docs/specs/L5/](../specs/L5/README.md).
 **Scope.** The rules `API-SYNC-1` to `API-SYNC-9` ([sync](../api/sync.md)): first synchronisation, incremental synchronisation, deletion sweep, triggers, `SyncState`, distinct errors, the stale-data message.
 **Modules touched.** `:data:vnlist`, `:data:session`, `:app`, `:feature:vnlist` (state display).
 **Needs.** L4.
