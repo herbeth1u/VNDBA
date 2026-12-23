@@ -19,7 +19,7 @@ In, in order:
 7. `:feature:login`, a new module: the Login screen, its ViewModel, its strings and its seven previews (step 7).
 8. `:feature:settings` and `:feature:vnlist`: the account row and the "not logged in" and "token rejected" states; `:app`: the Login destination and `navigateOnce` (step 8).
 9. The closing of the lot: the gates, the emulator criteria and the two measurements (step 9).
-10. Six instrumented Compose tests in `:app` and a CI job that runs them without blocking (step 10).
+10. Six instrumented Compose tests in `:app` and a blocking CI job that runs them (step 10).
 
 Out:
 - Fetching the list after a login, the synchronisation of a token without `listread`, and a second call to `/authinfo` after the first synchronisation: lot L5. L4 gives it `SessionRepository.withToken` and the `Permissions` it needs.
@@ -89,7 +89,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Settings label | the row is named "VNDB account"; the documents that said "Login" are amended by step 1 | [steps](steps.md#steps) |
 | Instrumented tests: libraries | `ui-test-junit4` (BOM), `androidx.test:runner` 1.7.0, `androidx.test.ext:junit` 1.3.0; merging this specification validates them (`DEPS-5`). No Robolectric, no direct Espresso, no `ui-test-manifest`, no orchestrator | [references](references.md#prototypes-and-measurements), P7 |
 | Instrumented tests: fake server | an OkHttp interceptor in the client that Koin names `"vndb"`; no socket, no change of production code | [tests](tests.md#tests) |
-| Instrumented tests: CI | a workflow of its own, API 26 only (`minSdk`), not a required check. Making it required is a later decision of the owner, asked after 20 runs in a row without a failure caused by the emulator | [steps](steps.md#steps) |
+| Instrumented tests: CI | a workflow of its own, API 26 only (`minSdk`), a required check of `v5` from its first merge (owner, 2026-12-23, `QUAL-10`, errata E12) | [steps](steps.md#steps) |
 
 ## Reading order
 | Order | File | Read when |
@@ -109,7 +109,7 @@ The owner validates these by merging the pull request that holds this specificat
 - A token typed in the field stays in the memory of the ViewModel (`LoginViewModel.token`) until the user leaves the screen or logs in; it is never written to `SavedStateHandle`, a file or a log. The field is not restored after the process is killed, and the user types it again.
 - Login is reachable from two stacks (Settings and My VN list), so two `LoginKey` entries can exist at once; `navigateOnce` pushes it only when the current stack does not already end with it, and each stack pops it with its own back action.
 - The DataStore library is written for Kotlin Multiplatform: its JVM artifact brings `okio` and `atomicfu` into `:data:session`, both transitively, and `datastore-tink` brings `tink` (`tink-android` in `:app`) and `gson` (measured, see [references](references.md#prototypes-and-measurements)). They are not declared in the catalog.
-- The design of step 10 was read in the sources and the documentation and has not been run. Its three unproven points are the last lines of this file, each with its fallback. An emulator in CI can also fail for reasons of its own, which is why the job does not block.
+- The design of step 10 was read in the sources and the documentation and has not been run. Its three unproven points are the last lines of this file, each with its fallback. An emulator in CI can also fail for reasons of its own, and the job blocks: such a failure is read in the log, the job is rerun with `gh run rerun`, and the failure is reported to the owner. The check is never removed and no test is skipped to pass.
 
 ## Stop conditions
 Stop and ask the owner if: a step needs a library that the catalog does not hold; the token appears in a file, a log, a report, a test output or a screenshot; `AppInfo` has an implementation that this specification does not list and that cannot be given a default; the release build removes a class that the DataStore needs and the fix is not a keep rule of a few lines; the criteria 6 to 8 fail on the emulator; a replayed measurement exceeds its alert level; an architecture test forbids an edge that the table "Modules touched" lists; a rule of `AGENTS.md` blocks a step; a physical phone is the only device attached for the emulator criteria.

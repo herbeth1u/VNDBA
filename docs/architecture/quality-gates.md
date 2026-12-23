@@ -15,7 +15,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | QUAL-7 | Every guard must fail on a violating sample, not only pass on the project (gate G5). | Decided |
 | QUAL-8 | Test stack: JUnit 4.13.2, `kotlinx-coroutines-test`, Turbine 1.2.1, `koin-test`, `mockwebserver3` 5.5.1, mockk 1.14.13 (prefer fakes), Robolectric 4.18.1 only when justified. | Decided |
 | QUAL-9 | The F-Droid scanner runs in APK mode in continuous integration, with `--exit-code`. In APK mode its JSON is empty (or `{}`) and the problems are only in its log, so the verdict reads the exit code, the JSON and the log together (`checkScannerOutput`). | Decided; Measured on a clean APK (2026-12-15); Open (the flagged-APK control is the job `scanner-control` of the `release` workflow, written and not yet run) |
-| QUAL-10 | Agent "journeys" are local checks, not blocking CI tests. The blocking CI tests are classic instrumented tests on an emulator, first in a non-blocking job. | Measured |
+| QUAL-10 | Agent "journeys" are local checks, not blocking CI tests. The instrumented tests run in CI on an emulator, in a blocking job: a required check of `v5` (owner, 2026-12-23). | Measured (journeys); Decided (instrumented tests) |
 | QUAL-11 | While working, run the tests that concern the change. Before a pull request, run all tests and all guards. | Decided |
 
 ## Tools and what was measured
@@ -64,7 +64,7 @@ Timings are wall-clock on a small spike, indicative only.
 | Unsigned release build and scanner in APK mode (`release-build`) | on request | yes | no |
 | Signed release build, release asset | never | no | yes |
 | Reproducibility job (`fdroid build` and `apksigcopier`) | no | no | yes, and on demand |
-| Instrumented tests on an emulator | on request | a non-blocking job first | not decided |
+| Instrumented tests on an emulator | on request | yes, blocking, in its own workflow `instrumented-tests` (written by lot L4, step 10) | not decided |
 | Journeys (agent-driven) | yes, local | no | no |
 Status: Recommended for this distribution. The three workflows `checks`, `release-build` and `release` are written (lot L0). `release` passes `actionlint` and has not run yet.
 
@@ -83,4 +83,4 @@ A gate applies to the lot that lists it; the [roadmap](../roadmap.md) repeats th
 ## Open points
 - Per-source-set `max-line-length`.
 - Detekt on newer Kotlin syntax and type-resolution tasks.
-- Whether instrumented tests on an emulator block merges, and CI durations of `checks` and `release-build` (not measured on GitHub; the durations of `release` are in [release](../process/release.md)).
+- Whether the release CI runs the instrumented tests, the CI duration of `instrumented-tests` (measured by lot L4, step 10), and the CI durations of `checks` and `release-build` (not measured on GitHub; the durations of `release` are in [release](../process/release.md)).

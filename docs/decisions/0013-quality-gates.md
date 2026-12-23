@@ -23,7 +23,7 @@ Status: Decided; Measured on a spike.
 
 Status: Recommended.
 - In CI, a module with `@Composable` sources and an empty or missing stability report fails the check (`QUAL-6`).
-- Agent "journeys" are local checks, not blocking CI tests. The blocking CI tests are classic instrumented tests on an emulator, first in a non-blocking job (`QUAL-10`).
+- Agent "journeys" are local checks, not blocking CI tests. The blocking CI tests are classic instrumented tests on an emulator (`QUAL-10`; the blocking job is Decided, see "Open points").
 - The workflows `checks` and `release-build` are written at lot L0.
 
 ## Alternatives considered
@@ -35,7 +35,7 @@ Status: Recommended.
 | ktfmt 0.64 | Works, but formats differently and cannot be mixed with ktlint |
 | Detekt with type resolution | Not tried on the spike |
 | Relying on strong skipping instead of a stability rule | An unstable class is compared with `===`, so a new equal instance still recomposes |
-| Agent journeys as blocking CI tests | They stay local checks (`QUAL-10`); blocking tests are classic instrumented tests, first in a non-blocking job |
+| Agent journeys as blocking CI tests | They stay local checks (`QUAL-10`); blocking tests are classic instrumented tests |
 
 ## Consequences
 - A rule not covered by a check is a convention, and reviews must say so.
@@ -59,6 +59,7 @@ Wall-clock on a small spike (indicative).
 ## Open points
 - Per-source-set `max-line-length`.
 - Detekt on newer Kotlin syntax and type-resolution tasks: lot L0.
-- Whether instrumented tests on an emulator block merges, and CI durations.
+- Whether instrumented tests on an emulator block merges. Decided by the owner on 2026-12-23: yes, they run in CI in a blocking job, with no non-blocking period first.
+- CI durations.
 - Pinning GitHub Actions by commit hash. Decided in the specification of lot L0: by commit hash, with the version in a comment.
 - Gates G2 to G6 are checked at the lots that list them (see [quality gates](../architecture/quality-gates.md)).
