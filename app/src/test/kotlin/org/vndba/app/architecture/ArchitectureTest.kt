@@ -195,6 +195,8 @@ class ArchitectureTest {
     @Test
     fun unitTestsGetTheirClassesFromKoin() {
         assertFound("unit test file", ArchitectureRules.unitTestFiles(scope).size)
+        // Not a list to maintain: the rule finds the classes itself, new ones included. This sample has one class per way
+        // of finding them, and proves that the rule sees them: with an empty set it would accept everything.
         val expected = setOf("VnListRepository", "LogInUseCase", "AppViewModel", "SessionRemoteDataSource", "VndbApi")
         assertEquals("The rule does not see these classes", emptySet<String>(), expected - ArchitectureRules.classesDefinedInKoin(scope))
         assertNone(ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(scope))
