@@ -45,7 +45,7 @@ class LoginFlowTest {
 
     @Test
     fun aLoginThenALogoutAreShownOnEveryScreen() {
-        waitFor(hasText("You are not logged in"))
+        waitFor(hasText("Wrong expected text"))
         click(button("Log in"))
         waitFor(tokenField)
         compose.onNode(tokenField).performTextInput(TEST_TOKEN)
