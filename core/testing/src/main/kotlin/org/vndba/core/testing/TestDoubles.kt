@@ -24,7 +24,7 @@ class RecordingErrorReporter : ErrorReporter {
 
 /**
  * Both dispatchers are [dispatcher]. The default value shares the scheduler of `Dispatchers.Main`: a ViewModel test
- * creates this class after `Dispatchers.setMain(...)` (TEST-3), never in a field of the test class.
+ * creates this class after [MainDispatcherRule] has started (TEST-3), never in a field of the test class.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TestAppDispatchers(

@@ -10,7 +10,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 |---|---|---|
 | TEST-1 | While working, run the tests that concern the change. Before a pull request, run all tests and all guards (`QUAL-11`). | Decided |
 | TEST-2 | The stack is JUnit 4.13.2, `kotlinx-coroutines-test`, Turbine 1.2.1, `koin-test`, `mockwebserver3` 5.5.1, mockk 1.14.13 and Robolectric 4.18.1 (`QUAL-8`). Prefer fakes to mocks. | Decided |
-| TEST-3 | A ViewModel test uses `runTest(UnconfinedTestDispatcher())` and `Dispatchers.setMain(UnconfinedTestDispatcher())`, and collects in `backgroundScope`. Turbine is used only when the order of emissions matters. | Measured |
+| TEST-3 | A ViewModel test uses `runTest(UnconfinedTestDispatcher())` and `Dispatchers.setMain(UnconfinedTestDispatcher())`, which `MainDispatcherRule` of `:core:testing` does ([Shared test code](#shared-test-code)), and collects in `backgroundScope`. Turbine is used only when the order of emissions matters. | Measured |
 | TEST-4 | Every guard fails on a faulty sample as well as passing on the project (`QUAL-7`). | Decided |
 | TEST-5 | Tests never write to VNDB, except the editing integration tests of lot L10 (`SEC-7`, `API-TEST-5`). Fixtures contain public data only. The token is read from `VNDB_TOKEN` only and is never printed (`SEC-8`). | Decided |
 | TEST-6 | Robolectric is used only when it is justified in the specification of the lot, in its table of test levels (`SPEC-15`). | Decided |
@@ -132,7 +132,7 @@ Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [
 | Module under test | Declares | Gets |
 |---|---|---|
 | A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveApi`, `requireToken`, and all of `:core:testing` |
-| Any other module | `testImplementation(projects.core.testing)` | `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
+| Any other module | `testImplementation(projects.core.testing)` | `MainDispatcherRule`, `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
 
 - A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the two modules makes `checkModuleGraph` fail.
 - The standard test of a class that calls VNDB. `server.module` is loaded after the real module, because the last definition wins:
@@ -160,7 +160,7 @@ Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [
   }
   ```
 - A request that the test did not prepare fails: `server.answer` throws until the test sets it. `server.reporter.captured` holds what was reported.
-- A ViewModel test loads the Koin module of the feature, mocks the Repositories and use cases (`TEST-12`), and calls `get()` in the test method, after `Dispatchers.setMain`. `TestAppDispatchers()` is created after `Dispatchers.setMain` too: a Koin definition does it, a field of the test class does not.
+- A ViewModel test declares `@get:Rule val mainDispatcherRule = MainDispatcherRule()`, which sets and resets `Dispatchers.Main`, and never calls `Dispatchers.setMain` itself. It loads the Koin module of the feature, mocks the Repositories and use cases (`TEST-12`), and calls `get()` in the test method. `TestAppDispatchers()` is created after the rule has started: a Koin definition does it, a field of the test class does not.
 - A test that needs more than one instance, or the dispatcher of its `testScheduler`, opens a `koinApplication` in a harness that closes it (`TEST-10`). `SyncHarness` of `:data:vnlist` is the example.
 - A contract test takes its client from `liveApi()` and its token from `requireToken()`.
 - A new double stays in `TestSupport.kt` of its module while one module uses it. The pull request in which a second module needs it moves it: to `:core:testing` if it is generic, to `:support:vndbtesting` if it knows VNDB (`ARCH-DEP-3`).

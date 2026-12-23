@@ -2,19 +2,13 @@ package org.vndba.app
 
 import androidx.datastore.core.DataStore
 import com.google.crypto.tink.Aead
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.dsl.koinApplication
@@ -25,6 +19,7 @@ import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpCaller
 import org.vndba.core.testing.FakeAppInfo
+import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.vndetails.VnDetailsAccessEntity
 import org.vndba.data.vndetails.VnDetailsBlobEntity
@@ -51,13 +46,9 @@ import java.time.Clock
  * QUAL-2: Koin is checked by the manual "resolve everything" test (mandatory) and by `Module.verify()`, and a negative
  * control proves that both can fail. ViewModel tests need a main dispatcher (TEST-3).
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class AppModuleTest {
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     /** The database needs an Android `Context`: the tests replace the DAO, so the database is never built. */
     private fun unsupported(): Nothing = throw UnsupportedOperationException("The fake DAO is never queried")

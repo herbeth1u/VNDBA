@@ -10,17 +10,13 @@ import io.mockk.mockkClass
 import io.mockk.runs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -37,6 +33,7 @@ import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.session.SessionRepository
@@ -59,13 +56,16 @@ class LoginViewModelTest : KoinTest {
     private val errorReporter = RecordingErrorReporter()
 
     @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    @get:Rule
     val koinRule =
         KoinTestRule.create {
             modules(
                 loginFeatureModule,
                 module {
                     single<ErrorReporter> { errorReporter }
-                    // Created on the first use, so after `Dispatchers.setMain`.
+                    // Created on the first use, so after `MainDispatcherRule` has started.
                     single<AppDispatchers> { TestAppDispatchers() }
                 },
             )
@@ -82,15 +82,11 @@ class LoginViewModelTest : KoinTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         val sessions = session.filterNotNull()
         declareMock<SessionRepository> { every { session } returns sessions }
         logIn = declareMock { coEvery { this@declareMock.invoke(any()) } returns ACCOUNT }
         logOut = declareMock { coEvery { this@declareMock.invoke() } just runs }
     }
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
 
     /** The ViewModel of Koin, with its state collected as the Route does it. */
     private fun TestScope.collectedViewModel(): LoginViewModel {

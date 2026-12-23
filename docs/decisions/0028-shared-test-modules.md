@@ -17,7 +17,7 @@ Status: Decided by the project owner on 2026-12-23 (questions Q12 and Q13 of lot
 **The older tests (Q12).** Move the unit tests written before `TEST-13` to Koin in a step of lot L5, before its use case. A module for the shared test code is allowed.
 
 **Two modules (`ARCH-DEP-11`).**
-- `:core:testing` holds the generic doubles and helpers: `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson` and `fixture`.
+- `:core:testing` holds the generic doubles and helpers: `MainDispatcherRule`, `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson` and `fixture`.
 - `:support:vndbtesting` holds what knows VNDB: `FakeVndbServer`, `liveApi` and `requireToken`. It depends on `:core:testing`.
 - They are two because no single place works: in `:core` the module would know VNDB, and in `:support` the modules `:app`, `:feature` and `:domain` could not use it.
 - A module reaches them from a test configuration only. `checkModuleGraph` rejects a production edge to either of them, except the one from `:support:vndbtesting` to `:core:testing`.

@@ -17,7 +17,7 @@ Status: draft, last reviewed 2026-12-23
 | Journeys | Planned | `sync_first`, `sync_offline`, `sync_foreground`, and the changed first action of `login_session` (step 8 and step 9) |
 
 ### Test list
-The conventions are those of [testing](../../process/testing.md): JUnit 4, `runTest(UnconfinedTestDispatcher())`, `Dispatchers.setMain(UnconfinedTestDispatcher())` for a ViewModel (`TEST-3`), a collection in `backgroundScope`, `declareMock` for the Repositories and use cases of other modules (`TEST-12`), fakes for the rest, the class under test from Koin (`TEST-13`). No test asserts on elapsed time (`TEST-11`). An exception that crosses `coroutineScope` is compared by its class, because the test runtime can copy it.
+The conventions are those of [testing](../../process/testing.md): JUnit 4, `runTest(UnconfinedTestDispatcher())`, `MainDispatcherRule` for a ViewModel (`TEST-3`), a collection in `backgroundScope`, `declareMock` for the Repositories and use cases of other modules (`TEST-12`), fakes for the rest, the class under test from Koin (`TEST-13`). No test asserts on elapsed time (`TEST-11`). An exception that crosses `coroutineScope` is compared by its class, because the test runtime can copy it.
 
 Helpers added to `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/TestSupport.kt`:
 - `class MutableClock(var instant: Instant) : Clock()`, which moves to `:core:testing` in step 6. The tests start at `Instant.ofEpochSecond(1_800_000_000)`.
@@ -140,7 +140,7 @@ Criteria 1 to 6 are commands. The others are replayed on `emulator-5554`, with e
 11. `logcat` of the whole replay does not contain the token.
 12. `git grep -n "TOKEN_PAGE_URL" -- "*.kt"` finds the definition in `VndbLinks.kt` and its use in `LoginRoute.kt` and `VnListRoute.kt`, and nothing else in code; on the emulator, "Create a token on VNDB" of the login screen still opens the page in a custom tab.
 13. The measurements M1 to M3 are in the pull request, with the unit and "emulator, indicative".
-14. After step 6, `git grep -nE "class (CountingDispatcher|FakeAppInfo|FakeErrorReporter|MutableClock|RecordingErrorReporter|TestAppDispatchers)\b" -- "*.kt"` finds five lines, all in `core/testing/src/main`, and `git grep -nE "fakeVndbModule|fun (fixture|liveApi|requireToken)\(" -- "*/src/test/*"` finds nothing.
+14. After step 6, `git grep -nE "class (CountingDispatcher|FakeAppInfo|FakeErrorReporter|MainDispatcherRule|MutableClock|RecordingErrorReporter|TestAppDispatchers)\b" -- "*.kt"` finds six lines, all in `core/testing/src/main`, `git grep -n "Dispatchers.setMain(" -- "*.kt"` finds one line, in `MainDispatcherRule.kt`, and `git grep -nE "fakeVndbModule|fun (fixture|liveApi|requireToken)\(" -- "*/src/test/*"` finds nothing.
 15. After step 6, each module runs at least as many unit tests as before it, in the reports of `./gradlew test`: `:app` 115, `:core:logging` 6, `:data:session` 34, `:data:stats` 6, `:data:vncards` 23, `:data:vndetails` 98, `:data:vnlist` 105, `:feature:explore` 1, `:feature:login` 7, `:feature:search` 4, `:feature:settings` 2, `:feature:vnlist` 1, `:support:vndbclient` 122. `./gradlew contractTest` with `VNDB_TOKEN` passes.
 16. After step 6, `git grep -l "#shared-test-code" -- AGENTS.md docs/api docs/process` lists exactly `AGENTS.md`, `docs/api/fixtures-and-tests.md`, `docs/process/testing.md` and `docs/process/writing-specs.md`.
 

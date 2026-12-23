@@ -16,4 +16,6 @@ dependencies {
     api(libs.kotlinx.serialization.json)
     // `api`: `jsonResponse` extends `MockRequestHandleScope`.
     api(libs.ktor.client.mock)
+    // `api`: `MainDispatcherRule` is a JUnit rule.
+    api(libs.junit)
 }

@@ -100,7 +100,7 @@ Status: decided and measured on the emulator with the typing regression test (fa
 - A value class over `String` and an enum from a non-Compose module were inferred stable.
 
 ## Tests of ViewModels
-- Use `runTest(UnconfinedTestDispatcher())` together with `Dispatchers.setMain(UnconfinedTestDispatcher())` and `resetMain()`. With the default dispatcher, `backgroundScope.launch { vm.uiState.collect {} }` does not start until the test body suspends, so assertions on `.value` see the initial value (four tests failed on this).
+- Use `runTest(UnconfinedTestDispatcher())` together with `Dispatchers.setMain(UnconfinedTestDispatcher())` and `resetMain()`, which `MainDispatcherRule` of `:core:testing` does. With the default dispatcher, `backgroundScope.launch { vm.uiState.collect {} }` does not start until the test body suspends, so assertions on `.value` see the initial value (four tests failed on this).
 - Collect in `backgroundScope` and assert `vm.uiState.value` for states. Use Turbine only when the order of emissions matters.
 - Type in a field with `query.value.setTextAndPlaceCursorAtEnd(text)`, then `Snapshot.sendApplyNotifications()`: without a UI nothing else wakes the `snapshotFlow` of the ViewModel.
 - Prefer fakes to mocks.
