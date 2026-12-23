@@ -30,6 +30,7 @@ import org.vndba.data.vndetails.VnDetailsBlobEntity
 import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.LabelEntity
 import org.vndba.data.vnlist.LabelRow
+import org.vndba.data.vnlist.ListSyncEntity
 import org.vndba.data.vnlist.UlistEntity
 import org.vndba.data.vnlist.UlistLabelEntity
 import org.vndba.data.vnlist.VnEntity
@@ -69,6 +70,8 @@ class AppModuleTest {
 
             override suspend fun upsertLabels(labels: List<LabelEntity>) = unsupported()
 
+            override suspend fun upsertSyncRecord(record: ListSyncEntity) = unsupported()
+
             override suspend fun insertUlistLabels(links: List<UlistLabelEntity>) = unsupported()
 
             override suspend fun deleteUlistLabelsOf(vnIds: List<Int>) = unsupported()
@@ -87,11 +90,24 @@ class AppModuleTest {
 
             override suspend fun deleteAllVns() = unsupported()
 
+            override suspend fun deleteSyncRecord() = unsupported()
+
+            override suspend fun syncRecord(): ListSyncEntity? = unsupported()
+
+            override fun observeSyncRecord(): Flow<ListSyncEntity?> = unsupported()
+
             override suspend fun entryIds(): List<Int> = unsupported()
 
             override suspend fun highestLastmod(): Long? = unsupported()
 
             override suspend fun entryCount(): Int = unsupported()
+
+            override fun observeEntryCount(): Flow<Int> = unsupported()
+
+            override suspend fun entryIdsBetween(
+                afterId: Int,
+                throughId: Int,
+            ): List<Int> = unsupported()
 
             override fun observeCards(): Flow<List<VnListRow>> = unsupported()
 

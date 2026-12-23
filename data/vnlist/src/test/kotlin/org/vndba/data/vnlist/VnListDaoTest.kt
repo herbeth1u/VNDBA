@@ -223,6 +223,92 @@ class VnListDaoTest {
             assertEquals(emptyList<Long>(), ids())
         }
 
+    private fun record(watermark: Long) =
+        ListSyncEntity(
+            id = LIST_SYNC_ROW_ID,
+            ownerId = "u1",
+            listRead = true,
+            watermark = watermark,
+            fullReadStartedAt = null,
+            fullReadCursor = null,
+            fullReadAt = null,
+            syncedAt = null,
+        )
+
+    /** One page of a full read that holds [ids], for the ids greater than [after] and at most [through]. */
+    private suspend fun savePage(
+        ids: List<Int>,
+        after: Int,
+        through: Int,
+    ) = dao.saveFullReadPage(ids.map { vn(it) }, ids.map { ulist(it) }, ids.map { UlistLabelEntity(it, 1) }, after, through, record(1))
+
+    private suspend fun assertNoOrphan() {
+        assertEquals(0, scalar("SELECT COUNT(*) FROM vn WHERE id NOT IN (SELECT vn_id FROM ulist)"))
+        assertEquals(0, scalar("SELECT COUNT(*) FROM ulist_label WHERE vn_id NOT IN (SELECT vn_id FROM ulist)"))
+    }
+
+    @Test
+    fun aFullReadPageRemovesOnlyInsideItsRange() =
+        runTest {
+            val ids = (1..10).toList()
+            save(ids, ids.map { UlistLabelEntity(it, 1) })
+
+            // The bound 3 is outside the range and stays; the bound 7 is inside and goes.
+            savePage(listOf(4, 6), after = 3, through = 7)
+            assertEquals(listOf(1, 2, 3, 4, 6, 8, 9, 10), dao.entryIds())
+            assertNoOrphan()
+
+            savePage(emptyList(), after = 3, through = 6)
+            assertEquals("an empty page removes the whole range", listOf(1, 2, 3, 8, 9, 10), dao.entryIds())
+            assertNoOrphan()
+
+            savePage(listOf(9), after = 8, through = Int.MAX_VALUE)
+            assertEquals("up to the end", listOf(1, 2, 3, 8, 9), dao.entryIds())
+            assertNoOrphan()
+        }
+
+    @Test
+    fun theRecordIsWrittenWithTheRows() =
+        runTest {
+            val records = collecting(dao.observeSyncRecord())
+            records.awaitMatching { it == null }
+
+            dao.saveRecentEntries(listOf(vn(1)), listOf(ulist(1)), listOf(UlistLabelEntity(1, 1)), record(10))
+            records.awaitMatching { it == record(10) }
+            assertEquals(listOf(1), dao.entryIds())
+
+            dao.saveFullReadPage(listOf(vn(2)), listOf(ulist(2)), emptyList(), afterId = 1, throughId = 2, record = record(20))
+            records.awaitMatching { it == record(20) }
+            assertEquals(listOf(1, 2), dao.entryIds())
+            assertEquals(record(20), dao.syncRecord())
+            assertEquals("the second record replaces the first", 1, scalar("SELECT COUNT(*) FROM list_sync"))
+        }
+
+    @Test
+    fun labelZeroCountsTheEntriesWithoutALabelOtherThanVoted() =
+        runTest {
+            dao.upsertLabels(listOf(0, 1, 7).map { LabelEntity(it, isPrivate = false, label = "L$it") })
+            val links = mapOf(1 to emptyList(), 2 to listOf(7), 3 to listOf(1), 4 to listOf(1, 7), 5 to listOf(12))
+            save(links.keys.toList(), links.flatMap { (vnId, labels) -> labels.map { UlistLabelEntity(vnId, it) } })
+
+            val rows = collecting(dao.observeLabels()).awaitMatching { it.size == 3 }
+
+            assertEquals(mapOf(0 to 2, 1 to 2, 7 to 2), rows.associate { it.id to it.entryCount })
+        }
+
+    @Test
+    fun clearListEmptiesTheFiveTables() =
+        runTest {
+            dao.upsertLabels(listOf(LabelEntity(1, isPrivate = false, label = "Playing")))
+            dao.saveRecentEntries(listOf(vn(1)), listOf(ulist(1)), listOf(UlistLabelEntity(1, 1)), record(10))
+            val tables = listOf("vn", "ulist", "label", "ulist_label", "list_sync")
+            for (table in tables) assertEquals("$table must hold a row", 1, scalar("SELECT COUNT(*) FROM $table"))
+
+            dao.clearList()
+
+            for (table in tables) assertEquals("$table must be empty", 0, scalar("SELECT COUNT(*) FROM $table"))
+        }
+
     @Test
     fun highestLastmodAndEntryCount() =
         runTest {

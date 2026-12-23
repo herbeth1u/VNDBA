@@ -54,3 +54,19 @@ data class UlistLabelEntity(
     @ColumnInfo(name = "vn_id") val vnId: Int,
     @ColumnInfo(name = "label_id") val labelId: Int,
 )
+
+/** The id of the only row of `list_sync`. */
+internal const val LIST_SYNC_ROW_ID: Int = 0
+
+/** The bookkeeping of the mirror (`ARCH-DATA-1`): one row, or none. Instants are epoch seconds. */
+@Entity(tableName = "list_sync")
+data class ListSyncEntity(
+    @PrimaryKey val id: Int,
+    @ColumnInfo(name = "owner_id") val ownerId: String,
+    @ColumnInfo(name = "list_read") val listRead: Boolean,
+    val watermark: Long?,
+    @ColumnInfo(name = "full_read_started_at") val fullReadStartedAt: Long?,
+    @ColumnInfo(name = "full_read_cursor") val fullReadCursor: Int?,
+    @ColumnInfo(name = "full_read_at") val fullReadAt: Long?,
+    @ColumnInfo(name = "synced_at") val syncedAt: Long?,
+)

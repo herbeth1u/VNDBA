@@ -9,6 +9,7 @@ import org.vndba.data.vndetails.VnDetailsAccessEntity
 import org.vndba.data.vndetails.VnDetailsBlobEntity
 import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.LabelEntity
+import org.vndba.data.vnlist.ListSyncEntity
 import org.vndba.data.vnlist.UlistEntity
 import org.vndba.data.vnlist.UlistLabelEntity
 import org.vndba.data.vnlist.VnEntity
@@ -30,6 +31,7 @@ private const val DATABASE_NAME = "vndba.db"
         UlistEntity::class,
         LabelEntity::class,
         UlistLabelEntity::class,
+        ListSyncEntity::class,
         VnDetailsBlobEntity::class,
         VnDetailsAccessEntity::class,
     ],
