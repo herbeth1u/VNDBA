@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mechanical determinism check of VNDBA lot specifications (rules SPEC-9 to SPEC-14).
+"""Mechanical determinism check of VNDBA lot specifications (rules SPEC-9 to SPEC-15).
 
 Usage, from the repository root:
   python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>      # a specification folder: every check
@@ -33,6 +33,10 @@ VAGUE = [r"\bapproximately\b", r"\broughly\b", r"\baround \d", r"\babout \d", r"
          r"\busually\b", r"\bvarious\b", r"\bproperly\b", r"\bappropriate(ly)?\b"]
 OPEN_FORM = re.compile(r"^- (Deferred to [A-Za-z0-9]+: .+ Until then: .+|Confirm at implementation: .+ Rule: .+ Fallback: .+)$")
 RULE_ID = re.compile(r"`([A-Z]{2,6}(?:-[A-Z]{2,5})?-I?\d+)`")
+
+# SPEC-15: the levels are the first column of the test pyramid. These folders were published before the rule.
+PYRAMID = ROOT / "docs" / "process" / "testing.md"
+LEVELS_EXEMPT = {"L2", "L3", "L4"}
 
 findings = []
 
@@ -105,6 +109,49 @@ def section_bodies(text):
     return {parts[i]: parts[i + 1] for i in range(1, len(parts), 2)}
 
 
+def table_rows(text):
+    """Cells of the body rows of the first table of the text (the header and the separator are skipped)."""
+    rows = []
+    for ln in text.split("\n"):
+        if ln.startswith("|"):
+            rows.append([c.strip() for c in ln.strip().strip("|").split("|")])
+        elif rows:
+            break
+    return rows[2:]
+
+
+def test_level_rules(folder):
+    path = folder / "tests.md"
+    levels = [r[0] for r in table_rows(section_bodies(PYRAMID.read_text()).get("Test pyramid", ""))]
+    if not levels:
+        add(PYRAMID, 0, "no level found in the table of the section 'Test pyramid' (SPEC-15)")
+        return
+    body = section_bodies(path.read_text()).get("Tests", "")
+    m = re.match(r"\s*### Test levels\n(.*?)(?=^### |\Z)", body, re.M | re.S)
+    if not m:
+        add(path, 0, "the section 'Tests' must start with '### Test levels' (SPEC-15)")
+        return
+    rows = table_rows(m.group(1))
+    if [r[0] for r in rows] != levels:
+        add(path, 0, f"test levels {[r[0] for r in rows]} differ from the test pyramid {levels} (SPEC-15)")
+    if folder.name == "_template":
+        return
+    steps = folder / "steps.md"
+    numbers = set(re.findall(r"^(\d+)\. ", section_bodies(steps.read_text()).get("Steps", ""), re.M)) \
+        if steps.exists() else set()
+    for row in rows:
+        decision, detail = (row + ["", ""])[1:3]
+        if decision == "Planned":
+            cited = set(re.findall(r"\bstep (\d+)\b", detail))
+            if not cited or cited - numbers:
+                add(path, 0, f"level '{row[0]}' is planned without an existing 'step <n>' (SPEC-15)")
+        elif decision == "Not planned":
+            if not detail or re.fullmatch(r"(not (needed|applicable|planned)|none|n/a|-)\.?", detail, re.I):
+                add(path, 0, f"level '{row[0]}' is not planned and gives no reason (SPEC-15)")
+        else:
+            add(path, 0, f"level '{row[0]}': the decision is 'Planned' or 'Not planned', not '{decision}' (SPEC-15)")
+
+
 def folder_rules(folder):
     lot = folder.name
     for name in FILES:
@@ -137,6 +184,9 @@ def folder_rules(folder):
             add(tests, 0, f"invariant {inv} is covered by no test (SPEC-13)")
         for inv in sorted(covered - defined):
             add(tests, 0, f"test cites invariant {inv} that contracts.md does not define")
+
+    if tests.exists() and lot not in LEVELS_EXEMPT:
+        test_level_rules(folder)
 
     steps = folder / "steps.md"
     if steps.exists():

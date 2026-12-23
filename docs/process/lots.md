@@ -8,6 +8,7 @@ How to read this document:
 - Each lot gets a link to its specification, the folder `docs/specs/<lot-id>/`, in its section when it is specified and the specification is merged.
 - "Modules touched" is indicative. It comes from the module map of [modules](../architecture/modules.md) (`ARCH-OVR-5`: the map is indicative, the constraints are the rules).
 - "To specify before starting" lists the questions that must be answered in the specification. A question is never answered by a plausible guess (`PROC-6`).
+- "Tests required" is a minimum, not the test plan. The specification decides on every test level, Robolectric, instrumented tests and journeys included (`SPEC-15`).
 - Status words are those of the [documentation index](../README.md): Decided, Measured, Recommended, Open.
 - Known risks are the risks recorded in the documents. None is added here.
 - Gates are defined in [quality gates](../architecture/quality-gates.md) and repeated in the roadmap.

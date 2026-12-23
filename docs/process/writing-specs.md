@@ -1,7 +1,7 @@
 # Writing specifications
 
 Purpose: explain how a lot specification is written so that two implementers reach the same result, how a complex question is answered before it is specified, and how the specification is stored and checked.
-Status: draft for 5.0.0, last reviewed 2026-12-16
+Status: draft for 5.0.0, last reviewed 2026-12-23
 
 ## Rules
 | ID | Rule | Status |
@@ -20,6 +20,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-16
 | SPEC-12 | Every step of `steps.md` is numbered in execution order and has a `Files:` line (path, then created, changed or deleted), a `Symbols:` line when it writes code, and a `Done when:` line (a command that passes or an observable result). Documentation steps come first. | Recommended |
 | SPEC-13 | Every lot invariant `<lot-id>-I<n>` is defined in `contracts.md` and covered by at least one test of `tests.md`. Every test cites the invariant or the rule it verifies. Every edge case has an expected behaviour and a test. Every acceptance criterion is verifiable: a command that passes, or a threshold with its unit, number of runs and statistic. | Recommended |
 | SPEC-14 | Before the pull request, two checks run and their result is in the body of the pull request: the mechanical check (`config/specs/lint_specs.py`, zero finding) and the cold read (see [Checking determinism](#checking-determinism)). | Recommended |
+| SPEC-15 | Every test of a lot is planned in its specification, at every level. The section "Tests" of `tests.md` starts with the table `### Test levels`: one row per level of the [test pyramid](testing.md#test-pyramid), in the same order, each `Planned` with its step or `Not planned` with its reason (see [Planning the test levels](#planning-the-test-levels-spec-15)). A level is never left out and never deferred to the implementation. | Decided |
 
 ## Deterministic lots
 A lot is a unit that can be started, finished and checked alone.
@@ -29,6 +30,16 @@ A lot is a unit that can be started, finished and checked alone.
 - The acceptance criteria are checkable: a test, a measurement against a stated threshold, or an observable behaviour.
 - The tests required are named, and each new guard has a faulty sample that makes it fail (`QUAL-7`).
 - What is not in the lot is stated, so that a neighbouring lot is not started by accident.
+
+## Planning the test levels (SPEC-15)
+Lot L4 was specified without a word about Robolectric, journeys or instrumented tests, and the owner had to add them during the lot (errata E8 and E9, question Q8 and step 10 of [L4](../specs/L4/README.md)). An omission is invisible in a review; a row `Not planned` is not.
+1. Before writing `tests.md`, go through [Choosing the levels of a lot](testing.md#choosing-the-levels-of-a-lot) level by level. Start from what the JVM tests replace with a fake or a mock: each replaced part is a risk that another level covers, or that the specification accepts in writing.
+2. When the lot touches an Android module, put the choice for Robolectric, instrumented Compose tests and journeys to the owner as one question, with a recommendation for each (`SPEC-3`). The answer goes to "Questions answered".
+3. Fill the table. `Planned` names the tests and the step that writes them, as `step <n>`. `Not planned` says why, and which level covers the risk or that the risk is accepted. "Not needed" alone is not a reason.
+4. Specify each planned level completely: its tests in the tables of `tests.md`, its files in a step, its command or its replay in the acceptance criteria. A level used for the first time in the project also needs its libraries (validated by the owner, `DEPS-5`), its Gradle configuration and its CI job in the steps.
+5. List the `Not planned` rows in the body of the pull request, so that the owner sees them before merging.
+
+The folders L2, L3 and L4 were published before this rule and are exempt. If a level proves missing during a later lot, the implementer asks the owner (`SPEC-8`).
 
 ## Hypotheses, prototype, measure, opinion
 Use this method when the answer depends on a measurement or on a behaviour that has not been observed (for example the fast scroller, the sync algorithms, blobs against normalised tables, the recommendation idea).
@@ -47,7 +58,7 @@ The skeleton of each file is in [`docs/specs/_template/`](../specs/_template/REA
 | `contracts.md` | Consumes, Exposes, Invariants | What the lot takes from earlier lots (a link to the source section) and what it gives to later lots (exact signatures, formats, keys), and the numbered invariants |
 | `behaviour.md` | Behaviour, Parameters, States, Data and API, Specification | What the lot does: flows and screens, every parameter with default, unit and place, the six states, field sets and migrations, the algorithms in numbered steps with pseudo-code |
 | `steps.md` | Steps, Pull requests | The work in execution order, each step with its files, symbols and check, then the split into pull requests |
-| `tests.md` | Tests, Edge cases, Acceptance criteria, Measurements, Gates | The tests with what each proves, the edge cases with expected behaviour, the verifiable criteria, the measurements to replay and the gates with their fallback |
+| `tests.md` | Tests, Edge cases, Acceptance criteria, Measurements, Gates | The decision for each test level, the tests with what each proves, the edge cases with expected behaviour, the verifiable criteria, the measurements to replay and the gates with their fallback |
 | `references.md` | Hypotheses, Prototypes and measurements, Rejected options, Sources | The evidence behind the lot. Read only when a step or a criterion cites it |
 | `errata.md` | Errata | The corrections made during the lot, empty at the start |
 
@@ -55,9 +66,9 @@ The implementer reads `README.md`, `contracts.md`, `behaviour.md`, `steps.md` an
 
 ## Checking determinism
 Two checks, both before the pull request (`SPEC-14`).
-1. Mechanical: from the repository root, `python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>`. It checks that the seven files and their sections exist in order, the words that leave a choice open (`approximately`, `if needed`, `etc`, `some`, `should`, `TBD` and the others listed in the script), the absence of `Recommended` and `Open` outside `references.md`, the two allowed forms of an open point, links and anchors, rule IDs that no document defines, invariants without a test, and steps without `Files:` or `Done when:`. On any other document the same command runs the wording, status, link and rule-ID checks only. Its exit code is 0 only with no finding.
-   CI runs it as the job `specs` of the workflow `checks` (`.github/workflows/checks.yml`), on every pull request and on every push to `v5`. On a pull request it checks the folders `docs/specs/<lot-id>/` that the pull request changes (`git diff --name-only <base>...HEAD`), and `docs/specs/_template` too when the pull request changes `config/specs/`, `docs/specs/_template/` or this document. On a push it checks every folder. The single files `L0.md`, `L1.md` and `LA.md` are not checked. With nothing to check, the job prints "no specification to check" and exits 0: it has no `paths` filter and no `if`, so it never leaves a pull request that changes no specification pending. It runs every folder before it fails, so that one run shows all the findings. It is not a required check until the owner makes it one in the GitHub settings.
-2. Cold read: read the folder as a developer who never saw the discussion, and list every choice that is still to be made (a name, a path, a value, an order, a bound, a test). Each item found is written into the specification. The list is empty at the end. When two independent readers are available, each writes the same manifest from the folder alone (files created or changed, public signatures, test names, step order); a difference between the manifests is a gap in the specification.
+1. Mechanical: from the repository root, `python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>`. It checks that the seven files and their sections exist in order, the words that leave a choice open (`approximately`, `if needed`, `etc`, `some`, `should`, `TBD` and the others listed in the script), the absence of `Recommended` and `Open` outside `references.md`, the two allowed forms of an open point, links and anchors, rule IDs that no document defines, invariants without a test, steps without `Files:` or `Done when:`, and the table `### Test levels` (`SPEC-15`: a level missing or out of order, a decision other than the two allowed, a planned level without an existing step, a level not planned without a reason). It reads the levels from the table of the [test pyramid](testing.md#test-pyramid), so a pull request that adds a level there also adds its row to the template and to every folder that is not exempt. On any other document the same command runs the wording, status, link and rule-ID checks only. Its exit code is 0 only with no finding.
+   CI runs it as the job `specs` of the workflow `checks` (`.github/workflows/checks.yml`), on every pull request and on every push to `v5`. On a pull request it checks the folders `docs/specs/<lot-id>/` that the pull request changes (`git diff --name-only <base>...HEAD`), and `docs/specs/_template` too when the pull request changes `config/specs/`, `docs/specs/_template/` or this document. When it changes [testing](testing.md), which holds the test levels, it checks every folder and the template. On a push it checks every folder. The single files `L0.md`, `L1.md` and `LA.md` are not checked. With nothing to check, the job prints "no specification to check" and exits 0: it has no `paths` filter and no `if`, so it never leaves a pull request that changes no specification pending. It runs every folder before it fails, so that one run shows all the findings. It is not a required check until the owner makes it one in the GitHub settings.
+2. Cold read: read the folder as a developer who never saw the discussion, and list every choice that is still to be made (a name, a path, a value, an order, a bound, a test, a test level whose reason does not hold). Each item found is written into the specification. The list is empty at the end. When two independent readers are available, each writes the same manifest from the folder alone (files created or changed, public signatures, test names, step order); a difference between the manifests is a gap in the specification.
 
 ## What a specification must contain
 So that an agent can implement it alone, the folder contains, by file:
@@ -65,7 +76,7 @@ So that an agent can implement it alone, the folder contains, by file:
 - `contracts.md`: the table of consumed contracts with the link to the section that defines each one, the exposed contracts as exact code, and the invariants.
 - `behaviour.md`: the screens or flows from [navigation and screens](../product/navigation-and-screens.md) and [scope](../product/scope.md), the parameters, the six states (loading, empty, error, offline, read-only, first run), the data and API facts from the [API documents](../api/overview.md), and the algorithms.
 - `steps.md`: the steps and the split into pull requests, each reviewable alone.
-- `tests.md`: the tests required and the commands (available after lot L0), the edge cases, the acceptance criteria, the measurements and the gates of the lot with their fallback.
+- `tests.md`: the decision for each test level (`SPEC-15`), the tests required and the commands (available after lot L0), the edge cases, the acceptance criteria, the measurements and the gates of the lot with their fallback.
 - `references.md` and `errata.md`.
 
 ## Where specifications are stored

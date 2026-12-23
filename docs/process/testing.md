@@ -1,7 +1,7 @@
 # Testing
 
 Purpose: define the test pyramid of the project, which tests run when, the Koin and Robolectric policies, emulator tests, journeys, and the rules for measurements.
-Status: draft for 5.0.0, last reviewed 2026-12-21
+Status: draft for 5.0.0, last reviewed 2026-12-23
 
 The test stack and the checks are defined in [quality gates](../architecture/quality-gates.md). This document says how they are used. Build and test commands do not exist until lot L0 delivers them; commands written below as "Gradle task" are names to confirm in L0.
 
@@ -13,7 +13,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 | TEST-3 | A ViewModel test uses `runTest(UnconfinedTestDispatcher())` and `Dispatchers.setMain(UnconfinedTestDispatcher())`, and collects in `backgroundScope`. Turbine is used only when the order of emissions matters. | Measured |
 | TEST-4 | Every guard fails on a faulty sample as well as passing on the project (`QUAL-7`). | Decided |
 | TEST-5 | Tests never write to VNDB, except the editing integration tests of lot L10 (`SEC-7`, `API-TEST-5`). Fixtures contain public data only. The token is read from `VNDB_TOKEN` only and is never printed (`SEC-8`). | Decided |
-| TEST-6 | Robolectric is used only when it is justified in the pull request. | Decided (policy); Recommended (what justifies it) |
+| TEST-6 | Robolectric is used only when it is justified in the specification of the lot, in its table of test levels (`SPEC-15`). | Decided (policy); Recommended (what justifies it) |
 | TEST-7 | Agent journeys are local checks, not blocking CI tests (`QUAL-10`). | Measured |
 | TEST-8 | A measurement reports its unit, the warm-up, the number of runs, the median and the p95, cold or warm, the device, and "emulator, indicative" on an emulator. | Decided |
 | TEST-9 | Contract tests against the real API run outside continuous integration and respect the rate policy (`API-TEST-3`, `API-TEST-8`). | Decided |
@@ -35,6 +35,20 @@ From the base up. The base is large and fast; the top is small and slow.
 | Robolectric tests | Behaviour that needs the Android framework and is not worth an emulator | Robolectric | Only when justified |
 | Instrumented Compose tests | UI on a real Android runtime | `androidTest` on an emulator | Local; CI in a non-blocking job first |
 | Journeys | A critical user journey seen by an agent | The `android` CLI and an agent | Local only |
+
+## Choosing the levels of a lot
+Status: Recommended. The specification of a lot decides on every level of the table above (`SPEC-15`, [writing specs](writing-specs.md#planning-the-test-levels-spec-15)). `config/specs/lint_specs.py` reads the first column of that table: a specification repeats these names exactly.
+
+| Level | Plan it when the lot |
+|---|---|
+| Architecture tests, guards | Always: they run on every pull request. Say whether the lot adds or changes one |
+| JVM unit tests | Contains any logic |
+| DAO tests on the JVM | Adds or changes an entity, a DAO, a query or a migration |
+| Koin tests | Adds or changes a Koin module or a class that Koin creates |
+| Contract tests | Sends a new request, or relies on an API behaviour that no contract test covers |
+| Robolectric tests | Depends on Android framework classes that cannot be faked, and the real device adds nothing to the proof ([Robolectric policy](#robolectric-policy)) |
+| Instrumented Compose tests | Has a part that the JVM tests replace (Keystore, real files, navigation, Activity recreation), or a flow that crosses several screens |
+| Journeys | Adds or changes something that the user sees and does, above all where a browser, a restart or a system dialog takes part |
 
 ## Which tests run when
 | Moment | What runs |
@@ -110,7 +124,7 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 
 ## Robolectric policy
 - The default is no Robolectric. A test that can use a fake or the JVM driver does.
-- Recommended justification: the test needs Android framework classes that cannot be faked, and an emulator test would be out of proportion. The pull request states it.
+- Recommended justification: the test needs Android framework classes that cannot be faked, and an emulator test would be out of proportion. The specification of the lot states it (`SPEC-15`).
 - Robolectric is not the way to verify layouts or insets: those are checked by screenshot on the emulator.
 
 ## Emulator tests

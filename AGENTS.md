@@ -94,4 +94,4 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 ## Where specifications live
 - Product rules: `docs/product`. Technical rules: `docs/architecture`. Rule IDs such as `ARCH-DEP-1` are stable: cite them in reviews, tests and commits, and never renumber them.
 - The documents for the API, decision records, process, roadmap and skills are listed in [docs/README.md](docs/README.md). The telemetry documents are listed there too.
-- A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required.
+- A lot specification states its scope, the modules touched, the questions to answer first, the acceptance criteria and the tests required, with a decision for every test level (`SPEC-15`, [writing specs](docs/process/writing-specs.md)).
