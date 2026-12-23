@@ -56,6 +56,16 @@ class IdFilter(
     override fun toJson(): JsonElement = predicate("id", "=", JsonPrimitive(id.toString()))
 }
 
+/** The entries of the list whose VN id is strictly greater than [id]: the next page of a read by id. */
+class IdAfterFilter(
+    val id: VnId,
+) : VndbFilter() {
+    override val endpoints: Set<VndbEndpoint> = ULIST_ONLY
+    override val predicateCount: Int = 1
+
+    override fun toJson(): JsonElement = predicate("id", ">", JsonPrimitive(id.toString()))
+}
+
 class SearchFilter(
     val text: String,
 ) : VndbFilter() {

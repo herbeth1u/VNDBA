@@ -12,6 +12,9 @@ class VndbFilterJsonTest {
     fun idFilter() = assertEquals("""["id","=","v17"]""", json(IdFilter(VnId(17))))
 
     @Test
+    fun idAfterFilter() = assertEquals("""["id",">","v123"]""", json(IdAfterFilter(VnId(123))))
+
+    @Test
     fun searchFilter() = assertEquals("""["search","=","clannad"]""", json(SearchFilter("clannad")))
 
     @Test
