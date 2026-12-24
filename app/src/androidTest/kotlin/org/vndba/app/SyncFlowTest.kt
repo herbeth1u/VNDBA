@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -97,7 +98,7 @@ class SyncFlowTest {
         FakeVndb.isOffline = true
         pull()
         compose.waitFor(refreshIndicator)
-        compose.onNode(hasText("250 visual novels")).performTouchInput { swipe(center, center - Offset(0f, 240.dp.toPx())) }
+        compose.onNode(list).performTouchInput { swipeUp() }
         compose.onNode(hasText("Limited access")).assertIsNotDisplayed()
 
         gate.countDown()
@@ -105,7 +106,7 @@ class SyncFlowTest {
 
         compose.onNode(hasText("No connection")).assertIsNotDisplayed()
         compose.onNode(hasText("250 visual novels")).assertIsDisplayed()
-        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.onNode(list).performScrollToIndex(0)
         compose.waitForDisplayed(hasText("Limited access"))
         compose.waitForDisplayed(hasText("No connection"))
     }
@@ -123,6 +124,8 @@ class SyncFlowTest {
         compose.waitForDisplayed(button("Manage tokens on VNDB"))
     }
 
+    private val list = hasScrollToIndexAction()
+
     private val refreshIndicator = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
     /** "Last synchronised" says that the first synchronisation has ended: the fake can then change. */
@@ -138,10 +141,14 @@ class SyncFlowTest {
             session.repository.saveSession(TEST_TOKEN, Account("u1", "alice", Permissions(listRead = listRead, listWrite = true)))
         }
 
-    /** The threshold of Material 3 is 80 dp, and the finger moves twice as far as the indicator. */
+    /**
+     * The threshold of Material 3 is 80 dp, and the finger moves twice as far as the indicator. The gesture is on the list:
+     * on a small screen, a banner pushes the count out of sight.
+     */
     private fun pull() {
-        compose.onNode(hasText("250 visual novels")).performTouchInput {
-            swipe(center, center + Offset(0f, 240.dp.toPx()), durationMillis = 500)
+        compose.onNode(list).performTouchInput {
+            val start = topCenter + Offset(0f, 48.dp.toPx())
+            swipe(start, start + Offset(0f, 240.dp.toPx()), durationMillis = 500)
         }
     }
 
