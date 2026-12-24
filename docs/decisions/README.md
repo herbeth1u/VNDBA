@@ -62,3 +62,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0026](0026-text-field-state-in-the-view-model.md) | The state of a text field is a `TextFieldState`, owned by the ViewModel in its own `StateFlow` | Accepted. Amends 0006 | 2026-12-22 |
 | [0027](0027-list-synchronisation-by-a-full-read.md) | The list is synchronised by an incremental read and a full read by id, which replaces the deletion sweep | Accepted. Amends 0011 and 0025 | 2026-12-23 |
 | [0028](0028-shared-test-modules.md) | Shared test code lives in two test modules, and a unit test gets the class under test from Koin | Accepted | 2026-12-23 |
+| [0029](0029-display-values-in-intermediate-flows.md) | Display values are prepared in intermediate flows, and a UI state is built once | Accepted. Completes 0006 | 2026-12-24 |

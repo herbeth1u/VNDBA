@@ -1,7 +1,7 @@
 # State and ViewModels
 
 Purpose: define the state model, the ViewModel pattern, the Route and Screen split, the text field rule and the Compose stability rules.
-Status: draft for 5.0.0, last reviewed 2026-12-22
+Status: draft for 5.0.0, last reviewed 2026-12-24
 
 ## Rules
 | ID | Rule | Status |
@@ -26,6 +26,8 @@ Status: draft for 5.0.0, last reviewed 2026-12-22
 | ARCH-STATE-18 | Every `Flow` and coroutine of the app runs on the IO dispatcher by default. The dispatcher is the injected `AppDispatchers.io` of `:core:common`, never the `Dispatchers.IO` object, so that a test replaces it (`TestAppDispatchers`, created after `Dispatchers.setMain`). In a ViewModel, `flowOn(dispatchers.io)` goes upstream of `stateIn`; a coroutine is started with `launch(dispatchers.io)`. UI state and Compose stay on the main dispatcher, and CPU-bound work with no blocking call may use `dispatchers.default`; any other exception is written where it applies. `Dispatchers.IO` appears only in the file of `AppDispatchers`, which an architecture test checks. See [ADR 0021](../decisions/0021-flows-run-on-io-and-uncaught-exceptions-are-reported.md). | Decided (owner, 2026-12-16) |
 | ARCH-STATE-19 | Every coroutine scope of the app has a `CoroutineExceptionHandler` built with `errorReportingExceptionHandler` of `:core:logging`, which reports to `ErrorReporter`: in a ViewModel, `stateIn(viewModelScope + exceptionHandler, ...)` and `launch(exceptionHandler)`. The app never crashes because of an exception in a coroutine, and every such error is reported. The handler is the last net: an error that can be handled is caught where it happens, and a coroutine that failed is over (a `stateIn` stops updating). An architecture test checks that every use of `viewModelScope` in a ViewModel carries a handler, by name (any identifier that holds `handler`, not only `errorReportingExceptionHandler`). Room and DataStore reads rely on the ViewModel for the dispatcher. See [ADR 0021](../decisions/0021-flows-run-on-io-and-uncaught-exceptions-are-reported.md). | Decided (owner, 2026-12-16) |
 | ARCH-STATE-20 | Error reporting: an expected failure is never reported, and an unexpected failure is reported once, on every path (a client, `onEachReporting`, the exception handler of `ARCH-STATE-19`). A failure type that the app handles as a normal outcome (no connection, an expired token, a rate limit, a server error) implements `ExpectedFailure` of `:core:logging`; a type that does not is unexpected, so a new type is reported by default. `AppErrorReporter` is the one place that decides: it ignores an `ExpectedFailure` and an instance that it has already captured, in a debug build as well. A class that reports a failure and rethrows it rethrows the same instance. A caller that can receive an expected failure turns it into UI state and does not report it; one that lets it escape is not reported either, so the missing handling is caught by its test. See [ADR 0023](../decisions/0023-expected-failures-are-never-reported-unexpected-ones-once.md). | Decided (owner, 2026-12-20) |
+| ARCH-STATE-21 | No complex formatting (numbers, dates, plurals, assembly of texts) inside the `combine` that builds `uiState`. An intermediate flow of the ViewModel prepares it from the only sources it needs, and `uiState` combines that flow with the others, so a change of another source, such as `isRefreshing`, does not compute it again. A plain mapping of values is not complex formatting. See [ADR 0029](../decisions/0029-display-values-in-intermediate-flows.md). | Decided (owner, 2026-12-24) |
+| ARCH-STATE-22 | A ViewModel never calls `copy` on a `UiState`: the `combine` of `uiState` builds it once, with its constructor. A `copy` there usually means that an intermediate flow is missing (`ARCH-STATE-21`). Previews and tests may use `copy`. See [ADR 0029](../decisions/0029-display-values-in-intermediate-flows.md). | Decided (owner, 2026-12-24) |
 
 ## ViewModel pattern
 ```kotlin
@@ -37,9 +39,15 @@ class VnListViewModel(private val repository: VnListRepository) : ViewModel() {
     private val sortDescending = MutableStateFlow(false)
     private val message = MutableStateFlow<VnListMessageUiState?>(null)
 
+    // Prepared here, so that a new message does not prepare the rows again (ARCH-STATE-21).
+    private val rows: Flow<ImmutableList<VnRowUiState>> =
+        combine(repository.observeAll(), sortDescending) { all, desc ->
+            /* filter, sort and format, then toImmutableList() */
+        }
+
     val uiState: StateFlow<VnListUiState> =
-        combine(repository.observeAll(), sortDescending, message) { all, desc, msg ->
-            VnListUiState(/* filter and sort, then toImmutableList() */)
+        combine(rows, message) { rows, msg ->
+            VnListUiState(rows, msg) // built once, no copy (ARCH-STATE-22)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VnListUiState())
 
     fun onToggleSort() = sortDescending.update { !it }
