@@ -35,11 +35,13 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
 /** The indicator stays on the screen when `isRefreshing` goes to true and back to false between two frames. */
-private const val REFRESH_INDICATOR_MIN_MS = 500L
+private val REFRESH_INDICATOR_MIN: Duration = 500.milliseconds
 
 /** The state of My VN list: the session, the synchronisation and the number of local entries (lot L5). */
 class VnListViewModel(
@@ -101,7 +103,7 @@ class VnListViewModel(
     fun onRefresh() {
         if (!refreshing.compareAndSet(expect = false, update = true)) return
         viewModelScope.launch(exceptionHandler + dispatchers.io) {
-            val shown = launch { delay(REFRESH_INDICATOR_MIN_MS) }
+            val shown = launch { delay(REFRESH_INDICATOR_MIN) }
             try {
                 syncVnList(VnListSyncTrigger.Manual)
             } finally {

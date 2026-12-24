@@ -38,6 +38,8 @@ import org.vndba.data.session.model.Session
 import org.vndba.data.vnlist.model.VnListSyncTrigger
 import org.vndba.domain.vnlist.SyncVnListUseCase
 import org.vndba.domain.vnlist.vnListDomainModule
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** TEST-3 and TEST-12: `MainDispatcherRule`, collection in `backgroundScope`, the Repository and the use case are mocks. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -100,12 +102,12 @@ class AppViewModelTest : KoinTest {
 
             // A short absence, such as a rotation, is not a return to the foreground.
             collection.cancel()
-            advanceTimeBy(4_999)
+            advanceTimeBy(4_999.milliseconds)
             collection = backgroundScope.launch { viewModel.uiState.collect {} }
             verifySyncs(2)
 
             collection.cancel()
-            advanceTimeBy(5_000)
+            advanceTimeBy(5.seconds)
             runCurrent()
             verifySyncs(2)
             backgroundScope.launch { viewModel.uiState.collect {} }

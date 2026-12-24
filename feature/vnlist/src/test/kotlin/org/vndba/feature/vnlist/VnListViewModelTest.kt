@@ -53,6 +53,8 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 private val NOW: Instant = Instant.ofEpochSecond(1_800_000_000)
 private val SYNCED_AT: Instant = NOW.minusSeconds(60)
@@ -215,9 +217,9 @@ class VnListViewModelTest : KoinTest {
             viewModel.onRefresh()
             viewModel.onRefresh()
             coVerify(exactly = 1) { syncVnList(VnListSyncTrigger.Manual) }
-            advanceTimeBy(499)
+            advanceTimeBy(499.milliseconds)
             assertTrue(isRefreshing())
-            advanceTimeBy(1)
+            advanceTimeBy(1.milliseconds)
             runCurrent()
             assertFalse(isRefreshing())
 
@@ -225,7 +227,7 @@ class VnListViewModelTest : KoinTest {
             val end = CompletableDeferred<Unit>()
             coEvery { syncVnList(any()) } coAnswers { end.await() }
             viewModel.onRefresh()
-            advanceTimeBy(10_000)
+            advanceTimeBy(10.seconds)
             viewModel.onRefresh()
             assertTrue(isRefreshing())
             end.complete(Unit)
@@ -236,7 +238,7 @@ class VnListViewModelTest : KoinTest {
             coEvery { syncVnList(any()) } throws failure
             viewModel.onRefresh()
             assertTrue(isRefreshing())
-            advanceTimeBy(500)
+            advanceTimeBy(500.milliseconds)
             runCurrent()
             assertFalse(isRefreshing())
             expectedReports += failure
