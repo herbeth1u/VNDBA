@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -99,15 +102,17 @@ private fun RefreshableList(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val showFailure = uiState.failure != null && uiState.status != VnListScreenStatus.FirstSyncFailed
+    val listState = rememberLazyListState()
+    StayAtTopWhenBannersChange(listState, showLimitedAccess = uiState.showLimitedAccess, showFailure = showFailure)
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
     ) {
-        // No keys: with one, the list stays on the body when a banner appears above it, and the banner is out of sight.
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
             if (uiState.showLimitedAccess) {
-                item {
+                item(key = "limited") {
                     StatusBanner(
                         title = stringResource(R.string.vnlist_limited_title),
                         message = stringResource(R.string.vnlist_limited_message),
@@ -117,8 +122,8 @@ private fun RefreshableList(
                     )
                 }
             }
-            if (uiState.failure != null && uiState.status != VnListScreenStatus.FirstSyncFailed) {
-                item {
+            if (uiState.failure != null && showFailure) {
+                item(key = "failure") {
                     StatusBanner(
                         title = uiState.failure.title.asString(),
                         message = uiState.failure.message.asString(),
@@ -129,10 +134,29 @@ private fun RefreshableList(
                     )
                 }
             }
-            item {
+            item(key = "body") {
                 Box(modifier = Modifier.fillParentMaxSize()) { ListBody(uiState = uiState, onRefresh = onRefresh) }
             }
         }
+    }
+}
+
+/**
+ * The list keeps its position by key: a banner added above the first visible item would stay out of sight. When the
+ * user is at the top, the list stays there; when they have scrolled, nothing moves. The effect runs before the list is
+ * measured again, so [listState] still has the position from before the change.
+ */
+@Composable
+private fun StayAtTopWhenBannersChange(
+    listState: LazyListState,
+    showLimitedAccess: Boolean,
+    showFailure: Boolean,
+) {
+    DisposableEffect(listState, showLimitedAccess, showFailure) {
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+            listState.requestScrollToItem(0)
+        }
+        onDispose { }
     }
 }
 
