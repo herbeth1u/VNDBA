@@ -11,6 +11,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** The one token that [FakeVndb] accepts. It is made up, in the shape of a VNDB token, and was never issued. */
 internal const val TEST_TOKEN: String = "tttt-sssss-rrrrr-qqqq-ppppp-ooooo-nnnn"
@@ -44,14 +46,21 @@ internal object FakeVndb : Interceptor {
     @Volatile
     var isOffline: Boolean = false
 
+    /** While it is set and closed, every request waits, so a test can act during a synchronisation. */
+    @Volatile
+    var gate: CountDownLatch? = null
+
     fun reset() {
         unexpected.clear()
         entries = emptyList()
         permissions = allPermissions
         isOffline = false
+        gate?.countDown()
+        gate = null
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {
+        gate?.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
         if (isOffline) throw IOException("offline")
         val request = chain.request()
         val path = request.url.encodedPath

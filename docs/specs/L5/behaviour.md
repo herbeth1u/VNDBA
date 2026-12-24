@@ -19,10 +19,10 @@ The app does not synchronise in the background, does not watch the connectivity,
 ### The My VN list screen
 The top bar and the insets are unchanged. For `Loading`, `NotConnected` and `TokenRejected` the content is the one of lot L4, without pull-to-refresh. `TokenRejected` hides the list that is on the device: the banner above the list is lot L7.
 
-For the four other statuses the content of the `Scaffold` is a Material 3 `PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = onRefresh, modifier = Modifier.padding(innerPadding).fillMaxSize())` that holds a `LazyColumn(Modifier.fillMaxSize())`. Its items have no key: with keys, the list stays on the body when a banner appears above it, and the banner is out of sight. In order:
-1. When `showLimitedAccess`: `StatusBanner`, tone `Info`, icon `AppIcon.Info`, title `vnlist_limited_title`, message `vnlist_limited_message`, action `StateAction(stringResource(R.string.vnlist_limited_action), onOpenTokens)`. The Route opens `TOKEN_PAGE_URL` in a custom tab (`SEC-12`).
-2. When `failure != null` and the status is not `FirstSyncFailed`: `StatusBanner`, tone `Error`, icon `AppIcon.Offline` when `isOffline`, else `AppIcon.Error`, title and message of `failure`, action `StateAction(stringResource(R.string.vnlist_retry), onRefresh)`.
-3. Always: a `Box` with `Modifier.fillParentMaxSize()` that holds the body of the status.
+For the four other statuses the content of the `Scaffold` is a Material 3 `PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = onRefresh, modifier = Modifier.padding(innerPadding).fillMaxSize())` that holds a `LazyColumn(Modifier.fillMaxSize())`. A lazy list keeps its position by key, so a banner that appears above the body would be out of sight: when a banner appears or goes while the list is at its top, the screen calls `LazyListState.requestScrollToItem(0)`. When the user has scrolled, nothing moves. Its items, in order:
+1. key `limited`, when `showLimitedAccess`: `StatusBanner`, tone `Info`, icon `AppIcon.Info`, title `vnlist_limited_title`, message `vnlist_limited_message`, action `StateAction(stringResource(R.string.vnlist_limited_action), onOpenTokens)`. The Route opens `TOKEN_PAGE_URL` in a custom tab (`SEC-12`).
+2. key `failure`, when `failure != null` and the status is not `FirstSyncFailed`: `StatusBanner`, tone `Error`, icon `AppIcon.Offline` when `isOffline`, else `AppIcon.Error`, title and message of `failure`, action `StateAction(stringResource(R.string.vnlist_retry), onRefresh)`.
+3. key `body`, always: a `Box` with `Modifier.fillParentMaxSize()` that holds the body of the status.
 
 Each banner has the outer padding 16 dp at the start and the end, and 8 dp at the top and the bottom.
 

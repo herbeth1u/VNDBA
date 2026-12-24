@@ -4,11 +4,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -22,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
+import java.util.concurrent.CountDownLatch
 
 /** The synchronisation as My VN list shows it, on the real graph and database with [FakeVndb] in place of the network. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -69,10 +74,35 @@ class SyncFlowTest {
         compose.waitForDisplayed(hasText("No connection"))
         compose.waitFor(hasText("250 visual novels"))
         // "Retry" is ignored while the refresh of the pull still shows its indicator.
-        compose.waitUntilDoesNotExist(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), TIMEOUT_MILLIS)
+        compose.waitUntilDoesNotExist(refreshIndicator, TIMEOUT_MILLIS)
         FakeVndb.isOffline = false
         compose.click(button("Retry"))
         compose.waitUntilDoesNotExist(hasText("No connection"), TIMEOUT_MILLIS)
+    }
+
+    @Test
+    fun aFailureDoesNotMoveAListThatIsScrolled() {
+        FakeVndb.entries = entries(count = 250)
+        FakeVndb.permissions = listOf("listwrite")
+        saveSession(listRead = false)
+        compose.waitFor(hasText("Last synchronised", substring = true))
+        compose.waitForDisplayed(hasText("Limited access"))
+        val gate = CountDownLatch(1)
+        FakeVndb.gate = gate
+        FakeVndb.isOffline = true
+        pull()
+        compose.waitFor(refreshIndicator)
+        compose.onNode(hasText("250 visual novels")).performTouchInput { swipe(center, center - Offset(0f, 240.dp.toPx())) }
+        compose.onNode(hasText("Limited access")).assertIsNotDisplayed()
+
+        gate.countDown()
+        compose.waitUntilDoesNotExist(refreshIndicator, TIMEOUT_MILLIS)
+
+        compose.onNode(hasText("No connection")).assertIsNotDisplayed()
+        compose.onNode(hasText("250 visual novels")).assertIsDisplayed()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.waitForDisplayed(hasText("Limited access"))
+        compose.waitForDisplayed(hasText("No connection"))
     }
 
     /** The button is not tapped: the browser is outside the app. */
@@ -87,6 +117,8 @@ class SyncFlowTest {
         compose.waitForDisplayed(hasText("Limited access"))
         compose.waitForDisplayed(button("Manage tokens on VNDB"))
     }
+
+    private val refreshIndicator = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
     /** "Last synchronised" says that the first synchronisation has ended: the fake can then change. */
     private fun startWithASynchronisedList() {
