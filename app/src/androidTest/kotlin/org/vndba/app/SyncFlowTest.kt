@@ -24,6 +24,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.vndba.core.uitesting.TIMEOUT_MILLIS
+import org.vndba.core.uitesting.button
+import org.vndba.core.uitesting.click
+import org.vndba.core.uitesting.waitFor
+import org.vndba.core.uitesting.waitForDisplayed
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 import java.util.concurrent.CountDownLatch

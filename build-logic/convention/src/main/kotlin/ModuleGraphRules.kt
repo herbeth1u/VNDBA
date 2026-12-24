@@ -21,7 +21,7 @@ object ModuleGraphRules {
     const val EXPOSED_VOCABULARY_MODULE: String = ":support:vndbmodel"
 
     /** The modules that hold test code only (ARCH-DEP-11). */
-    val TEST_MODULES: Set<String> = setOf(":core:testing", ":support:vndbtesting")
+    val TEST_MODULES: Set<String> = setOf(":core:testing", ":core:uitesting", ":support:vndbtesting")
 
     private val vocabularyRoots = setOf("app", "feature", "domain")
 

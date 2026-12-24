@@ -127,14 +127,15 @@ After editing `.editorconfig`, run Spotless once with `--no-configuration-cache`
 - A test that builds a `koinApplication` from a top-level `val ... : Module` closes it after the test (`KoinApplication.close()`), and closes the first before it builds a second (`TEST-10`). A top-level `Module` is one object shared by every application that loads it, and its `single` definitions keep their instance until the application is closed (errata E6 of lot L2).
 
 ### Shared test code
-Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [ADR 0028](../decisions/0028-shared-test-modules.md)). Use them, and do not write a private copy of what they hold.
+Three modules hold the shared test code: two for the unit tests ([ADR 0028](../decisions/0028-shared-test-modules.md)) and one for the instrumented tests ([ADR 0030](../decisions/0030-shared-instrumented-test-helpers.md)), under `ARCH-DEP-11`. Use them, and do not write a private copy of what they hold.
 
 | Module under test | Declares | Gets |
 |---|---|---|
 | A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveVndbModule`, `requireToken`, and all of `:core:testing` |
 | Any other module | `testImplementation(projects.core.testing)` | `MainDispatcherRule`, `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
+| A module that has instrumented Compose tests | `androidTestImplementation(projects.core.uitesting)` | `TIMEOUT_MILLIS`, `button`, `openTab`, `waitFor`, `waitForDisplayed`, `click` |
 
-- A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the two modules makes `checkModuleGraph` fail.
+- A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the three modules makes `checkModuleGraph` fail.
 - The standard test of a class that calls VNDB. `server.module` is loaded after the real module, because the last definition wins:
   ```kotlin
   class StatsRemoteDataSourceTest : KoinTest {
@@ -163,7 +164,7 @@ Two modules hold the test code that more than one module needs (`ARCH-DEP-11`, [
 - A ViewModel test declares `@get:Rule val mainDispatcherRule = MainDispatcherRule()`, which sets and resets `Dispatchers.Main`, and never calls `Dispatchers.setMain` itself. It loads the Koin module of the feature, mocks the Repositories and use cases (`TEST-12`), and calls `get()` in the test method. `TestAppDispatchers()` is created after the rule has started: a Koin definition does it, a field of the test class does not.
 - A test that needs more than one instance, or the dispatcher of its `testScheduler`, opens a `koinApplication` in a harness that closes it (`TEST-10`). `SyncHarness` of `:data:vnlist` is the example.
 - A contract test follows the same pattern, with `modules(liveVndbModule())` in place of `modules(server.module)`: Koin builds the `VndbApi` of the app over the real network. It takes its token from `requireToken()`.
-- A new double stays in `TestSupport.kt` of its module while one module uses it. The pull request in which a second module needs it moves it: to `:core:testing` if it is generic, to `:support:vndbtesting` if it knows VNDB (`ARCH-DEP-3`).
+- A new double stays in `TestSupport.kt` of its module while one module uses it. The pull request in which a second module needs it moves it: to `:core:testing` if it is generic, to `:support:vndbtesting` if it knows VNDB (`ARCH-DEP-3`). A generic helper of an instrumented Compose test goes to `:core:uitesting` at once; what knows a screen of VNDBA stays in the module of the test.
 - `FakeVndb` of `:app` is not one of these doubles: it is the server of the instrumented tests, over the real HTTP stack.
 
 ## Robolectric policy

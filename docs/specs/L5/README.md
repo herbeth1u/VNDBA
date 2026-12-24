@@ -39,11 +39,12 @@ Out:
 | `:feature:vnlist` | the state, the ViewModel, the screen | adds `:data:vnlist`, `:domain:vnlist`, `:domain:web` |
 | `:app` | the entity in `@Database`, the reaction, `appModule`, the instrumented tests | adds `:data:session`, `:domain:vnlist` |
 | `:core:testing` (new, pure JVM) | the generic test doubles | `:core:common`, `:core:info`, `:core:logging` |
+| `:core:uitesting` (new, Android) | the generic helpers of the instrumented tests | none |
 | `:support:vndbtesting` (new, pure JVM) | `FakeVndbServer`, `liveVndbModule`, `requireToken` | `:core:testing`, `:support:vndbclient` |
 | `:core:logging`, `:data:stats`, `:data:vncards`, `:data:vndetails`, `:feature:explore`, `:feature:search`, `:feature:settings` | their unit tests only | none in production |
-| `build-logic` | `ModuleGraphRules`, the guard of the two test modules | not a module of the matrix |
+| `build-logic` | `ModuleGraphRules`, the guard of the three test modules | not a module of the matrix |
 
-The two test modules are reached by test configurations only, which `checkModuleGraph` enforces from step 6. No library is added. Any other module or library: stop.
+The three test modules are reached by test configurations only, which `checkModuleGraph` enforces from step 6, and from step 9 for `:core:uitesting` ([errata](errata.md), E16). No library is added. Any other module or library: stop.
 
 ## Rules applied
 - Synchronisation and API: `API-SYNC-1`, `API-SYNC-2`, `API-SYNC-3`, `API-SYNC-4`, `API-SYNC-5`, `API-SYNC-6`, `API-SYNC-7`, `API-SYNC-8`, `API-SYNC-9`, `API-CLI-2`, `API-CLI-4`, `API-CLI-13`, `API-PIT-22`, `API-PIT-23`, `API-PIT-25`, `API-PIT-28`. Step 1 amends `API-SYNC-2` to `API-SYNC-5` and `API-SYNC-7`. Owners: [sync](../../api/sync.md), [client rules](../../api/client-rules.md), [pitfalls](../../api/pitfalls.md).

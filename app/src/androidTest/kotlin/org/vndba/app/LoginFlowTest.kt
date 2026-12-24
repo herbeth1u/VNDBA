@@ -19,6 +19,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.vndba.core.network.NetworkException
+import org.vndba.core.uitesting.button
+import org.vndba.core.uitesting.click
+import org.vndba.core.uitesting.openTab
+import org.vndba.core.uitesting.waitFor
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 
