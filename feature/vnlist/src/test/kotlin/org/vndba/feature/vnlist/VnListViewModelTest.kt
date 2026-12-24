@@ -32,6 +32,7 @@ import org.koin.test.get
 import org.koin.test.mock.MockProviderRule
 import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
+import org.vndba.core.common.formatTimeOrDateTime
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
@@ -254,5 +255,5 @@ class VnListViewModelTest : KoinTest {
         assertEquals("$state, $count entries", status == VnListScreenStatus.Content, shown.count != null)
     }
 
-    private fun lastSynced(): UiText = UiText.Resource(R.string.vnlist_last_synced, persistentListOf(formatSyncTime(SYNCED_AT, NOW, ZoneId.systemDefault())))
+    private fun lastSynced(): UiText = UiText.Resource(R.string.vnlist_last_synced, persistentListOf(SYNCED_AT.formatTimeOrDateTime(NOW, ZoneId.systemDefault())))
 }

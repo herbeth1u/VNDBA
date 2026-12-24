@@ -536,7 +536,7 @@ data class VnListUiState(
     val detail: UiText? = null,
 )
 ```
-File `SyncTimeFormat.kt` (created): `internal fun formatSyncTime(syncedAt: Instant, now: Instant, zone: ZoneId): String`.
+Module `:core:common`, file `core/common/src/main/kotlin/org/vndba/core/common/InstantFormat.kt` (created): `fun Instant.formatTimeOrDateTime(now: Instant, zone: ZoneId): String`.
 
 File `VnListViewModel.kt`:
 ```kotlin
@@ -556,7 +556,7 @@ class VnListViewModel(
 ```
 File `VnListScreen.kt`: `fun VnListScreen(uiState: VnListUiState, onOpenLogin: () -> Unit, onOpenTokens: () -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier)`. `VnListRoute(onOpenLogin, modifier)` keeps its signature, reads `val context = LocalContext.current`, and passes `onOpenTokens = { context.openCustomTab(TOKEN_PAGE_URL) }` and `viewModel::onRefresh`. `vnListFeatureModule` includes `sessionDataModule`, `vnListDataModule` and `vnListDomainModule`. The build file gains `implementation(projects.data.vnlist)`, `implementation(projects.domain.vnlist)`, `implementation(projects.domain.web)`.
 
-Guarantee: lot L7 replaces the two texts of `Content` by the list, and keeps the statuses, the banners, `onRefresh` and `formatSyncTime`.
+Guarantee: lot L7 replaces the two texts of `Content` by the list, and keeps the statuses, the banners, `onRefresh` and `formatTimeOrDateTime`.
 
 ### 10. The shared test code (step 6)
 Two new pure JVM modules hold test code only. They are two because `:app`, `:feature` and `:domain` may not depend on a `:support` module (`ARCH-DEP-10`), and because `:core` holds nothing specific to VNDB (`ARCH-DEP-3`).
