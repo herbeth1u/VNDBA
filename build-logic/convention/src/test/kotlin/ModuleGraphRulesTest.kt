@@ -112,7 +112,7 @@ class ModuleGraphRulesTest {
 
     @Test
     fun aTestModuleOnAProductionClasspathFails() {
-        listOf(":core:testing", ":support:vndbtesting").forEach { testModule ->
+        listOf(":core:testing", ":core:uitesting", ":support:vndbtesting").forEach { testModule ->
             ModuleEdge.Kind.entries.forEach { kind ->
                 val violation = ModuleGraphRules.checkEdges(listOf(ModuleEdge(":data:a", testModule, kind))).single()
                 assertTrue(violation, "ARCH-DEP-11" in violation)

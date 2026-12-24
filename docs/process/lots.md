@@ -158,7 +158,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 ## L5 - Synchronisation
 **Specification.** [docs/specs/L5/](../specs/L5/README.md).
 **Scope.** The rules `API-SYNC-1` to `API-SYNC-9` ([sync](../api/sync.md)): first synchronisation, incremental synchronisation, full read, triggers, `VnListSyncState`, distinct errors, the stale-data message.
-**Modules touched.** `:core:common`, `:support:vndbclient`, `:data:session`, `:data:vnlist`, `:domain:session`, `:domain:vnlist` (new), `:domain:designsystem`, `:domain:web`, `:feature:login`, `:feature:vnlist`, `:app`, `:core:testing` (new, test code), `:support:vndbtesting` (new, test code), and the unit tests of the other modules that [step 6](../specs/L5/steps.md#steps) names.
+**Modules touched.** `:core:common`, `:support:vndbclient`, `:data:session`, `:data:vnlist`, `:domain:session`, `:domain:vnlist` (new), `:domain:designsystem`, `:domain:web`, `:feature:login`, `:feature:vnlist`, `:app`, `:core:testing` (new, test code), `:core:uitesting` (new, test code), `:support:vndbtesting` (new, test code), and the unit tests of the other modules that [step 6](../specs/L5/steps.md#steps) names.
 **Needs.** L4.
 
 **To specify before starting.** Specified in [docs/specs/L5](../specs/L5/README.md).
