@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
+import org.vndba.core.common.formatTimeOrDateTime
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.errorReportingExceptionHandler
 import org.vndba.data.session.SessionRepository
@@ -101,7 +102,7 @@ class VnListViewModel(
     private fun lastSynced(syncedAt: Instant): UiText =
         UiText.Resource(
             R.string.vnlist_last_synced,
-            persistentListOf(formatSyncTime(syncedAt, clock.instant(), ZoneId.systemDefault())),
+            persistentListOf(syncedAt.formatTimeOrDateTime(clock.instant(), ZoneId.systemDefault())),
         )
 }
 

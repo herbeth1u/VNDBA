@@ -55,7 +55,7 @@ Each banner has the outer padding 16 dp at the start and the end, and 8 dp at th
 - `failure` is null when `syncState.failure` is null. Otherwise `isOffline` is true for `Offline` only, `title` comes from the table of the strings, and `message` is "Last synchronised" with the time when `lastSyncedAt` is not null, else `vnlist_incomplete_short`. For `FirstSyncFailed` the message is `vnlist_first_sync_failed_message`.
 - `failure` stays shown while a new run is in progress: a run clears it when it succeeds.
 - `count` is `UiText.Plural(R.plurals.vnlist_count, quantity = n, args = [n])`, where the argument is `NumberFormat.getIntegerInstance(Locale.ENGLISH).format(n)`: "1 visual novel", "527 visual novels", "1,250 visual novels".
-- The time is `formatSyncTime(lastSyncedAt, clock.instant(), ZoneId.systemDefault())`, computed when the state is computed. A screen that stays open over midnight keeps its text until the next change of the state.
+- The time is `lastSyncedAt.formatTimeOrDateTime(clock.instant(), ZoneId.systemDefault())`, computed when the state is computed. A screen that stays open over midnight keeps its text until the next change of the state.
 
 ### The strings
 All in `feature/vnlist/src/main/res/values/strings.xml`. The existing strings are unchanged.
@@ -325,4 +325,4 @@ onRefresh():
 The indicator of `PullToRefreshBox` stays on the screen when `isRefreshing` goes to true and back to false between two frames; the 500 ms avoid it. An automatic synchronisation never shows the pull indicator.
 
 ### The time of the last synchronisation
-`formatSyncTime(syncedAt, now, zone)` compares the two dates in `zone`. The same date gives the pattern `HH:mm`; any other date, past or future, gives `d MMM yyyy, HH:mm`. Both use `DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH)`. Examples: "14:32", "3 Dec 2026, 09:05".
+`Instant.formatTimeOrDateTime(now, zone)`, an extension of `:core:common`, compares the two dates in `zone`. The same date gives the pattern `HH:mm`; any other date, past or future, gives `d MMM yyyy, HH:mm`. Both use `DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH)`. Examples: "14:32", "3 Dec 2026, 09:05".

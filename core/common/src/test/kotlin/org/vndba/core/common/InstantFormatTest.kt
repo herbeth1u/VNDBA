@@ -1,4 +1,4 @@
-package org.vndba.feature.vnlist
+package org.vndba.core.common
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -7,7 +7,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 
-class SyncTimeFormatTest {
+class InstantFormatTest {
     private val now = Instant.parse("2026-12-03T14:32:00Z")
 
     @Test
@@ -25,8 +25,8 @@ class SyncTimeFormatTest {
         try {
             for (locale in listOf(Locale.ENGLISH, Locale.FRANCE)) {
                 Locale.setDefault(locale)
-                for ((syncedAt, expected) in rows) {
-                    assertEquals("$syncedAt in $locale", expected, formatSyncTime(Instant.parse(syncedAt), now, ZoneOffset.UTC))
+                for ((instant, expected) in rows) {
+                    assertEquals("$instant in $locale", expected, Instant.parse(instant).formatTimeOrDateTime(now, ZoneOffset.UTC))
                 }
             }
         } finally {
@@ -36,7 +36,7 @@ class SyncTimeFormatTest {
         // 14:59 and 15:01 are the same day in UTC. In Tokyo, 9 hours ahead, midnight is between them.
         val before = Instant.parse("2026-12-03T14:59:00Z")
         val after = Instant.parse("2026-12-03T15:01:00Z")
-        assertEquals("14:59", formatSyncTime(before, after, ZoneOffset.UTC))
-        assertEquals("3 Dec 2026, 23:59", formatSyncTime(before, after, ZoneId.of("Asia/Tokyo")))
+        assertEquals("14:59", before.formatTimeOrDateTime(after, ZoneOffset.UTC))
+        assertEquals("3 Dec 2026, 23:59", before.formatTimeOrDateTime(after, ZoneId.of("Asia/Tokyo")))
     }
 }
