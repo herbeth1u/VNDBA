@@ -145,7 +145,7 @@ fun pageJson(
 internal class SyncHarness(
     entries: List<FakeListEntry>,
     dispatcher: CoroutineDispatcher,
-    clockOf: (MutableClock) -> Clock = { it },
+    daoOf: (VnListDao) -> VnListDao = { it },
 ) : AutoCloseable {
     val list = FakeVndbList(entries)
     private val server = FakeVndbServer(answer = list.handler)
@@ -158,9 +158,9 @@ internal class SyncHarness(
             modules(
                 server.module,
                 module {
-                    single { database.vnListDao() }
+                    single { daoOf(database.vnListDao()) }
                     single<AppDispatchers> { TestAppDispatchers(dispatcher) }
-                    single<Clock> { clockOf(clock) }
+                    single<Clock> { clock }
                 },
             )
         }
