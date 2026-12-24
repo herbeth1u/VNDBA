@@ -1,0 +1,391 @@
+# Lot L6 - Contracts
+Purpose: define exactly what lot L6 consumes and what it exposes, so that later lots depend on these names and on nothing else.
+Status: draft, last reviewed 2026-12-24
+
+## Consumes
+| Source lot | Contract used | Where it is defined |
+|---|---|---|
+| LA | `AppViewModel`, `AppUiState`, `AppScreen`, `AppRoute`, `onEachReporting`, `errorReportingExceptionHandler`, `ErrorReporter`, `ExpectedFailure`, `AppDispatchers`, `AppInfo` | [LA](../LA.md) |
+| L1 | `VndbaTheme(darkTheme, dynamicColor, content)`, `AppTopBar`, `LoadingBar`, `MessageEffect`, `MessageUiState`, `UiText`, `AppNavigator.navigateOnce` and `goBack`. Real names and paths are read in the code, under `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/` and `app/src/main/kotlin/org/vndba/app/navigation/` | [L1](../L1.md) |
+| L4 | `AppInfo.dataStoreDirectory`, the pattern of `sessionDataModule`, `settingsEntries`, `SettingsScreen`, `SessionTestRule`, `FakeVndb` | [L4 contracts](../L4/contracts.md#exposes) |
+| L5 | the reaction of `AppViewModel` on the session, `:core:testing`, `:core:uitesting`, `scrollAndClick` of `:app` | [L5 contracts](../L5/contracts.md#exposes) |
+
+## Exposes
+Every block gives the module, the file path from the repository root, the exact code, then the guarantees. Visibility is public unless the code says `internal` or `private`. Imports are not written. Names that a block does not list (private helpers) are the implementer's, and no other file may depend on them. A code block that ends a signature without a body leaves the body to [behaviour](behaviour.md#specification).
+
+### 1. The model of `:data:preferences` (new module)
+File `data/preferences/src/main/kotlin/org/vndba/data/preferences/model/UserPreferences.kt`.
+```kotlin
+enum class ThemeMode { System, Light, Dark }
+
+enum class TitlesLanguage { Romanized, Original }
+
+/** [value] is the spoiler level of the kana API. */
+enum class SpoilerLevel(
+    val value: Int,
+) {
+    Hide(0),
+    Minor(1),
+    All(2),
+}
+
+enum class SexualLevel { Safe, Suggestive, Explicit }
+
+enum class ViolenceLevel { Safe, Violent, Brutal }
+
+/** Every preference with its default (`PREF-1`). No other place of the project repeats a default. */
+data class UserPreferences(
+    val themeMode: ThemeMode = ThemeMode.System,
+    val dynamicColors: Boolean = true,
+    val titlesLanguage: TitlesLanguage = TitlesLanguage.Romanized,
+    val spoilerLevel: SpoilerLevel = SpoilerLevel.Hide,
+    val spoilIfFinished: Boolean = false,
+    val sexualLevel: SexualLevel = SexualLevel.Safe,
+    val violenceLevel: ViolenceLevel = ViolenceLevel.Safe,
+    val resetFiltersAtStartup: Boolean = false,
+)
+```
+The entries of `SpoilerLevel`, `SexualLevel` and `ViolenceLevel` are declared from the mildest to the strongest, and the code compares them by this order.
+
+### 2. The rules of `:data:preferences`
+File `data/preferences/src/main/kotlin/org/vndba/data/preferences/model/ContentRules.kt`.
+```kotlin
+fun sexualLevelOf(score: Double?): SexualLevel
+
+fun violenceLevelOf(score: Double?): ViolenceLevel
+
+/** True when an image with these two scores is blurred. */
+fun UserPreferences.blursImage(
+    sexual: Double?,
+    violence: Double?,
+): Boolean
+
+/** The spoiler level to apply to one visual novel. [isFinished] is true when the entry of the user has the label 2. */
+fun UserPreferences.spoilerLevelFor(isFinished: Boolean): SpoilerLevel
+```
+They are pure. The bounds are in [behaviour](behaviour.md#the-level-of-an-image).
+
+### 3. The storage of `:data:preferences`
+File `data/preferences/src/main/kotlin/org/vndba/data/preferences/datastore/PreferenceKeys.kt`.
+```kotlin
+internal object PreferenceKeys {
+    val THEME = stringPreferencesKey("theme")
+    val DYNAMIC_COLORS = booleanPreferencesKey("dynamic_colors")
+    val TITLES_LANGUAGE = stringPreferencesKey("titles_language")
+    val SPOILER_LEVEL = stringPreferencesKey("spoiler_level")
+    val SPOIL_IF_FINISHED = booleanPreferencesKey("spoil_if_finished")
+    val SEXUAL_LEVEL = stringPreferencesKey("sexual_level")
+    val VIOLENCE_LEVEL = stringPreferencesKey("violence_level")
+    val RESET_FILTERS = booleanPreferencesKey("reset_filters_at_startup")
+}
+```
+File `data/preferences/src/main/kotlin/org/vndba/data/preferences/datastore/PreferenceMapping.kt`.
+```kotlin
+internal val ThemeMode.storedValue: String
+internal val TitlesLanguage.storedValue: String
+internal val SpoilerLevel.storedValue: String
+internal val SexualLevel.storedValue: String
+internal val ViolenceLevel.storedValue: String
+
+internal fun Preferences.toUserPreferences(): UserPreferences
+```
+Each `storedValue` is an exhaustive `when` over the entries, never the `name` of the entry, so a rename in Kotlin does not change the file:
+
+| Type | Stored values, in the order of the entries |
+|---|---|
+| `ThemeMode` | `system`, `light`, `dark` |
+| `TitlesLanguage` | `romanized`, `original` |
+| `SpoilerLevel` | `hide`, `minor`, `all` |
+| `SexualLevel` | `safe`, `suggestive`, `explicit` |
+| `ViolenceLevel` | `safe`, `violent`, `brutal` |
+
+A key, its type and a stored value never change after this lot.
+
+File `data/preferences/src/main/kotlin/org/vndba/data/preferences/datastore/PreferencesDataStoreFactory.kt`.
+```kotlin
+internal const val PREFERENCES_FILE_NAME: String = "preferences.preferences_pb"
+
+internal fun createPreferencesDataStore(
+    directory: File,
+    scope: CoroutineScope,
+    onCorruption: (CorruptionException) -> Unit,
+): DataStore<Preferences>
+```
+File `data/preferences/src/main/kotlin/org/vndba/data/preferences/datastore/PreferencesDataStoreDataSource.kt`.
+```kotlin
+/** The only class that reads or writes the file of the preferences (`ARCH-MOD-12`). */
+internal class PreferencesDataStoreDataSource(
+    private val store: DataStore<Preferences>,
+    private val errorReporter: ErrorReporter,
+) {
+    val preferences: Flow<UserPreferences>
+
+    /** Writes one key in one `edit`. Throws an `IOException` when the file cannot be read or written. */
+    suspend fun <T> save(
+        key: Preferences.Key<T>,
+        value: T,
+    )
+}
+```
+
+### 4. The Repository of `:data:preferences`
+File `data/preferences/src/main/kotlin/org/vndba/data/preferences/PreferencesRepository.kt`.
+```kotlin
+class PreferencesRepository internal constructor(
+    private val local: PreferencesDataStoreDataSource,
+) {
+    /** The stored preferences, or the defaults. It always emits, and a file that cannot be read never makes it fail. */
+    val preferences: Flow<UserPreferences>
+
+    suspend fun setThemeMode(value: ThemeMode)
+
+    suspend fun setDynamicColors(value: Boolean)
+
+    suspend fun setTitlesLanguage(value: TitlesLanguage)
+
+    suspend fun setSpoilerLevel(value: SpoilerLevel)
+
+    suspend fun setSpoilIfFinished(value: Boolean)
+
+    suspend fun setSexualLevel(value: SexualLevel)
+
+    suspend fun setViolenceLevel(value: ViolenceLevel)
+
+    suspend fun setResetFiltersAtStartup(value: Boolean)
+}
+```
+- `preferences` is the flow of the DataSource. Each setter calls `save` once, with the key of the preference and its `storedValue` or its Boolean. A value equal to the default is stored too: it is a choice of the user, and a later change of the default does not touch it.
+- A setter throws what `save` throws. The caller shows the failure.
+
+File `data/preferences/src/main/kotlin/org/vndba/data/preferences/PreferencesDataModule.kt`.
+```kotlin
+/** The qualifier of the scope in which the DataStore of the preferences lives. A test replaces it. */
+internal const val PREFERENCES_STORE_SCOPE: String = "preferences-store"
+
+val preferencesDataModule: Module
+```
+The module has three definitions, written as those of `sessionDataModule`: `single<CoroutineScope>(named(PREFERENCES_STORE_SCOPE))`, `single { PreferencesDataStoreDataSource(...) }` and `singleOf(::PreferencesRepository)`. It includes no other module. The DataStore is not a definition of its own. `:app` provides `AppInfo`, `AppDispatchers` and `ErrorReporter`.
+
+File `data/preferences/build.gradle.kts`: plugin `vndba.jvm.library`; `implementation` of `projects.core.common`, `projects.core.info`, `projects.core.logging`, `libs.androidx.datastore.preferences`, `libs.koin.core`; `api` of `libs.kotlinx.coroutines.core`; `testImplementation` of `projects.core.testing`, `libs.kotlinx.coroutines.test`, `libs.koin.test`, `libs.koin.test.junit4`.
+
+### 5. The theme of the app in `:app`
+File `app/src/main/kotlin/org/vndba/app/AppUiState.kt`. `AppScreen` is unchanged.
+```kotlin
+/** The two preferences that the root of the UI applies. */
+data class AppTheme(
+    val mode: ThemeMode,
+    val dynamicColors: Boolean,
+)
+
+internal fun UserPreferences.toAppTheme(): AppTheme = AppTheme(mode = themeMode, dynamicColors = dynamicColors)
+
+internal fun isDarkTheme(
+    mode: ThemeMode,
+    systemInDarkTheme: Boolean,
+): Boolean
+
+data class AppUiState(
+    val screen: AppScreen,
+    val theme: AppTheme,
+)
+```
+File `app/src/main/kotlin/org/vndba/app/SystemNightMode.kt`.
+```kotlin
+/** Gives the theme of the app to the system, which draws the splash of the next start with it. */
+fun interface SystemNightMode {
+    fun setMode(mode: ThemeMode)
+}
+
+class AndroidSystemNightMode(
+    private val context: Context,
+) : SystemNightMode {
+    override fun setMode(mode: ThemeMode)
+}
+```
+File `app/src/main/kotlin/org/vndba/app/SystemBarsEffect.kt`.
+```kotlin
+/** Keeps the icons of the system bars readable when the theme of the app differs from the one of the system. */
+@Composable
+internal fun SystemBarsEffect(darkTheme: Boolean)
+```
+File `app/src/main/kotlin/org/vndba/app/AppViewModel.kt`. The constructor becomes:
+```kotlin
+class AppViewModel(
+    sessionRepository: SessionRepository,
+    preferencesRepository: PreferencesRepository,
+    private val syncVnList: SyncVnListUseCase,
+    systemNightMode: SystemNightMode,
+    errorReporter: ErrorReporter,
+    private val dispatchers: AppDispatchers,
+) : ViewModel()
+```
+`appStateModule` gains `single<SystemNightMode> { AndroidSystemNightMode(androidContext()) }`, `appModule` includes `preferencesFeatureModule` after `settingsFeatureModule`, and `app/build.gradle.kts` gains `implementation(projects.feature.preferences)` after `projects.feature.settings` and `implementation(projects.data.preferences)` after `projects.data.session`.
+
+### 6. The design system
+File `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/theme/Theme.kt`. One function is added, and `colorSchemeFor` calls it in place of its own comparison.
+```kotlin
+/** False below Android 12 (API 31), where [VndbaTheme] ignores `dynamicColor`. */
+fun areDynamicColorsAvailable(): Boolean = Build.VERSION.SDK_INT >= DYNAMIC_COLOR_MIN_SDK
+```
+
+### 7. The Preferences screen: `:feature:preferences` (new module)
+All files are in `feature/preferences/src/main/kotlin/org/vndba/feature/preferences/`.
+
+`PreferencesKey.kt`, `PreferencesEntries.kt`, `PreferencesFeatureModule.kt`:
+```kotlin
+@Serializable
+data object PreferencesKey : NavKey
+
+fun EntryProviderScope<NavKey>.preferencesEntries(onBack: () -> Unit)
+
+/** Includes `preferencesDataModule` and declares `viewModelOf(::PreferencesViewModel)`. */
+val preferencesFeatureModule: Module
+```
+`PreferencesUiState.kt`:
+```kotlin
+/** [choices] is null until the store has answered. */
+data class PreferencesUiState(
+    val choices: PreferencesChoices?,
+    val message: PreferencesMessageUiState?,
+)
+
+data class PreferencesChoices(
+    val themeMode: ThemeMode,
+    val dynamicColors: Boolean,
+    val titlesLanguage: TitlesLanguage,
+    val spoilerLevel: SpoilerLevel,
+    val spoilIfFinished: Boolean,
+    val sexualLevel: SexualLevel,
+    val violenceLevel: ViolenceLevel,
+    val resetFiltersAtStartup: Boolean,
+)
+
+sealed interface PreferencesMessageUiState : MessageUiState {
+    data object SaveFailed : PreferencesMessageUiState {
+        override val text: UiText = UiText.Resource(R.string.preferences_save_failed)
+        override val actionLabel: UiText? = null
+    }
+}
+
+/** One change made by the user. */
+sealed interface PreferenceChange {
+    data class Theme(val mode: ThemeMode) : PreferenceChange
+
+    data class DynamicColors(val enabled: Boolean) : PreferenceChange
+
+    data class Titles(val language: TitlesLanguage) : PreferenceChange
+
+    data class Spoilers(val level: SpoilerLevel) : PreferenceChange
+
+    data class SpoilIfFinished(val enabled: Boolean) : PreferenceChange
+
+    data class Sexual(val level: SexualLevel) : PreferenceChange
+
+    data class Violence(val level: ViolenceLevel) : PreferenceChange
+
+    data class ResetFilters(val enabled: Boolean) : PreferenceChange
+}
+```
+`PreferencesViewModel.kt`:
+```kotlin
+class PreferencesViewModel(
+    private val repository: PreferencesRepository,
+    private val errorReporter: ErrorReporter,
+    dispatchers: AppDispatchers,
+) : ViewModel() {
+    val uiState: StateFlow<PreferencesUiState>
+
+    fun onChange(change: PreferenceChange)
+
+    fun onMessageShown()
+}
+```
+`PreferencesRoute.kt` and `PreferencesScreen.kt`:
+```kotlin
+@Composable
+fun PreferencesRoute(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+)
+
+@Composable
+fun PreferencesScreen(
+    uiState: PreferencesUiState,
+    dynamicColorsAvailable: Boolean,
+    onChange: (PreferenceChange) -> Unit,
+    onMessageShown: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+)
+```
+`PreferenceControls.kt`, the four controls of the screen:
+```kotlin
+@Composable
+internal fun PreferenceSection(title: String)
+
+@Composable
+internal fun SwitchPreference(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+)
+
+/** A row of segments, one of which is selected. */
+@Composable
+internal fun ChoicePreference(
+    title: String,
+    labels: ImmutableList<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+)
+
+/** A discrete slider with one stop per label. It shows the labels and never a number. */
+@Composable
+internal fun LevelPreference(
+    title: String,
+    labels: ImmutableList<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+)
+```
+File `feature/preferences/build.gradle.kts`: a copy of `feature/settings/build.gradle.kts` with the namespace `org.vndba.feature.preferences` and `projects.data.preferences` in place of `projects.data.session`.
+
+### 8. The Settings hub: `:feature:settings`
+```kotlin
+fun EntryProviderScope<NavKey>.settingsEntries(
+    onOpenLogin: () -> Unit,
+    onOpenPreferences: () -> Unit,
+)
+
+@Composable
+fun SettingsRoute(
+    onOpenLogin: () -> Unit,
+    onOpenPreferences: () -> Unit,
+    modifier: Modifier = Modifier,
+)
+
+@Composable
+fun SettingsScreen(
+    uiState: SettingsUiState,
+    onOpenLogin: () -> Unit,
+    onOpenPreferences: () -> Unit,
+    modifier: Modifier = Modifier,
+)
+```
+`SettingsUiState` and `SettingsViewModel` do not change, except the KDoc of the ViewModel (step 3). `:feature:settings` does not depend on `:feature:preferences` (`ARCH-MOD-8`).
+
+## Invariants
+| ID | Invariant (always true) | Tested by |
+|---|---|---|
+| L6-I1 | Without a file, `preferences` emits `UserPreferences()`, whose eight values are the defaults of [preferences](../../product/preferences.md) | `PreferencesRepositoryTest.withoutAFileEveryPreferenceHasItsDefault` in [tests](tests.md#tests) |
+| L6-I2 | A saved value is read again after the process ends, and saving one preference changes no other key | `PreferencesRepositoryTest.everyValueSurvivesARestart`, `PreferencesRepositoryTest.aSetterWritesOnlyItsKey` in [tests](tests.md#tests) |
+| L6-I3 | A stored value that the app does not know reads as the default of this preference only | `PreferencesRepositoryTest.anUnknownValueReadsAsTheDefaultOfItsPreference` in [tests](tests.md#tests) |
+| L6-I4 | `preferences` always emits: a corrupted file and a file that cannot be read give the defaults and are reported | `PreferencesRepositoryTest.aCorruptedFileGivesTheDefaultsAndIsReportedOnce`, `PreferencesRepositoryTest.anUnreadableFileGivesTheDefaultsAndIsReported` in [tests](tests.md#tests) |
+| L6-I5 | An image is blurred when at least one of its two levels is above the level chosen for it, and an image without a score has the highest level | `ContentRulesTest.anImageIsBlurredAboveEitherLevel`, `ContentRulesTest.theBoundsOfTheTwoScores` in [tests](tests.md#tests) |
+| L6-I6 | A finished visual novel is shown with the level `All` when "Spoil me if finished" is on, and every other case has the default level | `ContentRulesTest.theSpoilerLevelOfAVisualNovel` in [tests](tests.md#tests) |
+| L6-I7 | The changes are saved one after the other in the order of the taps, and the last one wins | `PreferencesViewModelTest.theChangesAreSavedInTheOrderOfTheTaps` in [tests](tests.md#tests) |
+| L6-I8 | A write that has started ends, even when the screen is closed | `PreferencesViewModelTest.aStartedWriteEndsAfterTheScreenIsClosed` in [tests](tests.md#tests) |
+| L6-I9 | A control shows the stored value: after a failed write it still shows the former one, with a message | `PreferencesViewModelTest.aFailedWriteShowsAMessageAndKeepsTheValue` in [tests](tests.md#tests) |
+| L6-I10 | The splash stays until the preferences are read, so no frame is drawn with another theme | `AppViewModelTest.theGateWaitsForThePreferences` in [tests](tests.md#tests) |
+| L6-I11 | The mode given to the system is the stored theme, at every start and after every change | `AppViewModelTest.theSystemReceivesTheStoredTheme` in [tests](tests.md#tests) |

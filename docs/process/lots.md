@@ -169,6 +169,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Known risks.** The algorithms were not run against live writes. Cost of the first synchronisation: 9 requests, 408 KB ([sync](../api/sync.md#costs)).
 
 ## L6 - Settings and Preferences
+**Specification.** [docs/specs/L6/](../specs/L6/README.md).
 **Scope.** The Settings hub (Preferences, Login), theme, default spoiler level, "Spoil me if finished", NSFW (blur), "reset filters at startup", titles language. The preferences snapshot at startup (`PROD-7`). Default values everywhere ([preferences](../product/preferences.md)).
 **Modules touched.** `:feature:settings`, `:feature:preferences`, `:data:preferences`, `:data:config`, `:app`.
 **Needs.** L1.
