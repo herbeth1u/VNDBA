@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Synchronisation offline">
+    <description>
+        Checks that a failed synchronisation keeps the list and shows a banner until a retry succeeds (lot L5, criterion
+        8).
+        Before the journey, and outside it, log in with the real token and wait until My VN list shows "Last
+        synchronised" with a time, then turn the airplane mode on. Start the journey at least one minute after that time,
+        so that the new time differs. The token is never typed by the journey.
+    </description>
+    <actions xml:space="preserve">
+        <action>Verify that the My VN list screen shows a number of visual novels and "Last synchronised" with a time, and no banner. Remember the number and the time</action>
+        <action>Pull down from the number of visual novels to refresh the list</action>
+        <action>Verify that a banner "No connection" with a "Retry" button is shown, and that the number of visual novels has not changed. Wait up to 30 seconds for it</action>
+        <action>Tap the "Settings" destination of the navigation bar</action>
+        <action>Verify that the Settings screen is shown</action>
+        <action>Tap the "My VN list" destination of the navigation bar</action>
+        <action>Verify that the banner "No connection" is still shown</action>
+        <action>Without leaving the app, open the quick settings panel, turn the airplane mode off, wait until the device has a network connection, then close the panel</action>
+        <action>Verify that the banner "No connection" is still shown</action>
+        <action>Tap the "Retry" button</action>
+        <action>Verify that the banner "No connection" is gone and that "Last synchronised" shows a newer time. Wait up to 30 seconds for it</action>
+    </actions>
+</journey>

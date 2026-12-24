@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Synchronisation at the return to the foreground">
+    <description>
+        Checks that the list is synchronised by itself when the user comes back to the app (lot L5, criterion 8).
+        Before the journey, and outside it, log in with the real token, wait until My VN list shows "Last synchronised"
+        with a time, and note that time. Then press the Home key and wait 5 minutes and 30 seconds: a list synchronised
+        less than 5 minutes ago is not synchronised again. The token is never typed by the journey.
+    </description>
+    <actions xml:space="preserve">
+        <action>Open the recent apps and tap VNDBA</action>
+        <action>Verify that the My VN list screen shows a number of visual novels at once, and that no pull indicator appears at the top of the list</action>
+        <action>Verify, without a gesture on the list, that "Last synchronised" shows a newer time than the one noted before the journey. Wait up to 30 seconds for it</action>
+        <action>Verify that no banner is shown</action>
+    </actions>
+</journey>
