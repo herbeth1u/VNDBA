@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,27 +58,38 @@ class VnListViewModel(
 
     private val refreshing = MutableStateFlow(false)
 
-    val uiState: StateFlow<VnListUiState> =
+    /** The texts are prepared here, not in [uiState]: a change of [refreshing] does not prepare them again. */
+    private val content: Flow<ListContent> =
         combine(
             sessionRepository.session,
             vnListRepository.syncState,
             vnListRepository.observeEntryCount(),
-            refreshing,
-        ) { session, syncState, entryCount, isRefreshing ->
+        ) { session, syncState, entryCount ->
             when (session) {
                 Session.NotConnected -> {
-                    VnListUiState(VnListScreenStatus.NotConnected)
+                    ListContent(VnListScreenStatus.NotConnected)
                 }
 
                 is Session.Expired -> {
-                    VnListUiState(VnListScreenStatus.TokenRejected)
+                    ListContent(VnListScreenStatus.TokenRejected)
                 }
 
                 is Session.Connected -> {
-                    connectedState(session, syncState, entryCount, syncState.lastSyncedAt?.let(::lastSynced))
-                        .copy(isRefreshing = isRefreshing)
+                    connectedContent(session, syncState, entryCount, syncState.lastSyncedAt?.let(::lastSynced))
                 }
             }
+        }
+
+    val uiState: StateFlow<VnListUiState> =
+        combine(content, refreshing) { content, isRefreshing ->
+            VnListUiState(
+                status = content.status,
+                isRefreshing = isRefreshing && content.canRefresh,
+                showLimitedAccess = content.showLimitedAccess,
+                failure = content.failure,
+                count = content.count,
+                detail = content.detail,
+            )
         }.flowOn(dispatchers.io)
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
@@ -106,13 +118,23 @@ class VnListViewModel(
         )
 }
 
+/** What the session, the synchronisation and the local entries give to [VnListUiState]. */
+private data class ListContent(
+    val status: VnListScreenStatus,
+    val canRefresh: Boolean = false,
+    val showLimitedAccess: Boolean = false,
+    val failure: VnListFailureUi? = null,
+    val count: UiText? = null,
+    val detail: UiText? = null,
+)
+
 /** [lastSynced] is null while the local list is incomplete, which is never shown as complete (`L5-I20`). */
-private fun connectedState(
+private fun connectedContent(
     session: Session.Connected,
     syncState: VnListSyncState,
     entryCount: Int,
     lastSynced: UiText?,
-): VnListUiState {
+): ListContent {
     val status =
         when {
             entryCount > 0 -> VnListScreenStatus.Content
@@ -128,8 +150,9 @@ private fun connectedState(
         } else {
             R.string.vnlist_incomplete_short
         }
-    return VnListUiState(
+    return ListContent(
         status = status,
+        canRefresh = true,
         showLimitedAccess = !session.account.permissions.listRead,
         failure =
             syncState.failure?.let {

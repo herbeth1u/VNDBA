@@ -20,7 +20,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -239,6 +241,28 @@ class VnListViewModelTest : KoinTest {
             assertFalse(isRefreshing())
             expectedReports += failure
             coVerify(exactly = 0) { syncVnList(VnListSyncTrigger.Automatic) }
+        }
+
+    @Test
+    fun aRefreshDoesNotPrepareTheTextsAgain() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = collectedViewModel()
+            storedSession.value = Session.Connected(ACCOUNT)
+            sync.value = VnListSyncState(isSyncing = false, SYNCED_AT, VnListSyncFailure.Server)
+            entries.value = 5
+            val before = viewModel.uiState.value
+            assertNotNull(before.count)
+
+            viewModel.onRefresh()
+            val during = viewModel.uiState.value
+            assertTrue(during.isRefreshing)
+            assertSame(before.count, during.count)
+            assertSame(before.detail, during.detail)
+            assertSame(before.failure, during.failure)
+
+            // The indicator belongs to a connected session.
+            storedSession.value = Session.Expired(ACCOUNT)
+            assertEquals(VnListUiState(VnListScreenStatus.TokenRejected), viewModel.uiState.value)
         }
 
     private fun VnListViewModel.assertShows(
