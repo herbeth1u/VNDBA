@@ -1,15 +1,27 @@
 package org.vndba.feature.vnlist
 
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockkClass
+import io.mockk.runs
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -28,11 +40,28 @@ import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
+import org.vndba.data.vnlist.VnListRepository
+import org.vndba.data.vnlist.model.VnListSyncFailure
+import org.vndba.data.vnlist.model.VnListSyncState
+import org.vndba.data.vnlist.model.VnListSyncTrigger
+import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.vnlist.SyncVnListUseCase
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
-/** TEST-3 and TEST-12: the Repository is a mock, everything else is a fake. */
+private val NOW: Instant = Instant.ofEpochSecond(1_800_000_000)
+private val SYNCED_AT: Instant = NOW.minusSeconds(60)
+private val ACCOUNT = Account("u1", "alice", Permissions(listRead = true, listWrite = true))
+
+/** TEST-3 and TEST-12: the two Repositories and the use case are mocks, everything else is a fake. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VnListViewModelTest : KoinTest {
     private val errorReporter = RecordingErrorReporter()
+
+    /** What the test expects to be reported. */
+    private val expectedReports = mutableListOf<Throwable>()
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -44,6 +73,7 @@ class VnListViewModelTest : KoinTest {
                 vnListFeatureModule,
                 module {
                     single<ErrorReporter> { errorReporter }
+                    single<Clock> { Clock.fixed(NOW, ZoneOffset.UTC) }
                     // Created on the first use, so after `MainDispatcherRule` has started.
                     single<AppDispatchers> { TestAppDispatchers() }
                 },
@@ -54,36 +84,175 @@ class VnListViewModelTest : KoinTest {
     val mockRule = MockProviderRule.create { mockkClass(it) }
 
     /** Null until the store gives its first value. */
-    private val session = MutableStateFlow<Session?>(null)
+    private val storedSession = MutableStateFlow<Session?>(null)
+    private val sync = MutableStateFlow(VnListSyncState(isSyncing = false, lastSyncedAt = null, failure = null))
+    private val entries = MutableStateFlow(0)
+
+    private lateinit var syncVnList: SyncVnListUseCase
 
     @Before
     fun setUp() {
-        val sessions = session.filterNotNull()
-        declareMock<SessionRepository> { every { session } returns sessions }
+        declareMock<SessionRepository> { every { session } returns storedSession.filterNotNull() }
+        declareMock<VnListRepository> {
+            every { syncState } returns sync
+            every { observeEntryCount() } returns entries
+        }
+        syncVnList = declareMock { coEvery { this@declareMock.invoke(any()) } just runs }
     }
 
     @After
     fun tearDown() {
-        assertEquals("nothing is reported", emptyList<Throwable>(), errorReporter.captured)
+        assertEquals("what is reported", expectedReports, errorReporter.captured)
+    }
+
+    /** The ViewModel of Koin, with its state collected as the Route does it. */
+    private fun TestScope.collectedViewModel(): VnListViewModel {
+        val viewModel = get<VnListViewModel>()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        return viewModel
     }
 
     @Test
-    fun theStateFollowsTheSession() =
+    fun everyStatusOfAConnectedSession() =
         runTest(UnconfinedTestDispatcher()) {
-            val viewModel = get<VnListViewModel>()
-            backgroundScope.launch { viewModel.uiState.collect {} }
-            assertEquals(VnListUiState.Loading, viewModel.uiState.value)
+            val viewModel = collectedViewModel()
+            assertEquals(VnListUiState(VnListScreenStatus.Loading), viewModel.uiState.value)
 
-            val account = Account("u1", "alice", Permissions(listRead = true, listWrite = true))
-            val rows =
-                listOf(
-                    Session.NotConnected to VnListUiState.NotConnected,
-                    Session.Expired(account) to VnListUiState.TokenRejected,
-                    Session.Connected(account) to VnListUiState.Empty,
-                )
-            for ((value, expected) in rows) {
-                session.value = value
-                assertEquals("$value", expected, viewModel.uiState.value)
+            // Whatever the list is, a session that is not connected shows nothing of it.
+            entries.value = 3
+            sync.value = VnListSyncState(isSyncing = true, lastSyncedAt = SYNCED_AT, failure = VnListSyncFailure.Server)
+            storedSession.value = Session.NotConnected
+            assertEquals(VnListUiState(VnListScreenStatus.NotConnected), viewModel.uiState.value)
+            storedSession.value = Session.Expired(ACCOUNT)
+            assertEquals(VnListUiState(VnListScreenStatus.TokenRejected), viewModel.uiState.value)
+
+            storedSession.value = Session.Connected(ACCOUNT)
+            val offline = VnListSyncFailure.Offline
+            val rest = UiText.Resource(R.string.vnlist_downloading_rest)
+            val incomplete = UiText.Resource(R.string.vnlist_incomplete)
+            for (failure in listOf(null, offline)) {
+                for (isSyncing in listOf(false, true)) {
+                    val complete = VnListSyncState(isSyncing, SYNCED_AT, failure)
+                    val partial = VnListSyncState(isSyncing, lastSyncedAt = null, failure)
+                    viewModel.assertShows(VnListScreenStatus.Empty, detail = null, complete, count = 0)
+                    viewModel.assertShows(VnListScreenStatus.Content, lastSynced(), complete, count = 1)
+                    viewModel.assertShows(VnListScreenStatus.Content, if (isSyncing) rest else incomplete, partial, count = 1)
+                }
+                viewModel.assertShows(VnListScreenStatus.FirstSync, detail = null, VnListSyncState(true, null, failure), count = 0)
+            }
+            viewModel.assertShows(VnListScreenStatus.FirstSync, detail = null, VnListSyncState(false, null, null), count = 0)
+            viewModel.assertShows(VnListScreenStatus.FirstSyncFailed, detail = null, VnListSyncState(false, null, offline), count = 0)
+
+            for ((count, text) in listOf(1 to "1", 2 to "2", 1_250 to "1,250")) {
+                entries.value = count
+                val expected = UiText.Plural(R.plurals.vnlist_count, quantity = count, args = persistentListOf(text))
+                assertEquals(expected, viewModel.uiState.value.count)
             }
         }
+
+    @Test
+    fun theBannersFollowTheFailureAndThePermission() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = collectedViewModel()
+            storedSession.value = Session.Connected(ACCOUNT)
+            entries.value = 5
+            val titles =
+                listOf(
+                    VnListSyncFailure.Offline to R.string.vnlist_failure_offline_title,
+                    VnListSyncFailure.RateLimited to R.string.vnlist_failure_rate_limited_title,
+                    VnListSyncFailure.Server to R.string.vnlist_failure_server_title,
+                    VnListSyncFailure.Unexpected to R.string.vnlist_failure_unexpected_title,
+                )
+            assertEquals(VnListSyncFailure.entries, titles.map { it.first })
+
+            for ((failure, title) in titles) {
+                val isOffline = failure == VnListSyncFailure.Offline
+                val shown = VnListFailureUi(isOffline, UiText.Resource(title), lastSynced())
+
+                sync.value = VnListSyncState(isSyncing = false, SYNCED_AT, failure)
+                assertEquals(shown, viewModel.uiState.value.failure)
+                sync.value = VnListSyncState(isSyncing = true, SYNCED_AT, failure)
+                assertEquals("it stays during the next run", shown, viewModel.uiState.value.failure)
+                sync.value = VnListSyncState(isSyncing = false, SYNCED_AT, failure = null)
+                assertNull("it goes with the success", viewModel.uiState.value.failure)
+
+                sync.value = VnListSyncState(isSyncing = false, lastSyncedAt = null, failure)
+                val incomplete = shown.copy(message = UiText.Resource(R.string.vnlist_incomplete_short))
+                assertEquals(incomplete, viewModel.uiState.value.failure)
+                entries.value = 0
+                val firstFailed = shown.copy(message = UiText.Resource(R.string.vnlist_first_sync_failed_message))
+                assertEquals(firstFailed, viewModel.uiState.value.failure)
+                entries.value = 5
+            }
+
+            val limited = ACCOUNT.copy(permissions = Permissions(listRead = false, listWrite = true))
+            val sessions =
+                listOf(
+                    Session.Connected(ACCOUNT) to false,
+                    Session.Connected(limited) to true,
+                    Session.Expired(limited) to false,
+                    Session.Connected(limited) to true,
+                    Session.NotConnected to false,
+                )
+            for ((session, isShown) in sessions) {
+                storedSession.value = session
+                assertEquals("$session", isShown, viewModel.uiState.value.showLimitedAccess)
+            }
+        }
+
+    @Test
+    fun oneRefreshRunsAtATime() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = collectedViewModel()
+            storedSession.value = Session.Connected(ACCOUNT)
+            val isRefreshing = { viewModel.uiState.value.isRefreshing }
+            assertFalse(isRefreshing())
+
+            // The use case returns at once: the indicator stays for 500 ms.
+            viewModel.onRefresh()
+            viewModel.onRefresh()
+            coVerify(exactly = 1) { syncVnList(VnListSyncTrigger.Manual) }
+            advanceTimeBy(499)
+            assertTrue(isRefreshing())
+            advanceTimeBy(1)
+            runCurrent()
+            assertFalse(isRefreshing())
+
+            // It is longer than 500 ms: the indicator stays until its end.
+            val end = CompletableDeferred<Unit>()
+            coEvery { syncVnList(any()) } coAnswers { end.await() }
+            viewModel.onRefresh()
+            advanceTimeBy(10_000)
+            viewModel.onRefresh()
+            assertTrue(isRefreshing())
+            end.complete(Unit)
+            assertFalse(isRefreshing())
+            coVerify(exactly = 2) { syncVnList(VnListSyncTrigger.Manual) }
+
+            val failure = IllegalStateException("test")
+            coEvery { syncVnList(any()) } throws failure
+            viewModel.onRefresh()
+            assertTrue(isRefreshing())
+            advanceTimeBy(500)
+            runCurrent()
+            assertFalse(isRefreshing())
+            expectedReports += failure
+            coVerify(exactly = 0) { syncVnList(VnListSyncTrigger.Automatic) }
+        }
+
+    private fun VnListViewModel.assertShows(
+        status: VnListScreenStatus,
+        detail: UiText?,
+        state: VnListSyncState,
+        count: Int,
+    ) {
+        sync.value = state
+        entries.value = count
+        val shown = uiState.value
+        assertEquals("$state, $count entries", status, shown.status)
+        assertEquals("$state, $count entries", detail, shown.detail)
+        assertEquals("$state, $count entries", status == VnListScreenStatus.Content, shown.count != null)
+    }
+
+    private fun lastSynced(): UiText = UiText.Resource(R.string.vnlist_last_synced, persistentListOf(formatSyncTime(SYNCED_AT, NOW, ZoneId.systemDefault())))
 }

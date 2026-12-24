@@ -7,7 +7,7 @@
         is never typed by the journey and the token field is empty when it starts. The journey leaves the app logged out.
     </description>
     <actions xml:space="preserve">
-        <action>Verify that the My VN list screen shows "Your list is empty" and no "Log in" button</action>
+        <action>Verify that the My VN list screen shows a number of visual novels and "Last synchronised" with a time, and no "Log in" button. Wait up to 30 seconds for it</action>
         <action>Tap the "Settings" destination of the navigation bar</action>
         <action>Verify that the row "VNDB account" shows "Logged in as" followed by a username, without "limited access"</action>
         <action>Tap the row "VNDB account"</action>
