@@ -1,0 +1,83 @@
+# Lot L6 - References
+Purpose: keep the evidence behind the lot (hypotheses, prototypes, measurements, rejected options, sources), read only on demand.
+Status: draft, last reviewed 2026-12-24
+
+## Hypotheses
+| ID | Hypothesis (a sentence that can be false) | Confirmed if | Result |
+|---|---|---|---|
+| H1 | One `launch` per change saves two quick changes in the order of the taps | 1,000 rounds of two writes end with the second value | False (P1): 436 rounds ended with the first. Decided: one queue |
+| H2 | One coroutine that reads a queue keeps the order | The same 1,000 rounds | Confirmed (P1): 0 wrong. Decided |
+| H3 | A file that cannot be read makes the flow of DataStore fail for ever | A second collection, after the repair, fails too | False (P2): it reads the file. Decided: `catch`, and the next collection tries again |
+| H4 | A damaged file never crashes the app | A file of garbage and an empty file give an empty record | Confirmed (P2). Decided |
+| H5 | A write that has started ends when its coroutine is cancelled | The value is read afterwards | False (P2), true with `NonCancellable`. Decided |
+| H6 | The slider of Material 3 can show a stored value and not the finger | The thumb goes back when the write fails | Confirmed (P3), with a `SliderState` that a `SideEffect` sets. Decided |
+| H7 | A test and a screen reader can move the slider and read its label | `SetProgress`, then the state description | Confirmed (P3), once the semantics are merged. Decided |
+| H8 | The labels fit a narrow screen with a large font | No word is cut at 366 dp and a font scale of 2.0 | False (P3), true with one line and `autoSize`. Decided |
+| H9 | An enum of a pure JVM `:data` module is stable for the strict check | `checkComposeStability --strict` passes | Confirmed (P3). Decided |
+| H10 | The splash can follow the choice with one call | The background of the splash follows the choice in 4 cases | Confirmed on API 36 (P4). Decided |
+| H11 | Sending the same mode at each start recreates the Activity | A second `onCreate` in the log | False (P4): only a change does. Decided: sent at each start |
+| H12 | VNDB defines the levels of an image by fixed bounds on the averages | The source code of the site shows them | Read in the source (2026-12-24): above 0.4, above 1.3. An image without enough votes has the highest level. Decided |
+
+## Prototypes and measurements
+All of them: a throwaway clone of the commit 56242382 outside the repository, 2026-12-24, deleted at the end of the work. Emulator: Pixel 10 Pro, API 36, indicative.
+
+### P1 The order of two writes (H1, H2)
+- Method: JVM on a PC, a real DataStore file, 1,000 rounds of two writes, on the IO dispatcher.
+
+| Design | Rounds that end with the wrong value |
+|---|---|
+| One `launch` per write | 436 of 1,000 |
+| One coroutine that reads an unlimited `Channel` | 0 of 1,000 |
+
+- Median time of one write: 11.2 ms.
+
+### P2 The failures of the store (H3 to H5)
+- Method: JVM on a PC, one run of each case.
+- A directory at the path of the file: `IOException` on a read and on a write. After its deletion, the same store reads and writes.
+- A file of 15 bytes of garbage, and a file of 0 byte: an empty record, no exception. The number of calls to the corruption handler was not read; `PreferencesRepositoryTest.aCorruptedFileGivesTheDefaultsAndIsReportedOnce` checks it.
+- A write cancelled in the middle: the value is absent. With `withContext(NonCancellable)`: it is stored.
+
+### P3 The screen (H6 to H9)
+- Method: the whole screen in the clone, read by eye at font scales 1.0 and 2.0, and two instrumented tests.
+- `Slider(value, onValueChange, ...)` is deprecated in Material 3 1.5.0. The replacement that the IDE offers, `rememberSliderState`, keeps its own value and does not follow the store.
+- A drag from the first stop to the last calls `onValueChange` for the middle one, and can repeat a value while a write is pending, which is harmless.
+- Without `mergeDescendants`, the name of the slider is on another node than its action.
+- At a font scale of 2.0 and 366 dp, "System" and "Suggestive" were cut in the middle of the word. Removing the icon of the segment was not enough. One line with `autoSize` from 8 sp fits.
+- The two instrumented tests passed: luminance of the background 0.004 in dark and 0.946 in light, with the icons of the status bar following; the slider moved by `SetProgress`.
+- The strict stability check passed. It first failed with "missing stability report", because of the build cache: it needs `clean` and `--no-build-cache`.
+- Not tested: API 26, a real screen reader, a tablet.
+
+### P4 The splash (H10, H11)
+- Method: `UiModeManager.setApplicationNightMode`, then a forced stop, a start, and the colour of the background of the splash.
+
+| Choice | System | Background of the splash |
+|---|---|---|
+| Dark | light | `#121316` |
+| Light | dark | `#FBF8FD` |
+| System | dark | `#121316` |
+| System | light | `#FBF8FD` |
+
+- Time of the call: from 0.4 to 5.7 ms over 7 calls.
+- A change recreates the Activity once, 0.3 s later. The same mode recreates nothing. The mode survives the death of the process.
+- Not tested: API 31 to 35 and API 37.
+
+## Rejected options
+- One switch "Always show NSFW content" with one bound: rejected by the owner (Q1), it mixes sexual and violent content.
+- The numeric value next to the slider: rejected by the owner (Q1).
+- An image without votes shown as safe: rejected, VNDB itself gives it the highest level.
+- The bounds as remote keys: rejected, they are the definition of the site, and a remote change would show images that the user chose to blur.
+- A Save button, or a screen per section: rejected by the owner (Q6).
+- The thumb of the slider follows the finger, and the value is saved at the end of the drag: rejected, the control would show a value that is not stored when the write fails.
+- `AppCompatDelegate.setDefaultNightMode` for the theme below API 31: rejected, it needs the library AppCompat and does not change the splash.
+- Reading the preferences in a blocking way before the first frame: rejected by `PROD-7` and by the startup rule.
+- The name of the Kotlin entry as the stored text: rejected, a rename would lose the choice of the user.
+- One serialised object for all the preferences: rejected, one unreadable value would lose the eight.
+- Robolectric: rejected by the owner (Q7), the instrumented tests run in CI.
+
+## Sources
+- Levels of an image in the VNDB site: `https://code.blicky.net/yorhel/vndb/raw/branch/master/lib/VNWeb/Images/Lib.pm`, read on 2026-12-24.
+- Default averages of an image: `https://code.blicky.net/yorhel/vndb/raw/branch/master/sql/schema.sql`, read on 2026-12-24.
+- The fields `sexual` and `violence`, and the spoiler levels: `https://api.vndb.org/kana`, read on 2026-12-24.
+- Dark theme and `setApplicationNightMode`: `https://developer.android.com/develop/ui/views/theming/darktheme`, read on 2026-12-24.
+- Colours of `enableEdgeToEdge`: sources of `androidx.activity` 1.13.0.
+- Project documents: [preferences](../../product/preferences.md), [ADR 0020](../../decisions/0020-startup-reactions-in-the-app-view-model.md), [ADR 0025](../../decisions/0025-session-token-storage-and-logout.md).

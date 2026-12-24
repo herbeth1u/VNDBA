@@ -182,6 +182,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Known risks.** Android 37.2 crashes on an AVD that old SDK command-line tools created ([references](../specs/LE/references.md#p3-the-command-line-tools-h4-h5)). A run without the Gradle cache depends on Maven Central in both jobs.
 
 ## L6 - Settings and Preferences
+**Specification.** [docs/specs/L6/](../specs/L6/README.md).
 **Scope.** The Settings hub (Preferences, Login), theme, default spoiler level, "Spoil me if finished", NSFW (blur), "reset filters at startup", titles language. The preferences snapshot at startup (`PROD-7`). Default values everywhere ([preferences](../product/preferences.md)).
 **Modules touched.** `:feature:settings`, `:feature:preferences`, `:data:preferences`, `:data:config`, `:app`.
 **Needs.** L1, LE.
