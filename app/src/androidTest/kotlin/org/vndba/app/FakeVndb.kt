@@ -3,8 +3,13 @@ package org.vndba.app
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
+import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** The one token that [FakeVndb] accepts. It is made up, in the shape of a VNDB token, and was never issued. */
@@ -12,29 +17,59 @@ internal const val TEST_TOKEN: String = "tttt-sssss-rrrrr-qqqq-ppppp-ooooo-nnnn"
 
 /** Answers in place of VNDB. It never calls `chain.proceed`, so no request leaves the device. */
 internal object FakeVndb : Interceptor {
-    private const val AUTH_INFO = """{"id":"u1","username":"alice","permissions":["listread","listwrite"]}"""
+    private const val LIST_READ = "listread"
+
+    private val allPermissions = listOf(LIST_READ, "listwrite")
 
     private val unexpected = CopyOnWriteArrayList<String>()
 
     /** The paths that a test asked for and that this fake does not know. */
     val unexpectedPaths: List<String> get() = unexpected
 
+    /** One entry of the list of the account. */
+    data class Entry(
+        val id: Int,
+        val lastmod: Long,
+        val isPrivate: Boolean = false,
+    )
+
+    @Volatile
+    var entries: List<Entry> = emptyList()
+
+    /** What the token allows. Without `listread`, the private entries are hidden, as VNDB does. */
+    @Volatile
+    var permissions: List<String> = allPermissions
+
+    /** Every request fails as it does without a connection. */
+    @Volatile
+    var isOffline: Boolean = false
+
     fun reset() {
         unexpected.clear()
+        entries = emptyList()
+        permissions = allPermissions
+        isOffline = false
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {
+        if (isOffline) throw IOException("offline")
         val request = chain.request()
         val path = request.url.encodedPath
-        val isAuthInfo = request.method == "GET" && path.endsWith("/authinfo")
+        val body: (() -> JSONObject)? =
+            when {
+                request.method == "GET" && path.endsWith("/authinfo") -> ::authInfo
+                request.method == "GET" && path.endsWith("/ulist_labels") -> ::labels
+                request.method == "POST" && path.endsWith("/ulist") -> ({ page(request) })
+                else -> null
+            }
         return when {
-            !isAuthInfo -> {
+            body == null -> {
                 unexpected += path
                 chain.answer(code = 500, message = "Internal Server Error", body = "{}")
             }
 
             request.header("Authorization") == "Token $TEST_TOKEN" -> {
-                chain.answer(code = 200, message = "OK", body = AUTH_INFO)
+                chain.answer(code = 200, message = "OK", body = body().toString())
             }
 
             else -> {
@@ -42,6 +77,46 @@ internal object FakeVndb : Interceptor {
             }
         }
     }
+
+    private fun authInfo(): JSONObject =
+        JSONObject()
+            .put("id", "u1")
+            .put("username", "alice")
+            .put("permissions", JSONArray(permissions))
+
+    private fun labels(): JSONObject {
+        val labels = listOf(0 to "No label", 1 to "Playing", 7 to "Voted")
+        val json = labels.map { (id, label) -> JSONObject().put("id", id).put("private", false).put("label", label) }
+        return JSONObject().put("labels", JSONArray(json))
+    }
+
+    /** One page of the list: the filter `["id",">","v<n>"]` when there is one, then the sort, then the page. */
+    private fun page(request: Request): JSONObject {
+        val query = JSONObject(Buffer().also { request.body?.writeTo(it) }.readUtf8())
+        val filter = query.optJSONArray("filters")
+        val after = if (filter == null || filter.length() == 0) null else filter.getString(2).removePrefix("v").toInt()
+        val visible = entries.filter { (LIST_READ in permissions || !it.isPrivate) && (after == null || it.id > after) }
+        val sorted =
+            if (query.getString("sort") == "lastmod") {
+                visible.sortedByDescending { it.lastmod }
+            } else {
+                visible.sortedBy { it.id }
+            }
+        val size = query.getInt("results")
+        val number = query.getInt("page")
+        val results = sorted.drop((number - 1) * size).take(size)
+        return JSONObject()
+            .put("results", JSONArray(results.map { it.toJson() }))
+            .put("more", sorted.size > number * size)
+    }
+
+    private fun Entry.toJson(): JSONObject =
+        JSONObject()
+            .put("id", "v$id")
+            .put("added", 1_600_000_000L)
+            .put("lastmod", lastmod)
+            .put("labels", JSONArray())
+            .put("vn", JSONObject().put("title", "VN $id"))
 
     private fun Interceptor.Chain.answer(
         code: Int,

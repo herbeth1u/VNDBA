@@ -35,7 +35,10 @@ dependencies {
     implementation(projects.feature.settings)
     implementation(projects.feature.login)
     implementation(projects.domain.designsystem)
+    implementation(projects.domain.vnlist)
     implementation(projects.data.vnlist)
+    // The startup reaction of `AppViewModel` reads the session (ARCH-STATE-17).
+    implementation(projects.data.session)
     // The entities of `:data:vndetails` are listed in `@Database` (ARCH-DEP-7).
     implementation(projects.data.vndetails)
     implementation(projects.core.common)
@@ -76,11 +79,10 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
 
-    // The instrumented tests name `SessionRepository` and replace the `OkHttpClient` of the VNDB client.
-    androidTestImplementation(projects.data.session)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    // The instrumented tests replace the `OkHttpClient` of the VNDB client.
     androidTestImplementation(libs.okhttp)
 }

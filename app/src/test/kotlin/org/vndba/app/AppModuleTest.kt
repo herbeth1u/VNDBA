@@ -3,6 +3,7 @@ package org.vndba.app
 import androidx.datastore.core.DataStore
 import com.google.crypto.tink.Aead
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,6 +35,7 @@ import org.vndba.data.vnlist.VnListDao
 import org.vndba.data.vnlist.VnListRow
 import org.vndba.domain.session.LogInUseCase
 import org.vndba.domain.session.LogOutUseCase
+import org.vndba.domain.vnlist.SyncVnListUseCase
 import org.vndba.feature.explore.ExploreViewModel
 import org.vndba.feature.login.LoginViewModel
 import org.vndba.feature.search.SearchViewModel
@@ -53,7 +55,8 @@ class AppModuleTest {
     /** The database needs an Android `Context`: the tests replace the DAO, so the database is never built. */
     private fun unsupported(): Nothing = throw UnsupportedOperationException("The fake DAO is never queried")
 
-    // The `@Transaction` members have a body and are inherited; only the abstract members are listed.
+    // The `@Transaction` members have a body and are inherited; only the abstract members are listed. `VnListViewModel`
+    // asks for two flows when it is created, before anything collects them: those two are empty.
     private val fakeDao =
         object : VnListDao {
             override suspend fun upsertVns(vns: List<VnEntity>) = unsupported()
@@ -86,13 +89,13 @@ class AppModuleTest {
 
             override suspend fun syncRecord(): ListSyncEntity? = unsupported()
 
-            override fun observeSyncRecord(): Flow<ListSyncEntity?> = unsupported()
+            override fun observeSyncRecord(): Flow<ListSyncEntity?> = emptyFlow()
 
             override suspend fun entryIds(): List<Int> = unsupported()
 
             override suspend fun entryCount(): Int = unsupported()
 
-            override fun observeEntryCount(): Flow<Int> = unsupported()
+            override fun observeEntryCount(): Flow<Int> = emptyFlow()
 
             override suspend fun entryIdsBetween(
                 afterId: Int,
@@ -168,6 +171,7 @@ class AppModuleTest {
         assertTrue(koin.get<ErrorReporter>() is AppErrorReporter)
         // Its constructor does not touch the Keystore, which does not exist on the JVM.
         assertTrue(koin.get<Aead>() is AndroidKeystoreAead)
+        koin.get<SyncVnListUseCase>()
         koin.get<AppViewModel>()
         // One ViewModel for each destination of the shell.
         koin.get<VnListViewModel>()
