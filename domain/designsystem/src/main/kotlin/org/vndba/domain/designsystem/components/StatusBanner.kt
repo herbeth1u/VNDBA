@@ -3,6 +3,7 @@ package org.vndba.domain.designsystem.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,12 @@ import org.vndba.domain.designsystem.state.StateAction
 /** The banner caps its width, as the text screens do (`UI-7`). */
 private val BannerMaxWidth = 640.dp
 
+/**
+ * A `TextButton` keeps space around its label: 12 dp at the sides, and 14 dp above and below with its touch target of
+ * 48 dp. With this padding, the label is 16 dp from the edges of the card.
+ */
+private val ActionPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 2.dp)
+
 enum class StatusBannerTone { Info, Error }
 
 /**
@@ -45,12 +52,16 @@ fun StatusBanner(
     icon: AppIcon? = null,
     action: StateAction? = null,
 ) {
+    val bottomPadding = if (action == null) 16.dp else 0.dp
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Card(
             modifier = Modifier.widthIn(max = BannerMaxWidth).fillMaxWidth(),
             colors = tone.cardColors(),
         ) {
-            Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 if (icon != null) {
                     // Decorative: the title says the same thing.
                     Icon(painter = icon.painter(), contentDescription = null, modifier = Modifier.size(24.dp))
@@ -58,15 +69,15 @@ fun StatusBanner(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(text = title, style = MaterialTheme.typography.titleSmall)
                     Text(text = message, style = MaterialTheme.typography.bodyMedium)
-                    if (action != null) {
-                        TextButton(
-                            onClick = action.onClick,
-                            modifier = Modifier.align(Alignment.End),
-                            colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
-                        ) {
-                            Text(action.label)
-                        }
-                    }
+                }
+            }
+            if (action != null) {
+                TextButton(
+                    onClick = action.onClick,
+                    modifier = Modifier.align(Alignment.End).padding(ActionPadding),
+                    colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+                ) {
+                    Text(action.label)
                 }
             }
         }
