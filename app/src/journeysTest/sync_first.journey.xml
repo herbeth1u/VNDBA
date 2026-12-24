@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="First synchronisation">
+    <description>
+        Checks that an interrupted first synchronisation keeps what it saved, says that the list is incomplete, and goes
+        on after a pull (lot L5, criterion 8).
+        Before the journey, and outside it, clear the data of the app and log in with the real token. Force-stop the app
+        while My VN list shows "Downloading the rest of your list." (slow the network of the emulator down if it is too
+        short, then set the speed back to full). Then turn the airplane mode on and launch the app. The token is never
+        typed by the journey.
+    </description>
+    <actions xml:space="preserve">
+        <action>Verify that the My VN list screen shows a number of visual novels and "This list is incomplete. Pull down to download the rest."</action>
+        <action>Verify that a banner "No connection" with the message "This list is incomplete." and a "Retry" button is shown above the number</action>
+        <action>Open the system settings and turn the airplane mode off, then wait until the device has a network connection</action>
+        <action>Return to the app</action>
+        <action>Pull down from the number of visual novels to refresh the list</action>
+        <action>Verify that the screen shows "Last synchronised" with a time. Wait up to 30 seconds for it</action>
+        <action>Verify that the number of visual novels is not lower than at the start, and that neither "No connection" nor "This list is incomplete" is shown</action>
+    </actions>
+</journey>
