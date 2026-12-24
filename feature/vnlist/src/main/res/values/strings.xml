@@ -10,4 +10,23 @@
   <string name="vnlist_empty_title">Your list is empty</string>
   <string name="vnlist_empty_message">Visual novels from your VNDB lists will appear here.</string>
   <string name="vnlist_detail_placeholder_title">Select a visual novel</string>
+  <plurals name="vnlist_count">
+    <item quantity="one">%1$s visual novel</item>
+    <item quantity="other">%1$s visual novels</item>
+  </plurals>
+  <string name="vnlist_last_synced">Last synchronised %1$s</string>
+  <string name="vnlist_downloading_rest">Downloading the rest of your list.</string>
+  <string name="vnlist_incomplete">This list is incomplete. Pull down to download the rest.</string>
+  <string name="vnlist_incomplete_short">This list is incomplete.</string>
+  <string name="vnlist_first_sync_title">Downloading your list</string>
+  <string name="vnlist_first_sync_message">Your visual novels will appear here.</string>
+  <string name="vnlist_first_sync_failed_message">Your list was not downloaded yet.</string>
+  <string name="vnlist_limited_title">Limited access</string>
+  <string name="vnlist_limited_message">Your token cannot read your private lists, so only the public part is synchronised. Allow the token to read your list on VNDB, then pull down to refresh.</string>
+  <string name="vnlist_limited_action">Manage tokens on VNDB</string>
+  <string name="vnlist_failure_offline_title">No connection</string>
+  <string name="vnlist_failure_rate_limited_title">VNDB receives too many requests</string>
+  <string name="vnlist_failure_server_title">VNDB has a problem</string>
+  <string name="vnlist_failure_unexpected_title">The synchronisation failed</string>
+  <string name="vnlist_retry">Retry</string>
 </resources>

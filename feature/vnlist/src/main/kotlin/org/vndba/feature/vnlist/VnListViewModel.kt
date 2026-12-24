@@ -1,27 +1,52 @@
 package org.vndba.feature.vnlist
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.errorReportingExceptionHandler
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Session
+import org.vndba.data.vnlist.VnListRepository
+import org.vndba.data.vnlist.model.VnListSyncFailure
+import org.vndba.data.vnlist.model.VnListSyncState
+import org.vndba.data.vnlist.model.VnListSyncTrigger
+import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.vnlist.SyncVnListUseCase
+import java.text.NumberFormat
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
-/** The state of My VN list. The session is its only source, so there is nothing to `combine` yet (lot L7). */
+/** The indicator stays on the screen when `isRefreshing` goes to true and back to false between two frames. */
+private const val REFRESH_INDICATOR_MIN_MS = 500L
+
+/** The state of My VN list: the session, the synchronisation and the number of local entries (lot L5). */
 class VnListViewModel(
     sessionRepository: SessionRepository,
+    vnListRepository: VnListRepository,
+    private val syncVnList: SyncVnListUseCase,
+    private val clock: Clock,
     errorReporter: ErrorReporter,
-    dispatchers: AppDispatchers,
+    private val dispatchers: AppDispatchers,
 ) : ViewModel() {
     private val exceptionHandler =
         errorReportingExceptionHandler(
@@ -29,20 +54,107 @@ class VnListViewModel(
             reportScope = CoroutineScope(viewModelScope.coroutineContext + dispatchers.io),
         )
 
+    private val refreshing = MutableStateFlow(false)
+
     val uiState: StateFlow<VnListUiState> =
-        sessionRepository.session
-            .map(::toUiState)
-            .flowOn(dispatchers.io)
+        combine(
+            sessionRepository.session,
+            vnListRepository.syncState,
+            vnListRepository.observeEntryCount(),
+            refreshing,
+        ) { session, syncState, entryCount, isRefreshing ->
+            when (session) {
+                Session.NotConnected -> {
+                    VnListUiState(VnListScreenStatus.NotConnected)
+                }
+
+                is Session.Expired -> {
+                    VnListUiState(VnListScreenStatus.TokenRejected)
+                }
+
+                is Session.Connected -> {
+                    connectedState(session, syncState, entryCount, syncState.lastSyncedAt?.let(::lastSynced))
+                        .copy(isRefreshing = isRefreshing)
+                }
+            }
+        }.flowOn(dispatchers.io)
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                initialValue = VnListUiState.Loading,
+                initialValue = VnListUiState(VnListScreenStatus.Loading),
             )
+
+    /** Pull-to-refresh and the "Retry" buttons. Ignored while a refresh asked by this function runs. */
+    fun onRefresh() {
+        if (!refreshing.compareAndSet(expect = false, update = true)) return
+        viewModelScope.launch(exceptionHandler + dispatchers.io) {
+            val shown = launch { delay(REFRESH_INDICATOR_MIN_MS) }
+            try {
+                syncVnList(VnListSyncTrigger.Manual)
+            } finally {
+                withContext(NonCancellable) { shown.join() }
+                refreshing.update { false }
+            }
+        }
+    }
+
+    private fun lastSynced(syncedAt: Instant): UiText =
+        UiText.Resource(
+            R.string.vnlist_last_synced,
+            persistentListOf(formatSyncTime(syncedAt, clock.instant(), ZoneId.systemDefault())),
+        )
 }
 
-private fun toUiState(session: Session): VnListUiState =
-    when (session) {
-        Session.NotConnected -> VnListUiState.NotConnected
-        is Session.Connected -> VnListUiState.Empty
-        is Session.Expired -> VnListUiState.TokenRejected
+/** [lastSynced] is null while the local list is incomplete, which is never shown as complete (`L5-I20`). */
+private fun connectedState(
+    session: Session.Connected,
+    syncState: VnListSyncState,
+    entryCount: Int,
+    lastSynced: UiText?,
+): VnListUiState {
+    val status =
+        when {
+            entryCount > 0 -> VnListScreenStatus.Content
+            lastSynced != null -> VnListScreenStatus.Empty
+            syncState.isSyncing || syncState.failure == null -> VnListScreenStatus.FirstSync
+            else -> VnListScreenStatus.FirstSyncFailed
+        }
+    val isContent = status == VnListScreenStatus.Content
+    val whyIncomplete = if (syncState.isSyncing) R.string.vnlist_downloading_rest else R.string.vnlist_incomplete
+    val failureMessage =
+        if (status == VnListScreenStatus.FirstSyncFailed) {
+            R.string.vnlist_first_sync_failed_message
+        } else {
+            R.string.vnlist_incomplete_short
+        }
+    return VnListUiState(
+        status = status,
+        showLimitedAccess = !session.account.permissions.listRead,
+        failure =
+            syncState.failure?.let {
+                VnListFailureUi(
+                    isOffline = it == VnListSyncFailure.Offline,
+                    title = UiText.Resource(it.title()),
+                    message = lastSynced ?: UiText.Resource(failureMessage),
+                )
+            },
+        count = if (isContent) countText(entryCount) else null,
+        detail = if (isContent) lastSynced ?: UiText.Resource(whyIncomplete) else null,
+    )
+}
+
+private fun countText(entryCount: Int): UiText =
+    UiText.Plural(
+        R.plurals.vnlist_count,
+        quantity = entryCount,
+        args = persistentListOf(NumberFormat.getIntegerInstance(Locale.ENGLISH).format(entryCount)),
+    )
+
+@StringRes
+private fun VnListSyncFailure.title(): Int =
+    when (this) {
+        VnListSyncFailure.Offline -> R.string.vnlist_failure_offline_title
+        VnListSyncFailure.RateLimited -> R.string.vnlist_failure_rate_limited_title
+        VnListSyncFailure.Server -> R.string.vnlist_failure_server_title
+        VnListSyncFailure.Unexpected -> R.string.vnlist_failure_unexpected_title
     }
