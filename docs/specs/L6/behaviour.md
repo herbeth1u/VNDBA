@@ -179,7 +179,8 @@ private suspend fun save(change: PreferenceChange) {
 1. `store(change)` is an exhaustive `when` that calls the setter of the Repository for the change.
 2. `withContext(NonCancellable)` lets a started write end when the user leaves the screen at once. Without it the write is lost ([P2](references.md#p2-the-failures-of-the-store-h3-to-h5)). A change that is still in the queue when the ViewModel is cleared is lost: the write before it takes a few milliseconds, so a user cannot tap, tap again and leave in that time.
 3. This `Channel` carries changes from the UI to the store. It is not a one-shot message, which stays a field of `uiState` (`ARCH-STATE-8`).
-4. `uiState` is `combine(choices, message, ::PreferencesUiState)`, where `choices` is `repository.preferences.map { ... }` to `PreferencesChoices`. The initial value is `PreferencesUiState(choices = null, message = null)`.
+4. `message` is a private `MutableStateFlow<PreferencesMessageUiState?>(null)`, and `onMessageShown` sets it to null. `message`, `changes` and `exceptionHandler` are declared above `init`, because the unconfined dispatcher of the tests runs the writer at once. `exceptionHandler` is built as in `AppViewModel`.
+5. `uiState` is `combine(choices, message, ::PreferencesUiState)`, where `choices` is `repository.preferences.map { ... }` to `PreferencesChoices`. The initial value is `PreferencesUiState(choices = null, message = null)`.
 
 ### The theme at the start and after a change
 1. `AppViewModel` has the reaction:
