@@ -2,9 +2,7 @@ package org.vndba.data.vnlist
 
 import androidx.room3.useReaderConnection
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -21,10 +19,6 @@ import org.vndba.data.vnlist.model.VnListSyncFailure
 import org.vndba.data.vnlist.model.VnListSyncState
 import org.vndba.data.vnlist.model.VnListSyncTrigger
 import java.io.IOException
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import kotlin.coroutines.CoroutineContext
 
 /**
  * One run at a time (`L5-I9` to `L5-I12`). The dispatcher is a `StandardTestDispatcher`: `runCurrent()` brings a second
@@ -54,27 +48,37 @@ class VnListSyncConcurrencyTest {
         fun open() = opened.complete(Unit)
     }
 
-    /** Keeps the next block that is dispatched after [holdNext], until [release]. */
-    private class HoldingDispatcher(
-        private val delegate: CoroutineDispatcher,
-    ) : CoroutineDispatcher() {
+    /**
+     * After [close], stops the next write of the record alone until [open] is called: it is the last write of a run
+     * without a full read. The run waits here, in a suspension that a failed test can cancel. To hold a dispatch
+     * instead is a race: a write that ends before its caller suspends resumes it without any dispatch.
+     */
+    private class RecordWriteGate(
+        private val dao: VnListDao,
+    ) : VnListDao by dao {
         @Volatile
-        var holdNext = false
-        val held = CompletableDeferred<Pair<CoroutineContext, Runnable>>()
+        private var isClosed = false
+        private val reached = CompletableDeferred<Unit>()
+        private val opened = CompletableDeferred<Unit>()
 
-        override fun dispatch(
-            context: CoroutineContext,
-            block: Runnable,
-        ) {
-            if (holdNext) {
-                holdNext = false
-                held.complete(context to block)
-            } else {
-                delegate.dispatch(context, block)
+        override suspend fun upsertSyncRecord(record: ListSyncEntity) {
+            if (isClosed) {
+                reached.complete(Unit)
+                opened.await()
             }
+            dao.upsertSyncRecord(record)
         }
 
-        suspend fun release() = held.await().let { (context, block) -> delegate.dispatch(context, block) }
+        fun close() {
+            isClosed = true
+        }
+
+        suspend fun awaitWrite() = reached.await()
+
+        fun open() {
+            isClosed = false
+            opened.complete(Unit)
+        }
     }
 
     private fun concurrencyTest(
@@ -139,30 +143,19 @@ class VnListSyncConcurrencyTest {
     @Test
     fun aPullThatArrivesAfterTheDecisionGetsItsOwnRun() =
         runTest {
-            val dispatcher = HoldingDispatcher(StandardTestDispatcher(testScheduler))
-            var reads = 0
-            var holdAt = Int.MAX_VALUE
-            val clockOf = { clock: Clock ->
-                object : Clock() {
-                    override fun getZone(): ZoneId = clock.zone
-
-                    override fun withZone(zone: ZoneId): Clock = this
-
-                    override fun instant(): Instant {
-                        if (++reads == holdAt) dispatcher.holdNext = true
-                        return clock.instant()
-                    }
-                }
-            }
-            SyncHarness(fakeEntries(5), dispatcher, clockOf).use { harness ->
+            lateinit var gate: RecordWriteGate
+            SyncHarness(
+                fakeEntries(5),
+                StandardTestDispatcher(testScheduler),
+                daoOf = { dao -> RecordWriteGate(dao).also { gate = it } },
+            ).use { harness ->
                 harness.sync()
                 harness.advance(300)
-                // An automatic run without a full read reads the clock for the freshness, the plan and the last write.
-                holdAt = reads + 3
                 val before = harness.list.asked.size
+                gate.close()
 
                 val automatic = async { harness.sync() }
-                dispatcher.held.await()
+                gate.awaitWrite()
                 val pull = async { harness.sync(VnListSyncTrigger.Manual) }
                 runCurrent()
 
@@ -170,7 +163,7 @@ class VnListSyncConcurrencyTest {
                 assertFalse(automatic.isCompleted)
                 assertFalse(pull.isCompleted)
 
-                dispatcher.release()
+                gate.open()
                 automatic.await()
                 pull.await()
 
