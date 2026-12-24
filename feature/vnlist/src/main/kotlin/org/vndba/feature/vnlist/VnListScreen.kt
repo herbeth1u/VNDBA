@@ -104,9 +104,10 @@ private fun RefreshableList(
         onRefresh = onRefresh,
         modifier = modifier.fillMaxSize(),
     ) {
+        // No keys: with one, the list stays on the body when a banner appears above it, and the banner is out of sight.
         LazyColumn(Modifier.fillMaxSize()) {
             if (uiState.showLimitedAccess) {
-                item(key = "limited") {
+                item {
                     StatusBanner(
                         title = stringResource(R.string.vnlist_limited_title),
                         message = stringResource(R.string.vnlist_limited_message),
@@ -117,7 +118,7 @@ private fun RefreshableList(
                 }
             }
             if (uiState.failure != null && uiState.status != VnListScreenStatus.FirstSyncFailed) {
-                item(key = "failure") {
+                item {
                     StatusBanner(
                         title = uiState.failure.title.asString(),
                         message = uiState.failure.message.asString(),
@@ -128,7 +129,7 @@ private fun RefreshableList(
                     )
                 }
             }
-            item(key = "body") {
+            item {
                 Box(modifier = Modifier.fillParentMaxSize()) { ListBody(uiState = uiState, onRefresh = onRefresh) }
             }
         }
