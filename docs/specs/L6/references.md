@@ -25,6 +25,8 @@ Status: draft, last reviewed 2026-12-25
 | H18 | Without `adjustResize`, the keyboard inset is not reliable | On API 26, the form does not shrink; with the rail on API 37.2, the window moves | Confirmed (P7). Measured |
 | H19 | One `recalculateWindowInsets()` in `AppShell` removes the gap for every screen, and moves nothing else | The gap is 0 without a change of Login, and the screens keep the same positions | Confirmed (P8). Measured |
 | H20 | The other overload of `NavigationSuiteScaffold`, which consumes the height of the bar, removes the gap | The gap is 0, and the bar does not change | False (P8): 8 dp of the form go under the keyboard, and the bar changes. Measured |
+| H21 | With an `UnconfinedTestDispatcher` as effect context, Compose measures the layout on a background thread, and a test sometimes fails | The log of a failure shows a measure on a background thread, and `v5` fails too | Confirmed (P9). Measured |
+| H22 | A `StandardTestDispatcher` whose queue runs on the main thread during the launch removes the failure, and the app still starts | The failing test passes 100 runs in a row, and the other tests still pass | Confirmed (P9). Measured |
 
 ## Prototypes and measurements
 All of them: a throwaway clone of the commit 56242382 outside the repository, 2026-12-24, deleted at the end of the work. Emulator: Pixel 10 Pro, API 36, indicative.
@@ -90,7 +92,7 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 
 - The cause: `performTextInput` focuses the field, and the keyboard opens while the test goes on. The form of Login has `imePadding`, so it shrinks between the scroll to "Log in" and the tap, and the tap misses the button. A screenshot of a failure shows the keyboard open, the token typed and the form not sent.
 - With `enterText`, the 14 instrumented tests passed 2 runs of 3 at the same screen size, on API 37.2. In the third run, the two tests of `LoginFlowTest` passed, then `PreferencesFlowTest` did not end, so `SyncFlowTest` did not run: this is [E4](errata.md#errata), repaired in the pull request 4.
-- The crash of the third row is `IllegalArgumentException: performMeasureAndLayout called during measure layout`, in `AndroidComposeView.dispatchDraw`. Its cause was not searched. It was seen once, with the keyboard open.
+- The crash of the third row is `IllegalArgumentException: performMeasureAndLayout called during measure layout`, in `AndroidComposeView.dispatchDraw`. It was seen once, with the keyboard open. P9 gives the cause of this exception, found later in another test.
 - The failures were never seen at the normal size of the emulator, nor in the CI. Not tested: why the CI, which has the same screen size, does not show them.
 
 ### P7 The Login form above the keyboard (H17 and H18)
@@ -124,6 +126,20 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - The instrumented tests with the whole step 7 (the shell, the manifest and `enterText`), at 320x640 with the keyboard enabled: 3 runs of 14 tests on API 37.2 and 3 runs of 7 tests on API 26, 0 failure.
 - `spotlessCheck` and `:app:detekt` passed. Not measured: the animation of the keyboard, a physical phone, and a change of the size of the window while the keyboard is open.
 
+### P9 The Compose rule on two threads (H21 and H22)
+- Method: on 2026-12-25, API 37.2, emulator, indicative, normal size of the screen. `SyncFlowTest.aFailureIsShownUntilARetrySucceeds` alone, started with `am instrument` in a loop.
+
+| Variant | Runs | Result |
+|---|---|---|
+| The effect context `UnconfinedTestDispatcher`, the production code of step 7 | 30 | 1 failure: "The current thread must have a looper!" |
+| The same, the production code of `v5` | 30 | 1 failure: "Detected multithreaded access to SnapshotStateObserver" |
+| `LaunchEffectsRule`, the production code of step 7 | 100 | 0 failure |
+
+- The failure that started the search is the third of three full runs: "performMeasureAndLayout called during measure layout", the exception of P6. It does not need the keyboard.
+- The cause: `uiState` is emitted on the IO dispatcher. In production, Compose resumes on the main thread. An `UnconfinedTestDispatcher` resumes it on the thread that emits, so a background thread recomposes and measures the screen while the main one draws it. The log of the full run shows this stack.
+- With `LaunchEffectsRule`, on API 37.2: the 14 instrumented tests passed 3 runs in a row, and the criterion 12 passed 20 runs of 20. On API 26, the 7 tests passed 3 runs in a row, and the criterion 12 passed 10 runs of 10.
+- Not proven: with 1 failure in 30 runs, 100 runs without a failure happen by chance in 3.4% of the cases. The cause that disappears is the stronger argument.
+
 ## Rejected options
 - The CI on API 26 only, as since lot L4: rejected by the owner (Q11), few users have it, and it leaves the calls of API 29 and above without a test.
 - The defaults in the constructor of `UserPreferences`: rejected by the owner (Q10), a preference forgotten in the mapping compiles and is never read.
@@ -146,6 +162,7 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - A flag on the window: rejected, it does not work (P6).
 - A wait for the end of the animation of the keyboard: rejected, it was not measured, and the tests do not need the keyboard.
 - A test run again after a failure: rejected, it hides a defect.
+- A `StandardTestDispatcher` as effect context without a rule: rejected, its queue does not run during the launch, and the splash of the app waits for an effect that this queue holds (E14 of lot [L4](../L4/errata.md)).
 - `adjustResize` alone, or the correction of the insets alone: rejected, each leaves a gap or a covered form (P7).
 - `recalculateWindowInsets()` in each screen with a text field, with a rule that asks for it: it was the fallback of the owner (Q15), not needed because the repair in the shell works.
 - The overload of `NavigationSuiteScaffold` with `navigationItems`: rejected, it leaves 8 dp of the form under the keyboard and changes the bar (P8).
