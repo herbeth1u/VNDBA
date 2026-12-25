@@ -104,6 +104,10 @@ gradlePlugin {
             id = "vndba.scanner.output"
             implementationClass = "ScannerOutputPlugin"
         }
+        register("instrumentedTestResults") {
+            id = "vndba.instrumented.test.results"
+            implementationClass = "InstrumentedTestResultsPlugin"
+        }
         register("composeStabilityCheck") {
             id = "vndba.compose.stability.check"
             implementationClass = "ComposeStabilityCheckPlugin"
