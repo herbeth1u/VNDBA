@@ -22,9 +22,9 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 
 ## State
 - One source of truth and a unidirectional flow (`ARCH-STATE-1`). `mutableStateOf` only for 100 % UI state (`ARCH-STATE-2`).
-- ViewModel: one private `MutableStateFlow` per datum, `update { value }`, one `uiState` through `combine` and `stateIn` (`ARCH-STATE-5`, `ARCH-STATE-6`).
+- ViewModel: one private `MutableStateFlow` per datum, `update { value }`, one `uiState` through `combine` and `stateIn` (`ARCH-STATE-5`, `ARCH-STATE-6`). Complex formatting goes in an intermediate flow, and a `UiState` is never completed with `copy` (`ARCH-STATE-21`, `ARCH-STATE-22`).
 - `UiState` is immutable, with `ImmutableList` and not `List`, and every composable parameter is stable (`ARCH-STATE-7`, `ARCH-STATE-12`).
-- A one-shot message is a field of `uiState` with `onMessageShown()` (`ARCH-STATE-8`).
+- A one-shot message is a field of `uiState` with `onMessageShown()`. No `Channel` and no `LiveData`, for any use, and no `SharedFlow` that the owner has not validated (`ARCH-STATE-8`).
 - Text field: a `TextFieldState` owned by the ViewModel, in its own `StateFlow` read directly by the Route, never a property of a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`). It is the only state of the field: no `value` with `onValueChange`, no `TextFieldValue`, no `rememberTextFieldState`. Data derived from the text comes from `snapshotFlow`, which may feed the `combine` of `uiState`. A field that holds a secret has more rules: `docs/decisions/0026-text-field-state-in-the-view-model.md`.
 
 ## Preview
@@ -36,7 +36,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - Edits are online only and disabled offline and in read-only mode (`PROD-3`, `API-EDIT-2`).
 
 ## UI rules
-- Edge-to-edge, with the insets handled by the screen (`ARCH-NAV-10`, `UI-1`).
+- Edge-to-edge, with the insets handled by the screen and both system bars transparent (`ARCH-NAV-10`, `UI-1`).
 - Adaptive: two cases only, below 600 dp and from 600 dp (`UI-2`, `ARCH-NAV-8`). Cards must read well in a list pane. Grids size columns from the container (`ARCH-NAV-9`). Text screens cap and centre their width (`UI-7`).
 - Long lists have the fast scroller of `:domain:designsystem` (`UI-5`).
 
