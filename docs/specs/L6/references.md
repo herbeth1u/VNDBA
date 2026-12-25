@@ -18,6 +18,9 @@ Status: draft, last reviewed 2026-12-25
 | H11 | Sending the same mode at each start recreates the Activity | A second `onCreate` in the log | False (P4): only a change does. Measured: it is sent at each start |
 | H12 | VNDB defines the levels of an image by fixed bounds on the averages | The source code of the site shows them | Read in the source (2026-12-24): above 0.4, above 1.3. An image without enough votes has the highest level |
 | H13 | The existing instrumented tests pass on the latest stable Android version | The 11 tests pass on API 37.2 | Confirmed (P5). Measured |
+| H14 | The keyboard makes the tests that log in fail on a small screen | They pass once no keyboard is enabled | Confirmed (P6): 6 failures in 10 runs with the keyboard, 0 in 10 runs without. Measured |
+| H15 | A flag of the window, set just before the text is typed, keeps the keyboard closed | The tests pass, and the log shows no keyboard | False (P6): the keyboard opens and the tests fail. Measured |
+| H16 | The semantics action `SetText` sets the text and leaves the keyboard closed | 30 runs pass, and the log shows no keyboard | Confirmed (P6). Measured |
 
 ## Prototypes and measurements
 All of them: a throwaway clone of the commit 56242382 outside the repository, 2026-12-24, deleted at the end of the work. Emulator: Pixel 10 Pro, API 36, indicative.
@@ -69,6 +72,23 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - The image `system-images;android-37.2;default;x86_64` exists in the repository of Google, and the action `android-emulator-runner` 2.38.0 accepts any text as its API level.
 - The image `default` on the GitHub runner was measured by lot LE: the 11 tests pass, and `captureToImage` reads a drawn screen on API 37.2 ([references of LE](../LE/references.md#p3-the-command-line-tools-h4-h5)). Not tested: `captureToImage` on API 26.
 
+### P6 The tests that log in (H14 to H16)
+- Method: `LoginFlowTest` and `SyncFlowTest` of the branch of the pull request 4, changed on the PC only, on 2026-12-25. Emulator: Pixel 10 Pro XL, API 37.2, image `google_apis_playstore`, its keyboard enabled, screen set to 320 x 640 pixels at 160 dpi, indicative. A run starts the tests with `am instrument`: `theListIsDownloadedAfterALogin` and `aLoginThenALogoutAreShownOnEveryScreen`, and also `theTypedTokenSurvivesARecreatedActivity` in the last three rows.
+
+| Variant | Runs | Result |
+|---|---|---|
+| The tests as they are | 10 | 6 failures of a test: "Logged in as alice" never appears |
+| The tests as they are, every keyboard disabled with `adb shell ime disable` | 10 | 0 failure |
+| The button "Log in" called through its semantics action `OnClick`, the keyboard opens | 20 | 0 failure of a test, and 1 run without a result: the app crashed |
+| The flag `FLAG_ALT_FOCUSABLE_IM` set on the window just before `performTextInput` | 4 | 3 runs failed; stopped there |
+| `enterText`, on API 37.2 | 30 | 0 failure. The log shows no keyboard |
+| `enterText`, on API 26, phone image with its keyboard enabled | 10 | 0 failure |
+
+- The cause: `performTextInput` focuses the field, and the keyboard opens while the test goes on. The form of Login has `imePadding`, so it shrinks between the scroll to "Log in" and the tap, and the tap misses the button. A screenshot of a failure shows the keyboard open, the token typed and the form not sent.
+- With `enterText`, the 14 instrumented tests passed 2 runs of 3 at the same screen size, on API 37.2. In the third run, the two tests of `LoginFlowTest` passed, then `PreferencesFlowTest` did not end, so `SyncFlowTest` did not run: this is [E4](errata.md#errata), repaired in the pull request 4.
+- The crash of the third row is `IllegalArgumentException: performMeasureAndLayout called during measure layout`, in `AndroidComposeView.dispatchDraw`. Its cause was not searched. It was seen once, with the keyboard open.
+- The failures were never seen at the normal size of the emulator, nor in the CI. Not tested: why the CI, which has the same screen size, does not show them.
+
 ## Rejected options
 - The CI on API 26 only, as since lot L4: rejected by the owner (Q11), few users have it, and it leaves the calls of API 29 and above without a test.
 - The defaults in the constructor of `UserPreferences`: rejected by the owner (Q10), a preference forgotten in the mapping compiles and is never read.
@@ -86,6 +106,11 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - The name of the Kotlin entry as the stored text: rejected, a rename would lose the choice of the user.
 - One serialised object for all the preferences: rejected, one unreadable value would lose the eight.
 - Robolectric: rejected by the owner (Q7), the instrumented tests run in CI.
+- The button "Log in" called through its semantics action: rejected, the keyboard still opens, one run of 20 crashed (P6), and a button that cannot be tapped would pass.
+- The keyboard disabled with `adb shell ime disable`, by the CI or by a rule: rejected, it changes a setting of the device, which can be the phone of the owner, and a local run without it still fails.
+- A flag on the window: rejected, it does not work (P6).
+- A wait for the end of the animation of the keyboard: rejected, it was not measured, and the tests do not need the keyboard.
+- A test run again after a failure: rejected, it hides a defect.
 
 ## Sources
 - Levels of an image in the VNDB site: `https://code.blicky.net/yorhel/vndb/raw/branch/master/lib/VNWeb/Images/Lib.pm`, read on 2026-12-24.

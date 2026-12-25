@@ -13,7 +13,7 @@ Status: draft, last reviewed 2026-12-25
 | Koin tests | Planned | `AppModuleTest` resolves the new classes (step 3 and step 4), and `PreferencesKoinControlTest` is the negative control of `:data:preferences` (step 2) |
 | Contract tests | Not planned | The lot calls no endpoint. The bounds 0.4 and 1.3 come from the source code of the VNDB site and no answer of the API gives them, so a contract test could not check them. The unit tests fix the bounds |
 | Robolectric tests | Not planned | The instrumented Compose tests of this lot run the same screen on a real Android runtime, in a blocking CI job, and cover what Robolectric simulates |
-| Instrumented Compose tests | Planned | The three tests of `PreferencesFlowTest` (step 5): all on API 37.2, two of them on API 26 too |
+| Instrumented Compose tests | Planned | The three tests of `PreferencesFlowTest` (step 5): all on API 37.2, two of them on API 26 too. Step 7 adds no test: it changes how three existing ones set the token |
 | Journeys | Planned | `preferences_theme` (step 5) |
 
 ### Test list
@@ -66,7 +66,7 @@ The instrumented tests use the real graph and the real file, with these addition
 - `everyChoiceSurvivesARecreatedActivity` and `theDarkThemeApplies` have the annotation `@MinSdkTest`, written above `@Test` and imported from `org.vndba.core.uitesting`: below API 31 the row "Dynamic colours" is absent, and the app is dark while the system stays light. `theSlidersWorkThroughAccessibility` does not have it: it reads nothing that depends on the version.
 - The order of the rules is `SessionTestRule` 0, `PreferencesTestRule` 1, the Compose rule 2. The Compose rule and its effect dispatcher are those of `LoginFlowTest`.
 - A row or a segment is tapped with `scrollAndClick`, because the button of the debug build covers the bottom of a small screen. A segment is found by `isSelectable() and hasText(label)`, a switch by `isToggleable() and hasText(title)`, a slider by `hasContentDescription(title)` and `hasStateDescription(label)`.
-- Each assertion waits with `waitFor`: a change goes through the file, and from API 31 a change of theme recreates the Activity.
+- Each assertion waits with `waitFor`: a change goes through the file, and from API 31 a change of theme recreates the Activity. After such a change, the night mode of the system is the first thing that the test waits for.
 
 Not covered by an instrumented test: the splash, and the start of a new process. The criteria 5 and 6 and the journey cover them. The colours that the system takes from the wallpaper are not compared either: the test checks the switch, not the palette.
 
@@ -91,6 +91,7 @@ Not covered by an instrumented test: the splash, and the start of a new process.
 | API 26 to 30 with "Dark" on a light system | the splash is light, then the app is dark | criterion 7 |
 | API 26 to 30 | the row "Dynamic colours" is absent, and the stored value stays true | `PreferencesFlowTest.everyChoiceSurvivesARecreatedActivity` on API 26 |
 | Logout | the preferences stay (`SEC-6`) | none: accepted, no code of the logout knows the file |
+| A test that logs in, on a small screen, with the keyboard of the emulator enabled | the keyboard stays closed, and the tap reaches "Log in" | criterion 12 |
 
 ## Acceptance criteria
 Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
@@ -113,6 +114,21 @@ Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with 
 9. `git grep -n "To specify in L6" -- docs/product` finds nothing.
 10. `git grep -n "VndbaTheme {" -- "app/src/main/*.kt"` finds nothing, and `git grep -n "VndbaTheme(" -- "app/src/main/*.kt"` finds one line, in `AppRoute.kt`.
 11. M1 is in the pull request, with the unit and "emulator, indicative".
+12. The three tests that type a token pass 20 runs in a row on API 37.2, and 10 on API 26, at the screen size of the CI, with a keyboard enabled: `adb -s emulator-5554 shell settings get secure default_input_method` prints a keyboard, not `null`. The commands, in PowerShell, with 10 in place of 20 on API 26:
+
+    ```powershell
+    $env:ANDROID_SERIAL = "emulator-5554"
+    ./gradlew :app:installDebug :app:installDebugAndroidTest
+    adb -s emulator-5554 shell wm size 320x640
+    adb -s emulator-5554 shell wm density 160
+    $tests = "org.vndba.app.SyncFlowTest#theListIsDownloadedAfterALogin,org.vndba.app.LoginFlowTest#aLoginThenALogoutAreShownOnEveryScreen,org.vndba.app.LoginFlowTest#theTypedTokenSurvivesARecreatedActivity"
+    1..20 | ForEach-Object { adb -s emulator-5554 shell am instrument -w -e class $tests org.vndba.app.test/androidx.test.runner.AndroidJUnitRunner }
+    adb -s emulator-5554 shell wm size reset
+    adb -s emulator-5554 shell wm density reset
+    ```
+
+    Each run prints `OK (3 tests)`. A run that fails, or that ends without this line, fails the criterion: it is not run again to get a better result. The pull request gives the two numbers of runs and of failures.
+13. `git grep -n "performTextInput" -- app/src/androidTest` finds nothing.
 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |

@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-25
 ## Identification
 - Needs: L1 and LE, merged. It also builds on L4 (the Settings hub) and L5 (the reaction of `AppViewModel`), both merged. Base: `v5`.
 - Consumes: the reaction host of LA, the design system of L1, the hub and the DataStore pattern of L4, the shared test code of L5. The table is in [contracts](contracts.md#consumes).
-- Exposes: `PreferencesRepository`, `UserPreferences` and its five enums, `blursImage`, `spoilerLevelFor`, `areDynamicColorsAvailable`, `preferencesEntries`, `PreferencesTestRule`. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `PreferencesRepository`, `UserPreferences` and its five enums, `blursImage`, `spoilerLevelFor`, `areDynamicColorsAvailable`, `preferencesEntries`, `PreferencesTestRule`, `enterText`. The signatures are in [contracts](contracts.md#exposes).
 - Risk: low. The start of the app reads one more file, and M1 measures it.
 
 ## Scope
@@ -15,6 +15,7 @@ In, in order:
 3. The Preferences screen and its row in Settings (step 3).
 4. The theme and the dynamic colours of the app, the system bars, the splash from API 31 (step 4).
 5. Three instrumented tests, one journey, the closing (steps 5 and 6).
+6. The stability of the three existing tests that type a token (step 7).
 
 Out:
 - The effect of the titles language, of the spoiler level, of the two image levels and of the reset of the filters: lots L7, L8 and L9, on the screens that show them.
@@ -29,6 +30,7 @@ Out:
 | `:feature:preferences` (new, Android) | everything | `:domain:designsystem`, `:data:preferences`, `:core:common`, `:core:logging` |
 | `:feature:settings` | the row "Preferences" and its callback | none |
 | `:domain:designsystem` | `areDynamicColorsAvailable` | none |
+| `:core:uitesting` | `enterText`, generic (`ARCH-DEP-3`) | none |
 | `:app` | the theme, the reaction, the splash, the entries, the instrumented tests | adds `:feature:preferences`, `:data:preferences` |
 
 The tests of the two new modules use `:core:testing`. No library is added. Any other module or library: stop.
@@ -54,6 +56,7 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q9 | Does the navigation bar keep the translucent background of the library? | No. Both system bars are fully transparent, so the UI uses the whole screen | owner, 2026-12-25, review of the pull request 198 |
 | Q10 | What is the source of truth of the defaults? | `UserPreferences.Default`, and nothing else. The mapping of the file, the first state of the app and the tests read it. The permanent documents say so (PREF-6 and `AGENTS.md`), so that nobody needs this specification to find it | owner, 2026-12-25, review of the pull request 198 |
 | Q11 | On which Android versions does the CI run the instrumented tests? | On the latest stable version, API 37.2, for all of them, and on the lowest supported one, API 26, in a second job, for the tests of what can break there. Lot LE made the change, and ADR 0013 records it | owner, 2026-12-25, review of the pull request 198 |
+| Q12 | Where are the unstable tests that log in repaired? | In a last step of this lot, step 7, with its own pull request. They are tests of the lots L4 and L5 | owner, 2026-12-25 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -70,6 +73,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Gate of the start | the splash waits for the first read of the preferences | `L6-I10` |
 | Theme of the splash | `UiModeManager.setApplicationNightMode`, in a reaction of `AppViewModel` | [behaviour](behaviour.md#the-mode-given-to-the-system) |
 | `:data:config` | not created here: no preference needs it, and T5 specifies it | [scope](#scope) |
+| Text of a field in an instrumented test | set by the semantics action, without the focus, so the keyboard never opens | [contracts](contracts.md#10-the-text-of-a-field-in-the-instrumented-tests-coreuitesting) |
 
 ## Reading order
 | Order | File | Read when |
@@ -89,6 +93,7 @@ The owner validates these by merging the pull request that holds this specificat
 - The start of the app now waits for two files, the session and the preferences, read at the same time. M1 measures it.
 - From API 31, a change of theme can recreate the Activity once, 0.3 s later on the emulator. The back stack and the scroll are restored.
 - No test reads the splash, because the system draws it before the app starts. The CI checks on API 37.2 that the system received the mode; the picture itself is checked by hand (criterion 5), at each lot that touches it.
+- After step 7, no instrumented test opens the keyboard, so none checks a screen while the keyboard covers it.
 
 ## Stop conditions
 Stop and ask the owner if: a step needs a library or a module that this document does not list; the splash needs more than the call of [behaviour](behaviour.md#the-mode-given-to-the-system); a rule of `AGENTS.md` blocks a step; M1 exceeds its alert level; the only attached device is a physical phone.
