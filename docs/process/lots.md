@@ -184,7 +184,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 ## L6 - Settings and Preferences
 **Scope.** The Settings hub (Preferences, Login), theme, default spoiler level, "Spoil me if finished", NSFW (blur), "reset filters at startup", titles language. The preferences snapshot at startup (`PROD-7`). Default values everywhere ([preferences](../product/preferences.md)).
 **Modules touched.** `:feature:settings`, `:feature:preferences`, `:data:preferences`, `:data:config`, `:app`.
-**Needs.** L1.
+**Needs.** L1, LE.
 
 **To specify before starting.**
 - The meaning of "always show NSFW with blur" and the `sexual` and `violence` thresholds that make content NSFW.

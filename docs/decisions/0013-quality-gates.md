@@ -23,7 +23,7 @@ Status: Decided; Measured on a spike.
 
 Status: Recommended.
 - In CI, a module with `@Composable` sources and an empty or missing stability report fails the check (`QUAL-6`).
-- Agent "journeys" are local checks, not blocking CI tests. The blocking CI tests are classic instrumented tests on an emulator (`QUAL-10`; the blocking job is Decided, see "Open points").
+- Agent "journeys" are local checks, not blocking CI tests. The blocking CI tests are classic instrumented tests on two emulators (`QUAL-10`; the blocking jobs are Decided, see "Open points").
 - The workflows `checks` and `release-build` are written at lot L0.
 
 ## Alternatives considered
@@ -59,7 +59,7 @@ Wall-clock on a small spike (indicative).
 ## Open points
 - Per-source-set `max-line-length`.
 - Detekt on newer Kotlin syntax and type-resolution tasks: lot L0.
-- Whether instrumented tests on an emulator block merges. Decided by the owner on 2026-12-23: yes, they run in CI in a blocking job, with no non-blocking period first. The job is `instrumented-tests` (lot L4, step 10): median 3.0 min, maximum 6.2 min (5 runs on GitHub, 2026-12-23: 374 s without the Gradle cache, then 178, 173, 159 and 207 s with it).
+- Whether instrumented tests on an emulator block merges. Decided by the owner on 2026-12-23: yes, they run in CI in a blocking job, with no non-blocking period first. The job is `instrumented-tests` (lot L4, step 10): median 3.0 min, maximum 6.2 min (5 runs on GitHub, 2026-12-23: 374 s without the Gradle cache, then 178, 173, 159 and 207 s with it). Amended by the owner on 2026-12-25 (lot LE): all the instrumented tests run on the latest stable Android version, API 37.2, in the job `instrumented-tests`, and those that have `@MinSdkTest` run on the `minSdk`, API 26, in the job `instrumented-tests-min-sdk`. Both block. The version of the first moves with `compileSdk`, and the one of the second with `minSdk`.
 - CI durations.
 - Pinning GitHub Actions by commit hash. Decided in the specification of lot L0: by commit hash, with the version in a comment.
 - Gates G2 to G6 are checked at the lots that list them (see [quality gates](../architecture/quality-gates.md)).

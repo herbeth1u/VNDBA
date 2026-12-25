@@ -27,7 +27,8 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L3 | Local database | L0, L2 | - | Critical |
 | L4 | Login and session | L1, L2, L3 | - | Critical |
 | L5 | Synchronisation | L4 | - | Critical |
-| L6 | Settings and Preferences | L1 | - | Parallel |
+| LE | CI emulators | L5 | - | Parallel |
+| L6 | Settings and Preferences | L1, LE | - | Parallel |
 | L7 | My VN list | L5 | - | Critical |
 | L8 | VN details: core | L7 | - | Critical |
 | LP | Description parser | L0 | - | Parallel |
@@ -59,6 +60,7 @@ Docs D1-D4 -> L0 -> L1 -+-> L6 (parallel; L6 and LA also feed T2)
             L0 -> L2 ---+
             L0 -> L3 ---+
             L1 ---------+-> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16
+            L5 -> LE (CI emulators) -> L6
                  LP (from L0) -----------------------------> L9
             L2 + L1 -> L11, L12, L13 -> L14 (Explore) -> L15 (recommendations, optional)
             T3 after T1, T2 and L2; T4 and T5 after T3          T6 and the acceptance recipe just before L16
@@ -68,7 +70,7 @@ Docs D1-D4 -> L0 -> L1 -+-> L6 (parallel; L6 and LA also feed T2)
 D1-D4 -> L0 -> L1 -> L2 -> L3 -> L4 -> L5 -> L7 -> L8 -> L9 -> L10 -> L16, with T6 and the acceptance recipe before L16.
 
 ## Lots that can run in parallel
-LP, LL, L6, L11, L12, L13, L14, L15 and T1 to T5. Parallel does not mean unspecified: each lot still needs its specification and its own discussion.
+LP, LL, LE, L6, L11, L12, L13, L14, L15 and T1 to T5. Parallel does not mean unspecified: each lot still needs its specification and its own discussion.
 
 ## Gates
 Defined in [quality gates](architecture/quality-gates.md); repeated here with the lot that checks each one and the fallback.
