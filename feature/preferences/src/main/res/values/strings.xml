@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="preferences_title">Preferences</string>
+  <string name="preferences_section_appearance">Appearance</string>
+  <string name="preferences_theme">Theme</string>
+  <string name="preferences_theme_system">System</string>
+  <string name="preferences_theme_light">Light</string>
+  <string name="preferences_theme_dark">Dark</string>
+  <string name="preferences_dynamic_colors">Dynamic colours</string>
+  <string name="preferences_dynamic_colors_description">Use the colours of your wallpaper</string>
+  <string name="preferences_section_titles">Titles</string>
+  <string name="preferences_titles_language">Language of titles</string>
+  <string name="preferences_titles_romanized">Romanized</string>
+  <string name="preferences_titles_original">Original</string>
+  <string name="preferences_section_spoilers">Spoilers</string>
+  <string name="preferences_spoiler_level">Default spoiler level</string>
+  <string name="preferences_spoiler_hide">Hide</string>
+  <string name="preferences_spoiler_minor">Minor</string>
+  <string name="preferences_spoiler_all">Spoil me!</string>
+  <string name="preferences_spoil_if_finished">Spoil me if finished</string>
+  <string name="preferences_spoil_if_finished_description">Shows every spoiler for the visual novels that you have finished</string>
+  <string name="preferences_section_images">Images</string>
+  <string name="preferences_images_description">Images above these levels are blurred</string>
+  <string name="preferences_sexual_level">Sexual content</string>
+  <string name="preferences_sexual_safe">Safe</string>
+  <string name="preferences_sexual_suggestive">Suggestive</string>
+  <string name="preferences_sexual_explicit">Explicit</string>
+  <string name="preferences_violence_level">Violent content</string>
+  <string name="preferences_violence_safe">Safe</string>
+  <string name="preferences_violence_violent">Violent</string>
+  <string name="preferences_violence_brutal">Brutal</string>
+  <string name="preferences_section_list">My VN list</string>
+  <string name="preferences_reset_filters">Reset filters at startup</string>
+  <string name="preferences_reset_filters_description">Resets all your filters (but not the sort order) in your VN list every time the app starts.</string>
+  <string name="preferences_save_failed">The change could not be saved</string>
+</resources>

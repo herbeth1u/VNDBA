@@ -16,9 +16,8 @@ private const val DYNAMIC_COLOR_MIN_SDK = Build.VERSION_CODES.S
  * The scheme of the app: dark, light, or dynamic (decided by the owner on 2026-12-15).
  *
  * By default the theme follows the system light or dark setting and uses dynamic colours on API 31 and above. When
- * dynamic colours are off or unavailable, the scheme is derived from the seed `#2979FF`. Lot L6 feeds both parameters
- * from the preferences; until then the defaults apply. Nothing here reads a preference, so startup is never blocked
- * (`PROD-7`).
+ * dynamic colours are off or unavailable, the scheme is derived from the seed `#2979FF`. `AppRoute` of `:app` feeds
+ * both parameters from the preferences. Nothing here reads a preference, so startup is never blocked (`PROD-7`).
  */
 @Composable
 fun VndbaTheme(
@@ -32,12 +31,15 @@ fun VndbaTheme(
     )
 }
 
+/** False below Android 12 (API 31), where [VndbaTheme] ignores `dynamicColor`. */
+fun areDynamicColorsAvailable(): Boolean = Build.VERSION.SDK_INT >= DYNAMIC_COLOR_MIN_SDK
+
 @Composable
 private fun colorSchemeFor(
     darkTheme: Boolean,
     dynamicColor: Boolean,
 ): ColorScheme {
-    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= DYNAMIC_COLOR_MIN_SDK
+    val useDynamic = dynamicColor && areDynamicColorsAvailable()
     return when {
         useDynamic -> {
             val context = LocalContext.current

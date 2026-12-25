@@ -15,6 +15,7 @@ import org.vndba.data.vnlist.VnListDao
 import org.vndba.domain.vnlist.vnListDomainModule
 import org.vndba.feature.explore.exploreFeatureModule
 import org.vndba.feature.login.loginFeatureModule
+import org.vndba.feature.preferences.preferencesFeatureModule
 import org.vndba.feature.search.searchFeatureModule
 import org.vndba.feature.settings.settingsFeatureModule
 import org.vndba.feature.vnlist.vnListFeatureModule
@@ -60,6 +61,7 @@ val appModule =
             searchFeatureModule,
             exploreFeatureModule,
             settingsFeatureModule,
+            preferencesFeatureModule,
             loginFeatureModule,
             vnListDomainModule,
         )

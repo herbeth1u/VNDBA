@@ -22,13 +22,14 @@ import org.vndba.domain.designsystem.theme.VndbaTheme
 private val ContentMaxWidth = 640.dp
 
 /**
- * The Settings hub: one row, the VNDB account. It has a Scaffold and no ViewModel (ARCH-STATE-9); the Scaffold applies
- * the insets (UI-1). The rows of the Preferences belong to lot L6.
+ * The Settings hub: the VNDB account, then the Preferences. It has a Scaffold and no ViewModel (ARCH-STATE-9); the
+ * Scaffold applies the insets (UI-1).
  */
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
     onOpenLogin: () -> Unit,
+    onOpenPreferences: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -44,6 +45,7 @@ fun SettingsScreen(
                     .widthIn(max = ContentMaxWidth),
         ) {
             AccountRow(uiState = uiState, onClick = onOpenLogin)
+            PreferencesRow(onClick = onOpenPreferences)
         }
     }
 }
@@ -59,6 +61,16 @@ private fun AccountRow(
         supportingContent = status?.let { { Text(it) } },
     ) {
         Text(stringResource(R.string.settings_account_title))
+    }
+}
+
+@Composable
+private fun PreferencesRow(onClick: () -> Unit) {
+    ListItem(
+        onClick = onClick,
+        supportingContent = { Text(stringResource(R.string.settings_preferences_description)) },
+    ) {
+        Text(stringResource(R.string.settings_preferences_title))
     }
 }
 
@@ -92,6 +104,10 @@ private fun SettingsScreenExpired() = PreviewOf(AccountRowStatus.Expired)
 @Composable
 private fun PreviewOf(status: AccountRowStatus) {
     VndbaTheme(dynamicColor = false) {
-        SettingsScreen(uiState = SettingsUiState(status, username = "alice"), onOpenLogin = {})
+        SettingsScreen(
+            uiState = SettingsUiState(status, username = "alice"),
+            onOpenLogin = {},
+            onOpenPreferences = {},
+        )
     }
 }
