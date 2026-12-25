@@ -6,7 +6,7 @@ Status: draft, last reviewed 2026-12-24
 ### Test levels
 | Level | Decision | Tests and step, or reason |
 |---|---|---|
-| Architecture tests | Planned | The existing rules run on the two new modules without a change: `ArchitectureTest` (step 2 for `:data:preferences`, step 3 for `:feature:preferences`) |
+| Architecture tests | Planned | The existing rules run on the two new modules without a change: `ArchitectureTest` (step 2 for `:data:preferences`, step 3 for `:feature:preferences`). One rule is added, test 22, with its samples (step 2) |
 | Guards | Planned | `checkModuleGraph` accepts the new edges (step 2 and step 3), `checkComposeStability` the new composables (step 3 and step 4) |
 | JVM unit tests | Planned | The store on real files, the two rules (step 2), the ViewModel (step 3), the theme and `AppViewModel` (step 4) |
 | DAO tests on the JVM | Not planned | The lot has no table. The storage is DataStore, tested on real files by the JVM unit tests |
@@ -43,6 +43,9 @@ It loads `preferencesDataModule`, then a module with `AppInfo` (a `FakeAppInfo` 
 | `ContentRulesTest.theSpoilerLevelOfAVisualNovel` | the same | The 3 levels, with "Spoil me if finished" on and off, finished or not: 12 cases. The values of the three levels are 0, 1 and 2 | `L6-I6` |
 | `PreferencesKoinControlTest.theModuleResolvesWithoutTouchingTheDisk` | `data/preferences/src/test/kotlin/org/vndba/data/preferences/PreferencesKoinControlTest.kt` | With the fakes of the edges, `PreferencesRepository` resolves and the directory is not created | `PROD-7`, `QUAL-2` |
 | `PreferencesKoinControlTest.withoutAppInfoTheModuleDoesNotResolve` | the same | Without `AppInfo`, the same call throws: the test above can fail | `QUAL-2` |
+| `ArchitectureTest.noChannelLiveDataOrSharedFlow` | `app/src/test/kotlin/org/vndba/app/architecture/ArchitectureTest.kt` | Test 22: `ArchitectureRules.forbiddenStreams` finds nothing in the production sources. The project has no exception today | `ARCH-STATE-8` |
+| `ArchitectureRulesViolationsTest.aChannelALiveDataOrASharedFlowFails` | `app/src/test/kotlin/org/vndba/app/architecture/ArchitectureRulesViolationsTest.kt` | One sample file with one line for each of the five words of the rule gives five violations that cite the rule | `QUAL-7` |
+| `ArchitectureRulesViolationsTest.anAllowedSharedFlowOrAWordInACommentPasses` | the same | A `SharedFlow` in a file of the allowed set, a comment that names `Channel`, and the names `NotificationChannel` and `ByteChannel` pass | `QUAL-7` |
 | `PreferencesViewModelTest.theScreenIsLoadingUntilTheStoreAnswers` | `feature/preferences/src/test/kotlin/org/vndba/feature/preferences/PreferencesViewModelTest.kt` | `choices` is null, then holds the eight values of a `UserPreferences` in which each value differs from its default | `ARCH-STATE-5` |
 | `PreferencesViewModelTest.eachChangeCallsItsSetter` | the same | The eight kinds of `PreferenceChange` call the matching setter once with the value, and no other | `ARCH-STATE-5` |
 | `PreferencesViewModelTest.theChangesAreSavedInTheOrderOfTheTaps` | the same | The first setter is suspended. `Dark`, then `Light`, are asked: only `setThemeMode(Dark)` was called. Once it is released, `setThemeMode(Light)` is called | `L6-I7` |

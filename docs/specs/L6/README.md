@@ -11,7 +11,7 @@ Status: draft, last reviewed 2026-12-24
 ## Scope
 In, in order:
 1. ADR 0031 and the amended documents (step 1).
-2. The module `:data:preferences`: the eight preferences, their storage, the rules of the images and of the spoilers (step 2).
+2. The module `:data:preferences`: the eight preferences, their storage, the rules of the images and of the spoilers; the architecture test of `ARCH-STATE-8` (step 2).
 3. The Preferences screen and its row in Settings (step 3).
 4. The theme and the dynamic colours of the app, the system bars, the splash from API 31 (step 4).
 5. Three instrumented tests, one journey, the closing (steps 5 and 6).
@@ -38,7 +38,7 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 - Modules: `ARCH-DEP-1`, `ARCH-MOD-4`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-MOD-12`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
 - State: `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-8`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-17`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21`, `ARCH-STATE-22`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - UI, navigation and security: `ARCH-NAV-10`, `UI-1`, `SEC-6`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [UI principles](../../product/ui-principles.md), [security and privacy](../../architecture/security-and-privacy.md).
-- Tests and quality: `TEST-3`, `TEST-8`, `TEST-10`, `TEST-11`, `TEST-12`, `TEST-13`, `QUAL-2`, `QUAL-6`, `QUAL-10`, `SPEC-14`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md), [writing specs](../../process/writing-specs.md).
+- Tests and quality: `TEST-3`, `TEST-8`, `TEST-10`, `TEST-11`, `TEST-12`, `TEST-13`, `QUAL-2`, `QUAL-6`, `QUAL-7`, `QUAL-10`, `SPEC-14`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md), [writing specs](../../process/writing-specs.md).
 
 ## Questions answered
 | ID | Question | Answer (final) | Decided by |
@@ -50,7 +50,7 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q5 | Which choices for the theme, and does the splash follow them? | System (default), Light, Dark, and a switch "Dynamic colours", on by default and shown from API 31. The splash follows the choice from API 31 if this is not complex. The prototype shows one call to the system ([P4](references.md#p4-the-splash-h10-h11)), so it is kept. Android 8 to 11 keep a splash in the theme of the system | owner, 2026-12-24 |
 | Q6 | How is the screen organised? | Everything visible on one screen, opened from a new row "Preferences" in Settings, each change saved at once, without a Save button. Sections: Appearance, Titles, Spoilers, Images, My VN list | owner, 2026-12-24 |
 | Q7 | Which tests go beyond the JVM? | Three instrumented Compose tests and one journey. No Robolectric | owner, 2026-12-24 |
-| Q8 | Are `Channel`, `LiveData` and `SharedFlow` allowed outside one-shot messages? | `Channel` and `LiveData`: never. `SharedFlow`: only where `StateFlow` cannot work, and only once the owner has validated it. The order of the writes is protected by a lock | owner, 2026-12-25, review of the pull request 198 |
+| Q8 | Are `Channel`, `LiveData` and `SharedFlow` allowed outside one-shot messages? | `Channel` and `LiveData`: never. `SharedFlow`: only where `StateFlow` cannot work, and only once the owner has validated it. The order of the writes is protected by a lock. An architecture test enforces the rule on the production code | owner, 2026-12-25, review of the pull request 198 |
 | Q9 | Does the navigation bar keep the translucent background of the library? | No. Both system bars are fully transparent, so the UI uses the whole screen | owner, 2026-12-25, review of the pull request 198 |
 
 ### Architect decisions

@@ -375,6 +375,19 @@ fun SettingsScreen(
 ```
 `SettingsUiState` and `SettingsViewModel` do not change, except the KDoc of the ViewModel (step 3). `:feature:settings` does not depend on `:feature:preferences` (`ARCH-MOD-8`).
 
+### 9. The architecture test 22
+File `app/src/test/kotlin/org/vndba/app/architecture/ArchitectureRules.kt`.
+```kotlin
+/** The production files in which the owner has validated a `SharedFlow`, by path from the root. Never a `Channel` nor a `LiveData`. */
+val allowedSharedFlowFiles: Set<String> = emptySet()
+
+fun forbiddenStreams(
+    scope: KoScope,
+    allowedSharedFlow: Set<String> = allowedSharedFlowFiles,
+): List<String>
+```
+It reads `productionFiles(scope)` without their comments, with `code()`, and reports each line that has one of the whole words `Channel`, `LiveData`, `MutableLiveData`, `SharedFlow` and `MutableSharedFlow`. The last two are accepted in a file whose path ends with an entry of `allowedSharedFlow`. The message of a violation gives the path, the word and `ARCH-STATE-8`. The test sources are not read: `VnListDaoTest` reads a flow of Room through a `Channel`.
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|

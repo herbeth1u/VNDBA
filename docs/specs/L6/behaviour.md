@@ -177,6 +177,7 @@ private suspend fun save(change: PreferenceChange) {
 3. `NonCancellable` lets a started write end when the user leaves the screen at once. Without it the write is lost ([P2](references.md#p2-the-failures-of-the-store-h3-to-h5)). A change that still waits for the lock when the ViewModel is cleared is lost: the write before it takes a few milliseconds, so a user cannot tap, tap again and leave in that time.
 4. `message` is a private `MutableStateFlow<PreferencesMessageUiState?>(null)`, and `onMessageShown` sets it to null. `exceptionHandler` is built as in `AppViewModel`.
 5. `uiState` is `combine(choices, message, ::PreferencesUiState)`, where `choices` is `repository.preferences.map { ... }` to `PreferencesChoices`. The initial value is `PreferencesUiState(choices = null, message = null)`.
+
 ### The theme at the start and after a change
 1. `AppViewModel` has the reaction:
 ```kotlin
@@ -218,6 +219,7 @@ activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
 `Color` is `android.graphics.Color`.
 - `SystemBarStyle.auto` is not used: with it, `enableEdgeToEdge` sets `isNavigationBarContrastEnforced` to true, and from API 29 the system draws a translucent background behind the three navigation buttons, even when the two colours are transparent. `dark` and `light` set it to false.
 - The configuration is a key of the effect, because `enableEdgeToEdge` applies the style of its first call again, the one of `MainActivity`, when the configuration changes without a new Activity.
+
 ### The level of an image
 `sexualLevelOf` and `violenceLevelOf` use the same bounds, and test them in this order, so that a value that is not a number gets the highest level:
 
