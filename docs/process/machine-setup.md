@@ -65,9 +65,10 @@ The developer machine can run Windows, macOS or Linux. Nothing here depends on o
 - If you are unsure whether a command could leak it, do not run the command.
 
 ## Shell pitfalls
-The first three apply to Windows PowerShell 5.1 only.
+The first four apply to Windows PowerShell 5.1 only.
 - `-i` and `--info` are swallowed by script parameters. Quote Gradle properties such as `-Pname=value` and use a different flag when a script takes parameters.
 - CSV output uses decimal commas.
+- An unsigned `.ps1` file is refused by the execution policy. An agent runs `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first, in the same command, because each tool call is a new session. This scope ends with the process. The policy of the user or of the machine is never changed (owner, 2026-12-25).
 - A `Remove-Item` on a folder name that is also a module name can delete sources. Check the target before deleting.
 - Files must use LF line endings (`.editorconfig`, `.gitattributes`): a rewrite by a script can turn them to CRLF and fail `spotlessCheck`.
 - `Set-Content -Encoding utf8` and `Out-File` write a byte order mark in PowerShell 5.1. A Kotlin file that starts with one makes Detekt report `FunctionNaming` on every `@Composable` of the file (observed 2026-12-16, lot L1, pull request 5), and `utf8NoBOM` does not exist there. Edit sources with the editor tools, not with a script. If it happened, the file starts with the bytes `EF BB BF`: cut them.

@@ -21,14 +21,14 @@ Status: draft for 5.0.0, last reviewed 2026-12-23
 | Place | Work |
 |---|---|
 | Architect chat | Specifications of lots, reference documents, decision records, reviews of pull requests, the open questions |
-| Claude Agent in Android Studio | Code, Gradle, tests, emulator, screenshots, agent journeys, commits, pushes and pull requests |
-| Project owner | Decisions, merges, creation of the keystore and GitHub secrets, changes to the skills under `.claude/skills` |
+| Claude Agent in Android Studio | Code, Gradle, tests, emulator, screenshots, agent journeys, changes to the skills under `.claude/skills`, commits, pushes and pull requests |
+| Project owner | Decisions, merges, creation of the keystore and GitHub secrets |
 | Repository | The shared memory: [AGENTS.md](../../AGENTS.md), the documents under `docs/`, the code |
 
 Facts about the harness that shape the workflow:
 - `CLAUDE.md` contains only `@AGENTS.md`. `AGENTS.md` is not loaded alone by the harness; the import is what delivers it.
 - Nested `CLAUDE.md` files are not relied on. Module rules stay in `AGENTS.md` or in `docs/`.
-- Project skills live in `.claude/skills`. Writing under `.claude` is rejected for agents, so the owner changes the skills by hand ([skills](../../.claude/skills/README.md)).
+- Project skills live in `.claude/skills`. Agents edit them, and the owner reviews the change in the pull request (owner, 2026-12-25, [skills](../../.claude/skills/README.md)).
 - A tool call longer than about 2 minutes times out. Long builds and the emulator run in the background and are polled.
 - Journeys cannot be run by one deterministic command. They are local agent-driven checks (see [testing](testing.md)).
 

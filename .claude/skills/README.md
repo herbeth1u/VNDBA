@@ -7,7 +7,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-23
 - Eight project skills for work on VNDBA: [new-module](new-module/SKILL.md), [new-screen](new-screen/SKILL.md), [vndb-api](vndb-api/SKILL.md), [add-dependency](add-dependency/SKILL.md), [lot-workflow](lot-workflow/SKILL.md), [review-against-rules](review-against-rules/SKILL.md), [resolve-review-threads](resolve-review-threads/SKILL.md) and [vndba-specs](vndba-specs/SKILL.md).
 - `resolve-review-threads` starts by itself when the owner says that a pull request has been reviewed. `review-against-rules` writes a review; `resolve-review-threads` answers one.
 - Claude loads project skills from `.claude/skills/<name>/SKILL.md`. This folder is that location.
-- Writing under `.claude` is rejected for agents. Changes to a skill are made by the owner by hand, after a pull request or a review in the architect chat proposes the new text.
+- An agent edits a skill itself, in the pull request that makes the change necessary, in a commit of type `docs(skills)`. The owner reviews it there (owner, 2026-12-25).
 
 `vndba-specs` writes the specification of a lot; `lot-workflow` implements it. Since 2026-12-23 the version of this folder is the only source of `vndba-specs`: a copy in a Claude account is not maintained. The generic user-level skill "specs par lots" is not in this folder, and `vndba-specs` wins over it.
 
