@@ -105,10 +105,8 @@ Previews of `PreferencesScreen.kt`, each with `@PreviewLightDark` and `VndbaThem
 | `EXPLICIT_ABOVE` | 1.3 | score, 0 to 2 | A score strictly above it has the highest level | private constant, `ContentRules.kt` |
 | `ContentMaxWidth` | 640 | dp | Cap of the content width, padding included | private constant, `PreferencesScreen.kt` |
 | `STOP_TIMEOUT_MS` | 5,000 | ms | Time without a collector after which `uiState` stops | private constant, `PreferencesViewModel.kt` |
-| `LIGHT_NAVIGATION_SCRIM` | `Color.argb(0xE6, 0xFF, 0xFF, 0xFF)` | colour | Background of a three-button navigation bar, light theme | private constant, `SystemBarsEffect.kt` |
-| `DARK_NAVIGATION_SCRIM` | `Color.argb(0x80, 0x1B, 0x1B, 0x1B)` | colour | The same, dark theme | private constant, `SystemBarsEffect.kt` |
 
-None is a remote key (`SPEC-16`). The two bounds are the definition that the VNDB site itself uses in its source, not a setting of the app. The width and the time are those of every other screen. The two scrims are the values of `enableEdgeToEdge` in the library `androidx.activity`, which keeps them private. The defaults of the preferences are choices of the owner, and a remote change of a default would change what a user sees without an action.
+None is a remote key (`SPEC-16`). The two bounds are the definition that the VNDB site itself uses in its source, not a setting of the app. The width and the time are those of every other screen. The defaults of the preferences are choices of the owner, and a remote change of a default would change what a user sees without an action.
 
 ## States
 | State | Behaviour |
@@ -207,15 +205,19 @@ private val theme: Flow<AppTheme> =
 - On API 26 to 30 the splash has the theme of the system, and the app has the chosen one.
 
 ### The system bars
-`SystemBarsEffect` reads `LocalActivity.current as? ComponentActivity`. When it is null (a preview), nothing happens. Otherwise a `DisposableEffect(activity, darkTheme)` calls the following, with an empty `onDispose`:
+Both bars are fully transparent on every screen, with every navigation mode. `SystemBarsEffect` reads `LocalActivity.current as? ComponentActivity`. When it is null (a preview), nothing happens. Otherwise a `DisposableEffect(activity, darkTheme, LocalConfiguration.current)` calls the following, with an empty `onDispose`:
 ```kotlin
-activity.enableEdgeToEdge(
-    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
-    navigationBarStyle = SystemBarStyle.auto(LIGHT_NAVIGATION_SCRIM, DARK_NAVIGATION_SCRIM) { darkTheme },
-)
+val style =
+    if (darkTheme) {
+        SystemBarStyle.dark(Color.TRANSPARENT)
+    } else {
+        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+    }
+activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
 ```
 `Color` is `android.graphics.Color`.
-
+- `SystemBarStyle.auto` is not used: with it, `enableEdgeToEdge` sets `isNavigationBarContrastEnforced` to true, and from API 29 the system draws a translucent background behind the three navigation buttons, even when the two colours are transparent. `dark` and `light` set it to false.
+- The configuration is a key of the effect, because `enableEdgeToEdge` applies the style of its first call again, the one of `MainActivity`, when the configuration changes without a new Activity.
 ### The level of an image
 `sexualLevelOf` and `violenceLevelOf` use the same bounds, and test them in this order, so that a value that is not a number gets the highest level:
 

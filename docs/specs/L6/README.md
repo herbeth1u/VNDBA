@@ -34,7 +34,7 @@ Out:
 The tests of the two new modules use `:core:testing`. No library is added. Any other module or library: stop.
 
 ## Rules applied
-- Preferences and product: `PREF-1`, `PREF-2`, `PREF-3`, `PROD-3`, `PROD-5`, `PROD-7`, `API-FLD-6`. Step 1 amends `PREF-2`, `API-FLD-6` and `ARCH-STATE-8`, and adds PREF-4 and PREF-5. Owners: [preferences](../../product/preferences.md), [overview](../../product/overview.md), [field sets](../../api/field-sets.md).
+- Preferences and product: `PREF-1`, `PREF-2`, `PREF-3`, `PROD-3`, `PROD-5`, `PROD-7`, `API-FLD-6`. Step 1 amends `PREF-2`, `API-FLD-6`, `ARCH-STATE-8` and `UI-1`, and adds PREF-4 and PREF-5. Owners: [preferences](../../product/preferences.md), [overview](../../product/overview.md), [field sets](../../api/field-sets.md).
 - Modules: `ARCH-DEP-1`, `ARCH-MOD-4`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-MOD-12`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
 - State: `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-8`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-17`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21`, `ARCH-STATE-22`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - UI, navigation and security: `ARCH-NAV-10`, `UI-1`, `SEC-6`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [UI principles](../../product/ui-principles.md), [security and privacy](../../architecture/security-and-privacy.md).
@@ -51,6 +51,7 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q6 | How is the screen organised? | Everything visible on one screen, opened from a new row "Preferences" in Settings, each change saved at once, without a Save button. Sections: Appearance, Titles, Spoilers, Images, My VN list | owner, 2026-12-24 |
 | Q7 | Which tests go beyond the JVM? | Three instrumented Compose tests and one journey. No Robolectric | owner, 2026-12-24 |
 | Q8 | Are `Channel`, `LiveData` and `SharedFlow` allowed outside one-shot messages? | `Channel` and `LiveData`: never. `SharedFlow`: only where `StateFlow` cannot work, and only once the owner has validated it. The order of the writes is protected by a lock | owner, 2026-12-25, review of the pull request 198 |
+| Q9 | Does the navigation bar keep the translucent background of the library? | No. Both system bars are fully transparent, so the UI uses the whole screen | owner, 2026-12-25, review of the pull request 198 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.

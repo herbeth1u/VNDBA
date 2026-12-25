@@ -63,6 +63,7 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - Not tested: API 31 to 35 and API 37.
 
 ## Rejected options
+- The translucent background of `enableEdgeToEdge` behind the three navigation buttons: rejected by the owner (Q9). The icons of the buttons already follow the theme from API 26, the `minSdk`.
 - A `Channel` read by one coroutine for the writes: rejected by the owner (Q8), a lock is simpler. It also gave 0 wrong rounds of 1,000.
 - One switch "Always show NSFW content" with one bound: rejected by the owner (Q1), it mixes sexual and violent content.
 - The numeric value next to the slider: rejected by the owner (Q1).
@@ -81,5 +82,5 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - Default averages of an image: `https://code.blicky.net/yorhel/vndb/raw/branch/master/sql/schema.sql`, read on 2026-12-24.
 - The fields `sexual` and `violence`, and the spoiler levels: `https://api.vndb.org/kana`, read on 2026-12-24.
 - Dark theme and `setApplicationNightMode`: `https://developer.android.com/develop/ui/views/theming/darktheme`, read on 2026-12-24.
-- Colours of `enableEdgeToEdge`: sources of `androidx.activity` 1.13.0.
+- `enableEdgeToEdge` and `SystemBarStyle`: `EdgeToEdge.kt` in the sources of `androidx.activity` 1.13.0, read on 2026-12-25. The two notes of [behaviour](behaviour.md#the-system-bars) come from this file and were not run.
 - Project documents: [preferences](../../product/preferences.md), [ADR 0020](../../decisions/0020-startup-reactions-in-the-app-view-model.md), [ADR 0025](../../decisions/0025-session-token-storage-and-logout.md).
