@@ -150,12 +150,13 @@ class AppModuleTest {
             override suspend fun deleteAllAccess() = unsupported()
         }
 
-    /** The real [AppInfo] needs an Android `Context` for the debuggable flag, so the tests replace it too. */
+    /** The real [AppInfo] and [SystemNightMode] need an Android `Context`, so the tests replace them too. */
     private val testOverrides =
         module {
             single<VnListDao> { fakeDao }
             single<VnDetailsDao> { fakeDetailsDao }
             single<AppInfo> { FakeAppInfo() }
+            single<SystemNightMode> { SystemNightMode { } }
         }
 
     @Test
@@ -206,6 +207,7 @@ class AppModuleTest {
             koin.get<VnListViewModel>()
             koin.get<PreferencesRepository>()
             koin.get<PreferencesViewModel>()
+            koin.get<AppViewModel>()
 
             // The real cipher: a Keystore call would throw, because the JVM has no Android Keystore.
             assertTrue(koin.get<Aead>() is AndroidKeystoreAead)
