@@ -23,6 +23,8 @@ Status: draft, last reviewed 2026-12-25
 | H16 | The semantics action `SetText` sets the text and leaves the keyboard closed | 30 runs pass, and the log shows no keyboard | Confirmed (P6). Measured |
 | H17 | The gap above the keyboard is the height of the navigation bar of the app, counted twice | It is 80 dp with the bottom bar, and `recalculateWindowInsets()` removes it | Confirmed (P7). Measured |
 | H18 | Without `adjustResize`, the keyboard inset is not reliable | On API 26, the form does not shrink; with the rail on API 37.2, the window moves | Confirmed (P7). Measured |
+| H19 | One `recalculateWindowInsets()` in `AppShell` removes the gap for every screen, and moves nothing else | The gap is 0 without a change of Login, and the screens keep the same positions | Confirmed (P8). Measured |
+| H20 | The other overload of `NavigationSuiteScaffold`, which consumes the height of the bar, removes the gap | The gap is 0, and the bar does not change | False (P8): 8 dp of the form go under the keyboard, and the bar changes. Measured |
 
 ## Prototypes and measurements
 All of them: a throwaway clone of the commit 56242382 outside the repository, 2026-12-24, deleted at the end of the work. Emulator: Pixel 10 Pro, API 36, indicative.
@@ -97,15 +99,30 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 | Variant | API 37.2, 320x640, bottom bar | API 37.2, 700x640, rail | API 26, 320x640, bottom bar | API 26, 700x640, rail |
 |---|---|---|---|---|
 | The app as it is | 277, 357: gap 80 | 252, 278: gap 26, the window moved up by 26 | the form does not shrink, the keyboard (343) covers it | the form does not shrink, the keyboard (301) covers it |
-| `recalculateWindowInsets()` alone | 333, 333: gap 0 | 252, 278: gap 26, the window moved up by 26 | as above | as above |
+| `recalculateWindowInsets()` in `LoginScreen` alone | 333, 333: gap 0 | 252, 278: gap 26, the window moved up by 26 | as above | as above |
 | `adjustResize` alone | 253, 333: gap 80 | 278, 278: gap 0 | 263, 343: gap 80 | 301, 301: gap 0 |
-| Both, the chosen repair | 333, 333: gap 0 | 278, 278: gap 0 | 343, 343: gap 0 | 301, 301: gap 0 |
+| Both | 333, 333: gap 0 | 278, 278: gap 0 | 343, 343: gap 0 | 301, 301: gap 0 |
 
 - The top of the keyboard of API 37.2 at 320x640 is 333 or 357: the height of the keyboard changed between runs, and the reason was not searched. The gap was 80 with both.
 - The cause of the gap of 80: `NavigationSuiteScaffold` puts its bottom bar, 80 dp, under the screen, and consumes the inset of the system bar only. `imePadding` counts from the bottom of the window, so it adds the 80 dp that the bar already takes. It is the bar of the app, not the one of the system.
 - The cause of the two other defects: `MainActivity` declares no `windowSoftInputMode`. The system then chooses to move the window, and before API 30 it gives no keyboard inset. On API 26 at 320x640, the text of the button "Log in" is at 378, under the keyboard, and the form does not scroll to it: the user must close the keyboard, or use its Done key. With the repair, two swipes bring it to 237.
 - The field of the Search screen has the same position with the keyboard closed and open, before and after the repair, on both versions at 320x640.
-- `spotlessCheck` and `:feature:login:detekt` passed with `recalculateWindowInsets()`. Not run: the instrumented tests with the two production changes. The criteria 3, 4 and 12 run them.
+- This prototype changed `LoginScreen`. The chosen repair changes `AppShell` in its place (P8).
+
+### P8 The repair in the shell (H19 and H20)
+- Method: as P7, the same day, with `adjustResize` in the three APKs and `LoginScreen` as it is. One run per case.
+
+| Variant of `AppShell` | API 37.2, 320x640 | API 37.2, 700x640 | API 26, 320x640 | API 26, 700x640 |
+|---|---|---|---|---|
+| As it is | 253, 333: gap 80 | 278, 278: gap 0 | 263, 343: gap 80 | 301, 301: gap 0 |
+| `recalculateWindowInsets()` around the `NavDisplay`, the chosen repair | 333, 333: gap 0 | 278, 278: gap 0 | 343, 343: gap 0 | 301, 301: gap 0 |
+| The overload with `navigationItems` | 341, 333: 8 dp under the keyboard | not measured | not measured | not measured |
+
+- With the chosen repair and the keyboard closed, the positions of all the nodes of seven screens (My VN list, Search, Explore, Settings, Preferences, Login and the sample detail) are the ones of the app as it is, in the four cases: 0 difference in 28 comparisons of `uiautomator dump`.
+- With the font scale 2 on API 37.2 at 320x640, the bottom bar is 136 dp high in place of 80, and the form still ends at the keyboard: 333, 333. A height written in the code would be wrong there.
+- The overload with `navigationItems` consumes 80 dp, but draws a bar of 72 dp. It gives 64 to 76 differences in the dump of each of the seven screens, on API 37.2 at 320x640.
+- The instrumented tests with the whole step 7 (the shell, the manifest and `enterText`), at 320x640 with the keyboard enabled: 3 runs of 14 tests on API 37.2 and 3 runs of 7 tests on API 26, 0 failure.
+- `spotlessCheck` and `:app:detekt` passed. Not measured: the animation of the keyboard, a physical phone, and a change of the size of the window while the keyboard is open.
 
 ## Rejected options
 - The CI on API 26 only, as since lot L4: rejected by the owner (Q11), few users have it, and it leaves the calls of API 29 and above without a test.
@@ -129,8 +146,10 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - A flag on the window: rejected, it does not work (P6).
 - A wait for the end of the animation of the keyboard: rejected, it was not measured, and the tests do not need the keyboard.
 - A test run again after a failure: rejected, it hides a defect.
-- `adjustResize` alone, or `recalculateWindowInsets()` alone: rejected, each leaves a gap or a covered form (P7).
-- The height of the bar consumed by `AppShell`, for every screen: rejected, it was not measured, it touches every destination, and Login is the only screen that uses `imePadding`.
+- `adjustResize` alone, or the correction of the insets alone: rejected, each leaves a gap or a covered form (P7).
+- `recalculateWindowInsets()` in each screen with a text field, with a rule that asks for it: it was the fallback of the owner (Q15), not needed because the repair in the shell works.
+- The overload of `NavigationSuiteScaffold` with `navigationItems`: rejected, it leaves 8 dp of the form under the keyboard and changes the bar (P8).
+- The height of the bar written in `AppShell` with `consumeWindowInsets`: rejected, the bar grows with the font scale (P8).
 - An instrumented test of the form above the keyboard: rejected, it needs a keyboard on the device, and a test that opens it is unstable (P6).
 
 ## Sources
@@ -140,4 +159,5 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - Dark theme and `setApplicationNightMode`: `https://developer.android.com/develop/ui/views/theming/darktheme`, read on 2026-12-24.
 - `enableEdgeToEdge` and `SystemBarStyle`: `EdgeToEdge.kt` in the sources of `androidx.activity` 1.13.0, read on 2026-12-25. The two notes of [behaviour](behaviour.md#the-system-bars) come from this file and were not run.
 - `recalculateWindowInsets` and `imePadding`: `WindowInsetsPadding.kt` in the sources of `androidx.compose.foundation:foundation-layout` 1.13.1, read on 2026-12-25.
+- The two overloads of `NavigationSuiteScaffold`: `NavigationSuiteScaffold.kt` in the sources of `androidx.compose.material3:material3-adaptive-navigation-suite` 1.5.0, read on 2026-12-25.
 - Project documents: [preferences](../../product/preferences.md), [ADR 0020](../../decisions/0020-startup-reactions-in-the-app-view-model.md), [ADR 0025](../../decisions/0025-session-token-storage-and-logout.md).
