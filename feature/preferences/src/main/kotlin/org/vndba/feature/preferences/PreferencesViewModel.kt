@@ -21,7 +21,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
-import org.vndba.core.logging.ExpectedFailure
 import org.vndba.core.logging.errorReportingExceptionHandler
 import org.vndba.data.preferences.PreferencesRepository
 
@@ -78,12 +77,8 @@ class PreferencesViewModel(
             throw e
         } catch (e: Exception) {
             message.update { PreferencesMessageUiState.SaveFailed }
-            reportUnexpected(e)
+            errorReporter.capture(e)
         }
-    }
-
-    private suspend fun reportUnexpected(exception: Exception) {
-        if (exception !is ExpectedFailure) errorReporter.capture(exception)
     }
 
     private suspend fun store(change: PreferenceChange) =

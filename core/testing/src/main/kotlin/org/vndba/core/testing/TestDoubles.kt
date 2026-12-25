@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.ExpectedFailure
 import java.io.File
 import java.time.Clock
 import java.time.Instant
@@ -13,12 +14,12 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.coroutines.CoroutineContext
 
-/** Keeps what was reported. */
+/** Keeps what was reported. It ignores an [ExpectedFailure], as every [ErrorReporter] does (`ARCH-STATE-20`). */
 class RecordingErrorReporter : ErrorReporter {
     val captured = mutableListOf<Throwable>()
 
     override suspend fun capture(throwable: Throwable) {
-        captured += throwable
+        if (throwable !is ExpectedFailure) captured += throwable
     }
 }
 

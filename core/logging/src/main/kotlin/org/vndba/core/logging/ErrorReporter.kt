@@ -11,6 +11,9 @@ interface ErrorReporter {
     /**
      * Reports [throwable]. Never throws: a failure of the reporter itself must not become a second failure for the
      * caller. A `CancellationException` is not an error to report and never reaches this function.
+     *
+     * Every implementation ignores an [ExpectedFailure], so a caller gives any failure that it catches and does not
+     * test the marker (`ARCH-STATE-20`).
      */
     suspend fun capture(throwable: Throwable)
 }
