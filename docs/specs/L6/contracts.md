@@ -467,7 +467,7 @@ File `docs/product/ui-principles.md`, this row after the one of `UI-10`:
 No screen changes: `LoginScreen` already has this order.
 
 ### 12. The skills that name the rules of the screens
-The owner allows these three edits under `.claude` in step 7 only (Q16). The rule that reserves `.claude` to the owner does not change.
+The owner allows these three edits (Q16). Since Q18, the agents edit the skills themselves, and step 7 also replaces the former rule in `lot-workflow`, `resolve-review-threads` and the README of the skills.
 
 File `.claude/skills/review-against-rules/SKILL.md`, two lines are replaced by:
 ```markdown
@@ -480,6 +480,19 @@ File `.claude/skills/new-screen/SKILL.md`, section "UI rules", this line is adde
 ```markdown
 - A screen with a text field stays above the keyboard with the modifiers of `UI-11`, in the order of that rule. It never corrects the insets itself: `AppShell` does it.
 ```
+
+### 13. The effects of Compose during the launch: `:core:uitesting`
+File `core/uitesting/src/main/kotlin/org/vndba/core/uitesting/LaunchEffectsRule.kt`.
+```kotlin
+class LaunchEffectsRule(
+    private val activityClass: Class<out Activity>,
+) : ExternalResource() {
+    val effectContext: TestDispatcher = StandardTestDispatcher()
+}
+```
+- When an Activity of this class is created, the rule runs the queue of `effectContext` on the main thread, every 16 ms, until the Activity has drawn a frame or is destroyed. An Activity that is recreated is a new one.
+- Its order is just before the one of the Compose rule, which is `createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = launchEffects.effectContext))`. `LoginFlowTest`, `SyncFlowTest` and `PreferencesFlowTest` use it, and no test uses `UnconfinedTestDispatcher` for Compose: it resumes Compose on the thread that emits ([P9](references.md#p9-the-compose-rule-on-two-threads-h21-and-h22)).
+- The module gets no new dependency.
 
 ## Invariants
 | ID | Invariant (always true) | Tested by |

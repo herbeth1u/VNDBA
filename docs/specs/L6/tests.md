@@ -13,7 +13,7 @@ Status: draft, last reviewed 2026-12-25
 | Koin tests | Planned | `AppModuleTest` resolves the new classes (step 3 and step 4), and `PreferencesKoinControlTest` is the negative control of `:data:preferences` (step 2) |
 | Contract tests | Not planned | The lot calls no endpoint. The bounds 0.4 and 1.3 come from the source code of the VNDB site and no answer of the API gives them, so a contract test could not check them. The unit tests fix the bounds |
 | Robolectric tests | Not planned | The instrumented Compose tests of this lot run the same screen on a real Android runtime, in a blocking CI job, and cover what Robolectric simulates |
-| Instrumented Compose tests | Planned | The three tests of `PreferencesFlowTest` (step 5): all on API 37.2, two of them on API 26 too. Step 7 adds no test: it changes how three existing ones set the token. The place of the Login form above the keyboard is checked by hand (criterion 14), because a test that opens the keyboard is unstable ([P6](references.md#p6-the-tests-that-log-in-h14-to-h16)) |
+| Instrumented Compose tests | Planned | The three tests of `PreferencesFlowTest` (step 5): all on API 37.2, two of them on API 26 too. Step 7 adds no test: it changes how three existing ones set the token, and the Compose rule of the three flow classes. The place of the Login form above the keyboard is checked by hand (criterion 14), because a test that opens the keyboard is unstable ([P6](references.md#p6-the-tests-that-log-in-h14-to-h16)) |
 | Journeys | Planned | `preferences_theme` (step 5) |
 
 ### Test list
@@ -64,7 +64,7 @@ It loads `preferencesDataModule`, then a module with `AppInfo` (a `FakeAppInfo` 
 The instrumented tests use the real graph and the real file, with these additions:
 - `internal class PreferencesTestRule : ExternalResource()` in `app/src/androidTest/kotlin/org/vndba/app/PreferencesTestRule.kt`. In `before` and in `after`, it calls the eight setters with the values of `UserPreferences.Default`, then `setMode(ThemeMode.System)` on the `SystemNightMode` of Koin. The second call matters from API 31: a mode left by a test would recreate the Activity in the middle of the next one. Its member is `val repository: PreferencesRepository`.
 - `everyChoiceSurvivesARecreatedActivity` and `theDarkThemeApplies` have the annotation `@MinSdkTest`, written above `@Test` and imported from `org.vndba.core.uitesting`: below API 31 the row "Dynamic colours" is absent, and the app is dark while the system stays light. `theSlidersWorkThroughAccessibility` does not have it: it reads nothing that depends on the version.
-- The order of the rules is `SessionTestRule` 0, `PreferencesTestRule` 1, the Compose rule 2. The Compose rule and its effect dispatcher are those of `LoginFlowTest`.
+- The order of the rules is `SessionTestRule` 0, `PreferencesTestRule` 1, `LaunchEffectsRule` 2, the Compose rule 3. The last two are those of `LoginFlowTest` ([contracts](contracts.md#13-the-effects-of-compose-during-the-launch-coreuitesting)).
 - A row or a segment is tapped with `scrollAndClick`, because the button of the debug build covers the bottom of a small screen. A segment is found by `isSelectable() and hasText(label)`, a switch by `isToggleable() and hasText(title)`, a slider by `hasContentDescription(title)` and `hasStateDescription(label)`.
 - Each assertion waits with `waitFor`: a change goes through the file, and from API 31 a change of theme recreates the Activity. After such a change, the night mode of the system is the first thing that the test waits for.
 
@@ -146,7 +146,9 @@ Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with 
 
     The size, the density and the font scale are reset at the end. The pull request gives the two numbers of the first item for each case.
 15. `git grep -n "\.recalculateWindowInsets()" -- "*.kt"` finds one line, in `AppShell.kt`, and `git diff --stat origin/v5 -- feature` prints nothing.
-16. `git grep -c "UI-11" -- .claude` gives 2 for `review-against-rules/SKILL.md` and 1 for `new-screen/SKILL.md`, `git grep -n "UI-10" -- .claude` finds nothing, and `git diff --name-only origin/v5 -- .claude` gives these two files only.
+16. `git grep -c "UI-11" -- .claude` gives 2 for `review-against-rules/SKILL.md` and 1 for `new-screen/SKILL.md`, `git grep -n "UI-10" -- .claude` finds nothing, and `git diff --name-only origin/v5 -- .claude` gives these two files, `lot-workflow/SKILL.md`, `resolve-review-threads/SKILL.md` and the README of the skills only.
+17. `git grep -n "UnconfinedTestDispatcher()" -- app/src/androidTest` finds nothing, and `SyncFlowTest.aFailureIsShownUntilARetrySucceeds` passes 100 runs in a row on API 37.2, started with `am instrument` as in the criterion 12, at the normal size of the screen.
+18. `git grep -n "is rejected" -- .claude docs/process/workflow.md` finds nothing.
 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |

@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-25
 ## Identification
 - Needs: L1 and LE, merged. It also builds on L4 (the Settings hub) and L5 (the reaction of `AppViewModel`), both merged. Base: `v5`.
 - Consumes: the reaction host of LA, the design system of L1, the hub and the DataStore pattern of L4, the shared test code of L5. The table is in [contracts](contracts.md#consumes).
-- Exposes: `PreferencesRepository`, `UserPreferences` and its five enums, `blursImage`, `spoilerLevelFor`, `areDynamicColorsAvailable`, `preferencesEntries`, `PreferencesTestRule`, `enterText`. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `PreferencesRepository`, `UserPreferences` and its five enums, `blursImage`, `spoilerLevelFor`, `areDynamicColorsAvailable`, `preferencesEntries`, `PreferencesTestRule`, `enterText`, `LaunchEffectsRule`. The signatures are in [contracts](contracts.md#exposes).
 - Risk: low. The start of the app reads one more file, and M1 measures it.
 
 ## Scope
@@ -15,7 +15,7 @@ In, in order:
 3. The Preferences screen and its row in Settings (step 3).
 4. The theme and the dynamic colours of the app, the system bars, the splash from API 31 (step 4).
 5. Three instrumented tests, one journey, the closing (steps 5 and 6).
-6. The stability of the three existing tests that type a token, and the gap between the Login form and the keyboard (step 7).
+6. The stability of the instrumented tests that start the app, and the gap between the Login form and the keyboard (step 7).
 
 Out:
 - The effect of the titles language, of the spoiler level, of the two image levels and of the reset of the filters: lots L7, L8 and L9, on the screens that show them.
@@ -30,7 +30,7 @@ Out:
 | `:feature:preferences` (new, Android) | everything | `:domain:designsystem`, `:data:preferences`, `:core:common`, `:core:logging` |
 | `:feature:settings` | the row "Preferences" and its callback | none |
 | `:domain:designsystem` | `areDynamicColorsAvailable` | none |
-| `:core:uitesting` | `enterText`, generic (`ARCH-DEP-3`) | none |
+| `:core:uitesting` | `enterText` and `LaunchEffectsRule`, generic (`ARCH-DEP-3`) | none |
 | `:app` | the theme, the reaction, the splash, the entries, the instrumented tests, the insets of the shell, `windowSoftInputMode` | adds `:feature:preferences`, `:data:preferences` |
 
 The tests of the two new modules use `:core:testing`. No library is added. Any other module or library: stop.
@@ -60,7 +60,10 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q13 | Where is the empty gap between the Login form and the open keyboard repaired? | In step 7 too. The screen is of the lot L4 | owner, 2026-12-25 |
 | Q14 | Is `windowSoftInputMode="adjustResize"` added to `MainActivity`? | Yes | owner, 2026-12-25 |
 | Q15 | How do the later screens with a text field avoid the same gap? | The shell gives every screen the right insets, if the prototype works. If not, a rule asks each screen for `recalculateWindowInsets()`. The prototype works ([P8](references.md#p8-the-repair-in-the-shell-h19-and-h20)), so the shell does it, and the rule UI-11 says what a screen writes | owner, 2026-12-25 |
-| Q16 | Who updates the skills for UI-11? | Step 7 edits them, with the three lines of the [block 12](contracts.md#12-the-skills-that-name-the-rules-of-the-screens). This is an exception for this step: `.claude` stays reserved to the owner | owner, 2026-12-25 |
+| Q16 | Who updates the skills for UI-11? | Step 7 edits them, with the three lines of the [block 12](contracts.md#12-the-skills-that-name-the-rules-of-the-screens). It was an exception for this step, until Q18 | owner, 2026-12-25 |
+| Q17 | Is the Compose rule of the instrumented tests, which measures the layout on two threads, repaired in this step? | Yes, in the pull request 5, with the [block 13](contracts.md#13-the-effects-of-compose-during-the-launch-coreuitesting) | owner, 2026-12-25 |
+| Q18 | Who edits the skills under `.claude/skills`? | The agents, always. The rule that reserved them to the owner is replaced in the documents and in the skills | owner, 2026-12-25 |
+| Q19 | What does an agent do when Windows PowerShell refuses a script? | It runs `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in its own session, always | owner, 2026-12-25 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -78,6 +81,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Theme of the splash | `UiModeManager.setApplicationNightMode`, in a reaction of `AppViewModel` | [behaviour](behaviour.md#the-mode-given-to-the-system) |
 | `:data:config` | not created here: no preference needs it, and T5 specifies it | [scope](#scope) |
 | Text of a field in an instrumented test | set by the semantics action, without the focus, so the keyboard never opens | [contracts](contracts.md#10-the-text-of-a-field-in-the-instrumented-tests-coreuitesting) |
+| Effects of Compose in an instrumented test | on the main thread only: a `StandardTestDispatcher`, whose queue a rule runs until the first frame | [contracts](contracts.md#13-the-effects-of-compose-during-the-launch-coreuitesting) |
 | Place of the correction of the insets | one call around the `NavDisplay` of `AppShell`; no screen changes, Login included | [contracts](contracts.md#11-the-keyboard-inset-of-every-screen-app) |
 
 ## Reading order
