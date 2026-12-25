@@ -146,6 +146,7 @@ Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with 
 
     The size, the density and the font scale are reset at the end. The pull request gives the two numbers of the first item for each case.
 15. `git grep -n "\.recalculateWindowInsets()" -- "*.kt"` finds one line, in `AppShell.kt`, and `git diff --stat origin/v5 -- feature` prints nothing.
+16. `git grep -c "UI-11" -- .claude` gives 2 for `review-against-rules/SKILL.md` and 1 for `new-screen/SKILL.md`, `git grep -n "UI-10" -- .claude` finds nothing, and `git diff --name-only origin/v5 -- .claude` gives these two files only.
 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |
