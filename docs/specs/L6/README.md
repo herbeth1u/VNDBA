@@ -3,7 +3,7 @@ Purpose: let the user choose the theme, the titles, the spoilers, the images and
 Status: draft, last reviewed 2026-12-24
 
 ## Identification
-- Needs: L1, merged. It also builds on L4 (the Settings hub) and L5 (the reaction of `AppViewModel`), both merged. Base: `v5`.
+- Needs: L1, merged. It also builds on L4 (the Settings hub) and L5 (the reaction of `AppViewModel`), both merged. The pull request of the CI emulators (Q11) is merged before step 1; it is described in [contracts](contracts.md#consumes), amends ADR 0013 and `QUAL-10`, and creates no decision record, so the number 0031 stays free. Base: `v5`.
 - Consumes: the reaction host of LA, the design system of L1, the hub and the DataStore pattern of L4, the shared test code of L5. The table is in [contracts](contracts.md#consumes).
 - Exposes: `PreferencesRepository`, `UserPreferences` and its five enums, `blursImage`, `spoilerLevelFor`, `areDynamicColorsAvailable`, `preferencesEntries`, `PreferencesTestRule`. The signatures are in [contracts](contracts.md#exposes).
 - Risk: low. The start of the app reads one more file, and M1 measures it.
@@ -53,6 +53,7 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q8 | Are `Channel`, `LiveData` and `SharedFlow` allowed outside one-shot messages? | `Channel` and `LiveData`: never. `SharedFlow`: only where `StateFlow` cannot work, and only once the owner has validated it. The order of the writes is protected by a lock. An architecture test enforces the rule on the production code | owner, 2026-12-25, review of the pull request 198 |
 | Q9 | Does the navigation bar keep the translucent background of the library? | No. Both system bars are fully transparent, so the UI uses the whole screen | owner, 2026-12-25, review of the pull request 198 |
 | Q10 | What is the source of truth of the defaults? | `UserPreferences.Default`, and nothing else. The mapping of the file, the first state of the app and the tests read it. The permanent documents say so (PREF-6 and `AGENTS.md`), so that nobody needs this specification to find it | owner, 2026-12-25, review of the pull request 198 |
+| Q11 | On which Android versions does the CI run the instrumented tests? | On the latest stable version, API 37.2, for all of them, and on the lowest supported one, API 26, in a second job, for the tests of what can break there. A separate pull request makes the change before this lot | owner, 2026-12-25, review of the pull request 198 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -87,7 +88,7 @@ The owner validates these by merging the pull request that holds this specificat
 - After a read failure, the flow of the preferences keeps the defaults until the next collection. A change saved in this time is stored, and is shown at the next opening.
 - The start of the app now waits for two files, the session and the preferences, read at the same time. M1 measures it.
 - From API 31, a change of theme can recreate the Activity once, 0.3 s later on the emulator. The back stack and the scroll are restored.
-- The CI runs API 26 only: the splash, the mode given to the system and the dynamic colours are checked by hand on API 36, at each lot that touches them.
+- No test reads the splash, because the system draws it before the app starts. The CI checks on API 37.2 that the system received the mode; the picture itself is checked by hand (criterion 5), at each lot that touches it.
 
 ## Stop conditions
 Stop and ask the owner if: a step needs a library or a module that this document does not list; the splash needs more than the call of [behaviour](behaviour.md#the-mode-given-to-the-system); a rule of `AGENTS.md` blocks a step; M1 exceeds its alert level; the only attached device is a physical phone.
