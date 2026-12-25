@@ -8,7 +8,7 @@ import androidx.compose.ui.test.performTouchInput
 import org.vndba.core.uitesting.waitFor
 
 /**
- * For a button of the Login screen, which scrolls. It taps the left end: on a small screen the button "Open sample
+ * For a button of a screen that scrolls. It taps the left end: on a small screen the button "Open sample
  * detail" of the debug build covers the centre of a button at the bottom. The generic steps are in `:core:uitesting`.
  */
 internal fun ComposeTestRule.scrollAndClick(matcher: SemanticsMatcher) {
