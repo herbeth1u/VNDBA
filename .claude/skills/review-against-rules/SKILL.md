@@ -9,7 +9,7 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 
 ## Rule IDs to verify, by area
 - Modules and dependencies (`docs/architecture/dependency-rules.md`, `docs/architecture/modules.md`): `ARCH-OVR-1`, `ARCH-DEP-1` to `ARCH-DEP-11`, `ARCH-MOD-1` to `ARCH-MOD-12`.
-- State and Compose (`docs/architecture/state-and-viewmodels.md`): `ARCH-STATE-1` to `ARCH-STATE-20`.
+- State and Compose (`docs/architecture/state-and-viewmodels.md`): `ARCH-STATE-1` to `ARCH-STATE-22`.
 - Navigation and adaptive (`docs/architecture/navigation-and-adaptive.md`): `ARCH-NAV-1` to `ARCH-NAV-13`.
 - UI (`docs/product/ui-principles.md`): `UI-1` to `UI-10`.
 - Data layer (`docs/architecture/data-layer.md`): `ARCH-DATA-1` to `ARCH-DATA-16`.
@@ -18,18 +18,18 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 - Dependencies (`docs/architecture/dependencies.md`): `DEPS-1` to `DEPS-10`.
 - Quality (`docs/architecture/quality-gates.md`): `QUAL-1` to `QUAL-11`.
 - Security and privacy (`docs/architecture/security-and-privacy.md`): `SEC-1` to `SEC-12`.
-- Product and preferences (`docs/product/overview.md`, `docs/product/preferences.md`): `PROD-1` to `PROD-8`, `PREF-1` to `PREF-3`.
+- Product and preferences (`docs/product/overview.md`, `docs/product/preferences.md`): `PROD-1` to `PROD-8`, `PREF-1` to `PREF-6`.
 - Process (`docs/process/`): `PROC-*`, `TEST-*`, `REL-*`, `FDR-*`, `SPEC-*`, `ROAD-*`.
 
 ## What to look at first
 1. Edges between modules, and anything specific to VNDB in `:core` (`ARCH-DEP-1`, `ARCH-DEP-3`).
-2. A ViewModel as a composable parameter, `koinViewModel` outside a `*Route`, a text field without a `TextFieldState` of the ViewModel (`value` with `onValueChange`, `TextFieldValue`, `rememberTextFieldState`), the text of a field in `uiState`, `update { it.copy(...) }`, a `List` in a composable parameter or a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`, `ARCH-STATE-5`, `ARCH-STATE-10`, `ARCH-STATE-12`).
+2. A ViewModel as a composable parameter, `koinViewModel` outside a `*Route`, a text field without a `TextFieldState` of the ViewModel (`value` with `onValueChange`, `TextFieldValue`, `rememberTextFieldState`), the text of a field in `uiState`, `update { it.copy(...) }`, `copy` on a `UiState` in a ViewModel, a `Channel`, a `LiveData` or a `SharedFlow` that the owner has not validated, a `List` in a composable parameter or a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`, `ARCH-STATE-5`, `ARCH-STATE-8`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-22`).
 3. A missing `@Preview`, missing insets handling, a screen that ignores the adaptive rule (`ARCH-STATE-13`, `ARCH-NAV-10`, `UI-1`, `UI-2`).
 4. A cached screen without pull-to-refresh (`UI-6`, `API-CLI-10`).
 5. Room: `@Entity` and `@Dao` outside `:data`, `@Database` outside `:app`, SQL across modules, a junction table without `withoutRowId` (`ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DATA-6`).
 6. A dependency or version outside the catalog, a pre-release, a library without a validated proposal, `posthog-android` (`BUILD-6`, `DEPS-1`, `DEPS-5`, `DEPS-8`).
 7. A secret or token in code, a log, a document or a pull request; cleartext traffic; a write to VNDB in a test outside the integration tests that `docs/api/list-editing.md` allows (`SEC-2`, `SEC-3`, `SEC-7`, `SEC-9`).
-8. Local-only data, offline edits, a startup blocked by preferences or the network (`PROD-2`, `PROD-3`, `PROD-7`, `PREF-1`).
+8. Local-only data, offline edits, a startup blocked by preferences or the network, the default of a preference written outside `UserPreferences.Default` (`PROD-2`, `PROD-3`, `PROD-7`, `PREF-1`, `PREF-6`).
 9. A gap filled with a guess instead of a question, a missing decision record, non-English text (`PROC-6`, `PROC-7`, `PROC-9`).
 10. A new guard without a faulty sample that makes it fail (`QUAL-7`).
 11. A unit test that calls the constructor of a class that a Koin module defines, a private copy of a shared test double, a module of test code in a production configuration (`TEST-13`, `ARCH-DEP-11`).
