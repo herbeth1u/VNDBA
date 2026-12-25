@@ -31,13 +31,12 @@ Out:
 | `:feature:settings` | the row "Preferences" and its callback | none |
 | `:domain:designsystem` | `areDynamicColorsAvailable` | none |
 | `:core:uitesting` | `enterText`, generic (`ARCH-DEP-3`) | none |
-| `:feature:login` | the insets of the Login form | none |
-| `:app` | the theme, the reaction, the splash, the entries, the instrumented tests, `windowSoftInputMode` | adds `:feature:preferences`, `:data:preferences` |
+| `:app` | the theme, the reaction, the splash, the entries, the instrumented tests, the insets of the shell, `windowSoftInputMode` | adds `:feature:preferences`, `:data:preferences` |
 
 The tests of the two new modules use `:core:testing`. No library is added. Any other module or library: stop.
 
 ## Rules applied
-- Preferences and product: `PREF-1`, `PREF-2`, `PREF-3`, `PROD-3`, `PROD-5`, `PROD-7`, `API-FLD-6`. Step 1 amends `PREF-2`, `API-FLD-6`, `ARCH-STATE-8` and `UI-1`, and adds PREF-4, PREF-5 and PREF-6. Owners: [preferences](../../product/preferences.md), [overview](../../product/overview.md), [field sets](../../api/field-sets.md).
+- Preferences and product: `PREF-1`, `PREF-2`, `PREF-3`, `PROD-3`, `PROD-5`, `PROD-7`, `API-FLD-6`. Step 1 amends `PREF-2`, `API-FLD-6`, `ARCH-STATE-8` and `UI-1`, and adds PREF-4, PREF-5 and PREF-6. Step 7 adds UI-11. Owners: [preferences](../../product/preferences.md), [overview](../../product/overview.md), [field sets](../../api/field-sets.md).
 - Modules: `ARCH-DEP-1`, `ARCH-MOD-4`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-MOD-12`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
 - State: `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-8`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-17`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21`, `ARCH-STATE-22`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - UI, navigation and security: `ARCH-NAV-10`, `UI-1`, `SEC-6`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [UI principles](../../product/ui-principles.md), [security and privacy](../../architecture/security-and-privacy.md).
@@ -59,6 +58,8 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q11 | On which Android versions does the CI run the instrumented tests? | On the latest stable version, API 37.2, for all of them, and on the lowest supported one, API 26, in a second job, for the tests of what can break there. Lot LE made the change, and ADR 0013 records it | owner, 2026-12-25, review of the pull request 198 |
 | Q12 | Where are the unstable tests that log in repaired? | In a last step of this lot, step 7, with its own pull request. They are tests of the lots L4 and L5 | owner, 2026-12-25 |
 | Q13 | Where is the empty gap between the Login form and the open keyboard repaired? | In step 7 too. The screen is of the lot L4 | owner, 2026-12-25 |
+| Q14 | Is `windowSoftInputMode="adjustResize"` added to `MainActivity`? | Yes | owner, 2026-12-25 |
+| Q15 | How do the later screens with a text field avoid the same gap? | The shell gives every screen the right insets, if the prototype works. If not, a rule asks each screen for `recalculateWindowInsets()`. The prototype works ([P8](references.md#p8-the-repair-in-the-shell-h19-and-h20)), so the shell does it, and the rule UI-11 says what a screen writes | owner, 2026-12-25 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -76,7 +77,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Theme of the splash | `UiModeManager.setApplicationNightMode`, in a reaction of `AppViewModel` | [behaviour](behaviour.md#the-mode-given-to-the-system) |
 | `:data:config` | not created here: no preference needs it, and T5 specifies it | [scope](#scope) |
 | Text of a field in an instrumented test | set by the semantics action, without the focus, so the keyboard never opens | [contracts](contracts.md#10-the-text-of-a-field-in-the-instrumented-tests-coreuitesting) |
-| Keyboard over the Login form | `recalculateWindowInsets()` in the screen and `adjustResize` on `MainActivity`: each one alone leaves a defect | [contracts](contracts.md#11-the-login-screen-above-the-keyboard-featurelogin-and-app) |
+| Place of the correction of the insets | one call around the `NavDisplay` of `AppShell`; no screen changes, Login included | [contracts](contracts.md#11-the-keyboard-inset-of-every-screen-app) |
 
 ## Reading order
 | Order | File | Read when |

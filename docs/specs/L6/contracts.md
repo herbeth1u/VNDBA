@@ -442,24 +442,29 @@ fun ComposeTestRule.enterText(
 ```
 The imports to add are `androidx.compose.ui.semantics.SemanticsActions`, `androidx.compose.ui.test.performSemanticsAction` and `androidx.compose.ui.text.AnnotatedString`. The text replaces the one of the field. The module gets no new dependency.
 
-### 11. The Login screen above the keyboard: `:feature:login` and `:app`
-File `feature/login/src/main/kotlin/org/vndba/feature/login/LoginScreen.kt`, in the modifier of the outer `Column` of `LoginScreen`. The line `.consumeWindowInsets(innerPadding)` is replaced by the three lines between `padding` and `imePadding`; the lines before and after do not change.
+### 11. The keyboard inset of every screen: `:app`
+File `app/src/main/kotlin/org/vndba/app/AppShell.kt`, in the content of `NavigationSuiteScaffold`. The line `Box {` is replaced by:
 ```kotlin
-.padding(innerPadding)
-// The navigation bar of the app already takes its height under this screen, and does not consume it. Without
-// this call, imePadding counts that height again, and a gap appears above the keyboard.
-.recalculateWindowInsets()
-.imePadding()
+// UI-11: the scaffold takes the height of its bar, but only consumes the system bar. Without this call, a
+// screen with imePadding counts the bar twice, and a gap appears above the keyboard.
+Box(modifier = Modifier.fillMaxSize().recalculateWindowInsets()) {
 ```
-The import of `androidx.compose.foundation.layout.consumeWindowInsets` is deleted, and the one of `androidx.compose.foundation.layout.recalculateWindowInsets` is added after `androidx.compose.foundation.layout.padding`.
+`fillMaxSize()` stays before `recalculateWindowInsets()`, which does nothing without a fixed size. The imports to add, after the one of `androidx.compose.foundation.layout.Box`, are `androidx.compose.foundation.layout.fillMaxSize` and `androidx.compose.foundation.layout.recalculateWindowInsets`. The content of the `Box` and the overload of `NavigationSuiteScaffold` do not change.
 
 File `app/src/main/AndroidManifest.xml`, on the `activity` element of `.MainActivity`, after `android:theme`:
 ```xml
 android:theme="@style/Theme.Vndba.Starting"
 android:windowSoftInputMode="adjustResize">
 ```
-The comment above `application` gets this sentence at its end: "UI-1: adjustResize gives the keyboard to the app as an inset. Without it, API 26 to 29 give no inset, and the system can move the whole window." No other screen changes.
+The comment above `application` gets this sentence at its end: "UI-11: adjustResize gives the keyboard to the app as an inset. Without it, API 26 to 29 give no inset, and the system can move the whole window."
 
+File `docs/product/ui-principles.md`, this row after the one of `UI-10`:
+
+| ID | Rule | Status |
+|---|---|---|
+| UI-11 | A screen with a text field keeps its content above the keyboard with, in this order, `padding(innerPadding)`, `consumeWindowInsets(innerPadding)`, `imePadding()`, then the scroll. `AppShell` already removes the bar and the rail of the app from the insets, and `MainActivity` declares `adjustResize`, so no screen corrects the insets itself (owner, 2026-12-25). | Decided |
+
+No screen changes: `LoginScreen` already has this order.
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
