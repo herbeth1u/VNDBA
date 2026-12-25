@@ -168,11 +168,24 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Gates.** None.
 **Known risks.** The algorithms were not run against live writes. Cost of the first synchronisation: 9 requests, 408 KB ([sync](../api/sync.md#costs)).
 
+## LE - CI emulators
+**Specification.** [docs/specs/LE/](../specs/LE/README.md).
+**Scope.** The instrumented tests in CI on two emulators, in two blocking jobs: all of them on the latest stable Android version (API 37.2), and those that have `@MinSdkTest` on the `minSdk` (API 26). The guards that fail when no test runs and when the filter names no annotation (`QUAL-10`).
+**Modules touched.** `:core:uitesting` (test code), `:app` (tests only), `build-logic`, and the workflow `instrumented-tests`.
+**Needs.** L5. It is merged before L6.
+
+**To specify before starting.** Specified in [docs/specs/LE](../specs/LE/README.md).
+
+**Acceptance criteria.** The two checks are green on the pull request with 11 and 5 tests, and the owner has made `instrumented-tests-min-sdk` a required check of `v5`.
+**Tests required.** The two guards with their faulty samples; no new instrumented test.
+**Gates.** None.
+**Known risks.** Android 37.2 crashes on an AVD that old SDK command-line tools created ([references](../specs/LE/references.md#p3-the-command-line-tools-h4-h5)). A run without the Gradle cache depends on Maven Central in both jobs.
+
 ## L6 - Settings and Preferences
 **Specification.** [docs/specs/L6/](../specs/L6/README.md).
 **Scope.** The Settings hub (Preferences, Login), theme, default spoiler level, "Spoil me if finished", NSFW (blur), "reset filters at startup", titles language. The preferences snapshot at startup (`PROD-7`). Default values everywhere ([preferences](../product/preferences.md)).
 **Modules touched.** `:feature:settings`, `:feature:preferences`, `:data:preferences`, `:data:config`, `:app`.
-**Needs.** L1.
+**Needs.** L1, LE.
 
 **To specify before starting.**
 - The meaning of "always show NSFW with blur" and the `sexual` and `violence` thresholds that make content NSFW.

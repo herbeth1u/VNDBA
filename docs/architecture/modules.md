@@ -52,7 +52,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :core:logging                ErrorReporter, ExpectedFailure and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
 :core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
 :core:testing                fakes and helpers of the unit tests, generic (test code only)
-:core:uitesting              helpers of the instrumented Compose tests, generic (Android, test code only)
+:core:uitesting              helpers of the instrumented Compose tests and the annotation MinSdkTest, generic (Android, test code only)
 ```
 
 Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARCH-MOD-5`); the feature module is `:feature:statistics`.

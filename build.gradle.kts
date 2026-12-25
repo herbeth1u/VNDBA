@@ -14,6 +14,7 @@ plugins {
     id("vndba.module.graph")
     id("vndba.version.tag")
     id("vndba.scanner.output")
+    id("vndba.instrumented.test.results")
 }
 
 // `./gradlew test` also runs the tests of build-logic: the unit tests of the rules and the TestKit samples that make

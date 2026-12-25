@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.TIMEOUT_MILLIS
 import org.vndba.core.uitesting.button
 import org.vndba.core.uitesting.click
@@ -46,6 +47,7 @@ class SyncFlowTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = UnconfinedTestDispatcher()))
 
+    @MinSdkTest
     @Test
     fun theListIsDownloadedAfterALogin() {
         FakeVndb.entries = entries(count = 250)
