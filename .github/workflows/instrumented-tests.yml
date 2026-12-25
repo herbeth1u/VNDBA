@@ -1,7 +1,9 @@
-# The instrumented tests of `:app` on an emulator with the minSdk, on every pull request (QUAL-10).
+# The instrumented tests of `:app` on two emulators, on every pull request (QUAL-10, ADR 0013): all of them on the latest
+# stable Android version, and those marked `@MinSdkTest` on the minSdk.
 # No secret is used, and no test calls VNDB. This workflow never uses `pull_request_target` (SEC-9).
-# `instrumented-tests` is a required check of `v5`: no `paths` filter and no `if` on the job, because a required check
-# that does not run leaves the pull request pending.
+# `instrumented-tests` and `instrumented-tests-min-sdk` are required checks of `v5`, found by the name of the job: never
+# rename them. No `paths` filter and no `if` on the job, because a required check that does not run leaves the pull
+# request pending.
 name: instrumented-tests
 
 on:
@@ -19,8 +21,21 @@ concurrency:
 
 jobs:
   instrumented-tests:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      # The two emulators prove different things: a failure on one does not hide the result of the other.
+      fail-fast: false
+      matrix:
+        include:
+          - name: instrumented-tests
+            api-level: '37.2'
+            filter: ''
+          # MinSdkTestFilterTest checks that the annotation exists: the test runner ignores a filter on an unknown one.
+          - name: instrumented-tests-min-sdk
+            api-level: '26'
+            filter: -Pandroid.testInstrumentationRunnerArguments.annotation=org.vndba.core.uitesting.MinSdkTest
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,14 +53,21 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ steps.jdk.outputs.version }}
-          # ~/.gradle/caches and ~/.gradle/wrapper (ADR 0018). Only the dependency caches: every build keeps `--no-build-cache`.
-          # The key hashes this workflow too: it resolves the test libraries of `androidTest`, which `checks` never does.
+          # As in `checks`: the dependency caches only, and a key that hashes this workflow.
           cache: gradle
           cache-dependency-path: |
             **/*.gradle*
             **/gradle-wrapper.properties
             gradle/*.versions.toml
             .github/workflows/instrumented-tests.yml
+
+      # The runner image has the command-line tools 12.0. Below 20.0, avdmanager does not understand a version such as
+      # 37.2 and writes `target=android-0`: the emulator then picks an old renderer, and Android crashes in a loop.
+      - name: Install the SDK command-line tools 24.0
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmdline-tools;24.0"
+          rm -rf "$ANDROID_HOME/cmdline-tools/latest"
+          mv "$ANDROID_HOME/cmdline-tools/24.0" "$ANDROID_HOME/cmdline-tools/latest"
 
       # BUILD-2, gate G2: compileSdk is 37.2, which the runner image may not have.
       - name: Install the Android platform 37.2
@@ -58,18 +80,27 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The first line of the script stops the job when the AVD does not have the version that was asked for.
       - name: Run the instrumented tests
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 26
+          api-level: ${{ matrix.api-level }}
           target: default
           arch: x86_64
-          script: ./gradlew --no-build-cache --console=plain :app:connectedDebugAndroidTest
+          cores: 4
+          ram-size: 4096M
+          script: |
+            grep -x 'target=android-${{ matrix.api-level }}' "$HOME/.android/avd/test.ini"
+            ./gradlew --no-build-cache --console=plain :app:connectedDebugAndroidTest ${{ matrix.filter }}
+
+      # `connectedDebugAndroidTest` succeeds when no test runs.
+      - name: Check that tests ran
+        run: ./gradlew --no-build-cache --console=plain checkInstrumentedTestResults
 
       - name: Upload the test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: instrumented-tests-reports
+          name: ${{ matrix.name }}-reports
           path: app/build/reports/androidTests/
           retention-days: 14
