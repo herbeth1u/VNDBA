@@ -555,4 +555,40 @@ class ArchitectureRulesViolationsTest {
             )
         assertEquals(emptyList<String>(), ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(good))
     }
+
+    // Test 22
+    @Test
+    fun aChannelALiveDataOrASharedFlowFails() {
+        val bad =
+            sample(
+                "$feature/A.kt" to
+                    """
+                    val a = Channel<Int>()
+                    val b: LiveData<Int> = source()
+                    val c = MutableLiveData(1)
+                    val d: SharedFlow<Int> = source()
+                    val e = MutableSharedFlow<Int>()
+                    """.trimIndent(),
+            )
+        val violations = ArchitectureRules.forbiddenStreams(bad)
+        assertViolations(violations, 5, "ARCH-STATE-8")
+        assertTrue(violations.toString(), violations.all { "$feature/A.kt" in it })
+        listOf("Channel", "LiveData", "MutableLiveData", "SharedFlow", "MutableSharedFlow").forEach { word ->
+            assertEquals(word, 1, violations.count { ": $word is" in it })
+        }
+
+        // The allowed set never allows a Channel nor a LiveData.
+        assertViolations(ArchitectureRules.forbiddenStreams(bad, setOf("$feature/A.kt")), 3, "ARCH-STATE-8")
+    }
+
+    @Test
+    fun anAllowedSharedFlowOrAWordInACommentPasses() {
+        val good =
+            sample(
+                "$feature/A.kt" to "val a: SharedFlow<Int> = MutableSharedFlow()",
+                "$feature/B.kt" to "// A Channel is rejected\n/** Neither a Channel\n * nor a LiveData */\nclass B",
+                "$app/C.kt" to "fun c(notifications: NotificationChannel, bytes: ByteChannel) = Unit",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.forbiddenStreams(good, setOf("$feature/A.kt")))
+    }
 }

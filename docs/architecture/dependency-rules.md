@@ -72,6 +72,7 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 19 | Every DataSource is `internal` and named `<Module><Source>DataSource` | `ARCH-MOD-12` |
 | 20 | A `*DatabaseDataSource` imports no DTO and a `*RemoteDataSource` imports no entity, row or record | `ARCH-DATA-16` |
 | 21 | A unit test or a contract test does not call the constructor of a class that Koin creates | `TEST-13` |
+| 22 | The production code uses no `Channel` and no `LiveData`, and a `SharedFlow` only in a file that the owner has validated | `ARCH-STATE-8` |
 
 `WITHOUT ROWID` on pure junction tables is not an architecture test: each `:data` module that owns such a table asserts it in a DAO test on its own test database (`ARCH-DATA-6`, `ARCH-DATA-5`).
 

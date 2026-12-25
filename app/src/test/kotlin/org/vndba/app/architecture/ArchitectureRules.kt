@@ -428,6 +428,30 @@ object ArchitectureRules {
         }
     }
 
+    // Test 22 (ARCH-STATE-8): `Channel` and `LiveData` never, `SharedFlow` only where the owner has validated it.
+    private val streamWord = Regex("""\b(?:Channel|(?:Mutable)?LiveData|(?:Mutable)?SharedFlow)\b""")
+
+    /** The production files in which the owner has validated a `SharedFlow`, by path from the root. Never a `Channel` nor a `LiveData`. */
+    val allowedSharedFlowFiles: Set<String> = emptySet()
+
+    fun forbiddenStreams(
+        scope: KoScope,
+        allowedSharedFlow: Set<String> = allowedSharedFlowFiles,
+    ): List<String> =
+        productionFiles(scope).flatMap { file ->
+            val path = file.path.replace('\\', '/')
+            val sharedFlowIsAllowed = allowedSharedFlow.any { path.endsWith(it) }
+            file.code().lines().mapNotNull { line ->
+                val words =
+                    streamWord
+                        .findAll(line)
+                        .map { it.value }
+                        .filterNot { sharedFlowIsAllowed && it.endsWith("SharedFlow") }
+                        .toSet()
+                "$path: ${words.joinToString()} is not allowed, use a StateFlow (ARCH-STATE-8)".takeIf { words.isNotEmpty() }
+            }
+        }
+
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
 

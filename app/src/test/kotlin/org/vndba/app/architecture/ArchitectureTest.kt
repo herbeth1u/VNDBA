@@ -201,4 +201,11 @@ class ArchitectureTest {
         assertEquals("The rule does not see these classes", emptySet<String>(), expected - ArchitectureRules.classesDefinedInKoin(scope))
         assertNone(ArchitectureRules.classesOfKoinBuiltByHandInUnitTests(scope))
     }
+
+    // Test 22 (ARCH-STATE-8)
+    @Test
+    fun noChannelLiveDataOrSharedFlow() {
+        assertFound("file with a StateFlow", ArchitectureRules.productionFiles(scope).count { "StateFlow" in it.text })
+        assertNone(ArchitectureRules.forbiddenStreams(scope))
+    }
 }
