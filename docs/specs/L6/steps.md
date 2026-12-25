@@ -60,15 +60,16 @@ Status: draft, last reviewed 2026-12-25
    Files: `docs/specs/L6/errata.md` (changed if a correction was made), `docs/process/testing.md` (changed: in the item of "Emulator tests" that starts with "Instrumented tests run in CI in two blocking jobs", the durations of `instrumented-tests` with 14 tests and of `instrumented-tests-min-sdk` with 7 tests, added after those of lot LE).
    Symbols: none.
    Done when: the criteria 1 to 11 of [tests](tests.md#acceptance-criteria) hold and M1 is in the pull request.
-7. The stability of the tests that log in. Pull request 5, after the merge of the pull request 4.
-   Files: `core/uitesting/src/main/kotlin/org/vndba/core/uitesting/ComposeSteps.kt` (changed), `app/src/androidTest/kotlin/org/vndba/app/LoginFlowTest.kt` (changed), `app/src/androidTest/kotlin/org/vndba/app/SyncFlowTest.kt` (changed), `docs/process/testing.md` (changed).
-   Symbols: `enterText`, the block 10 of [contracts](contracts.md#10-the-text-of-a-field-in-the-instrumented-tests-coreuitesting). The cause and the figures are in [P6](references.md#p6-the-tests-that-log-in-h14-to-h16).
+7. The stability of the tests that log in, and the Login form above the keyboard. Pull request 5, after the merge of the pull request 4.
+   Files: `core/uitesting/src/main/kotlin/org/vndba/core/uitesting/ComposeSteps.kt` (changed), `app/src/androidTest/kotlin/org/vndba/app/LoginFlowTest.kt` (changed), `app/src/androidTest/kotlin/org/vndba/app/SyncFlowTest.kt` (changed), `docs/process/testing.md` (changed), `feature/login/src/main/kotlin/org/vndba/feature/login/LoginScreen.kt` (changed), `app/src/main/AndroidManifest.xml` (changed).
+   Symbols: `enterText`, the block 10 of [contracts](contracts.md#10-the-text-of-a-field-in-the-instrumented-tests-coreuitesting). The two production files follow the block 11 of [contracts](contracts.md#11-the-login-screen-above-the-keyboard-featurelogin-and-app). The causes and the figures are in [P6](references.md#p6-the-tests-that-log-in-h14-to-h16) and [P7](references.md#p7-the-login-form-above-the-keyboard-h17-and-h18).
    1. `ComposeSteps.kt`: the function of the block 10 is added, exactly as written there.
    2. `LoginFlowTest`, in `aLoginThenALogoutAreShownOnEveryScreen` and in `theTypedTokenSurvivesARecreatedActivity`: the two lines `compose.waitFor(tokenField)` and `compose.onNode(tokenField).performTextInput(TEST_TOKEN)` become the one line `compose.enterText(tokenField, TEST_TOKEN)`. The second `compose.waitFor(tokenField)` of `theTypedTokenSurvivesARecreatedActivity`, after `recreate()`, stays.
    3. `SyncFlowTest.theListIsDownloadedAfterALogin`: the two lines `compose.waitFor(hasSetTextAction())` and `compose.onNode(hasSetTextAction()).performTextInput(TEST_TOKEN)` become the one line `compose.enterText(hasSetTextAction(), TEST_TOKEN)`.
    4. In both classes, the import of `performTextInput` is deleted and the one of `org.vndba.core.uitesting.enterText` is added. Every other line stays, `scrollAndClick(button("Log in"))` included: the button is still tapped, not called through its action.
    5. `testing.md`, "Shared test code": in the row of `:core:uitesting`, `enterText` is added after `click`. In the item that starts with "A new double stays in", this sentence is added at the end: "An instrumented test sets the text of a field with `enterText`, never with `performTextInput`, which opens the keyboard while the test goes on."
-   Done when: the criteria 1, 2, 3, 4, 12 and 13 of [tests](tests.md#acceptance-criteria) hold.
+   6. `LoginScreen.kt` and `AndroidManifest.xml` are changed exactly as written in the block 11, in a commit of their own of type `fix(login)`.
+   Done when: the criteria 1, 2, 3, 4, 12, 13 and 14 of [tests](tests.md#acceptance-criteria) hold.
 
 ## Pull requests
 | PR | Steps | Content | Reviewable alone because |
@@ -77,4 +78,4 @@ Status: draft, last reviewed 2026-12-25
 | 2 | 2 | `:data:preferences` and the architecture test 22 | the module and its tests are complete, and the app does not use it yet |
 | 3 | 3 and 4 | the screen, the row of the hub, the theme | what the user sees arrives at once, and the theme that the screen changes really applies |
 | 4 | 5 and 6 | the instrumented tests, the journey, the closing | it changes no production code |
-| 5 | 7 | the tests that log in no longer open the keyboard | it changes test code and one document only |
+| 5 | 7 | the tests that log in no longer open the keyboard, and the Login form ends at the keyboard | both repairs concern one form and the keyboard, each has its commit, and the production code changes in two places only |

@@ -442,6 +442,24 @@ fun ComposeTestRule.enterText(
 ```
 The imports to add are `androidx.compose.ui.semantics.SemanticsActions`, `androidx.compose.ui.test.performSemanticsAction` and `androidx.compose.ui.text.AnnotatedString`. The text replaces the one of the field. The module gets no new dependency.
 
+### 11. The Login screen above the keyboard: `:feature:login` and `:app`
+File `feature/login/src/main/kotlin/org/vndba/feature/login/LoginScreen.kt`, in the modifier of the outer `Column` of `LoginScreen`. The line `.consumeWindowInsets(innerPadding)` is replaced by the three lines between `padding` and `imePadding`; the lines before and after do not change.
+```kotlin
+.padding(innerPadding)
+// The navigation bar of the app already takes its height under this screen, and does not consume it. Without
+// this call, imePadding counts that height again, and a gap appears above the keyboard.
+.recalculateWindowInsets()
+.imePadding()
+```
+The import of `androidx.compose.foundation.layout.consumeWindowInsets` is deleted, and the one of `androidx.compose.foundation.layout.recalculateWindowInsets` is added after `androidx.compose.foundation.layout.padding`.
+
+File `app/src/main/AndroidManifest.xml`, on the `activity` element of `.MainActivity`, after `android:theme`:
+```xml
+android:theme="@style/Theme.Vndba.Starting"
+android:windowSoftInputMode="adjustResize">
+```
+The comment above `application` gets this sentence at its end: "UI-1: adjustResize gives the keyboard to the app as an inset. Without it, API 26 to 29 give no inset, and the system can move the whole window." No other screen changes.
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|

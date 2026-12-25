@@ -13,7 +13,7 @@ Status: draft, last reviewed 2026-12-25
 | Koin tests | Planned | `AppModuleTest` resolves the new classes (step 3 and step 4), and `PreferencesKoinControlTest` is the negative control of `:data:preferences` (step 2) |
 | Contract tests | Not planned | The lot calls no endpoint. The bounds 0.4 and 1.3 come from the source code of the VNDB site and no answer of the API gives them, so a contract test could not check them. The unit tests fix the bounds |
 | Robolectric tests | Not planned | The instrumented Compose tests of this lot run the same screen on a real Android runtime, in a blocking CI job, and cover what Robolectric simulates |
-| Instrumented Compose tests | Planned | The three tests of `PreferencesFlowTest` (step 5): all on API 37.2, two of them on API 26 too. Step 7 adds no test: it changes how three existing ones set the token |
+| Instrumented Compose tests | Planned | The three tests of `PreferencesFlowTest` (step 5): all on API 37.2, two of them on API 26 too. Step 7 adds no test: it changes how three existing ones set the token. The place of the Login form above the keyboard is checked by hand (criterion 14), because a test that opens the keyboard is unstable ([P6](references.md#p6-the-tests-that-log-in-h14-to-h16)) |
 | Journeys | Planned | `preferences_theme` (step 5) |
 
 ### Test list
@@ -92,6 +92,8 @@ Not covered by an instrumented test: the splash, and the start of a new process.
 | API 26 to 30 | the row "Dynamic colours" is absent, and the stored value stays true | `PreferencesFlowTest.everyChoiceSurvivesARecreatedActivity` on API 26 |
 | Logout | the preferences stay (`SEC-6`) | none: accepted, no code of the logout knows the file |
 | A test that logs in, on a small screen, with the keyboard of the emulator enabled | the keyboard stays closed, and the tap reaches "Log in" | criterion 12 |
+| The keyboard opens on the Login screen, with the bottom bar or with the rail | the form ends at the top of the keyboard, without a gap, and the top bar does not move | criterion 14 |
+| The same on API 26 to 29 | the same: the form scrolls, so "Log in" can be reached with the keyboard open | criterion 14 on API 26 |
 
 ## Acceptance criteria
 Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
@@ -129,6 +131,19 @@ Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with 
 
     Each run prints `OK (3 tests)`. A run that fails, or that ends without this line, fails the criterion: it is not run again to get a better result. The pull request gives the two numbers of runs and of failures.
 13. `git grep -n "performTextInput" -- app/src/androidTest` finds nothing.
+14. The Login form ends at the keyboard, in four cases: API 37.2 and API 26, each at 320x640 (bottom bar) and at 700x640 (rail), with the density 160 and a keyboard enabled as in the criterion 12. In each case, with the debug APK and no session: set the size, close with Back a dialog of the system that says that the launcher has stopped, start the app, tap "Log in", then tap the field "VNDB token" and wait 5 s. Then:
+
+    ```powershell
+    adb -s emulator-5554 shell uiautomator dump /sdcard/login.xml
+    adb -s emulator-5554 shell cat /sdcard/login.xml
+    adb -s emulator-5554 shell "dumpsys window windows | grep -A40 'InputMethod}' | grep 'touchable region'"
+    ```
+
+    - The dump has one node with `scrollable="true"`. The bottom of its `bounds` is equal to the top of the keyboard, the second number of the last rectangle of `SkRegion`.
+    - The `bounds` of the title "VNDB account" are the same as before the tap on the field.
+    - After two swipes up in the form (`adb -s emulator-5554 shell input swipe 160 240 160 100 600`), the button "Log in" is entirely above the keyboard. This one is checked at 320x640 only.
+
+    The size and the density are reset at the end. The pull request gives the two numbers of the first item for each case.
 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |
