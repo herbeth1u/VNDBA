@@ -1,5 +1,6 @@
 package org.vndba.core.uitesting
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.AnnotatedString
 
 /** Long enough for a cold emulator of the CI. It is a limit, not a measurement (`TEST-11`). */
 const val TIMEOUT_MILLIS: Long = 30_000L
@@ -30,4 +33,16 @@ fun ComposeTestRule.waitForDisplayed(matcher: SemanticsMatcher) {
 fun ComposeTestRule.click(matcher: SemanticsMatcher) {
     waitFor(matcher)
     onNode(matcher).performClick()
+}
+
+/**
+ * Sets the text without focusing the field, so the keyboard stays closed. `performTextInput` opens it: the screen then
+ * shrinks while the test goes on, and the next tap can miss its button on a small screen.
+ */
+fun ComposeTestRule.enterText(
+    matcher: SemanticsMatcher,
+    text: String,
+) {
+    waitFor(matcher)
+    onNode(matcher).performSemanticsAction(SemanticsActions.SetText) { setText -> setText(AnnotatedString(text)) }
 }

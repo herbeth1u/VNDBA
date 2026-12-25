@@ -13,7 +13,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
@@ -29,6 +28,7 @@ import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.TIMEOUT_MILLIS
 import org.vndba.core.uitesting.button
 import org.vndba.core.uitesting.click
+import org.vndba.core.uitesting.enterText
 import org.vndba.core.uitesting.waitFor
 import org.vndba.core.uitesting.waitForDisplayed
 import org.vndba.data.session.model.Account
@@ -52,8 +52,7 @@ class SyncFlowTest {
     fun theListIsDownloadedAfterALogin() {
         FakeVndb.entries = entries(count = 250)
         compose.click(button("Log in"))
-        compose.waitFor(hasSetTextAction())
-        compose.onNode(hasSetTextAction()).performTextInput(TEST_TOKEN)
+        compose.enterText(hasSetTextAction(), TEST_TOKEN)
         compose.scrollAndClick(button("Log in"))
         compose.waitFor(hasText("Logged in as alice"))
 
