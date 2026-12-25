@@ -4,7 +4,8 @@
   <!-- No permission is requested in the skeleton (SEC-3, SEC-4). -->
   <!--
     ARCH-NAV-10: the predictive back callback is on (with it off, every Back sequence needed an extra press) and the
-    Activity is resizable, so that the two-pane layout follows the window.
+    Activity is resizable, so that the two-pane layout follows the window. UI-11: adjustResize gives the keyboard to the
+    app as an inset. Without it, API 26 to 29 give no inset, and the system can move the whole window.
   -->
   <application
     android:name=".VndbaApplication"
@@ -22,7 +23,8 @@
       android:name=".MainActivity"
       android:exported="true"
       android:resizeableActivity="true"
-      android:theme="@style/Theme.Vndba.Starting">
+      android:theme="@style/Theme.Vndba.Starting"
+      android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
