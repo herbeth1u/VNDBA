@@ -60,6 +60,7 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q13 | Where is the empty gap between the Login form and the open keyboard repaired? | In step 7 too. The screen is of the lot L4 | owner, 2026-12-25 |
 | Q14 | Is `windowSoftInputMode="adjustResize"` added to `MainActivity`? | Yes | owner, 2026-12-25 |
 | Q15 | How do the later screens with a text field avoid the same gap? | The shell gives every screen the right insets, if the prototype works. If not, a rule asks each screen for `recalculateWindowInsets()`. The prototype works ([P8](references.md#p8-the-repair-in-the-shell-h19-and-h20)), so the shell does it, and the rule UI-11 says what a screen writes | owner, 2026-12-25 |
+| Q16 | Who updates the skills for UI-11? | Step 7 edits them, with the three lines of the [block 12](contracts.md#12-the-skills-that-name-the-rules-of-the-screens). This is an exception for this step: `.claude` stays reserved to the owner | owner, 2026-12-25 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.

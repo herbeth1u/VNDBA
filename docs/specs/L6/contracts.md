@@ -465,6 +465,22 @@ File `docs/product/ui-principles.md`, this row after the one of `UI-10`:
 | UI-11 | A screen with a text field keeps its content above the keyboard with, in this order, `padding(innerPadding)`, `consumeWindowInsets(innerPadding)`, `imePadding()`, then the scroll. `AppShell` already removes the bar and the rail of the app from the insets, and `MainActivity` declares `adjustResize`, so no screen corrects the insets itself (owner, 2026-12-25). | Decided |
 
 No screen changes: `LoginScreen` already has this order.
+
+### 12. The skills that name the rules of the screens
+The owner allows these three edits under `.claude` in step 7 only (Q16). The rule that reserves `.claude` to the owner does not change.
+
+File `.claude/skills/review-against-rules/SKILL.md`, two lines are replaced by:
+```markdown
+- UI (`docs/product/ui-principles.md`): `UI-1` to `UI-11`.
+3. A missing `@Preview`, missing insets handling, a screen that ignores the adaptive rule, a screen with a text field that does not follow the order of `UI-11` or that corrects the insets itself (`ARCH-STATE-13`, `ARCH-NAV-10`, `UI-1`, `UI-2`, `UI-11`).
+```
+The first one replaces the line that ends with "`UI-1` to `UI-10`.", the second one the item 3 of "What to look at first".
+
+File `.claude/skills/new-screen/SKILL.md`, section "UI rules", this line is added after the one that starts with "- Edge-to-edge":
+```markdown
+- A screen with a text field stays above the keyboard with the modifiers of `UI-11`, in the order of that rule. It never corrects the insets itself: `AppShell` does it.
+```
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
