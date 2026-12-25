@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -22,6 +21,7 @@ import org.vndba.core.network.NetworkException
 import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.button
 import org.vndba.core.uitesting.click
+import org.vndba.core.uitesting.enterText
 import org.vndba.core.uitesting.openTab
 import org.vndba.core.uitesting.waitFor
 import org.vndba.data.session.model.Account
@@ -47,8 +47,7 @@ class LoginFlowTest {
     fun aLoginThenALogoutAreShownOnEveryScreen() {
         compose.waitFor(hasText("You are not logged in"))
         compose.click(button("Log in"))
-        compose.waitFor(tokenField)
-        compose.onNode(tokenField).performTextInput(TEST_TOKEN)
+        compose.enterText(tokenField, TEST_TOKEN)
         compose.scrollAndClick(button("Log in"))
         compose.waitFor(hasText("Logged in as alice"))
         compose.openTab("Settings")
@@ -83,8 +82,7 @@ class LoginFlowTest {
     @Test
     fun theTypedTokenSurvivesARecreatedActivity() {
         compose.click(button("Log in"))
-        compose.waitFor(tokenField)
-        compose.onNode(tokenField).performTextInput(TEST_TOKEN)
+        compose.enterText(tokenField, TEST_TOKEN)
         compose.click(hasContentDescription("Show the token"))
         compose.waitFor(hasContentDescription("Hide the token"))
         compose.onNode(tokenField).assertTextContains(TEST_TOKEN)
