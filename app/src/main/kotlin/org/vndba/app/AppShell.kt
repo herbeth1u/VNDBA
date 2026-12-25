@@ -3,6 +3,8 @@ package org.vndba.app
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.recalculateWindowInsets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -97,7 +99,9 @@ fun AppShell(modifier: Modifier = Modifier) {
             }
         },
     ) {
-        Box {
+        // UI-11: the scaffold takes the height of its bar, but only consumes the system bar. Without this call, a
+        // screen with imePadding counts the bar twice, and a gap appears above the keyboard.
+        Box(modifier = Modifier.fillMaxSize().recalculateWindowInsets()) {
             NavDisplay(
                 entries = entries,
                 onBack = { navigator.goBack() },
