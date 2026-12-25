@@ -9,6 +9,7 @@ Status: draft, last reviewed 2026-12-24
 | L1 | `VndbaTheme(darkTheme, dynamicColor, content)`, `AppTopBar`, `LoadingBar`, `MessageEffect`, `MessageUiState`, `UiText`, `AppNavigator.navigateOnce` and `goBack`. Real names and paths are read in the code, under `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/` and `app/src/main/kotlin/org/vndba/app/navigation/` | [L1](../L1.md) |
 | L4 | `AppInfo.dataStoreDirectory`, the pattern of `sessionDataModule`, `settingsEntries`, `SettingsScreen`, `SessionTestRule`, `FakeVndb` | [L4 contracts](../L4/contracts.md#exposes) |
 | L5 | the reaction of `AppViewModel` on the session, `:core:testing`, `:core:uitesting`, `scrollAndClick` of `:app` | [L5 contracts](../L5/contracts.md#exposes) |
+| The pull request of the CI emulators, which is not a lot and is merged before step 1 | The CI job `instrumented-tests` runs every instrumented test on API 37.2. The CI job `instrumented-tests-min-sdk` runs on API 26 only the tests that have the annotation `org.vndba.core.uitesting.MinSdkTest` of `:core:uitesting`, on a class or on a function. Both block | `docs/process/testing.md` and `QUAL-10`, changed by that pull request |
 
 ## Exposes
 Every block gives the module, the file path from the repository root, the exact code, then the guarantees. Visibility is public unless the code says `internal` or `private`. Imports are not written. Names that a block does not list (private helpers) are the implementer's, and no other file may depend on them. A code block that ends a signature without a body leaves the body to [behaviour](behaviour.md#specification).
@@ -124,6 +125,7 @@ internal fun Preferences.toUserPreferences(): UserPreferences {
 }
 ```
 The file holds only the preferences that the user has changed. A key that was never written is null, and the mapping then takes the value of `UserPreferences.Default`: before the first change, `dynamicColors` is read as true although nothing is stored. The mapping never writes a default to the file.
+
 Each `storedValue` is an exhaustive `when` over the entries, never the `name` of the entry, so a rename in Kotlin does not change the file:
 
 | Type | Stored values, in the order of the entries |

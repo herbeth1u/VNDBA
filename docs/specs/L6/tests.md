@@ -13,7 +13,7 @@ Status: draft, last reviewed 2026-12-24
 | Koin tests | Planned | `AppModuleTest` resolves the new classes (step 3 and step 4), and `PreferencesKoinControlTest` is the negative control of `:data:preferences` (step 2) |
 | Contract tests | Not planned | The lot calls no endpoint. The bounds 0.4 and 1.3 come from the source code of the VNDB site and no answer of the API gives them, so a contract test could not check them. The unit tests fix the bounds |
 | Robolectric tests | Not planned | The instrumented Compose tests of this lot run the same screen on a real Android runtime, in a blocking CI job, and cover what Robolectric simulates |
-| Instrumented Compose tests | Planned | The three tests of `PreferencesFlowTest` (step 5) |
+| Instrumented Compose tests | Planned | The three tests of `PreferencesFlowTest` (step 5): all on API 37.2, two of them on API 26 too |
 | Journeys | Planned | `preferences_theme` (step 5) |
 
 ### Test list
@@ -58,16 +58,17 @@ It loads `preferencesDataModule`, then a module with `AppInfo` (a `FakeAppInfo` 
 | `AppModuleTest.everythingThatTheAppModuleDeclaresResolves` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | Also `PreferencesViewModel`. The fake `SystemNightMode` is in `testOverrides`, because the real one needs a `Context` | `QUAL-2` |
 | `AppModuleTest.theSessionGraphResolvesWithoutTouchingTheDisk` (changed) | the same | Also `PreferencesRepository`, `PreferencesViewModel` and `AppViewModel` | `PROD-7` |
 | `PreferencesFlowTest.everyChoiceSurvivesARecreatedActivity` | `app/src/androidTest/kotlin/org/vndba/app/PreferencesFlowTest.kt` | From Settings, the row "Preferences" opens the screen. Each control gets its last value (from API 31, "Dynamic colours" is switched off; below, its row does not exist). `scenario.recreate()`: every control still shows it, and `PreferencesRepository.preferences.first()` holds it | `L6-I2`, `ARCH-STATE-10` |
-| `PreferencesFlowTest.theDarkThemeApplies` | the same | "Dark", then "Light": `isAppearanceLightStatusBars` and `isAppearanceLightNavigationBars` are false, then true; from API 29, `window.isNavigationBarContrastEnforced` is false both times; and the luminance of the pixel (2, half of the height) of the root is under 0.2, then above 0.8 | `L6-I11`, `UI-1` |
+| `PreferencesFlowTest.theDarkThemeApplies` | the same | "Dark", then "Light": `isAppearanceLightStatusBars` and `isAppearanceLightNavigationBars` are false, then true; from API 29, `window.isNavigationBarContrastEnforced` is false both times; from API 31, `resources.configuration.isNightModeActive` is true, then false, which proves that the system received the mode; and the luminance of the pixel (2, half of the height) of the root is under 0.2, then above 0.8 | `L6-I11`, `UI-1` |
 | `PreferencesFlowTest.theSlidersWorkThroughAccessibility` | the same | For each of the three sliders, found by its content description: the action `SetProgress` with 1, then 2, then 0 gives the state descriptions of these stops | `L6-I9` |
 
 The instrumented tests use the real graph and the real file, with these additions:
 - `internal class PreferencesTestRule : ExternalResource()` in `app/src/androidTest/kotlin/org/vndba/app/PreferencesTestRule.kt`. In `before` and in `after`, it calls the eight setters with the values of `UserPreferences.Default`, then `setMode(ThemeMode.System)` on the `SystemNightMode` of Koin. The second call matters from API 31: a mode left by a test would recreate the Activity in the middle of the next one. Its member is `val repository: PreferencesRepository`.
+- `everyChoiceSurvivesARecreatedActivity` and `theDarkThemeApplies` have the annotation `@MinSdkTest`: below API 31 the row "Dynamic colours" is absent, and the app is dark while the system stays light. `theSlidersWorkThroughAccessibility` does not have it: it reads nothing that depends on the version.
 - The order of the rules is `SessionTestRule` 0, `PreferencesTestRule` 1, the Compose rule 2. The Compose rule and its effect dispatcher are those of `LoginFlowTest`.
 - A row or a segment is tapped with `scrollAndClick`, because the button of the debug build covers the bottom of a small screen. A segment is found by `isSelectable() and hasText(label)`, a switch by `isToggleable() and hasText(title)`, a slider by `hasContentDescription(title)` and `hasStateDescription(label)`.
 - Each assertion waits with `waitFor`: a change goes through the file, and from API 31 a change of theme recreates the Activity.
 
-Not covered by an instrumented test: the splash, and the start of a new process. The criteria 5 and 6 and the journey cover them. The CI runs API 26 only, so the call to `UiModeManager`, the dynamic colours and the splash are checked on API 36 by hand (criteria 3, 5 and 6).
+Not covered by an instrumented test: the splash, and the start of a new process. The criteria 5 and 6 and the journey cover them. The colours that the system takes from the wallpaper are not compared either: the test checks the switch, not the palette.
 
 ## Edge cases
 | Case | Expected behaviour | Test |
@@ -95,9 +96,9 @@ Not covered by an instrumented test: the splash, and the start of a new process.
 Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
 1. `./gradlew spotlessCheck detekt checkModuleGraph` passes, then `./gradlew clean`, then `./gradlew --no-build-cache checkComposeStability --strict test assembleDebug`, as separate invocations ([testing](../../process/testing.md#commands)).
 2. `python3 -I config/specs/lint_specs.py . docs/specs/L6` gives no finding after the lot.
-3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 14 instrumented tests, three runs in a row, on API 26 and on API 36.
-4. The CI job `instrumented-tests` passes on the last pull request with 14 tests run and none skipped, and its duration is reported in the pull request.
-5. On API 36, the splash has the background of the chosen theme in the four cases of this table. After the choice, the app is stopped with `am force-stop`, then started while `adb -s emulator-5554 shell screenrecord --time-limit 5 /sdcard/splash.mp4` runs, and the first frame that shows the icon is read:
+3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 14 instrumented tests, three runs in a row, on API 37.2 and on API 26.
+4. On the last pull request, the CI job `instrumented-tests` (API 37.2) passes with 14 tests run and none skipped, and the CI job `instrumented-tests-min-sdk` (API 26) passes with the two tests of this lot among those it runs. Both durations are reported in the pull request.
+5. On API 37.2, the splash has the background of the chosen theme in the four cases of this table. After the choice, the app is stopped with `am force-stop`, then started while `adb -s emulator-5554 shell screenrecord --time-limit 5 /sdcard/splash.mp4` runs, and the first frame that shows the icon is read:
 
     | Choice | System | Background of the splash |
     |---|---|---|
@@ -106,7 +107,7 @@ Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with 
     | System | dark | dark |
     | System | light | light |
 
-6. The journey `preferences_theme.journey.xml` passes on API 36 with the debug APK, with the system in light mode. Its actions, in order: open Settings; check that the row "Preferences" is under "VNDB account" and open it; check the sections Appearance, Titles, Spoilers, Images and My VN list by scrolling; check that the theme is "System" and the screen light; tap "Dark" and check that the screen is dark; move "Sexual content" to "Suggestive"; close the app from the recent apps and open it again; check that the app is dark; open Settings, then Preferences, and check "Dark" and "Suggestive"; tap "System", move "Sexual content" to "Safe", and check that the screen is light. The report is not committed; the pull request gives the result.
+6. The journey `preferences_theme.journey.xml` passes on API 37.2 with the debug APK, with the system in light mode. Its actions, in order: open Settings; check that the row "Preferences" is under "VNDB account" and open it; check the sections Appearance, Titles, Spoilers, Images and My VN list by scrolling; check that the theme is "System" and the screen light; tap "Dark" and check that the screen is dark; move "Sexual content" to "Suggestive"; close the app from the recent apps and open it again; check that the app is dark; open Settings, then Preferences, and check "Dark" and "Suggestive"; tap "System", move "Sexual content" to "Safe", and check that the screen is light. The report is not committed; the pull request gives the result.
 7. On API 26, "Dark" gives a dark app with light icons in the status bar, also after a restart, and the row "Dynamic colours" is absent.
 8. The four previews of `PreferencesScreen.kt` render, and no label is cut in `PreferencesScreenLargeFont`.
 9. `git grep -n "To specify in L6" -- docs/product` finds nothing.
@@ -116,12 +117,12 @@ Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with 
 ## Measurements
 | Measurement | Method | Threshold | Replayed in step |
 |---|---|---|---|
-| M1: time from the creation of `AppViewModel` to the state `Main`, cold process, connected session, one preference stored | A temporary `Log.d` with `SystemClock.elapsedRealtime()`, not committed; `am force-stop`, then start; one warm-up run, then 5 runs, median and maximum in ms (`TEST-8`), on API 36 | Alert level: a median above 250 ms, the one of M1 of lot L5; the replay reports it to the owner and fails nothing | 6 |
+| M1: time from the creation of `AppViewModel` to the state `Main`, cold process, connected session, one preference stored | A temporary `Log.d` with `SystemClock.elapsedRealtime()`, not committed; `am force-stop`, then start; one warm-up run, then 5 runs, median and maximum in ms (`TEST-8`), on API 37.2 | Alert level: a median above 250 ms, the one of M1 of lot L5; the replay reports it to the owner and fails nothing | 6 |
 
 ## Gates
 | Gate | Check | Fallback |
 |---|---|---|
 | `QUAL-2` Koin | `AppModuleTest` and the negative control | A failure is fixed in the module that lacks an `includes`, never in the test |
 | `QUAL-6` Compose stability | `./gradlew --no-build-cache checkComposeStability --strict` after `clean` | A parameter that is not stable gets a stable type; the baseline is not edited |
-| `QUAL-10` instrumented tests in CI | The job `instrumented-tests` | A failure of the emulator itself is read in the log and rerun with `gh run rerun`; no test is skipped |
+| `QUAL-10` instrumented tests in CI | The jobs `instrumented-tests` and `instrumented-tests-min-sdk` | A failure of the emulator itself is read in the log and rerun with `gh run rerun`; no test is skipped |
 | `SPEC-14` specification check | The job `specs` of CI | A finding is fixed in the specification through an erratum |

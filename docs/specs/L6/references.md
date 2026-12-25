@@ -17,6 +17,7 @@ Status: draft, last reviewed 2026-12-24
 | H10 | The splash can follow the choice with one call | The background of the splash follows the choice in 4 cases | Confirmed on API 36 (P4). Measured; Decided (Q5) |
 | H11 | Sending the same mode at each start recreates the Activity | A second `onCreate` in the log | False (P4): only a change does. Measured: it is sent at each start |
 | H12 | VNDB defines the levels of an image by fixed bounds on the averages | The source code of the site shows them | Read in the source (2026-12-24): above 0.4, above 1.3. An image without enough votes has the highest level |
+| H13 | The existing instrumented tests pass on the latest stable Android version | The 11 tests pass on API 37.2 | Confirmed (P5). Measured |
 
 ## Prototypes and measurements
 All of them: a throwaway clone of the commit 56242382 outside the repository, 2026-12-24, deleted at the end of the work. Emulator: Pixel 10 Pro, API 36, indicative.
@@ -62,7 +63,14 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - A change recreates the Activity once, 0.3 s later. The same mode recreates nothing. The mode survives the death of the process.
 - Not tested: API 31 to 35 and API 37.
 
+### P5 The instrumented tests on API 37.2 (H13)
+- Method: `./gradlew :app:connectedDebugAndroidTest` in a throwaway clone of the branch of this specification, whose code is the one of 56242382, on 2026-12-25. Emulator: Pixel 10 Pro XL, API 37.2, image `google_apis_playstore`, without a window, one run, indicative.
+- The 11 tests pass, none skipped: 115 s of tests.
+- The image `system-images;android-37.2;default;x86_64` exists in the repository of Google, and the action `android-emulator-runner` 2.38.0 accepts any text as its API level.
+- Not tested: the image `default`, and the emulator on the GitHub runner. The pull request of the CI emulators measures both.
+
 ## Rejected options
+- The CI on API 26 only, as since lot L4: rejected by the owner (Q11), few users have it, and it leaves the calls of API 29 and above without a test.
 - The defaults in the constructor of `UserPreferences`: rejected by the owner (Q10), a preference forgotten in the mapping compiles and is never read.
 - The defaults next to the keys of the DataStore: rejected by the owner (Q10), the first state of the app needs them before the file is read.
 - The translucent background of `enableEdgeToEdge` behind the three navigation buttons: rejected by the owner (Q9). The icons of the buttons already follow the theme from API 26, the `minSdk`.
