@@ -425,6 +425,23 @@ fun forbiddenStreams(
 ```
 It reads `productionFiles(scope)` without their comments, with `code()`, and reports each line that has one of the whole words `Channel`, `LiveData`, `MutableLiveData`, `SharedFlow` and `MutableSharedFlow`. The last two are accepted in a file whose path ends with an entry of `allowedSharedFlow`. The message of a violation gives the path, the word and `ARCH-STATE-8`. The test sources are not read: `VnListDaoTest` reads a flow of Room through a `Channel`.
 
+### 10. The text of a field in the instrumented tests: `:core:uitesting`
+File `core/uitesting/src/main/kotlin/org/vndba/core/uitesting/ComposeSteps.kt`, after `click`.
+```kotlin
+/**
+ * Sets the text without focusing the field, so the keyboard stays closed. `performTextInput` opens it: the screen then
+ * shrinks while the test goes on, and the next tap can miss its button on a small screen.
+ */
+fun ComposeTestRule.enterText(
+    matcher: SemanticsMatcher,
+    text: String,
+) {
+    waitFor(matcher)
+    onNode(matcher).performSemanticsAction(SemanticsActions.SetText) { setText -> setText(AnnotatedString(text)) }
+}
+```
+The imports to add are `androidx.compose.ui.semantics.SemanticsActions`, `androidx.compose.ui.test.performSemanticsAction` and `androidx.compose.ui.text.AnnotatedString`. The text replaces the one of the field. The module gets no new dependency.
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
