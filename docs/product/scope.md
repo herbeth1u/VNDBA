@@ -16,8 +16,8 @@ Status vocabulary for this table: `Specified` (product rules written in this rep
 | Rankings | Four rankings, see below. | Queries Decided; screen to specify at lot L12 |
 | Statistics | Seven global counters from `GET /stats`. | To specify at lot L13 |
 | Recommendations | Idea only: votes combined with tags. | Optional / cut candidate (lot L15) |
-| Preferences | Theme, default spoiler level, "Spoil me if finished", "Always show NSFW content", "Reset filters at startup", titles language. Values and defaults are in [preferences](preferences.md). | Partly specified; remaining values at lot L6 |
-| Settings | Hub holding Preferences and Login. | To specify at lot L6 |
+| Preferences | Theme, dynamic colours, titles language, default spoiler level, "Spoil me if finished", sexual and violent content of images, "Reset filters at startup". Values and defaults are in [preferences](preferences.md). | [L6 specification](../specs/L6/README.md) |
+| Settings | Hub holding Preferences and Login. | [L6 specification](../specs/L6/README.md) |
 
 ## Rankings
 Four rankings, each a `POST /vn` query with 25 results per page and paging through `more`. Status: Decided (queries), Measured (the "newly released" problem).

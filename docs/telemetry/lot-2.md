@@ -153,4 +153,3 @@ Unit tests with fakes (`ConsentRepositoryTest`, `AppViewModelTest`, `WelcomeView
 ## Open points
 - The final texts and the visuals of the welcome screen, and the "Learn more" form: to write in the specification of T2.
 - The sentence about the IP address depends on the server setting "Discard client IP data", confirmed in lot 6.
-- Whether T2 waits for L6 or the row is delivered by L6: see the needs above.

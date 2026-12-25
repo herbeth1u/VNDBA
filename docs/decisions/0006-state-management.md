@@ -3,7 +3,7 @@
 Purpose: record how screen state is held and updated, and why a text field has its own synchronous `StateFlow`.
 Status: Accepted
 Date: 2026-12-14
-Amended: 2026-12-15 (see "Amendments"), and by [ADR 0026](0026-text-field-state-in-the-view-model.md) on 2026-12-22: `TextFieldState` is now the only way to hold the state of a text field (`ARCH-STATE-3`, `ARCH-STATE-4`)
+Amended: 2026-12-15 (see "Amendments"), and by [ADR 0026](0026-text-field-state-in-the-view-model.md) on 2026-12-22: `TextFieldState` is now the only way to hold the state of a text field (`ARCH-STATE-3`, `ARCH-STATE-4`), and by [ADR 0031](0031-preferences-image-levels-and-theme-at-startup.md) on 2026-12-25: `ARCH-STATE-8` covers every use of `Channel`, `LiveData` and `SharedFlow`
 
 ## Context
 - Screens must have one source of truth and a predictable flow of data, with state that survives configuration changes and that previews and tests can build without a ViewModel.

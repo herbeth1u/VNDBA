@@ -24,7 +24,7 @@ The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light a
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| UI-1 | Edge-to-edge on every screen. Every screen handles the system bar insets itself (an earlier experiment lost taps under the status bar for lack of `statusBarsPadding`). | Decided |
+| UI-1 | Edge-to-edge on every screen. Every screen handles the system bar insets itself (an earlier experiment lost taps under the status bar for lack of `statusBarsPadding`). Both system bars are fully transparent, without a scrim, with every navigation mode (owner, 2026-12-25). | Decided |
 | UI-2 | Two adaptive cases only: width below 600 dp and width of 600 dp or more. There is no "two columns" goal. | Decided |
 | UI-3 | From 600 dp, list-detail with two panes (list pane and detail pane). Cards must stay readable inside the list pane. | Decided |
 | UI-4 | Navigation: bottom bar below 600 dp, navigation rail from 600 dp. | Measured |
@@ -52,7 +52,7 @@ The Compose libraries have no fast scroller. It is built by hand as a shared com
 - H2 (frame time of a drag): on the emulator a drag costs about twice as much per frame as a plain scroll of the same list, and neither reaches 32 ms there. Emulator figures are only indicative; the owner tested on a physical device, saw no visible jank and validated the implementation as is (pull request 5).
 
 ## Open points
-- The switches for dark mode and dynamic colours: lot L6. The app icon artwork and licence: provided by the owner for lot L1 (Open); lot L16 produces the store image.
+- The app icon artwork and licence: provided by the owner for lot L1 (Open); lot L16 produces the store image.
 - None for the token values: approved by the owner on 2026-12-15 (see "Colour tokens"). The icon vectors are typed from the Material Symbols outlines (Apache-2.0); the owner accepted their provenance on the same date.
 - Shape of the Explore previews: to specify in lot L14.
 - Card design for a list pane of about 520 dp shared between the rail and two panes at a 600 dp window: to measure in lot L1 and L7 (see [navigation and adaptive](../architecture/navigation-and-adaptive.md)).

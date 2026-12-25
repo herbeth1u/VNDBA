@@ -30,7 +30,7 @@ Status of every item: Decided (by the project owner).
 - Target release: 5.0.0.
 - Application id: `org.vndba.app`.
 - minSdk 26 (Android 8.0). compileSdk 37.2, targetSdk 37. See [build and toolchain](../architecture/build-and-toolchain.md).
-- Colours: Material 3 with a dark, a light and a dynamic scheme (decided by the owner on 2026-12-15, built in lot L1). The default follows the system light or dark setting. Dynamic colours are used on API 31 and above; otherwise, and when dynamic colours are off, the scheme is derived from the seed blue `#2979FF` (the accent of the 3.x UI). Lot L6 adds the switches.
+- Colours: Material 3 with a dark, a light and a dynamic scheme (decided by the owner on 2026-12-15, built in lot L1). The default follows the system light or dark setting. Dynamic colours are used on API 31 and above; otherwise, and when dynamic colours are off, the scheme is derived from the seed blue `#2979FF` (the accent of the 3.x UI). The user changes both in [Preferences](preferences.md).
 
 ## Previous versions
 The last published release before this rewrite was 2.2.2. A later development line (3.x) was never published. Nothing from earlier versions is carried over as code: the product ideas kept from the 3.x UI are listed in [UI principles](ui-principles.md), and the technical decisions are made again from measurements.

@@ -98,6 +98,6 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 ## Open points
 - L4 ships its own minimal Settings hub with one row, the VNDB account; L6 adds the Preferences rows (Decided by the owner, 2026-12-21, [L4](specs/L4/README.md)).
 - L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
-- LA is placed after L1 and is needed by T2; L5 registers the first reaction ([ADR 0027](decisions/0027-list-synchronisation-by-a-full-read.md)), L6 will add its own. L4 is independent of LA (Decided by the owner, 2026-12-16, [LA](specs/LA.md), [ADR 0020](decisions/0020-startup-reactions-in-the-app-view-model.md)); L4 adds no reaction ([ADR 0025](decisions/0025-session-token-storage-and-logout.md)).
+- LA is placed after L1 and is needed by T2; L5 registers the first reaction ([ADR 0027](decisions/0027-list-synchronisation-by-a-full-read.md)), L6 adds the second ([ADR 0031](decisions/0031-preferences-image-levels-and-theme-at-startup.md)). L4 is independent of LA (Decided by the owner, 2026-12-16, [LA](specs/LA.md), [ADR 0020](decisions/0020-startup-reactions-in-the-app-view-model.md)); L4 adds no reaction ([ADR 0025](decisions/0025-session-token-storage-and-logout.md)).
 - LL is needed by T2 only for the URL of the privacy policy and by L16 for the published page. Whether T2 can start with the URL fixed and the page still a draft is to settle when T2 is specified.
-- T2 needs L6 for the Preferences row of the consent. Whether T2 delivers the row or L6 does: to settle when T2 is specified.
+- T2 needs L6 for the Preferences row of the consent. T2 delivers the row, in the screen that L6 creates.
