@@ -33,8 +33,9 @@ val databaseModule =
 
 /**
  * The state of the whole app, its dispatchers, its clock, its `AppInfo`, the [Aead] of the session file (ADR 0025), the
- * one [ErrorReporter] (ADR 0020, ADR 0021) and the sink of the HTTP log. `vndbClientModule` reads the sink in debug
- * builds only, at the level `Headers` at most, with the `Authorization` header sanitized (`API-CLI-12`).
+ * one [ErrorReporter] (ADR 0020, ADR 0021), the [SystemNightMode] (ADR 0031) and the sink of the HTTP log.
+ * `vndbClientModule` reads the sink in debug builds only, at the level `Headers` at most, with the `Authorization`
+ * header sanitized (`API-CLI-12`).
  */
 val appStateModule =
     module {
@@ -45,6 +46,7 @@ val appStateModule =
         // Koin does not inject a `List` by itself: `getAll()` gathers every bound `Analytics` backend (none yet).
         single<ErrorReporter> { AppErrorReporter(appInfo = get(), analytics = getAll()) }
         single<HttpLogSink> { HttpLogSink { message -> Log.d("VNDBA-http", message) } }
+        single<SystemNightMode> { AndroidSystemNightMode(androidContext()) }
         viewModelOf(::AppViewModel)
     }
 

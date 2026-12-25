@@ -31,6 +31,10 @@ import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
+import org.vndba.data.preferences.PreferencesRepository
+import org.vndba.data.preferences.model.SpoilerLevel
+import org.vndba.data.preferences.model.ThemeMode
+import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
@@ -41,10 +45,16 @@ import org.vndba.domain.vnlist.vnListDomainModule
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** TEST-3 and TEST-12: `MainDispatcherRule`, collection in `backgroundScope`, the Repository and the use case are mocks. */
+/** TEST-3 and TEST-12: `MainDispatcherRule`, collection in `backgroundScope`, the Repositories and the use case are mocks. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModelTest : KoinTest {
     private val errorReporter = RecordingErrorReporter()
+
+    /** The modes given to the system, in order. */
+    private val receivedModes = mutableListOf<ThemeMode>()
+
+    /** Thrown by the system after it has received a mode, when a test sets it. */
+    private var nightModeFailure: Exception? = null
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -57,6 +67,12 @@ class AppViewModelTest : KoinTest {
                 module {
                     viewModelOf(::AppViewModel)
                     single<ErrorReporter> { errorReporter }
+                    single<SystemNightMode> {
+                        SystemNightMode { mode ->
+                            receivedModes += mode
+                            nightModeFailure?.let { throw it }
+                        }
+                    }
                     // Created on the first use, so after `MainDispatcherRule` has started.
                     single<AppDispatchers> { TestAppDispatchers() }
                 },
@@ -71,17 +87,24 @@ class AppViewModelTest : KoinTest {
     /** Null until the store gives its first value. */
     private val storedSession = MutableStateFlow<Session?>(null)
 
+    /** Null until the store gives its first value. */
+    private val storedPreferences = MutableStateFlow<UserPreferences?>(null)
+
+    private val defaultTheme = AppTheme(ThemeMode.System, dynamicColors = true)
+
     private lateinit var syncVnList: SyncVnListUseCase
 
     @Before
     fun setUp() {
         declareMock<SessionRepository> { every { session } returns storedSession.filterNotNull() }
+        storedPreferences.value = UserPreferences.Default
+        declareMock<PreferencesRepository> { every { preferences } returns storedPreferences.filterNotNull() }
         syncVnList = declareMock { coEvery { this@declareMock.invoke(any()) } just runs }
     }
 
     @Test
     fun theStateIsLoadingBeforeTheFirstCollection() {
-        assertEquals(AppUiState(screen = AppScreen.Loading), get<AppViewModel>().uiState.value)
+        assertEquals(AppUiState(AppScreen.Loading, defaultTheme), get<AppViewModel>().uiState.value)
     }
 
     @Test
@@ -121,18 +144,68 @@ class AppViewModelTest : KoinTest {
             coEvery { syncVnList(any()) } coAnswers { awaitCancellation() }
             val viewModel = get<AppViewModel>()
             backgroundScope.launch { viewModel.uiState.collect {} }
-            assertEquals(AppUiState(screen = AppScreen.Loading), viewModel.uiState.value)
+            assertEquals(AppUiState(AppScreen.Loading, defaultTheme), viewModel.uiState.value)
 
             storedSession.value = Session.Connected(account)
             verifySyncs(1)
-            assertEquals(AppUiState(screen = AppScreen.Main), viewModel.uiState.value)
+            assertEquals(AppUiState(AppScreen.Main, defaultTheme), viewModel.uiState.value)
 
             coEvery { syncVnList(any()) } throws failure
             val another = get<AppViewModel>()
             backgroundScope.launch { another.uiState.collect {} }
             verifySyncs(2)
-            assertEquals(AppUiState(screen = AppScreen.Main), another.uiState.value)
+            assertEquals(AppUiState(AppScreen.Main, defaultTheme), another.uiState.value)
             assertEquals(listOf<Throwable>(failure), errorReporter.captured)
+        }
+
+    @Test
+    fun theGateWaitsForThePreferences() =
+        runTest(UnconfinedTestDispatcher()) {
+            storedPreferences.value = null
+            storedSession.value = Session.NotConnected
+            val states = mutableListOf<AppUiState>()
+            val viewModel = get<AppViewModel>()
+            backgroundScope.launch { viewModel.uiState.collect { states += it } }
+            assertEquals(listOf(AppUiState(AppScreen.Loading, defaultTheme)), states)
+
+            storedPreferences.value = UserPreferences.Default.copy(themeMode = ThemeMode.Dark, dynamicColors = false)
+
+            val expected =
+                listOf(
+                    AppUiState(AppScreen.Loading, defaultTheme),
+                    AppUiState(AppScreen.Main, AppTheme(ThemeMode.Dark, dynamicColors = false)),
+                )
+            assertEquals(expected, states)
+        }
+
+    @Test
+    fun theSystemReceivesTheStoredTheme() =
+        runTest(UnconfinedTestDispatcher()) {
+            val dark = UserPreferences.Default.copy(themeMode = ThemeMode.Dark)
+            val light = UserPreferences.Default.copy(themeMode = ThemeMode.Light)
+            storedPreferences.value = dark
+            storedSession.value = Session.NotConnected
+            val viewModel = get<AppViewModel>()
+            val collection = backgroundScope.launch { viewModel.uiState.collect {} }
+            assertEquals(listOf(ThemeMode.Dark), receivedModes)
+
+            storedPreferences.value = light
+            assertEquals(listOf(ThemeMode.Dark, ThemeMode.Light), receivedModes)
+            storedPreferences.value = light.copy(spoilerLevel = SpoilerLevel.All)
+            assertEquals(listOf(ThemeMode.Dark, ThemeMode.Light), receivedModes)
+
+            collection.cancel()
+            advanceTimeBy(5.seconds)
+            runCurrent()
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            assertEquals(listOf(ThemeMode.Dark, ThemeMode.Light, ThemeMode.Light), receivedModes)
+            assertEquals(emptyList<Throwable>(), errorReporter.captured)
+
+            val failure = IllegalStateException("test")
+            nightModeFailure = failure
+            storedPreferences.value = dark
+            assertEquals(listOf<Throwable>(failure), errorReporter.captured)
+            assertEquals(AppUiState(AppScreen.Main, dark.toAppTheme()), viewModel.uiState.value)
         }
 
     /** The number of calls since the start of the test, all of them automatic. */
