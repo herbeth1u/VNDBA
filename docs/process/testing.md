@@ -34,7 +34,7 @@ From the base up. The base is large and fast; the top is small and slow.
 | Koin tests | Every module resolves | `koin-test`, `Module.verify()` | With the unit tests |
 | Contract tests | The real API still behaves as documented | The real client with `VNDB_TOKEN` | Local only, never CI |
 | Robolectric tests | Behaviour that needs the Android framework and is not worth an emulator | Robolectric | Only when justified |
-| Instrumented Compose tests | UI on a real Android runtime | `androidTest` on an emulator | Local, and CI in a blocking job (`QUAL-10`) |
+| Instrumented Compose tests | UI on a real Android runtime | `androidTest` on an emulator | Local, and CI in two blocking jobs (`QUAL-10`) |
 | Journeys | A critical user journey seen by an agent | The `android` CLI and an agent | Local only |
 
 ## Choosing the levels of a lot
@@ -57,7 +57,7 @@ Status: Decided (owner, 2026-12-23). The specification of a lot decides on every
 | While working | The tests of the modules touched, and the architecture tests when a module edge or a rule-sensitive file changes |
 | Before the pull request | All tests and all guards, including the Compose stability task with `--no-build-cache` and the scanner in APK mode |
 | Pull request CI (`checks`, `release-build`) | Spotless, Detekt, the architecture tests alone, all unit tests, the stability task, the specification check (job `specs`, `python3 -I config/specs/lint_specs.py . docs/specs/<lot-id>`), the unsigned release build and the scanner |
-| Pull request CI (`instrumented-tests`) | All instrumented tests, on an emulator, in a blocking job (`QUAL-10`) |
+| Pull request CI (`instrumented-tests`) | All instrumented tests on API 37.2, and those that have `@MinSdkTest` on API 26, on emulators, in two blocking jobs (`QUAL-10`) |
 | Tag CI (`release`) | The signed release build, the release asset, the reproducibility job |
 | On request | Contract tests (`./gradlew contractTest`, never part of `check`), instrumented tests, journeys |
 The Gradle task names are fixed in lot L0.
@@ -75,6 +75,8 @@ Run from the repository root, with the wrapper (`./gradlew` on Linux and macOS, 
 | Unit tests of one module | `./gradlew :core:common:test` |
 | Contract tests against the real VNDB API (from lot L2). Read-only. The authenticated classes need `VNDB_TOKEN` in the environment of the shell and are skipped without it; never type the token in a command line that is logged | `./gradlew contractTest` |
 | Instrumented tests (`:app`), on an emulator only | In PowerShell, in one command: `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest`. Without the variable the task installs on every attached device, the phone of the owner included. It uninstalls the app at its end, so a session saved on that emulator is lost |
+| Instrumented tests of the `minSdk`, on an emulator with API 26 | The command above, with `"-Pandroid.testInstrumentationRunnerArguments.annotation=org.vndba.core.uitesting.MinSdkTest"` at its end |
+| Verdict on the last run of the instrumented tests: it fails when no test ran (`QUAL-10`) | `./gradlew checkInstrumentedTestResults` |
 | Architecture tests (Konsist, `:app`) | `./gradlew :app:testDebugUnitTest --tests "*architecture*"` |
 | Module graph (`ARCH-DEP-8`) | `./gradlew checkModuleGraph` |
 | Compose stability (`ARCH-STATE-12`) | `./gradlew checkComposeStability` (add `--strict` for the failing mode of CI, `QUAL-6`) |
@@ -133,7 +135,7 @@ Three modules hold the shared test code: two for the unit tests ([ADR 0028](../d
 |---|---|---|
 | A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveVndbModule`, `requireToken`, and all of `:core:testing` |
 | Any other module | `testImplementation(projects.core.testing)` | `MainDispatcherRule`, `RecordingErrorReporter`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
-| A module that has instrumented Compose tests | `androidTestImplementation(projects.core.uitesting)` | `TIMEOUT_MILLIS`, `button`, `openTab`, `waitFor`, `waitForDisplayed`, `click` |
+| A module that has instrumented Compose tests | `androidTestImplementation(projects.core.uitesting)` | `TIMEOUT_MILLIS`, `button`, `openTab`, `waitFor`, `waitForDisplayed`, `click`, and the annotation `MinSdkTest` |
 
 - A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the three modules makes `checkModuleGraph` fail.
 - The standard test of a class that calls VNDB. `server.module` is loaded after the real module, because the last definition wins:
@@ -171,6 +173,7 @@ Three modules hold the shared test code: two for the unit tests ([ADR 0028](../d
 - The default is no Robolectric. A test that can use a fake or the JVM driver does.
 - Justification: the test needs Android framework classes that cannot be faked, and an emulator test would be out of proportion. The specification of the lot states it (`SPEC-15`).
 - Robolectric is not the way to verify layouts or insets: those are checked by screenshot on the emulator.
+- A Robolectric test runs on the Android version of the CI job `instrumented-tests` (owner, 2026-12-25). There is none today. If the Robolectric version of the project does not support that Android version, ask the owner.
 
 ## Emulator tests
 - Any AVD works. Measurements in these documents were taken on an x86_64 google_apis image with API 36.1. It is not running by default.
@@ -181,8 +184,10 @@ Three modules hold the shared test code: two for the unit tests ([ADR 0028](../d
 - Frame times of a scroll or a drag (lot L1, pull request 5): `adb -s emulator-5554 shell dumpsys gfxinfo <package> reset`, then the gesture with `adb shell input swipe x1 y1 x2 y2 <ms>`, then `dumpsys gfxinfo <package>`. It prints the frames rendered, the janky frames and the 50th, 90th, 95th and 99th percentiles of the frame time. The percentiles are buckets of the platform (for example 69, 73, 81, 85, 101, 117, 150 ms), not exact times. Start every run from a fresh process (`am force-stop`, `am start -S -W`), wait, discard one warm-up run, and measure a baseline of the same list without the gesture under test: an absolute figure on the software GPU says little alone. A gesture that has to start on a control that fades needs a short swipe just before it, in the same shell command. Read the control's bounds from a log of the fixture, not from the layout dump.
 - `adb exec-out screencap -p > file.png` from PowerShell corrupts the PNG. Run `screencap -p /sdcard/x.png` on the device and `adb pull` it.
 - `uiautomator dump` lists only what accessibility services can see. A node that is fully transparent (layer alpha 0) is absent from it; this is how a faded scroller was found to be hidden from accessibility.
-- Instrumented tests run in CI in a blocking job (owner, 2026-12-23, `QUAL-10`). The job `instrumented-tests` runs them on API 26: median 3.0 min, maximum 6.2 min (5 runs on GitHub, 2026-12-23: 374 s without the Gradle cache, then 178, 173, 159 and 207 s with it). With the 10 tests of lot L5: 424 s without the Gradle cache, then 252 s with it (2 runs on GitHub, 2026-12-24).
-- No physical phone is available. Predictive back, foldables and API 26 behaviours are not verified.
+- Instrumented tests run in CI in two blocking jobs (`QUAL-10`). `instrumented-tests` runs all of them on API 37.2: median 4.4 min and maximum 4.9 min with the Gradle cache (5 runs), 6.0 to 6.7 min without it (4 runs) with 11 tests. `instrumented-tests-min-sdk` runs those that have `@MinSdkTest` on API 26: median 3.2 min and maximum 4.0 min with the Gradle cache (5 runs), 4.8 to 6.6 min without it (5 runs) with 5 tests (GitHub, 2026-12-25, emulator, indicative). The screen of both emulators is 320 x 640 pixels at 160 dpi.
+- Give `@MinSdkTest` to a test, or to its class, when what it proves can differ between Android versions: a branch on the API level, the Keystore, a file, a system component, or the main flow of a new feature.
+- No physical phone is available. Predictive back and foldables are not verified. On API 26, only the tests that have `@MinSdkTest` are verified.
+- An AVD with an Android version that has a minor number, such as 37.2, is created with the SDK command-line tools 20.0 or later. An older `avdmanager` writes `target=android-0` in its `.ini` file, and Android then crashes during the tests ([references of lot LE](../specs/LE/references.md#p3-the-command-line-tools-h4-h5)).
 
 ## Journeys
 - The `android` CLI has no `journey` command. A journey is run by an agent (or the Android Studio UI), never by one deterministic command.

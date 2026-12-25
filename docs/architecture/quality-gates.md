@@ -15,7 +15,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | QUAL-7 | Every guard must fail on a violating sample, not only pass on the project (gate G5). | Decided |
 | QUAL-8 | Test stack: JUnit 4.13.2, `kotlinx-coroutines-test`, Turbine 1.2.1, `koin-test`, `mockwebserver3` 5.5.1, mockk 1.14.13 (prefer fakes), Robolectric 4.18.1 only when justified. | Decided |
 | QUAL-9 | The F-Droid scanner runs in APK mode in continuous integration, with `--exit-code`. In APK mode its JSON is empty (or `{}`) and the problems are only in its log, so the verdict reads the exit code, the JSON and the log together (`checkScannerOutput`). | Decided; Measured on a clean APK (2026-12-15); Open (the flagged-APK control is the job `scanner-control` of the `release` workflow, written and not yet run) |
-| QUAL-10 | Agent "journeys" are local checks, not blocking CI tests. The instrumented tests run in CI on an emulator, in a blocking job: a required check of `v5` (owner, 2026-12-23). | Measured (journeys); Decided (instrumented tests) |
+| QUAL-10 | Agent "journeys" are local checks, not blocking CI tests. The instrumented tests run in CI in two blocking jobs, required checks of `v5`: `instrumented-tests` runs all of them on the latest stable Android version (API 37.2), and `instrumented-tests-min-sdk` runs those that have `@MinSdkTest` on the `minSdk` (API 26). A job that executes no test fails (`checkInstrumentedTestResults`) (owner, 2026-12-23 and 2026-12-25). | Measured (journeys); Decided (instrumented tests) |
 | QUAL-11 | While working, run the tests that concern the change. Before a pull request, run all tests and all guards. | Decided |
 
 ## Tools and what was measured
@@ -64,9 +64,9 @@ Timings are wall-clock on a small spike, indicative only.
 | Unsigned release build and scanner in APK mode (`release-build`) | on request | yes | no |
 | Signed release build, release asset | never | no | yes |
 | Reproducibility job (`fdroid build` and `apksigcopier`) | no | no | yes, and on demand |
-| Instrumented tests on an emulator | on request | yes, blocking, in its own workflow `instrumented-tests` (lot L4, step 10), on API 26 | not decided |
+| Instrumented tests on an emulator | on request | yes, blocking, in the workflow `instrumented-tests` (lots L4 and LE): all on API 37.2, those with `@MinSdkTest` on API 26 | not decided |
 | Journeys (agent-driven) | yes, local | no | no |
-Status: Recommended for this distribution. The three workflows `checks`, `release-build` and `release` are written (lot L0), and `instrumented-tests` (lot L4). Measured: `instrumented-tests` lasts median 3.0 min, maximum 6.2 min (5 runs on GitHub, 2026-12-23: 374 s without the Gradle cache, then 178, 173, 159 and 207 s with it). `release` passes `actionlint` and has not run yet.
+Status: Recommended for this distribution. The three workflows `checks`, `release-build` and `release` are written (lot L0), and `instrumented-tests` (lot L4). Measured: `instrumented-tests` lasts median 3.0 min, maximum 6.2 min (5 runs on GitHub, 2026-12-23: 374 s without the Gradle cache, then 178, 173, 159 and 207 s with it). Since lot LE, median 4.4 min and maximum 4.9 min with the Gradle cache (5 runs), 6.0 to 6.7 min without it (4 runs) (`instrumented-tests`, 11 tests), and median 3.2 min and maximum 4.0 min with the Gradle cache (5 runs), 4.8 to 6.6 min without it (5 runs) (`instrumented-tests-min-sdk`, 5 tests), on GitHub, 2026-12-25, emulator, indicative. `release` passes `actionlint` and has not run yet.
 
 ## Gates
 | Gate | What | Where checked | If it fails | Status |
