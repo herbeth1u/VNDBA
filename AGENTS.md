@@ -76,6 +76,8 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 - Measurements are reported with the unit and "emulator, indicative" when taken on an emulator. The owner's physical phone may be attached to the machine: pin every `adb` command to the emulator with `ANDROID_SERIAL` and never change a setting on the phone ([machine setup](docs/process/machine-setup.md)).
 - Gates: never run `clean` in the same Gradle invocation as `spotlessCheck` (it breaks ktlint in a way that persists). Run `spotlessCheck detekt checkModuleGraph`, then `clean`, then the rest, as separate invocations ([testing](docs/process/testing.md)). If ktlint fails with `InvocationTargetException` or `NoClassDefFoundError` on a file you did not touch, follow that page; do not debug it.
 - Every new decision about architecture is recorded as a decision record.
+- Agents edit the project skills in `.claude/skills` themselves, in the pull request that makes the change necessary ([skills](.claude/skills/README.md)). The owner reviews them there.
+- When Windows PowerShell refuses to run a script, an agent runs `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in its own session, without asking. No other scope is ever changed ([machine setup](docs/process/machine-setup.md)).
 - Build and test commands: see [testing](docs/process/testing.md); if none is documented yet, there are none.
 
 ## What NOT to do

@@ -22,6 +22,7 @@ Read first: `AGENTS.md`, `docs/roadmap.md`, `docs/process/workflow.md`, and the 
 - Not decided or not specified means an open point written as a question, never a plausible choice.
 - Measurements carry their unit and "emulator, indicative" when taken on the emulator.
 - A long command runs in the background, because a tool call over about 2 minutes times out.
+- A change that makes a skill out of date updates it in the same pull request (`.claude/skills/README.md`).
 
 ## Before the pull request
 1. Run all tests and all guards (`QUAL-11`). Each new guard must fail on a faulty sample (`QUAL-7`).
@@ -34,7 +35,6 @@ Read first: `AGENTS.md`, `docs/roadmap.md`, `docs/process/workflow.md`, and the 
 - Merge a pull request, unless the owner explicitly tells you to. The owner merges, always by rebase.
 - Force-push (unless the owner asks), or commit a keystore, a token or `local.properties`.
 - Write to VNDB outside the integration tests that `docs/api/list-editing.md` allows.
-- Edit anything under `.claude`: it is rejected, and the owner copies skill drafts by hand.
 
 ## Stop and ask the owner if
 - A hard rule of `AGENTS.md` blocks the work.

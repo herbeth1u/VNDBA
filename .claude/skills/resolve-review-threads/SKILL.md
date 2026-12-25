@@ -49,7 +49,6 @@ End with a table: thread, verdict, commit, status (resolved, waiting for the own
 - Merge, force-push unless asked, or push to `v5`.
 - Fix a thread whose legitimacy is doubtful without asking, or answer in a language other than English (`PROC-9`).
 - Edit or delete a comment of the reviewer, dismiss a review, or request a new one.
-- Edit anything under `.claude`: it is rejected, and the owner copies skill drafts by hand.
 
 ## Stop and ask the owner if
 - A thread is not legitimate, or the verdict is in doubt.
