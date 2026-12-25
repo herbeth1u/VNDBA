@@ -21,6 +21,8 @@ Status: draft, last reviewed 2026-12-25
 | H14 | The keyboard makes the tests that log in fail on a small screen | They pass once no keyboard is enabled | Confirmed (P6): 6 failures in 10 runs with the keyboard, 0 in 10 runs without. Measured |
 | H15 | A flag of the window, set just before the text is typed, keeps the keyboard closed | The tests pass, and the log shows no keyboard | False (P6): the keyboard opens and the tests fail. Measured |
 | H16 | The semantics action `SetText` sets the text and leaves the keyboard closed | 30 runs pass, and the log shows no keyboard | Confirmed (P6). Measured |
+| H17 | The gap above the keyboard is the height of the navigation bar of the app, counted twice | It is 80 dp with the bottom bar, and `recalculateWindowInsets()` removes it | Confirmed (P7). Measured |
+| H18 | Without `adjustResize`, the keyboard inset is not reliable | On API 26, the form does not shrink; with the rail on API 37.2, the window moves | Confirmed (P7). Measured |
 
 ## Prototypes and measurements
 All of them: a throwaway clone of the commit 56242382 outside the repository, 2026-12-24, deleted at the end of the work. Emulator: Pixel 10 Pro, API 36, indicative.
@@ -89,6 +91,22 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - The crash of the third row is `IllegalArgumentException: performMeasureAndLayout called during measure layout`, in `AndroidComposeView.dispatchDraw`. Its cause was not searched. It was seen once, with the keyboard open.
 - The failures were never seen at the normal size of the emulator, nor in the CI. Not tested: why the CI, which has the same screen size, does not show them.
 
+### P7 The Login form above the keyboard (H17 and H18)
+- Method: four debug APKs built from the branch of the pull request 4 on 2026-12-25, the production files changed on the PC only. Emulators: Pixel 10 Pro XL, API 37.2, and a phone image, API 26, both with their keyboard enabled, density 160 (1 pixel is 1 dp), indicative. The method is the one of the criterion 14, one run per case. Each cell gives the bottom of the form, the top of the keyboard, and the gap, in dp.
+
+| Variant | API 37.2, 320x640, bottom bar | API 37.2, 700x640, rail | API 26, 320x640, bottom bar | API 26, 700x640, rail |
+|---|---|---|---|---|
+| The app as it is | 277, 357: gap 80 | 252, 278: gap 26, the window moved up by 26 | the form does not shrink, the keyboard (343) covers it | the form does not shrink, the keyboard (301) covers it |
+| `recalculateWindowInsets()` alone | 333, 333: gap 0 | 252, 278: gap 26, the window moved up by 26 | as above | as above |
+| `adjustResize` alone | 253, 333: gap 80 | 278, 278: gap 0 | 263, 343: gap 80 | 301, 301: gap 0 |
+| Both, the chosen repair | 333, 333: gap 0 | 278, 278: gap 0 | 343, 343: gap 0 | 301, 301: gap 0 |
+
+- The top of the keyboard of API 37.2 at 320x640 is 333 or 357: the height of the keyboard changed between runs, and the reason was not searched. The gap was 80 with both.
+- The cause of the gap of 80: `NavigationSuiteScaffold` puts its bottom bar, 80 dp, under the screen, and consumes the inset of the system bar only. `imePadding` counts from the bottom of the window, so it adds the 80 dp that the bar already takes. It is the bar of the app, not the one of the system.
+- The cause of the two other defects: `MainActivity` declares no `windowSoftInputMode`. The system then chooses to move the window, and before API 30 it gives no keyboard inset. On API 26 at 320x640, the text of the button "Log in" is at 378, under the keyboard, and the form does not scroll to it: the user must close the keyboard, or use its Done key. With the repair, two swipes bring it to 237.
+- The field of the Search screen has the same position with the keyboard closed and open, before and after the repair, on both versions at 320x640.
+- `spotlessCheck` and `:feature:login:detekt` passed with `recalculateWindowInsets()`. Not run: the instrumented tests with the two production changes. The criteria 3, 4 and 12 run them.
+
 ## Rejected options
 - The CI on API 26 only, as since lot L4: rejected by the owner (Q11), few users have it, and it leaves the calls of API 29 and above without a test.
 - The defaults in the constructor of `UserPreferences`: rejected by the owner (Q10), a preference forgotten in the mapping compiles and is never read.
@@ -111,6 +129,9 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - A flag on the window: rejected, it does not work (P6).
 - A wait for the end of the animation of the keyboard: rejected, it was not measured, and the tests do not need the keyboard.
 - A test run again after a failure: rejected, it hides a defect.
+- `adjustResize` alone, or `recalculateWindowInsets()` alone: rejected, each leaves a gap or a covered form (P7).
+- The height of the bar consumed by `AppShell`, for every screen: rejected, it was not measured, it touches every destination, and Login is the only screen that uses `imePadding`.
+- An instrumented test of the form above the keyboard: rejected, it needs a keyboard on the device, and a test that opens it is unstable (P6).
 
 ## Sources
 - Levels of an image in the VNDB site: `https://code.blicky.net/yorhel/vndb/raw/branch/master/lib/VNWeb/Images/Lib.pm`, read on 2026-12-24.
@@ -118,4 +139,5 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - The fields `sexual` and `violence`, and the spoiler levels: `https://api.vndb.org/kana`, read on 2026-12-24.
 - Dark theme and `setApplicationNightMode`: `https://developer.android.com/develop/ui/views/theming/darktheme`, read on 2026-12-24.
 - `enableEdgeToEdge` and `SystemBarStyle`: `EdgeToEdge.kt` in the sources of `androidx.activity` 1.13.0, read on 2026-12-25. The two notes of [behaviour](behaviour.md#the-system-bars) come from this file and were not run.
+- `recalculateWindowInsets` and `imePadding`: `WindowInsetsPadding.kt` in the sources of `androidx.compose.foundation:foundation-layout` 1.13.1, read on 2026-12-25.
 - Project documents: [preferences](../../product/preferences.md), [ADR 0020](../../decisions/0020-startup-reactions-in-the-app-view-model.md), [ADR 0025](../../decisions/0025-session-token-storage-and-logout.md).
