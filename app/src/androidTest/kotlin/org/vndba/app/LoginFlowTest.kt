@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.vndba.core.network.NetworkException
+import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.button
 import org.vndba.core.uitesting.click
 import org.vndba.core.uitesting.openTab
@@ -41,6 +42,7 @@ class LoginFlowTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = UnconfinedTestDispatcher()))
 
+    @MinSdkTest
     @Test
     fun aLoginThenALogoutAreShownOnEveryScreen() {
         compose.waitFor(hasText("You are not logged in"))

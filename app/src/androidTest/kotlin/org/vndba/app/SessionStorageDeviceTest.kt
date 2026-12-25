@@ -9,11 +9,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.vndba.core.info.AppInfo
+import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 import java.io.File
 
 /** The real file of the session, encrypted by the real Android Keystore (`SEC-1`). */
+@MinSdkTest
 @RunWith(AndroidJUnit4::class)
 class SessionStorageDeviceTest {
     @get:Rule

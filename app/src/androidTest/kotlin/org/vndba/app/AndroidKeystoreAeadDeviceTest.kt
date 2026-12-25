@@ -6,9 +6,11 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.vndba.core.uitesting.MinSdkTest
 import java.security.GeneralSecurityException
 
 /** [AndroidKeystoreAead] on the real Android Keystore, which `AndroidKeystoreAeadTest` replaces by a mock. */
+@MinSdkTest
 @RunWith(AndroidJUnit4::class)
 class AndroidKeystoreAeadDeviceTest {
     private val plaintext = "a text to encrypt".encodeToByteArray()
