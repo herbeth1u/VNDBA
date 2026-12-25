@@ -1,6 +1,6 @@
 # Lot L6 - References
 Purpose: keep the evidence behind the lot (hypotheses, prototypes, measurements, rejected options, sources), read only on demand.
-Status: draft, last reviewed 2026-12-24
+Status: draft, last reviewed 2026-12-25
 
 ## Hypotheses
 | ID | Hypothesis (a sentence that can be false) | Confirmed if | Result |
@@ -67,7 +67,7 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - Method: `./gradlew :app:connectedDebugAndroidTest` in a throwaway clone of the branch of this specification, whose code is the one of 56242382, on 2026-12-25. Emulator: Pixel 10 Pro XL, API 37.2, image `google_apis_playstore`, without a window, one run, indicative.
 - The 11 tests pass, none skipped: 115 s of tests.
 - The image `system-images;android-37.2;default;x86_64` exists in the repository of Google, and the action `android-emulator-runner` 2.38.0 accepts any text as its API level.
-- Not tested: the image `default`, and the emulator on the GitHub runner. The pull request of the CI emulators measures both.
+- The image `default` on the GitHub runner was measured by lot LE: the 11 tests pass, and `captureToImage` reads a drawn screen on API 37.2 ([references of LE](../LE/references.md#p3-the-command-line-tools-h4-h5)). Not tested: `captureToImage` on API 26.
 
 ## Rejected options
 - The CI on API 26 only, as since lot L4: rejected by the owner (Q11), few users have it, and it leaves the calls of API 29 and above without a test.
