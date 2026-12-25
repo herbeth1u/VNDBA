@@ -131,7 +131,7 @@ There is no migration: no published version has the file.
 |---|---|---|---|---|
 | `stateIn` of `AppViewModel.uiState` (existing) | `viewModelScope` | `exceptionHandler` | `flowOn(dispatchers.io)` upstream | the effect: `onEachReporting`; the rest: the handler |
 | `stateIn` of `PreferencesViewModel.uiState` | `viewModelScope` | `exceptionHandler` | `flowOn(dispatchers.io)` upstream | the handler |
-| `launch` of the writer, in `init` of `PreferencesViewModel` | `viewModelScope` | `exceptionHandler + dispatchers.io` | `dispatchers.io` | caught per change: message and report; the writer goes on |
+| `launch` of `PreferencesViewModel.onChange`, one per change | `viewModelScope` | `exceptionHandler` | the main one for the lock, then `withContext(NonCancellable + dispatchers.io)` | caught: message and report |
 | the internal coroutines of DataStore | the scope `PREFERENCES_STORE_SCOPE`: `SupervisorJob()`, `dispatchers.io` and the exception handler | none | `dispatchers.io` | the handler |
 | `launch` of the report of a corruption | the scope `PREFERENCES_STORE_SCOPE` | none | `dispatchers.io` | the handler |
 
@@ -151,23 +151,21 @@ store.data
 4. `toUserPreferences` reads each key on its own: an absent key, or a text that is the `storedValue` of no entry, gives the value of `UserPreferences()` for this preference. The comparison is exact, case included.
 
 ### Saving a change
-The order matters: with one `launch` per change on the IO dispatcher, two quick taps were saved in the wrong order in 436 rounds out of 1,000 ([P1](references.md#p1-the-order-of-two-writes-h1-h2)).
 ```kotlin
-private val changes = Channel<PreferenceChange>(Channel.UNLIMITED)
-
-init {
-    viewModelScope.launch(exceptionHandler + dispatchers.io) {
-        for (change in changes) save(change)
-    }
-}
+/** Its waiters are served in the order of their calls. */
+private val writes = Mutex()
 
 fun onChange(change: PreferenceChange) {
-    changes.trySend(change)
+    viewModelScope.launch(exceptionHandler) {
+        writes.withLock {
+            withContext(NonCancellable + dispatchers.io) { save(change) }
+        }
+    }
 }
 
 private suspend fun save(change: PreferenceChange) {
     try {
-        withContext(NonCancellable) { store(change) }
+        store(change)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -177,11 +175,10 @@ private suspend fun save(change: PreferenceChange) {
 }
 ```
 1. `store(change)` is an exhaustive `when` that calls the setter of the Repository for the change.
-2. `withContext(NonCancellable)` lets a started write end when the user leaves the screen at once. Without it the write is lost ([P2](references.md#p2-the-failures-of-the-store-h3-to-h5)). A change that is still in the queue when the ViewModel is cleared is lost: the write before it takes a few milliseconds, so a user cannot tap, tap again and leave in that time.
-3. This `Channel` carries changes from the UI to the store. It is not a one-shot message, which stays a field of `uiState` (`ARCH-STATE-8`).
-4. `message` is a private `MutableStateFlow<PreferencesMessageUiState?>(null)`, and `onMessageShown` sets it to null. `message`, `changes` and `exceptionHandler` are declared above `init`, because the unconfined dispatcher of the tests runs the writer at once. `exceptionHandler` is built as in `AppViewModel`.
+2. The lock is asked on the main dispatcher of `viewModelScope`, before the change of dispatcher, so the changes wait in the order of the taps. This is the one coroutine of the lot that does not start with `launch(dispatchers.io)` (`ARCH-STATE-18` lets an exception be written where it applies); the write itself runs on `dispatchers.io`. With `launch(dispatchers.io)`, two quick taps ask for the lock from two threads, and the order was wrong in 63 rounds out of 1,000 ([P1](references.md#p1-the-order-of-two-writes-h1-h2)).
+3. `NonCancellable` lets a started write end when the user leaves the screen at once. Without it the write is lost ([P2](references.md#p2-the-failures-of-the-store-h3-to-h5)). A change that still waits for the lock when the ViewModel is cleared is lost: the write before it takes a few milliseconds, so a user cannot tap, tap again and leave in that time.
+4. `message` is a private `MutableStateFlow<PreferencesMessageUiState?>(null)`, and `onMessageShown` sets it to null. `exceptionHandler` is built as in `AppViewModel`.
 5. `uiState` is `combine(choices, message, ::PreferencesUiState)`, where `choices` is `repository.preferences.map { ... }` to `PreferencesChoices`. The initial value is `PreferencesUiState(choices = null, message = null)`.
-
 ### The theme at the start and after a change
 1. `AppViewModel` has the reaction:
 ```kotlin
