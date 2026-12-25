@@ -22,7 +22,6 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
-import org.vndba.core.logging.ExpectedFailure
 import org.vndba.core.logging.errorReportingExceptionHandler
 import org.vndba.core.network.NetworkException
 import org.vndba.data.session.SessionRepository
@@ -112,7 +111,7 @@ class LoginViewModel(
 
     /**
      * Runs [block] if the current operation is [from], so one operation runs at a time. A failure becomes UI state, and
-     * is reported unless it is an [ExpectedFailure] (`ARCH-STATE-20`).
+     * goes to [ErrorReporter], which ignores an expected one (`ARCH-STATE-20`).
      */
     @Suppress("TooGenericExceptionCaught") // Any failure of a use case is shown: the screen never stays "Checking…".
     private fun runOperation(
@@ -130,7 +129,7 @@ class LoginViewModel(
                 throw e
             } catch (e: Exception) {
                 failure.update { failureOf(e) }
-                reportUnexpected(e)
+                errorReporter.capture(e)
             } finally {
                 operation.update { LoginOperation.Idle }
             }
@@ -146,10 +145,6 @@ class LoginViewModel(
             token.value.clearText()
             token.value.undoState.clearHistory()
         }
-
-    private suspend fun reportUnexpected(exception: Exception) {
-        if (exception !is ExpectedFailure) errorReporter.capture(exception)
-    }
 }
 
 private fun loginFailureOf(exception: Exception): LoginFailure =

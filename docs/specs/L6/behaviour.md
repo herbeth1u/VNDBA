@@ -168,14 +168,14 @@ private suspend fun save(change: PreferenceChange) {
         throw e
     } catch (e: Exception) {
         message.update { PreferencesMessageUiState.SaveFailed }
-        if (e !is ExpectedFailure) errorReporter.capture(e)
+        errorReporter.capture(e)
     }
 }
 ```
 1. `store(change)` is an exhaustive `when` that calls the setter of the Repository for the change.
 2. The lock is asked on the main dispatcher of `viewModelScope`, before the change of dispatcher, so the changes wait in the order of the taps. This is the one coroutine of the lot that does not start with `launch(dispatchers.io)` (`ARCH-STATE-18` lets an exception be written where it applies); the write itself runs on `dispatchers.io`. With `launch(dispatchers.io)`, two quick taps ask for the lock from two threads, and the order was wrong in 63 rounds out of 1,000 ([P1](references.md#p1-the-order-of-two-writes-h1-h2)).
 3. `NonCancellable` lets a started write end when the user leaves the screen at once. Without it the write is lost ([P2](references.md#p2-the-failures-of-the-store-h3-to-h5)). A change that still waits for the lock when the ViewModel is cleared is lost: the write before it takes a few milliseconds, so a user cannot tap, tap again and leave in that time.
-4. `message` is a private `MutableStateFlow<PreferencesMessageUiState?>(null)`, and `onMessageShown` sets it to null. `exceptionHandler` is built as in `AppViewModel`.
+4. `errorReporter` ignores an `ExpectedFailure`, so `save` does not test it (`ARCH-STATE-20`, errata E2). `message` is a private `MutableStateFlow<PreferencesMessageUiState?>(null)`, and `onMessageShown` sets it to null. `exceptionHandler` is built as in `AppViewModel`.
 5. `uiState` is `combine(choices, message, ::PreferencesUiState)`, where `choices` is `repository.preferences.map { ... }` to `PreferencesChoices`. The initial value is `PreferencesUiState(choices = null, message = null)`.
 
 ### The theme at the start and after a change
