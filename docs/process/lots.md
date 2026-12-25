@@ -83,7 +83,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 - the mechanism of reactions: a flow of a `:data` module, combined into `uiState`, its effect calling a use case through `onEachReporting` (an `onEach` that reports a failure): the effect always completes before the value goes downstream, so it holds the gate and must terminate. A reaction runs at every collection, because the flow emits its current value at start, and again at every change; it stops 5 seconds after the UI stops collecting, so every effect is idempotent ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md));
 - the rules for adding a reaction (`ARCH-STATE-17`: one small flow per reaction, never a UI side effect, failures reported through `ErrorReporter` and never crashing the app, no blocking work on the main thread).
 
-The first reactions come from other lots: the telemetry consent (T2, `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences snapshot (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
+The first reactions come from other lots: the telemetry consent (T2, `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
 **Modules touched.** `:app`, and the new generic module `:core:logging` (`ErrorReporter`), added by the owner on 2026-12-16 ([LA](../specs/LA.md)).
 **Needs.** L1.
 
@@ -183,16 +183,13 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 
 ## L6 - Settings and Preferences
 **Specification.** [docs/specs/L6/](../specs/L6/README.md).
-**Scope.** The Settings hub (Preferences, Login), theme, default spoiler level, "Spoil me if finished", NSFW (blur), "reset filters at startup", titles language. The preferences snapshot at startup (`PROD-7`). Default values everywhere ([preferences](../product/preferences.md)).
-**Modules touched.** `:feature:settings`, `:feature:preferences`, `:data:preferences`, `:data:config`, `:app`.
+**Scope.** The row "Preferences" of the Settings hub, and the eight preferences: theme, dynamic colours, language of titles, default spoiler level, "Spoil me if finished", sexual content, violent content, "Reset filters at startup". The preferences read at startup (`PROD-7`). Default values everywhere ([preferences](../product/preferences.md)).
+**Modules touched.** `:data:preferences` (new), `:feature:preferences` (new), `:feature:settings`, `:domain:designsystem`, `:app`.
 **Needs.** L1, LE.
 
-**To specify before starting.**
-- The meaning of "always show NSFW with blur" and the `sexual` and `violence` thresholds that make content NSFW.
-- The consent row of the Preferences screen: its behaviour is in [telemetry lot 2](../telemetry/lot-2.md); T2 needs this lot.
-- Light theme and dynamic colours (with L1).
+**To specify before starting.** Specified in [docs/specs/L6](../specs/L6/README.md).
 
-**Acceptance criteria.** Every preference and every remote-config key has a local default (`PREF-1`). Startup is never blocked (`PROD-7`). The snapshot is read once, asynchronously, behind the splash screen.
+**Acceptance criteria.** Every preference has a local default (`PREF-1`). Startup is never blocked (`PROD-7`). The preferences are read asynchronously, behind the splash screen.
 **Tests required.** Defaults for every key; startup without a preferences file; ViewModel tests.
 **Gates.** None.
 **Known risks.** Measured DataStore cold reads: 104 ms (value stored) and 36 ms (no file) on API 36, 22 to 53 ms on API 26 (emulators, indicative).

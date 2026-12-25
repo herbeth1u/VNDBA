@@ -86,7 +86,8 @@ Facts:
 | `:data:vncards` | ranking pages (Search results are not persisted) | Replaces the indicative `:data:rankings`. In lot L2 it has no table: the remote DataSource and the Repository only |
 | `:data:session` | The remote `/authinfo` call (lot L2), and the session in the encrypted DataStore file `session.preferences_pb`: the token, the account, the permissions, the `expired` flag and the list owner (lot L4) | Token encryption in [security](security-and-privacy.md); the six keys are in [ADR 0025](../decisions/0025-session-token-storage-and-logout.md) |
 | `:data:stats` | The remote `/stats` call (lot L2). Its cache is a question of the lot that builds the Statistics screen | |
-| `:data:preferences`, `:data:config`, `:data:consent`, `:data:telemetry` | preferences, remote configuration (cache of the fetched flags), consent, anonymous telemetry identifier in DataStore | |
+| `:data:preferences` | The eight preferences, in the DataStore file `preferences.preferences_pb`, not encrypted (lot L6) | [ADR 0031](../decisions/0031-preferences-image-levels-and-theme-at-startup.md). An absent key is read from `UserPreferences.Default` (PREF-6) |
+| `:data:config`, `:data:consent`, `:data:telemetry` | remote configuration (cache of the fetched flags), consent, anonymous telemetry identifier in DataStore | |
 A Repository returns models, never a DTO: the DTOs and field sets of the remote part are `internal` in the `remote` package of their module ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).
 Status: Decided ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md)).
 

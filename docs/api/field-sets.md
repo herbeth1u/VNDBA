@@ -13,7 +13,7 @@ Evidence: see "How to read the evidence" in [overview](overview.md). All sizes a
 | API-FLD-3 | The title rule: the romanized title is `title`, the original title is `alttitle ?: title`. A blank `alttitle` or `latin` is treated as null. | Measured |
 | API-FLD-4 | The length shown is `length_minutes ?: length`: the minutes when present, otherwise the 1 to 5 category. | Recommended |
 | API-FLD-5 | A query never selects `vns` or `tags` of related entities (see [client rules](client-rules.md), `API-CLI-7`). | Measured |
-| API-FLD-6 | The image fields `sexual` and `violence` are selected with every image, because the NSFW blur needs them (see [preferences](../product/preferences.md)). | Recommended |
+| API-FLD-6 | The image fields `sexual` and `violence` are selected with every image, because the blur of an image needs them (PREF-4, see [preferences](../product/preferences.md)). | Decided (ADR 0031) |
 | API-FLD-7 | `popularity` is not selected by the list sets and rankings: it is deprecated and equals `votecount`. Whether the details summary keeps it is a lot L8 question. | Measured |
 
 ## Notation
@@ -27,7 +27,7 @@ Measured on 47 VNs in 12 original languages (ja 14, en 6, ko 5, zh-Hans 4, zh-Ha
 - No failure case: every non-Latin original (ja, ko, zh, ru, th) had a `latin` form. If a future entry has a non-Latin `title` and no `latin`, romanized and original are the same string.
 - Other official titles live in `titles[]` (30 of 47 VNs had an extra non-main English title). The two-way preference does not need them.
 - A `latin` value can be an empty string in the deserialiser view: treat it as null.
-- Which of the two titles is shown is the "Titles language" preference, see [preferences](../product/preferences.md).
+- Which of the two titles is shown is the "Language of titles" preference, see [preferences](../product/preferences.md).
 
 ## My VN list (`POST /ulist`)
 ### `LIST_CARD`: the card set of the synchronisation

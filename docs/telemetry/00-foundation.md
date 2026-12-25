@@ -65,7 +65,7 @@ Module roots and their order are in [modules](../architecture/modules.md). Every
 | `:data:config` | `RemoteConfigRepository`, `RemoteConfigDataSource` (DataStore cache): the flag keys, the defaults, the tolerant decoding | none (reads flags through the generic reader of `:core:logging`) |
 | `:domain:telemetry` | `UpdateTrackingWithConsentUseCase`, `AppTelemetrySettings` | none |
 | `:feature:welcome` | `WelcomeRoute`, `WelcomeScreen`, `WelcomeViewModel`, `WelcomeUiState` | none |
-| `:feature:preferences` | The consent row of the Preferences screen (lot L6) | none |
+| `:feature:preferences` | The consent row (lot 2) of the Preferences screen, which lot L6 creates | none |
 | `:app` | `AppViewModel` (lot LA), navigation to the welcome screen, R8 rules, the token constant, Koin wiring | none |
 
 Dependency tree expected for the PostHog core: `okhttp`, `okio-jvm`, `gson`, `kotlin-stdlib`, `org.jetbrains:annotations`. No `androidx.*` brought by PostHog, no `.so`. Gradle resolves OkHttp to 5.5.1 for the whole build (`DEPS-7`). The interfaces `PostHogContext` and `PostHogConfig.httpClient` are `@PostHogInternal`: they compile without opt-in but carry no stability guarantee, hence the pinned version.

@@ -37,8 +37,8 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Statistics | Seven global counters | No | L13 |
 | Explore hub | Previews leading to Rankings, Statistics, Recommendations | No | L14 |
 | Recommendations | Suggestions from votes and tags | No (cut candidate) | L15 |
-| Settings hub | Entry to Preferences and VNDB account | Partly: the account row is specified by L4 | L4 and L6 |
-| Preferences | See [preferences](preferences.md) | No | L6 |
+| Settings hub | Entry to Preferences and VNDB account | Yes ([L6 specification](../specs/L6/behaviour.md)) | L4 and L6 |
+| Preferences | See [preferences](preferences.md) | Yes ([L6 specification](../specs/L6/behaviour.md)) | L6 |
 | Login | Token entry, permissions, logout, warnings | Yes ([L4 specification](../specs/L4/behaviour.md)) | L4 |
 | Welcome | Shown while the telemetry consent is unknown: presents the app, explains the consent, Accept and Decline | Partly (content blocks and buttons decided; texts and visuals open) | T2 |
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |
@@ -108,7 +108,6 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 | Rankings screen | L12 |
 | Statistics screen | L13 |
 | Explore hub form | L14 |
-| Preferences and Settings screens | L6 |
 | Welcome screen texts and visuals | T2 |
 | Empty, error, offline and loading states | L1 |
 | Accessibility | L16 |

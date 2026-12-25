@@ -52,5 +52,5 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Open points
 - Data extraction rules for backup and device transfer: write at lot L0 with the hardened manifest.
-- Exact welcome screen and consent wording: [telemetry lot 2](../telemetry/lot-2.md) and lot L6 (the Preferences row).
+- Exact welcome screen and consent wording: [telemetry lot 2](../telemetry/lot-2.md).
 - Whether a GitHub protected `environment` is available for the release secrets: not verified.

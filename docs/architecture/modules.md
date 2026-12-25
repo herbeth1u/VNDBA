@@ -81,5 +81,5 @@ Lot L2 created two: `:support:vndbclient` (the protocol: client configuration, t
 `:core:logging` holds the generic contracts and the masking bricks, `:core:logging-posthog` the PostHog adapter; both stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:consent`, the anonymous identifier in `:data:telemetry`, the remote configuration and its DataStore cache in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).
 
 ## Open points
-- Final names and the exact `:data` split (for example `:data:preferences` and `:data:config`): to refine as lots are specified.
+- Final names and the exact `:data` split (for example `:data:config`): to refine as lots are specified.
 - Where an Explore preview component lives if several features use it: `:domain:designsystem` is the default; to confirm at lot L14.

@@ -63,7 +63,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 | Stable library versions only. Experimental APIs are allowed. | `DEPS-1` | [dependencies](docs/architecture/dependencies.md) |
 | F-Droid constraints: free software only, no Google proprietary library, literal `versionCode` and `versionName`, reproducible release build. | `DEPS-2`, `DEPS-8`, `BUILD-7`, `BUILD-9` | [build and toolchain](docs/architecture/build-and-toolchain.md) |
 | Edits to the VNDB list are online only. No local-only data. | `PROD-2`, `PROD-3`, `ARCH-DATA-1` | [overview](docs/product/overview.md) |
-| Startup is never blocked by preferences or remote config. Every preference has a default. | `PROD-7`, `PREF-1` | [preferences](docs/product/preferences.md) |
+| Startup is never blocked by preferences or remote config. Every preference has a default, and `UserPreferences.Default` of `:data:preferences` is the only place that defines it. | `PROD-7`, `PREF-1`, `PREF-6` | [preferences](docs/product/preferences.md) |
 | No secret in the repository, a log, a document or a pull request. | `SEC-2`, `SEC-9` | [security and privacy](docs/architecture/security-and-privacy.md) |
 | English only: code, comments, documents, commits, pull requests and UI strings. | `PROD-5` | [overview](docs/product/overview.md) |
 

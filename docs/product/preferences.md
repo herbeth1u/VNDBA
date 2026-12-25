@@ -4,29 +4,33 @@ Purpose: list every preference and remote-config key, their defaults, where they
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
 ## Startup rule
-Status: Decided (defaults), Recommended (snapshot).
+Status: Decided.
 - PREF-1: every preference and every remote-config key has a local default value. No preference and no remote-config value can block startup.
-- PREF-2: a snapshot of the preferences is read once, asynchronously, behind the splash screen (`core-splashscreen`). The remote configuration is fetched in the background and only replaces defaults.
+- PREF-2: the preferences are read asynchronously, behind the splash screen (`core-splashscreen`), and the flow goes on, so a change applies at once. The remote configuration is fetched in the background and only replaces defaults (ADR 0031).
 - Measurement (emulator, indicative): a cold blocking DataStore read took 104 ms median with a stored choice and 36 ms without a file on API 36; 22 to 53 ms on API 26.
 - PREF-3: preferences are stored in DataStore, owned by the `:data` module `:data:preferences`. The remote configuration is stored in `:data:config`. Module names are indicative. See [modules](../architecture/modules.md).
+- PREF-4: an image has a sexual level and a violence level, computed from the scores `sexual` and `violence` of the API: at most 0.4 is the first level, at most 1.3 the second, everything else, a missing score included, the third. The image is blurred when one of its levels is above the chosen one. These are the bounds of the VNDB site (ADR 0031).
+- PREF-5: the spoiler level of a visual novel is the default spoiler level, or "Spoil me!" when "Spoil me if finished" is on and the entry has the label Finished (ADR 0031).
+- PREF-6: `UserPreferences.Default`, in `data/preferences/src/main/kotlin/org/vndba/data/preferences/model/UserPreferences.kt`, is the only source of truth of the default of every preference of the table that `:data:preferences` stores. The DataStore file holds only what the user has changed, and an absent key is read as the default. No other production code writes a default: a mapping, a ViewModel or a preview reads `UserPreferences.Default`. To change a default, change it there, in the table below, and in the test that checks it, `PreferencesRepositoryTest` (ADR 0031).
 
 ## Preferences
-Every preference needs a default. Defaults that the project owner has not decided are written "To specify in L6": they must be fixed there, never guessed in code.
+Every preference has a default. This table describes the defaults; their source of truth in the code is `UserPreferences.Default` (PREF-6), except the one of the consent, which belongs to `:data:consent`.
 
 | Preference | Values | Default | Stored in |
 |---|---|---|---|
-| Theme (dark mode) | To specify in L6 (dark, light, follow system) | To specify in L6 | DataStore, `:data:preferences` |
-| Default spoiler level | "Hide spoilers", "Show minor spoilers", "Spoil me!" (these match the kana spoiler levels) | "Hide spoilers" | DataStore, `:data:preferences` |
-| "Spoil me if finished" | on / off | To specify in L6 | DataStore, `:data:preferences` |
-| "Always show NSFW content" | checked / unchecked. NSFW content is blurred when the preference is NOT checked. The `sexual` and `violence` thresholds that define NSFW are to specify in L6. | To specify in L6 | DataStore, `:data:preferences` |
-| "Reset filters at startup" | on / off. Description: "Resets all your filters (but not the sort order) in your VN list every time the app starts." When on, the filters are not persisted. | To specify in L6 | DataStore, `:data:preferences` |
-| Titles language | romanized / original | To specify in L6 | DataStore, `:data:preferences` |
+| Theme | System, Light, Dark | System | DataStore, `:data:preferences` |
+| "Dynamic colours" | on / off, shown from API 31 only | on | DataStore, `:data:preferences` |
+| "Language of titles" | Romanized, Original | Romanized | DataStore, `:data:preferences` |
+| "Default spoiler level" | Hide, Minor, Spoil me! (the levels 0, 1 and 2 of the kana API) | Hide | DataStore, `:data:preferences` |
+| "Spoil me if finished" | on / off (PREF-5) | off | DataStore, `:data:preferences` |
+| "Sexual content" | Safe, Suggestive, Explicit (PREF-4) | Safe | DataStore, `:data:preferences` |
+| "Violent content" | Safe, Violent, Brutal (PREF-4) | Safe | DataStore, `:data:preferences` |
+| "Reset filters at startup" | on / off. Description: "Resets all your filters (but not the sort order) in your VN list every time the app starts." When on, the filters are not persisted. | off | DataStore, `:data:preferences` |
 | Telemetry consent | unknown / granted / denied | unknown (no choice made yet) | DataStore, `:data:consent` |
 
 Notes:
 - The title rule of the API: romanized title is `title`, original title is `alttitle ?: title`.
 - The consent is first asked on the welcome screen at first launch (`:feature:welcome`), then changed by a switch "Send crash reports" in Settings, Preferences. Both write through `ConsentRepository`. Their behaviour is in [telemetry lot 2](../telemetry/lot-2.md) and [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md).
-- Every default still written "To specify in L6" must be fixed there: acceptance of L6 requires that this table contains no such text.
 
 ## Remote configuration
 Status: Decided (mechanism, cache and keys), Open (the key of the genres flag).
@@ -62,6 +66,4 @@ Default genres list (also the fallback when the remote value is absent):
 The comparison between a VN tag name and a genre name is case-insensitive.
 
 ## Open points
-- Values and defaults still marked "To specify in L6": theme, "Spoil me if finished", "Always show NSFW content", "Reset filters at startup", titles language.
-- The `sexual` and `violence` thresholds that make content NSFW: lot L6.
 - The key of the genres flag: `genres` is the current key; whether it takes a namespace is to decide in telemetry lot T5. Anything specific to VNDBA lives in a `:data` module, not in `:core` (see [dependency rules](../architecture/dependency-rules.md)).
