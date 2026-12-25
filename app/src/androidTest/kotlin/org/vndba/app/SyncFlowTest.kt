@@ -18,12 +18,11 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.vndba.core.uitesting.LaunchEffectsRule
 import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.TIMEOUT_MILLIS
 import org.vndba.core.uitesting.button
@@ -36,16 +35,19 @@ import org.vndba.data.session.model.Permissions
 import java.util.concurrent.CountDownLatch
 
 /** The synchronisation as My VN list shows it, on the real graph and database with [FakeVndb] in place of the network. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class SyncFlowTest {
     /** Order 0: the fake is in place before the Activity starts. */
     @get:Rule(order = 0)
     internal val session = SessionTestRule()
 
-    /** Order 1. The dispatcher is the one of [LoginFlowTest], for the same reason. */
+    /** Order 1, for the same reason as in [LoginFlowTest]. */
     @get:Rule(order = 1)
-    val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = UnconfinedTestDispatcher()))
+    val launchEffects = LaunchEffectsRule(MainActivity::class.java)
+
+    @get:Rule(order = 2)
+    val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = launchEffects.effectContext))
 
     @MinSdkTest
     @Test

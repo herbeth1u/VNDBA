@@ -10,14 +10,13 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.vndba.core.network.NetworkException
+import org.vndba.core.uitesting.LaunchEffectsRule
 import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.button
 import org.vndba.core.uitesting.click
@@ -28,19 +27,19 @@ import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 
 /** The session across My VN list, Settings and Login, on the real graph with [FakeVndb] in place of the network. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class LoginFlowTest {
     /** Order 0: the fake is in place before the Activity starts. */
     @get:Rule(order = 0)
     internal val session = SessionTestRule()
 
-    /**
-     * Order 1. The splash stays until an effect of `AppRoute` collects the state of the app, and the launch waits for the
-     * splash. The default dispatcher runs no effect before the launch returns, so the launch would never end.
-     */
+    /** Order 1. The splash stays until an effect of `AppRoute` collects the state of the app. */
     @get:Rule(order = 1)
-    val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = UnconfinedTestDispatcher()))
+    val launchEffects = LaunchEffectsRule(MainActivity::class.java)
+
+    @get:Rule(order = 2)
+    val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = launchEffects.effectContext))
 
     @MinSdkTest
     @Test

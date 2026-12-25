@@ -21,15 +21,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.view.WindowCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.vndba.core.uitesting.LaunchEffectsRule
 import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.TIMEOUT_MILLIS
 import org.vndba.core.uitesting.button
@@ -44,7 +43,7 @@ import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
 
 /** The Preferences screen and the theme of the app, on the real graph and the real file. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class PreferencesFlowTest {
     /** Orders 0 and 1: no session and the default preferences before the Activity starts. */
@@ -54,9 +53,12 @@ class PreferencesFlowTest {
     @get:Rule(order = 1)
     internal val preferences = PreferencesTestRule()
 
-    /** Order 2. The dispatcher is the one of [LoginFlowTest], for the same reason. */
+    /** Order 2, for the same reason as in [LoginFlowTest]. */
     @get:Rule(order = 2)
-    val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = UnconfinedTestDispatcher()))
+    val launchEffects = LaunchEffectsRule(MainActivity::class.java)
+
+    @get:Rule(order = 3)
+    val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = launchEffects.effectContext))
 
     @MinSdkTest
     @Test

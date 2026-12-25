@@ -12,6 +12,7 @@ Date: 2026-12-24
 ## Decision
 Status: Decided by the project owner on 2026-12-24, in the review of the pull request 196.
 - `:core:uitesting` is an Android library that holds the generic helpers of the instrumented Compose tests: `TIMEOUT_MILLIS`, `button`, `openTab`, `waitFor`, `waitForDisplayed` and `click`. They extend `ComposeTestRule`, so they know no Activity.
+- Added by lot L6 on 2026-12-25: `enterText`, and `LaunchEffectsRule`, which receives the class of the Activity as a parameter and so stays generic.
 - `ARCH-DEP-11` covers it: a module reaches it from a test configuration only, and `checkModuleGraph` rejects a production edge to it.
 - What knows VNDBA stays in `:app`: `scrollAndClick`, which avoids a button of the debug build, `FakeVndb` and `SessionTestRule`.
 
