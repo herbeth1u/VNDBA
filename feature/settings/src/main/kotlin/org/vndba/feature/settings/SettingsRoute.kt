@@ -13,9 +13,15 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsRoute(
     onOpenLogin: () -> Unit,
+    onOpenPreferences: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<SettingsViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsScreen(uiState = uiState, onOpenLogin = onOpenLogin, modifier = modifier)
+    SettingsScreen(
+        uiState = uiState,
+        onOpenLogin = onOpenLogin,
+        onOpenPreferences = onOpenPreferences,
+        modifier = modifier,
+    )
 }

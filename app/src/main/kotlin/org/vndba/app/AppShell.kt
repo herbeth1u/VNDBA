@@ -31,6 +31,8 @@ import org.vndba.app.navigation.toEntries
 import org.vndba.feature.explore.exploreEntries
 import org.vndba.feature.login.LoginKey
 import org.vndba.feature.login.loginEntries
+import org.vndba.feature.preferences.PreferencesKey
+import org.vndba.feature.preferences.preferencesEntries
 import org.vndba.feature.search.searchEntries
 import org.vndba.feature.settings.settingsEntries
 import org.vndba.feature.vnlist.vnListEntries
@@ -53,8 +55,12 @@ fun AppShell(modifier: Modifier = Modifier) {
                 vnListEntries(onOpenLogin = { navigator.navigateOnce(LoginKey) })
                 searchEntries()
                 exploreEntries()
-                settingsEntries(onOpenLogin = { navigator.navigateOnce(LoginKey) })
+                settingsEntries(
+                    onOpenLogin = { navigator.navigateOnce(LoginKey) },
+                    onOpenPreferences = { navigator.navigateOnce(PreferencesKey) },
+                )
                 loginEntries(onBack = { navigator.goBack() })
+                preferencesEntries(onBack = { navigator.goBack() })
                 debugEntries(navigator)
             }
         }

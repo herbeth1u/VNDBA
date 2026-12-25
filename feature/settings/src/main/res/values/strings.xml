@@ -6,4 +6,6 @@
   <string name="settings_account_connected">Logged in as %1$s</string>
   <string name="settings_account_limited">Logged in as %1$s, limited access</string>
   <string name="settings_account_expired">Token rejected, log in again</string>
+  <string name="settings_preferences_title">Preferences</string>
+  <string name="settings_preferences_description">Theme, titles, spoilers and images</string>
 </resources>

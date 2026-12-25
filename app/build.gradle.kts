@@ -33,12 +33,14 @@ dependencies {
     implementation(projects.feature.search)
     implementation(projects.feature.explore)
     implementation(projects.feature.settings)
+    implementation(projects.feature.preferences)
     implementation(projects.feature.login)
     implementation(projects.domain.designsystem)
     implementation(projects.domain.vnlist)
     implementation(projects.data.vnlist)
     // The startup reaction of `AppViewModel` reads the session (ARCH-STATE-17).
     implementation(projects.data.session)
+    implementation(projects.data.preferences)
     // The entities of `:data:vndetails` are listed in `@Database` (ARCH-DEP-7).
     implementation(projects.data.vndetails)
     implementation(projects.core.common)

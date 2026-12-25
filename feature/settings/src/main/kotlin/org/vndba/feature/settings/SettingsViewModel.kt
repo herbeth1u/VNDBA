@@ -17,7 +17,7 @@ import org.vndba.data.session.model.Session
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
-/** The state of the Settings hub. The session is its only source, so there is nothing to `combine` yet (lot L6). */
+/** The state of the Settings hub. The session is its only source, so there is nothing to `combine`. */
 class SettingsViewModel(
     sessionRepository: SessionRepository,
     errorReporter: ErrorReporter,

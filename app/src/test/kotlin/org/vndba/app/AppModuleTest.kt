@@ -21,6 +21,7 @@ import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.HttpCaller
 import org.vndba.core.testing.FakeAppInfo
 import org.vndba.core.testing.MainDispatcherRule
+import org.vndba.data.preferences.PreferencesRepository
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.vndetails.VnDetailsAccessEntity
 import org.vndba.data.vndetails.VnDetailsBlobEntity
@@ -38,6 +39,7 @@ import org.vndba.domain.session.LogOutUseCase
 import org.vndba.domain.vnlist.SyncVnListUseCase
 import org.vndba.feature.explore.ExploreViewModel
 import org.vndba.feature.login.LoginViewModel
+import org.vndba.feature.preferences.PreferencesViewModel
 import org.vndba.feature.search.SearchViewModel
 import org.vndba.feature.settings.SettingsViewModel
 import org.vndba.feature.vnlist.VnListViewModel
@@ -179,6 +181,7 @@ class AppModuleTest {
         koin.get<ExploreViewModel>()
         koin.get<SettingsViewModel>()
         koin.get<LoginViewModel>()
+        koin.get<PreferencesViewModel>()
         koin.close()
     }
 
@@ -201,6 +204,8 @@ class AppModuleTest {
             koin.get<LoginViewModel>()
             koin.get<SettingsViewModel>()
             koin.get<VnListViewModel>()
+            koin.get<PreferencesRepository>()
+            koin.get<PreferencesViewModel>()
 
             // The real cipher: a Keystore call would throw, because the JVM has no Android Keystore.
             assertTrue(koin.get<Aead>() is AndroidKeystoreAead)
@@ -232,9 +237,10 @@ class AppModuleTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun theAppModuleVerifies() {
-        // `verify()` reads the constructors, not the definitions. Two definitions build an argument themselves, and that
-        // argument is deliberately not a Koin type (errata E11 of lot L4): the DataStore of the session, which no other
-        // class may open, and the `HttpCaller` of the VNDB client. `everythingThatTheAppModuleDeclaresResolves` runs both.
+        // `verify()` reads the constructors, not the definitions. Three definitions build an argument themselves, and that
+        // argument is deliberately not a Koin type (errata E11 of lot L4): the DataStore of the session and the one of the
+        // preferences, which no other class may open, and the `HttpCaller` of the VNDB client.
+        // `everythingThatTheAppModuleDeclaresResolves` runs the three.
         appModule.verify(extraTypes = listOf(DataStore::class, HttpCaller::class))
     }
 
