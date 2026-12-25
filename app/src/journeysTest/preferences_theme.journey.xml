@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Preferences and theme">
+    <description>
+        Checks the Preferences screen, the theme of the app and that both survive a restart (lot L6, criterion 6).
+        Before the journey, set the system to light mode, clear the data of the app and launch it. Use the debug build.
+        No session is needed: never type a token.
+    </description>
+    <actions xml:space="preserve">
+        <action>Tap the "Settings" destination of the navigation bar</action>
+        <action>Verify that the row "Preferences" is shown under the row "VNDB account"</action>
+        <action>Tap the row "Preferences"</action>
+        <action>Scroll down to the bottom of the screen, and verify on the way that the sections "Appearance", "Titles", "Spoilers", "Images" and "My VN list" are shown in this order</action>
+        <action>Scroll back to the top of the screen</action>
+        <action>Verify that "System" is selected under "Theme" and that the screen has a light background</action>
+        <action>Tap "Dark" under "Theme"</action>
+        <action>Verify that "Dark" is selected and that the screen has a dark background</action>
+        <action>Move the slider "Sexual content" to "Suggestive"</action>
+        <action>Close the app from the recent apps, then open it again</action>
+        <action>Verify that the app has a dark background</action>
+        <action>Tap the "Settings" destination of the navigation bar, then the row "Preferences"</action>
+        <action>Verify that "Dark" is selected under "Theme" and that the slider "Sexual content" is on "Suggestive"</action>
+        <action>Tap "System" under "Theme"</action>
+        <action>Move the slider "Sexual content" to "Safe"</action>
+        <action>Verify that the slider "Sexual content" is on "Safe" and that the screen has a light background</action>
+    </actions>
+</journey>
