@@ -291,7 +291,7 @@ sealed interface PreferenceChange {
 class PreferencesViewModel(
     private val repository: PreferencesRepository,
     private val errorReporter: ErrorReporter,
-    dispatchers: AppDispatchers,
+    private val dispatchers: AppDispatchers,
 ) : ViewModel() {
     val uiState: StateFlow<PreferencesUiState>
 

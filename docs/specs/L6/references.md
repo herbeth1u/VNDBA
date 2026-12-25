@@ -5,29 +5,30 @@ Status: draft, last reviewed 2026-12-24
 ## Hypotheses
 | ID | Hypothesis (a sentence that can be false) | Confirmed if | Result |
 |---|---|---|---|
-| H1 | One `launch` per change saves two quick changes in the order of the taps | 1,000 rounds of two writes end with the second value | False (P1): 436 rounds ended with the first. Decided: one queue |
-| H2 | One coroutine that reads a queue keeps the order | The same 1,000 rounds | Confirmed (P1): 0 wrong. Decided |
-| H3 | A file that cannot be read makes the flow of DataStore fail for ever | A second collection, after the repair, fails too | False (P2): it reads the file. Decided: `catch`, and the next collection tries again |
-| H4 | A damaged file never crashes the app | A file of garbage and an empty file give an empty record | Confirmed (P2). Decided |
-| H5 | A write that has started ends when its coroutine is cancelled | The value is read afterwards | False (P2), true with `NonCancellable`. Decided |
-| H6 | The slider of Material 3 can show a stored value and not the finger | The thumb goes back when the write fails | Confirmed (P3), with a `SliderState` that a `SideEffect` sets. Decided |
-| H7 | A test and a screen reader can move the slider and read its label | `SetProgress`, then the state description | Confirmed (P3), once the semantics are merged. Decided |
-| H8 | The labels fit a narrow screen with a large font | No word is cut at 366 dp and a font scale of 2.0 | False (P3), true with one line and `autoSize`. Decided |
-| H9 | An enum of a pure JVM `:data` module is stable for the strict check | `checkComposeStability --strict` passes | Confirmed (P3). Decided |
-| H10 | The splash can follow the choice with one call | The background of the splash follows the choice in 4 cases | Confirmed on API 36 (P4). Decided |
-| H11 | Sending the same mode at each start recreates the Activity | A second `onCreate` in the log | False (P4): only a change does. Decided: sent at each start |
-| H12 | VNDB defines the levels of an image by fixed bounds on the averages | The source code of the site shows them | Read in the source (2026-12-24): above 0.4, above 1.3. An image without enough votes has the highest level. Decided |
+| H1 | One `launch` per change on the IO dispatcher saves two quick changes in the order of the taps | 1,000 rounds of two writes end with the second value | False (P1): 436 rounds ended with the first, then 231 in a second run. Measured. The owner chose a lock (Q8) |
+| H2 | A `Mutex` keeps the order | The same 1,000 rounds | It depends on where the lock is asked (P1): 63 wrong when it is asked on the IO dispatcher, 0 when it is asked on the main one. Measured |
+| H3 | A file that cannot be read makes the flow of DataStore fail for ever | A second collection, after the repair, fails too | False (P2): it reads the file. Measured: hence the `catch`, and the next collection tries again |
+| H4 | A damaged file never crashes the app | A file of garbage and an empty file give an empty record | Confirmed (P2). Measured |
+| H5 | A write that has started ends when its coroutine is cancelled | The value is read afterwards | False (P2), true with `NonCancellable`. Measured |
+| H6 | The slider of Material 3 can show a stored value and not the finger | The thumb goes back when the write fails | Confirmed (P3), with a `SliderState` that a `SideEffect` sets. Measured |
+| H7 | A test and a screen reader can move the slider and read its label | `SetProgress`, then the state description | Confirmed (P3), once the semantics are merged. Measured |
+| H8 | The labels fit a narrow screen with a large font | No word is cut at 366 dp and a font scale of 2.0 | False (P3), true with one line and `autoSize`. Measured |
+| H9 | An enum of a pure JVM `:data` module is stable for the strict check | `checkComposeStability --strict` passes | Confirmed (P3). Measured |
+| H10 | The splash can follow the choice with one call | The background of the splash follows the choice in 4 cases | Confirmed on API 36 (P4). Measured; Decided (Q5) |
+| H11 | Sending the same mode at each start recreates the Activity | A second `onCreate` in the log | False (P4): only a change does. Measured: it is sent at each start |
+| H12 | VNDB defines the levels of an image by fixed bounds on the averages | The source code of the site shows them | Read in the source (2026-12-24): above 0.4, above 1.3. An image without enough votes has the highest level |
 
 ## Prototypes and measurements
 All of them: a throwaway clone of the commit 56242382 outside the repository, 2026-12-24, deleted at the end of the work. Emulator: Pixel 10 Pro, API 36, indicative.
 
 ### P1 The order of two writes (H1, H2)
-- Method: JVM on a PC, a real DataStore file, 1,000 rounds of two writes, on the IO dispatcher.
+- Method: JVM on a PC, a real DataStore file, 1,000 rounds of two writes started from one thread that stands for the main one. Run on 2026-12-25, in a second throwaway clone. The first line was also measured on 2026-12-24: 436 of 1,000.
 
 | Design | Rounds that end with the wrong value |
 |---|---|
-| One `launch` per write | 436 of 1,000 |
-| One coroutine that reads an unlimited `Channel` | 0 of 1,000 |
+| `launch(io)`, without a lock | 231 of 1,000 |
+| `launch(io)`, the `Mutex` asked inside | 63 of 1,000 |
+| `launch` on the main dispatcher, the `Mutex`, then `withContext(NonCancellable + io)` | 0 of 1,000 |
 
 - Median time of one write: 11.2 ms.
 
@@ -62,6 +63,7 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - Not tested: API 31 to 35 and API 37.
 
 ## Rejected options
+- A `Channel` read by one coroutine for the writes: rejected by the owner (Q8), a lock is simpler. It also gave 0 wrong rounds of 1,000.
 - One switch "Always show NSFW content" with one bound: rejected by the owner (Q1), it mixes sexual and violent content.
 - The numeric value next to the slider: rejected by the owner (Q1).
 - An image without votes shown as safe: rejected, VNDB itself gives it the highest level.

@@ -34,7 +34,7 @@ Out:
 The tests of the two new modules use `:core:testing`. No library is added. Any other module or library: stop.
 
 ## Rules applied
-- Preferences and product: `PREF-1`, `PREF-2`, `PREF-3`, `PROD-3`, `PROD-5`, `PROD-7`, `API-FLD-6`. Step 1 amends `PREF-2` and `API-FLD-6` and adds PREF-4 and PREF-5. Owners: [preferences](../../product/preferences.md), [overview](../../product/overview.md), [field sets](../../api/field-sets.md).
+- Preferences and product: `PREF-1`, `PREF-2`, `PREF-3`, `PROD-3`, `PROD-5`, `PROD-7`, `API-FLD-6`. Step 1 amends `PREF-2`, `API-FLD-6` and `ARCH-STATE-8`, and adds PREF-4 and PREF-5. Owners: [preferences](../../product/preferences.md), [overview](../../product/overview.md), [field sets](../../api/field-sets.md).
 - Modules: `ARCH-DEP-1`, `ARCH-MOD-4`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-MOD-12`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
 - State: `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-8`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-17`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21`, `ARCH-STATE-22`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - UI, navigation and security: `ARCH-NAV-10`, `UI-1`, `SEC-6`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [UI principles](../../product/ui-principles.md), [security and privacy](../../architecture/security-and-privacy.md).
@@ -50,6 +50,7 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q5 | Which choices for the theme, and does the splash follow them? | System (default), Light, Dark, and a switch "Dynamic colours", on by default and shown from API 31. The splash follows the choice from API 31 if this is not complex. The prototype shows one call to the system ([P4](references.md#p4-the-splash-h10-h11)), so it is kept. Android 8 to 11 keep a splash in the theme of the system | owner, 2026-12-24 |
 | Q6 | How is the screen organised? | Everything visible on one screen, opened from a new row "Preferences" in Settings, each change saved at once, without a Save button. Sections: Appearance, Titles, Spoilers, Images, My VN list | owner, 2026-12-24 |
 | Q7 | Which tests go beyond the JVM? | Three instrumented Compose tests and one journey. No Robolectric | owner, 2026-12-24 |
+| Q8 | Are `Channel`, `LiveData` and `SharedFlow` allowed outside one-shot messages? | `Channel` and `LiveData`: never. `SharedFlow`: only where `StateFlow` cannot work, and only once the owner has validated it. The order of the writes is protected by a lock | owner, 2026-12-25, review of the pull request 198 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -61,7 +62,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Unreadable file | the defaults, a report, no message | [behaviour](behaviour.md#reading-the-store) |
 | An image without a score | the highest level, as VNDB does for an image without votes | [behaviour](behaviour.md#the-level-of-an-image) |
 | Bounds 0.4 and 1.3 | constants, not remote keys: they are the definition of VNDB | [behaviour](behaviour.md#parameters) |
-| Order of the writes | one queue and one coroutine per screen; a started write always ends | [behaviour](behaviour.md#saving-a-change) |
+| Order of the writes | one `launch` per change, and a `Mutex` asked on the main dispatcher; a started write always ends | [behaviour](behaviour.md#saving-a-change) |
 | Position of a control | the stored value, never the finger | [behaviour](behaviour.md#the-slider) |
 | Gate of the start | the splash waits for the first read of the preferences | `L6-I10` |
 | Theme of the splash | `UiModeManager.setApplicationNightMode`, in a reaction of `AppViewModel` | [behaviour](behaviour.md#the-mode-given-to-the-system) |
