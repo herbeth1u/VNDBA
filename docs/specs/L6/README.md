@@ -1,9 +1,9 @@
 # Lot L6 - Settings and Preferences
 Purpose: let the user choose the theme, the titles, the spoilers, the images and the reset of the filters, keep these choices, and apply the theme from the first frame, so that the later lots only read them.
-Status: draft, last reviewed 2026-12-24
+Status: draft, last reviewed 2026-12-25
 
 ## Identification
-- Needs: L1, merged. It also builds on L4 (the Settings hub) and L5 (the reaction of `AppViewModel`), both merged. The pull request of the CI emulators (Q11) is merged before step 1; it is described in [contracts](contracts.md#consumes), amends ADR 0013 and `QUAL-10`, and creates no decision record, so the number 0031 stays free. Base: `v5`.
+- Needs: L1 and LE, merged. It also builds on L4 (the Settings hub) and L5 (the reaction of `AppViewModel`), both merged. Base: `v5`.
 - Consumes: the reaction host of LA, the design system of L1, the hub and the DataStore pattern of L4, the shared test code of L5. The table is in [contracts](contracts.md#consumes).
 - Exposes: `PreferencesRepository`, `UserPreferences` and its five enums, `blursImage`, `spoilerLevelFor`, `areDynamicColorsAvailable`, `preferencesEntries`, `PreferencesTestRule`. The signatures are in [contracts](contracts.md#exposes).
 - Risk: low. The start of the app reads one more file, and M1 measures it.
@@ -53,7 +53,7 @@ The tests of the two new modules use `:core:testing`. No library is added. Any o
 | Q8 | Are `Channel`, `LiveData` and `SharedFlow` allowed outside one-shot messages? | `Channel` and `LiveData`: never. `SharedFlow`: only where `StateFlow` cannot work, and only once the owner has validated it. The order of the writes is protected by a lock. An architecture test enforces the rule on the production code | owner, 2026-12-25, review of the pull request 198 |
 | Q9 | Does the navigation bar keep the translucent background of the library? | No. Both system bars are fully transparent, so the UI uses the whole screen | owner, 2026-12-25, review of the pull request 198 |
 | Q10 | What is the source of truth of the defaults? | `UserPreferences.Default`, and nothing else. The mapping of the file, the first state of the app and the tests read it. The permanent documents say so (PREF-6 and `AGENTS.md`), so that nobody needs this specification to find it | owner, 2026-12-25, review of the pull request 198 |
-| Q11 | On which Android versions does the CI run the instrumented tests? | On the latest stable version, API 37.2, for all of them, and on the lowest supported one, API 26, in a second job, for the tests of what can break there. A separate pull request makes the change before this lot | owner, 2026-12-25, review of the pull request 198 |
+| Q11 | On which Android versions does the CI run the instrumented tests? | On the latest stable version, API 37.2, for all of them, and on the lowest supported one, API 26, in a second job, for the tests of what can break there. Lot LE made the change, and ADR 0013 records it | owner, 2026-12-25, review of the pull request 198 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.

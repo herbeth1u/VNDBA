@@ -1,6 +1,6 @@
 # Lot L6 - Tests and acceptance
 Purpose: list the tests, the edge cases, the acceptance criteria, the measurements and the gates of lot L6.
-Status: draft, last reviewed 2026-12-24
+Status: draft, last reviewed 2026-12-25
 
 ## Tests
 ### Test levels
@@ -63,7 +63,7 @@ It loads `preferencesDataModule`, then a module with `AppInfo` (a `FakeAppInfo` 
 
 The instrumented tests use the real graph and the real file, with these additions:
 - `internal class PreferencesTestRule : ExternalResource()` in `app/src/androidTest/kotlin/org/vndba/app/PreferencesTestRule.kt`. In `before` and in `after`, it calls the eight setters with the values of `UserPreferences.Default`, then `setMode(ThemeMode.System)` on the `SystemNightMode` of Koin. The second call matters from API 31: a mode left by a test would recreate the Activity in the middle of the next one. Its member is `val repository: PreferencesRepository`.
-- `everyChoiceSurvivesARecreatedActivity` and `theDarkThemeApplies` have the annotation `@MinSdkTest`: below API 31 the row "Dynamic colours" is absent, and the app is dark while the system stays light. `theSlidersWorkThroughAccessibility` does not have it: it reads nothing that depends on the version.
+- `everyChoiceSurvivesARecreatedActivity` and `theDarkThemeApplies` have the annotation `@MinSdkTest`, written above `@Test` and imported from `org.vndba.core.uitesting`: below API 31 the row "Dynamic colours" is absent, and the app is dark while the system stays light. `theSlidersWorkThroughAccessibility` does not have it: it reads nothing that depends on the version.
 - The order of the rules is `SessionTestRule` 0, `PreferencesTestRule` 1, the Compose rule 2. The Compose rule and its effect dispatcher are those of `LoginFlowTest`.
 - A row or a segment is tapped with `scrollAndClick`, because the button of the debug build covers the bottom of a small screen. A segment is found by `isSelectable() and hasText(label)`, a switch by `isToggleable() and hasText(title)`, a slider by `hasContentDescription(title)` and `hasStateDescription(label)`.
 - Each assertion waits with `waitFor`: a change goes through the file, and from API 31 a change of theme recreates the Activity.
@@ -96,8 +96,8 @@ Not covered by an instrumented test: the splash, and the start of a new process.
 Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
 1. `./gradlew spotlessCheck detekt checkModuleGraph` passes, then `./gradlew clean`, then `./gradlew --no-build-cache checkComposeStability --strict test assembleDebug`, as separate invocations ([testing](../../process/testing.md#commands)).
 2. `python3 -I config/specs/lint_specs.py . docs/specs/L6` gives no finding after the lot.
-3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 14 instrumented tests, three runs in a row, on API 37.2 and on API 26.
-4. On the last pull request, the CI job `instrumented-tests` (API 37.2) passes with 14 tests run and none skipped, and the CI job `instrumented-tests-min-sdk` (API 26) passes with the two tests of this lot among those it runs. Both durations are reported in the pull request.
+3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 14 instrumented tests, three runs in a row, on API 37.2. On API 26, the same command with `"-Pandroid.testInstrumentationRunnerArguments.annotation=org.vndba.core.uitesting.MinSdkTest"` at its end passes 7 tests, three runs in a row: the 5 marked by lot LE and the two of this lot. The AVD of API 37.2 is created with the SDK command-line tools 20.0 or later ([testing](../../process/testing.md#emulator-tests)).
+4. On the last pull request, the CI job `instrumented-tests` (API 37.2) passes with 14 tests run and none skipped, and the CI job `instrumented-tests-min-sdk` (API 26) passes with 7 tests run, the two of this lot among them. Both durations are reported in the pull request.
 5. On API 37.2, the splash has the background of the chosen theme in the four cases of this table. After the choice, the app is stopped with `am force-stop`, then started while `adb -s emulator-5554 shell screenrecord --time-limit 5 /sdcard/splash.mp4` runs, and the first frame that shows the icon is read:
 
     | Choice | System | Background of the splash |
@@ -124,5 +124,5 @@ Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with 
 |---|---|---|
 | `QUAL-2` Koin | `AppModuleTest` and the negative control | A failure is fixed in the module that lacks an `includes`, never in the test |
 | `QUAL-6` Compose stability | `./gradlew --no-build-cache checkComposeStability --strict` after `clean` | A parameter that is not stable gets a stable type; the baseline is not edited |
-| `QUAL-10` instrumented tests in CI | The jobs `instrumented-tests` and `instrumented-tests-min-sdk` | A failure of the emulator itself is read in the log and rerun with `gh run rerun`; no test is skipped |
+| `QUAL-10` instrumented tests in CI | The jobs `instrumented-tests` and `instrumented-tests-min-sdk`, which also run `checkInstrumentedTestResults` | A failure of the emulator itself is read in the log and rerun with `gh run rerun`; no test is skipped |
 | `SPEC-14` specification check | The job `specs` of CI | A finding is fixed in the specification through an erratum |

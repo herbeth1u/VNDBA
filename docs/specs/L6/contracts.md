@@ -1,6 +1,6 @@
 # Lot L6 - Contracts
 Purpose: define exactly what lot L6 consumes and what it exposes, so that later lots depend on these names and on nothing else.
-Status: draft, last reviewed 2026-12-24
+Status: draft, last reviewed 2026-12-25
 
 ## Consumes
 | Source lot | Contract used | Where it is defined |
@@ -9,7 +9,7 @@ Status: draft, last reviewed 2026-12-24
 | L1 | `VndbaTheme(darkTheme, dynamicColor, content)`, `AppTopBar`, `LoadingBar`, `MessageEffect`, `MessageUiState`, `UiText`, `AppNavigator.navigateOnce` and `goBack`. Real names and paths are read in the code, under `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/` and `app/src/main/kotlin/org/vndba/app/navigation/` | [L1](../L1.md) |
 | L4 | `AppInfo.dataStoreDirectory`, the pattern of `sessionDataModule`, `settingsEntries`, `SettingsScreen`, `SessionTestRule`, `FakeVndb` | [L4 contracts](../L4/contracts.md#exposes) |
 | L5 | the reaction of `AppViewModel` on the session, `:core:testing`, `:core:uitesting`, `scrollAndClick` of `:app` | [L5 contracts](../L5/contracts.md#exposes) |
-| The pull request of the CI emulators, which is not a lot and is merged before step 1 | The CI job `instrumented-tests` runs every instrumented test on API 37.2. The CI job `instrumented-tests-min-sdk` runs on API 26 only the tests that have the annotation `org.vndba.core.uitesting.MinSdkTest` of `:core:uitesting`, on a class or on a function. Both block | `docs/process/testing.md` and `QUAL-10`, changed by that pull request |
+| LE | The CI job `instrumented-tests` runs every instrumented test on API 37.2. The CI job `instrumented-tests-min-sdk` runs on API 26 only the tests that have the annotation `org.vndba.core.uitesting.MinSdkTest` of `:core:uitesting`, on a class or on a function. Both block, and `./gradlew checkInstrumentedTestResults` fails when no test ran | [contracts of LE](../LE/contracts.md#exposes) and `QUAL-10` |
 
 ## Exposes
 Every block gives the module, the file path from the repository root, the exact code, then the guarantees. Visibility is public unless the code says `internal` or `private`. Imports are not written. Names that a block does not list (private helpers) are the implementer's, and no other file may depend on them. A code block that ends a signature without a body leaves the body to [behaviour](behaviour.md#specification).
