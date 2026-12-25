@@ -146,7 +146,7 @@ store.data
     .distinctUntilChanged()
 ```
 3. After a read failure the flow has emitted the defaults and ends. The collector keeps them, and the next collection reads the file again. In the running app, that is the next return to the foreground after more than 5 seconds, or the next opening of the screen.
-4. `toUserPreferences` reads each key on its own: an absent key, or a text that is the `storedValue` of no entry, gives the value of `UserPreferences()` for this preference. The comparison is exact, case included.
+4. `toUserPreferences` reads each key on its own: an absent key, or a text that is the `storedValue` of no entry, gives the value of `UserPreferences.Default` for this preference (the code is in [contracts](contracts.md#3-the-storage-of-datapreferences)). The comparison is exact, case included.
 
 ### Saving a change
 ```kotlin
@@ -187,7 +187,7 @@ private val theme: Flow<AppTheme> =
         .distinctUntilChanged()
         .onEachReporting(errorReporter) { systemNightMode.setMode(it.mode) }
 ```
-2. `uiState` is `combine(screen, sessionReaction, theme) { screen, _, theme -> AppUiState(screen, theme) }`. The initial value is `AppUiState(AppScreen.Loading, UserPreferences().toAppTheme())`.
+2. `uiState` is `combine(screen, sessionReaction, theme) { screen, _, theme -> AppUiState(screen, theme) }`. The initial value is `AppUiState(AppScreen.Loading, UserPreferences.Default.toAppTheme())`.
 3. `MainActivity` keeps `installSplashScreen()`, the keep condition and `enableEdgeToEdge()`. Its `setContent` block is `AppRoute()` alone.
 4. `AppRoute` collects `uiState`, computes `val darkTheme = isDarkTheme(uiState.theme.mode, isSystemInDarkTheme())`, calls `SystemBarsEffect(darkTheme)`, then wraps the `when` on `screen` in `VndbaTheme(darkTheme = darkTheme, dynamicColor = uiState.theme.dynamicColors)`.
 5. `isDarkTheme`: `System` gives `systemInDarkTheme`, `Light` gives false, `Dark` gives true.

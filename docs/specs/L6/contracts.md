@@ -33,17 +33,38 @@ enum class SexualLevel { Safe, Suggestive, Explicit }
 
 enum class ViolenceLevel { Safe, Violent, Brutal }
 
-/** Every preference with its default (`PREF-1`). No other place of the project repeats a default. */
+/**
+ * The preferences of the user. The constructor has no default value, so a preference that a caller forgets does not
+ * compile. The defaults are in [Default].
+ */
 data class UserPreferences(
-    val themeMode: ThemeMode = ThemeMode.System,
-    val dynamicColors: Boolean = true,
-    val titlesLanguage: TitlesLanguage = TitlesLanguage.Romanized,
-    val spoilerLevel: SpoilerLevel = SpoilerLevel.Hide,
-    val spoilIfFinished: Boolean = false,
-    val sexualLevel: SexualLevel = SexualLevel.Safe,
-    val violenceLevel: ViolenceLevel = ViolenceLevel.Safe,
-    val resetFiltersAtStartup: Boolean = false,
-)
+    val themeMode: ThemeMode,
+    val dynamicColors: Boolean,
+    val titlesLanguage: TitlesLanguage,
+    val spoilerLevel: SpoilerLevel,
+    val spoilIfFinished: Boolean,
+    val sexualLevel: SexualLevel,
+    val violenceLevel: ViolenceLevel,
+    val resetFiltersAtStartup: Boolean,
+) {
+    companion object {
+        /**
+         * The only source of truth of the default of every preference (PREF-6). To change a default, change it here and
+         * in the table of `docs/product/preferences.md`. No other code writes a default: it reads this value.
+         */
+        val Default: UserPreferences =
+            UserPreferences(
+                themeMode = ThemeMode.System,
+                dynamicColors = true,
+                titlesLanguage = TitlesLanguage.Romanized,
+                spoilerLevel = SpoilerLevel.Hide,
+                spoilIfFinished = false,
+                sexualLevel = SexualLevel.Safe,
+                violenceLevel = ViolenceLevel.Safe,
+                resetFiltersAtStartup = false,
+            )
+    }
+}
 ```
 The entries of `SpoilerLevel`, `SexualLevel` and `ViolenceLevel` are declared from the mildest to the strongest, and the code compares them by this order.
 
@@ -87,8 +108,22 @@ internal val SpoilerLevel.storedValue: String
 internal val SexualLevel.storedValue: String
 internal val ViolenceLevel.storedValue: String
 
-internal fun Preferences.toUserPreferences(): UserPreferences
+internal fun Preferences.toUserPreferences(): UserPreferences {
+    val default = UserPreferences.Default
+    return UserPreferences(
+        themeMode = ThemeMode.entries.find { it.storedValue == this[PreferenceKeys.THEME] } ?: default.themeMode,
+        dynamicColors = this[PreferenceKeys.DYNAMIC_COLORS] ?: default.dynamicColors,
+        titlesLanguage =
+            TitlesLanguage.entries.find { it.storedValue == this[PreferenceKeys.TITLES_LANGUAGE] } ?: default.titlesLanguage,
+        spoilerLevel = SpoilerLevel.entries.find { it.storedValue == this[PreferenceKeys.SPOILER_LEVEL] } ?: default.spoilerLevel,
+        spoilIfFinished = this[PreferenceKeys.SPOIL_IF_FINISHED] ?: default.spoilIfFinished,
+        sexualLevel = SexualLevel.entries.find { it.storedValue == this[PreferenceKeys.SEXUAL_LEVEL] } ?: default.sexualLevel,
+        violenceLevel = ViolenceLevel.entries.find { it.storedValue == this[PreferenceKeys.VIOLENCE_LEVEL] } ?: default.violenceLevel,
+        resetFiltersAtStartup = this[PreferenceKeys.RESET_FILTERS] ?: default.resetFiltersAtStartup,
+    )
+}
 ```
+The file holds only the preferences that the user has changed. A key that was never written is null, and the mapping then takes the value of `UserPreferences.Default`: before the first change, `dynamicColors` is read as true although nothing is stored. The mapping never writes a default to the file.
 Each `storedValue` is an exhaustive `when` over the entries, never the `name` of the entry, so a rename in Kotlin does not change the file:
 
 | Type | Stored values, in the order of the entries |
@@ -391,7 +426,7 @@ It reads `productionFiles(scope)` without their comments, with `code()`, and rep
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
-| L6-I1 | Without a file, `preferences` emits `UserPreferences()`, whose eight values are the defaults of [preferences](../../product/preferences.md) | `PreferencesRepositoryTest.withoutAFileEveryPreferenceHasItsDefault` in [tests](tests.md#tests) |
+| L6-I1 | Without a file, `preferences` emits `UserPreferences.Default`, whose eight values are the defaults of [preferences](../../product/preferences.md) | `PreferencesRepositoryTest.withoutAFileEveryPreferenceHasItsDefault` in [tests](tests.md#tests) |
 | L6-I2 | A saved value is read again after the process ends, and saving one preference changes no other key | `PreferencesRepositoryTest.everyValueSurvivesARestart`, `PreferencesRepositoryTest.aSetterWritesOnlyItsKey` in [tests](tests.md#tests) |
 | L6-I3 | A stored value that the app does not know reads as the default of this preference only | `PreferencesRepositoryTest.anUnknownValueReadsAsTheDefaultOfItsPreference` in [tests](tests.md#tests) |
 | L6-I4 | `preferences` always emits: a corrupted file and a file that cannot be read give the defaults and are reported | `PreferencesRepositoryTest.aCorruptedFileGivesTheDefaultsAndIsReportedOnce`, `PreferencesRepositoryTest.anUnreadableFileGivesTheDefaultsAndIsReported` in [tests](tests.md#tests) |

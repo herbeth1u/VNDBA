@@ -63,6 +63,8 @@ All of them: a throwaway clone of the commit 56242382 outside the repository, 20
 - Not tested: API 31 to 35 and API 37.
 
 ## Rejected options
+- The defaults in the constructor of `UserPreferences`: rejected by the owner (Q10), a preference forgotten in the mapping compiles and is never read.
+- The defaults next to the keys of the DataStore: rejected by the owner (Q10), the first state of the app needs them before the file is read.
 - The translucent background of `enableEdgeToEdge` behind the three navigation buttons: rejected by the owner (Q9). The icons of the buttons already follow the theme from API 26, the `minSdk`.
 - A `Channel` read by one coroutine for the writes: rejected by the owner (Q8), a lock is simpler. It also gave 0 wrong rounds of 1,000.
 - One switch "Always show NSFW content" with one bound: rejected by the owner (Q1), it mixes sexual and violent content.
