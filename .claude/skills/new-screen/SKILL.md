@@ -37,6 +37,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 
 ## UI rules
 - Edge-to-edge, with the insets handled by the screen and both system bars transparent (`ARCH-NAV-10`, `UI-1`).
+- A screen with a text field stays above the keyboard with the modifiers of `UI-11`, in the order of that rule. It never corrects the insets itself: `AppShell` does it.
 - Adaptive: two cases only, below 600 dp and from 600 dp (`UI-2`, `ARCH-NAV-8`). Cards must read well in a list pane. Grids size columns from the container (`ARCH-NAV-9`). Text screens cap and centre their width (`UI-7`).
 - Long lists have the fast scroller of `:domain:designsystem` (`UI-5`).
 

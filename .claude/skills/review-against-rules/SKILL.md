@@ -11,7 +11,7 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 - Modules and dependencies (`docs/architecture/dependency-rules.md`, `docs/architecture/modules.md`): `ARCH-OVR-1`, `ARCH-DEP-1` to `ARCH-DEP-11`, `ARCH-MOD-1` to `ARCH-MOD-12`.
 - State and Compose (`docs/architecture/state-and-viewmodels.md`): `ARCH-STATE-1` to `ARCH-STATE-22`.
 - Navigation and adaptive (`docs/architecture/navigation-and-adaptive.md`): `ARCH-NAV-1` to `ARCH-NAV-13`.
-- UI (`docs/product/ui-principles.md`): `UI-1` to `UI-10`.
+- UI (`docs/product/ui-principles.md`): `UI-1` to `UI-11`.
 - Data layer (`docs/architecture/data-layer.md`): `ARCH-DATA-1` to `ARCH-DATA-16`.
 - API use (`docs/api/`): `API-OVR-*`, `API-CLI-*`, `API-FLD-*`, `API-FLT-*`, `API-PIT-*`, `API-SYNC-*`, `API-RNK-*`, `API-EDIT-*`, `API-TEST-*`.
 - Build and toolchain (`docs/architecture/build-and-toolchain.md`): `BUILD-1` to `BUILD-13`.
@@ -24,7 +24,7 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 ## What to look at first
 1. Edges between modules, and anything specific to VNDB in `:core` (`ARCH-DEP-1`, `ARCH-DEP-3`).
 2. A ViewModel as a composable parameter, `koinViewModel` outside a `*Route`, a text field without a `TextFieldState` of the ViewModel (`value` with `onValueChange`, `TextFieldValue`, `rememberTextFieldState`), the text of a field in `uiState`, `update { it.copy(...) }`, `copy` on a `UiState` in a ViewModel, a `Channel`, a `LiveData` or a `SharedFlow` that the owner has not validated, a `List` in a composable parameter or a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`, `ARCH-STATE-5`, `ARCH-STATE-8`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-22`).
-3. A missing `@Preview`, missing insets handling, a screen that ignores the adaptive rule (`ARCH-STATE-13`, `ARCH-NAV-10`, `UI-1`, `UI-2`).
+3. A missing `@Preview`, missing insets handling, a screen that ignores the adaptive rule, a screen with a text field that does not follow the order of `UI-11` or that corrects the insets itself (`ARCH-STATE-13`, `ARCH-NAV-10`, `UI-1`, `UI-2`, `UI-11`).
 4. A cached screen without pull-to-refresh (`UI-6`, `API-CLI-10`).
 5. Room: `@Entity` and `@Dao` outside `:data`, `@Database` outside `:app`, SQL across modules, a junction table without `withoutRowId` (`ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DATA-6`).
 6. A dependency or version outside the catalog, a pre-release, a library without a validated proposal, `posthog-android` (`BUILD-6`, `DEPS-1`, `DEPS-5`, `DEPS-8`).
