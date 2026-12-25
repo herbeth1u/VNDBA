@@ -65,6 +65,7 @@ class PreferencesFlowTest {
         openPreferences()
 
         compose.scrollAndClick(segment("Dark"))
+        waitForTheNightMode(isDark = true)
         compose.waitFor(segment("Dark") and isSelected())
         if (hasDynamicColors) compose.scrollAndClick(switch("Dynamic colours") and isOn())
         compose.scrollAndClick(segment("Original"))
@@ -142,17 +143,24 @@ class PreferencesFlowTest {
         compose.waitFor(switch("Reset filters at startup") and isOn())
     }
 
-    /** From API 31 the system recreates the Activity, so its night mode comes first: the rest is read on the new one. */
+    /**
+     * From API 31 the system recreates the Activity after a change of theme. This comes before any other wait: a wait of
+     * Compose that starts on the former Activity never ends once this one is destroyed, not even at its timeout.
+     */
+    private fun waitForTheNightMode(isDark: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            compose.waitUntil("the night mode of the system, dark = $isDark", TIMEOUT_MILLIS) {
+                compose.activity.resources.configuration.isNightModeActive == isDark
+            }
+        }
+    }
+
     private fun waitForTheTheme(
         label: String,
         isDark: Boolean,
         isExpectedLuminance: (Float) -> Boolean,
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            compose.waitUntil("the night mode of the system for $label", TIMEOUT_MILLIS) {
-                compose.activity.resources.configuration.isNightModeActive == isDark
-            }
-        }
+        waitForTheNightMode(isDark)
         compose.waitFor(segment(label) and isSelected())
         compose.waitUntil("the icons of the system bars for $label", TIMEOUT_MILLIS) { haveBarsLightAppearance() == !isDark }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
