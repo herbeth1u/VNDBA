@@ -47,21 +47,22 @@ The date of an ADR is the day it was recorded in the repository.
 | [0011](0011-offline-first-one-way-sync.md) | Offline-first one-way sync, no local-only data, hard delete, online-only edits, no priority notion | Accepted. Amended by 0027 | 2026-12-14 |
 | [0012](0012-navigation-3-and-list-detail.md) | Navigation 3, four destinations, Material list-detail, 600 dp rule | Accepted | 2026-12-14 |
 | [0013](0013-quality-gates.md) | Quality gates: Konsist, Detekt, Spotless and ktlint, strict Compose stability, Koin verification | Accepted | 2026-12-14 |
-| [0014](0014-telemetry.md) | Telemetry: PostHog Cloud EU through the core artifact behind a wrapper, opt-in only | Accepted | 2026-12-14 |
-| [0015](0015-consent-flow-and-welcome-screen.md) | Consent flow: a repository, a use case and a welcome screen | Accepted | 2026-12-14 |
+| [0014](0014-telemetry.md) | Telemetry: PostHog Cloud EU through the core artifact behind a wrapper, opt-in only | Accepted. Amended by 0032 | 2026-12-14 |
+| [0015](0015-consent-flow-and-welcome-screen.md) | Consent flow: a repository, a use case and a welcome screen | Accepted. Amended by 0032 | 2026-12-14 |
 | [0016](0016-one-okhttpclient-per-library.md) | One HTTP stack on OkHttp, one OkHttpClient per library built by a factory of `:core:network` | Accepted. Amended by 0022 | 2026-12-14 |
 | [0017](0017-gradle-plugin-portal-allowed-for-build-logic.md) | The Gradle Plugin Portal is allowed for plugin resolution, restricted to `org.gradle` | Superseded by 0018 | 2026-12-15 |
 | [0018](0018-build-logic-without-kotlin-dsl-and-the-plugin-portal.md) | `build-logic` does not apply `kotlin-dsl`, so no build resolves anything from the Gradle Plugin Portal | Accepted | 2026-12-15 |
 | [0019](0019-one-shot-message-text-and-the-message-helper.md) | A one-shot message carries a `UiText`, and one helper shows it | Accepted | 2026-12-15 |
-| [0020](0020-startup-reactions-in-the-app-view-model.md) | Startup reactions are repository flows combined into the `uiState` of `AppViewModel` | Proposed | 2026-12-16 |
+| [0020](0020-startup-reactions-in-the-app-view-model.md) | Startup reactions are repository flows combined into the `uiState` of `AppViewModel` | Proposed. Amended by 0032 | 2026-12-16 |
 | [0021](0021-flows-run-on-io-and-uncaught-exceptions-are-reported.md) | Flows and coroutines run on the IO dispatcher by default, and an uncaught exception is reported | Accepted | 2026-12-16 |
-| [0022](0022-vndb-client-in-two-support-modules.md) | The VNDB client is split into a generic `:core:network`, two `:support` modules and one `:data` module per consumer | Accepted | 2026-12-20 |
+| [0022](0022-vndb-client-in-two-support-modules.md) | The VNDB client is split into a generic `:core:network`, two `:support` modules and one `:data` module per consumer | Accepted. Amended by 0032 | 2026-12-20 |
 | [0023](0023-expected-failures-are-never-reported-unexpected-ones-once.md) | Expected failures are never reported, and an unexpected failure is reported once, through the `ExpectedFailure` marker | Accepted. Amended 2026-12-25 (the callers do not test the marker) | 2026-12-20 |
 | [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) | The list is sorted and filtered in memory, and the details are cached as gzip blobs of database records | Accepted. Amends 0004 | 2026-12-21 |
 | [0025](0025-session-token-storage-and-logout.md) | The session is one DataStore file encrypted by Tink, the token is read through `withToken`, and logout erases the list, the details cache and the token | Accepted. Amended by 0027 | 2026-12-22 |
 | [0026](0026-text-field-state-in-the-view-model.md) | The state of a text field is a `TextFieldState`, owned by the ViewModel in its own `StateFlow` | Accepted. Amends 0006 | 2026-12-22 |
-| [0027](0027-list-synchronisation-by-a-full-read.md) | The list is synchronised by an incremental read and a full read by id, which replaces the deletion sweep | Accepted. Amends 0011 and 0025 | 2026-12-23 |
+| [0027](0027-list-synchronisation-by-a-full-read.md) | The list is synchronised by an incremental read and a full read by id, which replaces the deletion sweep | Accepted. Amends 0011 and 0025. Amended by 0032 | 2026-12-23 |
 | [0028](0028-shared-test-modules.md) | Shared test code lives in two test modules, and a unit test gets the class under test from Koin | Accepted | 2026-12-23 |
 | [0029](0029-display-values-in-intermediate-flows.md) | Display values are prepared in intermediate flows, and a UI state is built once | Accepted. Completes 0006 | 2026-12-24 |
 | [0030](0030-shared-instrumented-test-helpers.md) | The generic helpers of the instrumented tests live in `:core:uitesting` | Accepted. Completes 0028 | 2026-12-24 |
-| [0031](0031-preferences-image-levels-and-theme-at-startup.md) | Two image levels, the preferences read behind the splash, and the theme given to the system | Accepted. Amends 0006 | 2026-12-25 |
+| [0031](0031-preferences-image-levels-and-theme-at-startup.md) | Two image levels, the preferences read behind the splash, and the theme given to the system | Accepted. Amends 0006. Amended by 0032 | 2026-12-25 |
+| [0032](0032-telemetry-in-one-lot.md) | Telemetry in one lot: one volume limit, one test build, and a VNDB client that connects at its first use | Accepted. Amends 0014, 0015, 0020, 0022, 0027 and 0031 | 2026-12-26 |
