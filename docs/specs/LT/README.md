@@ -74,6 +74,7 @@ One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4.
 | Q16 | How do the remote settings reach the VNDB client? | They are plain values of `RemoteConfig`, read through `config` like the others. `:data:session` hands them to the client, and `:data:config` depends on no `:support` module | owner, 2026-12-26 |
 | Q17 | Is a request that was already waiting blocked after a refusal? | No. No logic is added for a request that ends within a second of the change. The rest of the stop is kept: wait, opt out, close, delete | owner, 2026-12-26 |
 | Q18 | Where are the messages masked? | In `PhScrub` only, in the same way for every type of exception. The network errors keep their complete message, `Malformed` included, and an error that is eligible is always sent. This amends L2 (invariant L2-I12) | owner, 2026-12-26 |
+| Q19 | Who creates the flags in PostHog? | The agent, in the test project and in the production project, with a personal key of the owner | owner, 2026-12-26 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -117,7 +118,7 @@ The owner validates these by merging the pull request that holds this specificat
 Stop and ask the owner if:
 - step 3 is merged and GitHub Pages is not enabled with the source "GitHub Actions" (settings of the repository, the owner only);
 - step 5 starts and the owner has not created the production project (EU region) with "Discard client IP data" and "Exception autocapture" on, or has not given its `phc_` token;
-- step 7 starts and the owner has not created the test project and the 22 flags in both. An agent never creates an account, a project or a flag;
+- step 7 starts and the owner has not created the test project, or has not put in the environment variable `POSTHOG_PERSONAL_API_KEY` a personal key limited to the two projects and to the scope `feature_flag:write`. The agent creates the 22 flags in both projects with it (Q19), and never an account or a project;
 - the gate G4 fails, a test of `PostHogStopTest` is unstable, or R2 shows an IP address;
 - a step needs a library or a module that this document does not list, or a rule of `AGENTS.md` blocks it;
 - M1 or M2 exceeds its alert level;
@@ -127,6 +128,7 @@ Stop and ask the owner if:
 - Confirm at implementation: the SHA of the three actions of GitHub Pages. Rule: the latest stable release of each on the day of step 3. Fallback: none, stop if one has no release.
 - Confirm at implementation: `verify()` accepts the `extraTypes` of step 5. Rule: add a type only for a parameter that a definition builds itself, and name it in the comment. Fallback: the same list with the type that the message of `verify()` names.
 - Confirm at implementation: `am crash` reaches the handler of PostHog. Rule: R2 receives the event. Fallback: a temporary `throw` in `MainActivity`, not committed.
+- Confirm at implementation: the request of the PostHog API that creates a flag of the type "remote configuration". Rule: read the reference of the feature flags in the API of PostHog, create one flag in the test project, and check that the app reads its value. Fallback: the owner creates the flags by hand, from the table of `operations.md`.
 - Deferred to L9: the reader of `genres`. Until then: the value is stored and read by no screen.
 - Deferred to L16: what the app does below `min_supported_app_version`. Until then: the value is stored and read by no screen.
 - Deferred to L16: the question to the F-Droid reviewers on the telemetry, the draft of the metadata, the crash of the published release, and the equality of `mapping.txt` between the two builds (gate G3). Until then: the scanner runs on each pull request.
