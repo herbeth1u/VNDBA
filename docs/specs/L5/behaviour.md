@@ -83,7 +83,7 @@ The previews of `VnListScreen.kt`, light and dark, are the existing `VnListScree
 ## Parameters
 | Name | Default | Unit | Meaning | Where configured |
 |---|---|---|---|---|
-| `FRESH_SECONDS` | 300 | s | Age under which an automatic synchronisation is skipped. 299 is fresh, 300 is due | constant, `VnListSyncPlan.kt`, until [telemetry lot T5](../../telemetry/lot-5.md#open-points) moves it to the remote configuration |
+| `FRESH_SECONDS` | 300 | s | Age under which an automatic synchronisation is skipped. 299 is fresh, 300 is due | constant, `VnListSyncPlan.kt`, until [lot LT](../LT/behaviour.md#the-flags) moves it to the remote configuration |
 | `FULL_READ_SECONDS` | 86,400 | s | Age from which a full read is due without the user. 86,399 is not due, 86,400 is due | the same as `FRESH_SECONDS` |
 | `PAGE_SIZE` | 100 | entries | Size of a page, the maximum of the API | existing constant, `VnListRemoteDataSource.kt` |
 | `DELETE_CHUNK_SIZE` | 500 | ids | Size of one `IN` list | existing constant, `VnListDao.kt` |

@@ -116,7 +116,7 @@ Stop and ask the owner if: a step needs a library or a module that this document
 
 ## Open points
 - Confirm at implementation: the emulator command `adb -s emulator-5554 emu network speed gsm` slows the first synchronisation enough to stop the app during it, for the state of the journey `sync_first`. Rule: use it, then set the speed back to `full`. Fallback: a temporary `delay(5_000)` before each page of the full read, on a local build that is not committed.
-- Deferred to T5: the flags of `FRESH_SECONDS` and `FULL_READ_SECONDS`, see [telemetry lot 5](../../telemetry/lot-5.md#open-points). Until then: the two constants apply.
+- Deferred to LT: the flags of `FRESH_SECONDS` and `FULL_READ_SECONDS`, see [the flags](../LT/behaviour.md#the-flags). Until then: the two constants apply.
 - Deferred to L7: the list, and the banner of an expired session above it. Until then: a connected user sees the number of entries and the time, and an expired session shows `TokenRejected` without the list.
 - Deferred to L10: a run that reads an entry while an edit of it is being sent, and an edit that a logout cancels after it was sent, which VNDB can still apply. Until then: the app sends no edit.
 - Deferred to L16: the accessibility review of the banners and of the pull gesture, and the announcement of a new failure. Until then: the title and the message of a banner are plain texts, and "Retry" is a button.
