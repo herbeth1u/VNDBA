@@ -14,7 +14,7 @@ The decisions are in [ADR 0009](../decisions/0009-build-signature-and-release-by
 | REL-4 | The keystore, its passwords and its alias are GitHub secrets. They are never committed, never printed, and never available to pull requests. The workflow never uses `pull_request_target` (`SEC-9`). | Decided |
 | REL-5 | The SHA-256 fingerprint of the signing certificate is printed in the job summary. The signed APK is a release asset (the target of `Binaries:`). | Decided |
 | REL-6 | A reproducibility job runs on a tag and on demand, never on pull requests. It runs a real `fdroid build` with a local copy of the `fdroiddata` recipe, then compares the result with the signed APK of the release using `apksigcopier`. | Decided |
-| REL-7 | `mapping.txt` is kept for every release. | Decided |
+| REL-7 | `mapping.txt` is kept for every release. How it reads the trace of a crash report is in [operations](../telemetry/operations.md#read-a-trace). | Decided |
 | REL-8 | One universal APK, no ABI splits (`BUILD-11`). | Decided |
 | REL-9 | A `versionCode` is never reused, and a published tag is never moved. | Recommended |
 

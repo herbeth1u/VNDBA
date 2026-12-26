@@ -82,4 +82,4 @@ Status: draft, last reviewed 2026-12-26
 | 4 | 4 | the PostHog backend and the guards | the module is complete with its tests, and the app does not use it yet |
 | 5 | 5 | the stores, the remote configuration, the VNDB client that connects at its first use | nothing is sent, because no consent can be given yet, and the values are those of today |
 | 6 | 6 | the Welcome screen, the switch, the reaction | what the user sees arrives at once, with its tests on a device |
-| 7 | 7 | the recipe on the real service, the operations | it changes no code |
+| 7 | 7 | the recipe on the real service, the operations | in the code, it changes only the names of three keys |
