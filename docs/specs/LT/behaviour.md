@@ -263,7 +263,7 @@ anonymousId():
 The edit reads the value again, so two calls at the same time give the same identifier. A refusal does not erase it.
 
 ### Start and stop of PostHog
-`PostHogAnalytics` holds a `Mutex`, one `PhThrottle` for the whole process, and `running: Running?`, which is null when PostHog is stopped. `Running` is a private class with the gate and the client.
+`PostHogAnalytics` holds a `Mutex`, one `PhThrottle` for the whole process, and `running: Boolean`, false when PostHog is stopped.
 ```
 reload():
     withContext(dispatchers.io):
@@ -271,33 +271,29 @@ reload():
             if settings.isConsentGranted(): start() else stop()
 
 start():
-    if running != null: return
+    if running: return
     id = UUID.fromString(settings.anonymousId())
-    gate = NetworkGate()
-    client = httpClient.newBuilder() with gate inserted at the index 0 of its interceptors
-    PostHog.setup(config(id, client))
+    PostHog.setup(config(id))
     PostHog.flush()
-    running = Running(gate, client)
+    running = true
 
 stop():
-    current = running
+    wasRunning = running
     try:
-        if current != null:
+        if wasRunning:
             PostHog.flush()
             wait until the queue is empty or drainTimeout is over, looking every POLL_INTERVAL
     finally, in withContext(NonCancellable):
-        if current != null:
-            current.gate.close()
-            running = null
+        if wasRunning:
+            running = false
             PostHog.optOut()
             PostHog.close()
-            current.client.dispatcher.cancelAll()
         deleteQueue()
 ```
 1. The queue is empty when `ph-queue` does not exist or holds no file whose name ends with `.event`, sub-folders included.
 2. `flush()` right after `setup` sends the crash that the previous process left on disk.
-3. A closed gate throws `IOException("PostHog is stopped")` before anything else runs. It is needed: without it, a request that was waiting leaves after the opt-out ([P2](references.md#p2-the-stop)).
-4. A cancellation during the wait still runs the `finally` block, then goes on to the caller. Nothing suspends between `setup` and `running = ...`, so a start is never left half done.
+3. A request that was already waiting can still leave 24 to 78 ms after the opt-out. It is accepted, and nothing is done against it: it is not a violation of the choice of the user (owner, Q17).
+4. A cancellation during the wait still runs the `finally` block, then goes on to the caller. Nothing suspends between `setup` and `running = true`, so a start is never left half done.
 5. `deleteQueue` deletes the folder recursively, and tries again every `POLL_INTERVAL` while the folder exists, `MAX_DELETE_ATTEMPTS` times at most. If an `.event` file is still there, it throws `IllegalStateException("The telemetry queue was not deleted")`. The handler of `AppViewModel` reports it, and nothing is sent since the consent is refused. The next start with a refusal deletes the folder.
 6. A refusal at the start of the app runs `stop()` with nothing running: only `deleteQueue` runs.
 7. After a new consent in the same process, `start()` starts PostHog again.
@@ -308,7 +304,7 @@ stop():
 
 | Member | Value |
 |---|---|
-| `httpClient` | the client of `start()` |
+| `httpClient` | `httpClient.value` |
 | `storagePrefix` | the absolute path of `<noBackupDirectory>/ph-queue` |
 | `context` | `PhContext(appInfo)` |
 | `getAnonymousId` | `{ id }` |
@@ -332,7 +328,7 @@ Everything else keeps the default of the library. `cachePreferences` is not set,
 ```
 capture(throwable):
     withContext(dispatchers.io):
-        if running == null or not settings.isConsentGranted(): return
+        if not running or not settings.isConsentGranted(): return
         PostHog.captureException(throwable)
 ```
 Every `Exception` is swallowed, except a `CancellationException`. `running` is `@Volatile`: `capture` does not take the lock, so an error is never held by a stop.

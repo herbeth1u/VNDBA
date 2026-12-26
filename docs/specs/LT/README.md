@@ -72,6 +72,7 @@ One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4.
 | Q14 | Where is the consent stored? | In `:data:preferences`, as `UserPreferences.crashReports`. No module `:data:consent`. The anonymous identifier stays in `:data:telemetry`. This amends `TEL-15` and ADR 0031 | owner, 2026-12-26 |
 | Q15 | How does the code read a flag? | `reader.flag<T>(key)`, which returns the converted value or null. A flag that is absent, not convertible or out of its bounds gives its default | owner, 2026-12-26 |
 | Q16 | How do the remote settings reach the VNDB client? | They are plain values of `RemoteConfig`, read through `config` like the others. `:data:session` hands them to the client, and `:data:config` depends on no `:support` module | owner, 2026-12-26 |
+| Q17 | Is a request that was already waiting blocked after a refusal? | No. No logic is added for a request that ends within a second of the change. The rest of the stop is kept: wait, opt out, close, delete | owner, 2026-12-26 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.

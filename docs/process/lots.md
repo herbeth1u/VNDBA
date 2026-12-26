@@ -202,7 +202,7 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 
 **To specify before starting.** Specified in [docs/specs/LT](../specs/LT/README.md).
 
-**Acceptance criteria.** Nothing is sent without a consent, and no request leaves after a refusal (`TEL-I1`, `TEL-I2`). Every message is masked (`TEL-I3`). Every remote key has a local default (`PREF-1`). The published page says what the app does.
+**Acceptance criteria.** Nothing is sent without a consent, and no report is taken or kept after a refusal (`TEL-I1`, `TEL-I2`). Every message is masked (`TEL-I3`). Every remote key has a local default (`PREF-1`). The published page says what the app does.
 **Tests required.** The masking on a corpus; the PostHog backend against a local server; the four instrumented tests; the recipe on the test project.
 **Gates.** G4.
 **Known risks.** A mistake sends data that the user refused. The page is a promise: it changes before the data that is sent, and its address never changes once released.
