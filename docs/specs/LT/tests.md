@@ -183,7 +183,7 @@ The instrumented tests use the real graph:
 | `genres` | `["A", " ", "B"]` gives `["A", "B"]` | `[]`, `[" "]` |
 | `vndb_list_fresh_seconds` | 60 | 59 |
 | `vndb_list_full_read_seconds` | 3600 | 3599 |
-| `vndb_backoff_seconds` | `[2.0, 4.0, 8.0]`; `[0.5]`; `[]` | `[0.0]`, `[2.0, -1.0]`, `[2147484.0]` |
+| `vndb_backoff_seconds` | `[2.0, 4.0, 8.0]`; `[0.001]`; `[]` | `[0.0]`, `[1e-12]`, `[2.0, -1.0]`, `[2147484.0]` |
 | `vndb_max_error_body_chars`, `vndb_max_retries`, `vndb_max_retry_after_seconds` | 0 | -1 |
 | the six other `Int` keys | 1 | 0 |
 | `vndb_connect_timeout_seconds`, `vndb_socket_timeout_seconds` | 0.001 | 0.0, 2147484.0 |
