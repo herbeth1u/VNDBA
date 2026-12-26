@@ -15,4 +15,22 @@ interface AppInfo {
      * exist yet.
      */
     val dataStoreDirectory: File
+
+    /** The `versionCode` of the running application, for example `50000`. */
+    val versionCode: Long
+
+    /** The application id, for example `org.vndba.app`. */
+    val packageName: String
+
+    /** The version of the operating system, for example `16`. Never blank. */
+    val osVersion: String
+
+    /** The model of the device, never the name that the user gave to it. Never blank. */
+    val deviceModel: String
+
+    /** A private directory that is never part of a backup. */
+    val noBackupDirectory: File
 }
+
+/** `<packageName>@<versionName>+<versionCode>`: tells which `mapping.txt` reads a trace. */
+val AppInfo.releaseIdentifier: String get() = "$packageName@$versionName+$versionCode"

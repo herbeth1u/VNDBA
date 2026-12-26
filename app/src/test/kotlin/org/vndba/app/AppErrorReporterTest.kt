@@ -116,6 +116,19 @@ class AppErrorReporterTest {
         }
 
     @Test
+    fun aReloadReachesEveryBackend() =
+        runTest {
+            listOf(true, false).forEach { isDebug ->
+                val first = FakeAnalytics()
+                val second = FakeAnalytics()
+
+                AppErrorReporter(FakeAppInfo(isDebug = isDebug), listOf(first, second)).reload()
+
+                assertEquals("isDebug $isDebug", listOf(1, 1), listOf(first.reloads, second.reloads))
+            }
+        }
+
+    @Test
     fun captureIsOnceUnderConcurrency() =
         runTest {
             val backend = FakeAnalytics()
