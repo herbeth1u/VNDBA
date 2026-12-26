@@ -29,16 +29,18 @@ The conventions are those of [testing](../../process/testing.md): JUnit 4, `runT
 | `PhThrottleTest.theLimitOfTheProcess` | `core/logging/src/test/kotlin/org/vndba/core/logging/scrub/PhThrottleTest.kt` | With a maximum of 20, the 20th error passes, the 21st does not, and a fatal one passes before and after. With 0, no non-fatal passes | LT-I10 |
 | `PhThrottleTest.theSampleRate` | the same | A rate of 0.5 with `random` at 0.49 and 0.5: true, false. Rates 0.0, -1.0 and `NaN` refuse with `random` 0.0; 1.0 and 2.0 accept with 0.99. A refused error is not counted | LT-I10 |
 | `PhThrottleTest.randomSequencesStayWithinTheLimit` | the same | Random fatal or not, rate and maximum fixed for a sequence: the accepted non-fatal errors never exceed the maximum, each fatal passes | LT-I10 |
-| `NetworkExceptionTest.noMessageHoldsTheBody` (changed) | `core/network/src/test/kotlin/org/vndba/core/network/NetworkExceptionTest.kt` | Status 418, body `secret-body`, `POST /vn`: the message is `Unexpected status 418 for POST /vn`, and `body` still holds the text. The message of each other type does not contain its body | LT-I6 |
+| `NetworkExceptionTest.theMessagesAreComplete` (changed file) | `core/network/src/test/kotlin/org/vndba/core/network/NetworkExceptionTest.kt` | `Unknown("POST /vn", 418, "text")` gives `Unexpected status 418 for POST /vn: text`. `Malformed` gives `Malformed response from POST /vn: Reason: detail`, and without a detail `Malformed response from POST /vn: Reason` | LT-I6 |
+| `VndbApiTest.malformedKeepsTheMessageOfTheDecoder` (was `malformedCarriesNoPartOfTheBody`) | `support/vndbclient/src/test/kotlin/org/vndba/support/vndbclient/VndbApiTest.kt` | The three bodies of the existing test: `cause` is null, `reason` is the class name, `detail` holds `JSON input:`, and `PhScrub.message(message, 300)` does not contain the marker | LT-I3, LT-I6 |
 | `PhBeforeSendTest.onlyTheExceptionsPass` | `core/logging-posthog/src/test/kotlin/org/vndba/core/logging/posthog/PhBeforeSendTest.kt` | The events `$exception` and, dropped, `$pageview`, `$feature_flag_called`, `$identify`, and an empty name | LT-I4 |
 | `PhBeforeSendTest.aRefusalDropsTheEvent` | the same | The consent is not granted: null, for a fatal event too | LT-I1 |
 | `PhBeforeSendTest.theWholeChainOfCausesIsMasked` | the same | Three entries with an e-mail each: three `<email>`, and no `@` in the event | LT-I3 |
-| `PhBeforeSendTest.aFailureDropsTheEvent` | the same | Settings that throw, then settings that never answer: null both times | LT-I3 |
+| `PhBeforeSendTest.aFailureOfTheSettingsDropsTheEvent` | the same | Settings that throw, then settings that never answer: null both times | LT-I1 |
+| `PhBeforeSendTest.aFailureOfTheMaskingStillSendsTheEvent` | the same | A `mask` that throws, three entries with an e-mail: the event is returned, its three values are `<redacted>`, and the types and the frames are unchanged | LT-I3 |
 | `PhBeforeSendTest.aFatalErrorIsNotLimited` | the same | A maximum of 0 and a rate of 0.0: the event with `$exception_level` = `fatal` passes, the one with `error` does not | LT-I10 |
 | `PostHogStartTest.withoutConsentNothingHappens` | `core/logging-posthog/src/test/kotlin/org/vndba/core/logging/posthog/PostHogStartTest.kt` | `reload()` and `capture()` without consent: the server receives nothing, `ph-queue` does not exist | LT-I1 |
 | `PostHogStartTest.aConsentStartsPostHogOnce` | the same | Two `reload()`: one `GET /array/<token>/config` | LT-I1 |
 | `PostHogStartTest.aDebugBuildInstallsNoHandler` | the same | With `isDebug` true the default handler of uncaught exceptions is the one of before; with false it is another one, and it is the one of before again after a refusal | LT-I7 |
-| `PostHogCaptureTest.anErrorArrivesMasked` | `core/logging-posthog/src/test/kotlin/org/vndba/core/logging/posthog/PostHogCaptureTest.kt` | An exception with a cause and a suppressed one, whose messages hold an e-mail, a VNDB token and `https://api.vndb.org/kana/vn?q=x`: one `POST /i/v1/analytics/events` whose event is `$exception`, with the given `distinct_id`, the five properties of `PhContext`, no `Token `, no `@` and no `?q=` | LT-I3, LT-I6 |
+| `PostHogCaptureTest.anErrorArrivesMasked` | `core/logging-posthog/src/test/kotlin/org/vndba/core/logging/posthog/PostHogCaptureTest.kt` | An exception with a cause and a suppressed one, whose messages hold an e-mail, a VNDB token and `https://api.vndb.org/kana/vn?q=x`, and the cause being a `NetworkException.Unknown` whose body is `{"id":"u1"}`: one `POST /i/v1/analytics/events` whose event is `$exception`, with the given `distinct_id`, the five properties of `PhContext`, no `Token `, no `@`, no `?q=` and no `u1` | LT-I3, LT-I6 |
 | `PostHogCaptureTest.onlyExceptionsAreSent` | the same | After a start, a reload of the flags, a capture and a refusal: every event received is named `$exception` | LT-I4 |
 | `PostHogCaptureTest.aFailureOfTheSettingsIsSwallowed` | the same | Settings that throw at `isConsentGranted`: `capture` returns | LT-I3 |
 | `PostHogCrashTest.aCrashIsStoredThenSentAtTheNextStart` | `core/logging-posthog/src/test/kotlin/org/vndba/core/logging/posthog/PostHogCrashTest.kt` | The server is stopped. The installed handler receives an exception: the handler of before is called once, and one `.event` file exists at that time. A new `PostHogAnalytics` on the same folder, with the server back, sends one event of level `fatal` | LT-I5 |
@@ -130,6 +132,9 @@ The instrumented tests use the real graph:
 | 24 | 301 times `é` | 300 times `é` |
 | 25 | 299 spaces, then one emoji of two UTF-16 characters | 299 spaces |
 | 26 | `no result for clannad` | the same: an accepted leak |
+| 27 | `Unexpected status 418 for POST /vn: {"id":"u1"}` | `Unexpected status 418 for POST /vn: <json>` |
+| 28 | `Malformed response from POST /vn: JsonDecodingException: Unexpected symbol 'S' in numeric literal at path: $.id` + a line feed + `JSON input: {"id":"SECRET"}` | `Malformed response from POST /vn: <redacted>: Unexpected symbol 'S' in numeric literal at path: $.id` + a line feed + `JSON input: <redacted>` |
+| 29 | `Unexpected status 502 for GET /stats: Bad gateway` | the same: an accepted leak |
 
 ### The URLs of the masking
 | Input | `maskUrl` | `maskPath` |

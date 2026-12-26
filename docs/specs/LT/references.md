@@ -44,7 +44,7 @@ The prototypes P1 to P3 ran on the JVM, on Windows, with OkHttp 5.5.1, `mockwebs
 - A `beforeSend` that throws drops the event.
 
 ### P4 The masking
-A model of the nine rules in Python, with the corpus and 200,000 random messages, on 2026-12-26.
+A model of the nine rules in Python, with the first 26 pairs of the corpus and 200,000 random messages, on 2026-12-26.
 - The corpus gives the expected results.
 - With the rules of the first design, 27,343 messages of 200,000 changed at the second pass: the expression 6 stops at the `>` of `?<query>`, so the second pass added a `>`. With the two exceptions of [maskUrl](behaviour.md#maskurl-and-maskpath), none of 200,000 changed.
 - When the parts are separated by a space, no sensitive value was left. When they are glued, 32 messages kept a JWT, because `\b` does not match between two letters. The leak is accepted.
@@ -55,6 +55,9 @@ The images of [behaviour](behaviour.md#the-welcome-screen) are rendered by `andr
 ### P6 The conversion of the flags
 Read with kotlinx.serialization 1.13.0 on the JVM, on 2026-12-26, with `decodeFromJsonElement(serializer(type), element)`. The results are the rows with a payload in [the conversions](tests.md#the-conversions-of-a-flag). `NaN` and an infinite number fail to convert to a `Double`. A list read as an `Int` or as a `String` throws an `IndexOutOfBoundsException`, so the reader catches every `Exception`.
 
+### P7 The messages of the decoder
+Read with kotlinx.serialization 1.13.0, on 2026-12-26, for seven bodies that hold a marker. A message ends with `JSON input:` and the body, which the rule 1 of the masking removes. When an element is decoded alone (`VndbApi.decode`), the message can also quote the wrong value before that, for example `Failed to parse literal 'SECRETBODY' as an int value`: this leak is accepted, and the Welcome screen and the privacy page say that a part of an answer can be sent. A `MissingFieldException` names the field and the class only.
+
 ## Rejected options
 | Option | Why it is rejected |
 |---|---|
@@ -62,7 +65,8 @@ Read with kotlinx.serialization 1.13.0 on the JVM, on 2026-12-26, with `decodeFr
 | LL as a lot of its own | The page describes what the telemetry sends, so both change together (owner, Q1) |
 | A shell application for the test project | One more application module to maintain, for what a local release build does (owner, Q10) |
 | A limit per identical error, with a fingerprint | PostHog groups the errors. One limit per process bounds the volume (owner, Q7) |
-| A custom message for each HTTP error, built from the body | The body can hold private data. The status and the endpoint are enough to find the cause (owner, Q6) |
+| Leave the body out of the messages of the network errors | Messages are treated in the same way whatever the exception, and `PhScrub` masks them (owner, Q18) |
+| Drop an event whose masking failed | The error is lost. With `<redacted>` in place of its messages, its type and its trace still arrive (Q18) |
 | Wait for the end of the dispatch before the first screen | A refusal can take 3 s, on a splash |
 | A gate in the HTTP client that blocks the requests after a refusal | A request that ends within a second of the change is not a violation of the choice, and does not deserve more logic (owner, Q17) |
 | `collectLatest` on the consent | It cancels a stop in progress |

@@ -47,7 +47,7 @@ The bottom bar is a `Surface` that holds a `Row`, centred, 640 dp wide at most, 
 | `welcome_feature_edit` | • Edit your list once you are logged in |
 | `welcome_consent_title` | Help fix crashes? |
 | `welcome_consent_message` | VNDBA can send crash and error reports. Nothing is sent unless you accept, and the app works the same if you decline. |
-| `welcome_consent_sent` | Sent: app and Android versions, device model, language, a random identifier and the technical trace. The error message is filtered but can still contain a search term. |
+| `welcome_consent_sent` | Sent: app and Android versions, device model, language, a random identifier and the technical trace. The error message is filtered but can still contain a search term or a part of an answer from VNDB. |
 | `welcome_consent_never_sent` | Never sent: your VNDB token, your account, your list, or how you use the app. |
 | `welcome_consent_recipient` | Reports go to a crash reporting tool, on servers in the EU. Your IP address is not stored. |
 | `welcome_consent_change` | You can change this at any time in Settings, Preferences. |
@@ -125,7 +125,7 @@ The page is a static HTML file, without script, cookie, font or image. `.github/
   <p>With your consent, the app sends a report to PostHog when it crashes or meets an unexpected error. A report contains:</p>
   <ul>
     <li>the version of the app and of Android, the device model and the language of the device;</li>
-    <li>the technical trace of the error, and its message. The message is filtered to remove addresses, tokens and identifiers, but it can still contain a search term;</li>
+    <li>the technical trace of the error, and its message. The message is filtered to remove addresses, tokens and identifiers, but it can still contain a search term or a part of an answer from VNDB;</li>
     <li>the date and time, the random identifier of this installation, and a random session identifier.</li>
   </ul>
   <p>At each start the app also asks PostHog for its settings. This request contains the random identifier and the time zone of the device.</p>
@@ -340,8 +340,8 @@ The library calls it on the thread that captures: a thread of the IO dispatcher 
 3. If the consent is not granted, return null.
 4. `fatal` is `properties["$exception_level"] == "fatal"`.
 5. If `throttle.allow(fatal, errorSampleRate, maxErrorsPerProcess)` is false, return null.
-6. Replace `properties["$exception_list"]` by `PhScrub.exceptionList(it, maxMessageChars)`, and return the event.
-7. Any exception in these steps, a timeout included, returns null: what is not masked is not sent.
+6. Replace `properties["$exception_list"]` by `mask(it, maxMessageChars)`, and return the event. If `mask` throws an `Exception`, use `PhScrub.redactedList(it)` instead: an error that is eligible is always sent (owner, Q18), and a message that is not masked never is.
+7. An exception or a timeout in the steps 2 to 5 returns null: the consent or the limits are not known, so the error is not known to be eligible.
 
 ### PhThrottle.allow
 1. `fatal` gives true and counts nothing.
@@ -370,7 +370,7 @@ null gives null. The rules run in this order, each on the result of the one befo
 
 In this table `\|` stands for the alternation, a plain vertical bar. The result is stable: `message(message(x, n), n)` equals `message(x, n)`. The corpus of [tests](tests.md#the-corpus-of-the-masking) decides: when an expression does not pass it, the expression is corrected and an erratum says so.
 
-Leaks that are accepted (`TEL-5`): a search term in a path or in a sentence, when it has no digit and fewer than 20 characters; a local file path; the names in a frame; a sensitive value glued to a letter or a digit before it, when an expression starts with `\b`. A word of 20 letters or more is masked too: the type of the exception stays readable in its own field.
+Leaks that are accepted (`TEL-5`): a search term in a path or in a sentence, when it has no digit and fewer than 20 characters; a local file path; the names in a frame; a value that a decoding message quotes, for example `Failed to parse literal 'x'`; a text that is not JSON in the first characters of an HTTP body; a sensitive value glued to a letter or a digit before it, when an expression starts with `\b`. A word of 20 letters or more is masked too: the type of the exception stays readable in its own field. It hides the reason of a `Malformed`, for example `JsonDecodingException`, but not the detail that follows it.
 
 ### maskUrl and maskPath
 1. Split `scheme://[credentials@]host[:port][/path][?query][#fragment]`.
@@ -379,7 +379,7 @@ Leaks that are accepted (`TEL-5`): a search term in a path or in a sentence, whe
 4. A query becomes `?<query>`. Two queries stay as they are: an empty one (`?` at the end), and `?<query`, which the expression 6 finds in a message that is already masked, because it stops at `>`. Without these two cases a second pass changes the message ([P4](references.md#p4-the-masking)).
 5. `maskPath` returns the path of the step 3 only, or `/` when it is empty. A text without a scheme is taken as a path.
 
-`exceptionList` returns a copy of the list in which the `value` of each `Map` is masked when it is a text. Another entry, and an input that is not a `List`, are returned as they are.
+`exceptionList` returns a copy of the list in which the `value` of each `Map` is masked when it is a text; `redactedList` puts `<redacted>` there. Another entry, and an input that is not a `List`, are returned as they are.
 
 ### The answer of the flags
 `PostHogFeatureFlagReader.reload()` calls `PostHog.reloadFeatureFlags` and waits for its callback, `FLAGS_TIMEOUT` at most. It returns true when the callback came with `errorsLoading` at false. The wait is needed because a stop can end the thread that would have called back.
@@ -496,4 +496,4 @@ F-Droid passes no property. The property is never written in a committed file.
 | `WelcomeViewModel.choose` | `viewModelScope`, with the handler | IO, `NonCancellable` for the write | the snackbar and `capture` |
 | `PreferenceChange.CrashReports` | the queue of writes of L6 | main for the lock, then IO | the snackbar of L6 |
 | The two new stores | `telemetry-store`, `config-store`: `SupervisorJob() + dispatchers.io + handler` | IO | the handler |
-| `PhBeforeSend` | `runBlocking` on the calling thread | the calling thread | the event is dropped |
+| `PhBeforeSend` | `runBlocking` on the calling thread | the calling thread | a failure of the settings drops the event |
