@@ -18,12 +18,16 @@ class VnListSyncPlanTest {
         record: ListSyncRecord = complete,
         canReadPrivate: Boolean = true,
         lastFailure: VnListSyncFailure? = null,
-    ) = isFresh(record, canReadPrivate, lastFailure, NOW)
+        freshSeconds: Long = DEFAULT_AGES.fresh,
+    ) = isFresh(record, canReadPrivate, lastFailure, NOW, freshSeconds)
 
     @Test
     fun theBoundsOfFreshness() {
-        val expected = mapOf(-1L to false, 0L to true, 299L to true, 300L to false)
-        assertEquals(expected, expected.mapValues { (age, _) -> fresh(complete.copy(syncedAt = NOW - age)) })
+        for (limit in listOf(DEFAULT_AGES.fresh, 60L)) {
+            val expected = mapOf(-1L to false, 0L to true, limit - 1 to true, limit to false, limit + 1 to false)
+            val actual = expected.mapValues { (age, _) -> fresh(complete.copy(syncedAt = NOW - age), freshSeconds = limit) }
+            assertEquals("due at $limit s", expected, actual)
+        }
 
         // Each other condition, broken alone.
         assertTrue(fresh())
@@ -41,6 +45,7 @@ class VnListSyncPlanTest {
         val isComplete: Boolean,
         val readAge: Long?,
         val startedAge: Long?,
+        val limit: Long,
     ) {
         fun plan(): FullReadPlan {
             val record =
@@ -53,12 +58,12 @@ class VnListSyncPlanTest {
                     fullReadAt = readAge?.let { NOW - it },
                     syncedAt = if (isComplete) NOW else null,
                 )
-            return planFullRead(record, canReadPrivate = samePermission, manual = manual, now = NOW)
+            return planFullRead(record, canReadPrivate = samePermission, manual = manual, now = NOW, fullReadSeconds = limit)
         }
 
         /** The table "The full read plan" of the behaviour of lot L5, row by row: the first match wins. */
         fun expected(): FullReadPlan {
-            val recent = setOf(0L, 86_399L)
+            val recent = setOf(0L, limit - 1)
             return when {
                 !manual && startedAge == null && samePermission && readAge in recent -> FullReadPlan.Skip
                 startedAge != null && samePermission && !isComplete -> FullReadPlan.Resume(VnId(100))
@@ -69,24 +74,26 @@ class VnListSyncPlanTest {
     }
 
     @Test
-    fun everyCaseOfTheFullReadPlan() {
-        val ages = listOf(null, -1L, 0L, 86_399L, 86_400L)
+    fun everyCaseOfTheFullReadPlan() = listOf(DEFAULT_AGES.fullRead, 3_600L).forEach(::checkEveryCase)
+
+    private fun checkEveryCase(limit: Long) {
+        val ages = listOf(null, -1L, 0L, limit - 1, limit, limit + 1)
         val booleans = listOf(false, true)
         val cases =
             booleans.flatMap { manual ->
                 booleans.flatMap { samePermission ->
                     booleans.flatMap { isComplete ->
-                        ages.flatMap { readAge -> ages.map { Case(manual, samePermission, isComplete, readAge, startedAge = it) } }
+                        ages.flatMap { readAge -> ages.map { Case(manual, samePermission, isComplete, readAge, startedAge = it, limit) } }
                     }
                 }
             }
 
         cases.forEach { assertEquals("$it", it.expected(), it.plan()) }
 
-        // Counted by hand. Skip: 2 ages, complete or not. Resume: 4 ages of the start x 5 of the read x 2 triggers when
-        // the list is incomplete, and 2 x 5 for an automatic run when it is complete.
+        // Counted by hand. Skip: 2 ages, complete or not. Resume: 5 ages of the start x 6 of the read x 2 triggers when
+        // the list is incomplete, and 2 x 6 for an automatic run when it is complete.
         assertEquals(
-            mapOf(FullReadPlan.Skip to 4, FullReadPlan.Resume(VnId(100)) to 50, FullReadPlan.Restart to 146),
+            mapOf(FullReadPlan.Skip to 4, FullReadPlan.Resume(VnId(100)) to 72, FullReadPlan.Restart to 212),
             cases.groupingBy { it.plan() }.eachCount(),
         )
     }
@@ -95,6 +102,6 @@ class VnListSyncPlanTest {
     fun aReadThatSavedNoPageResumesFromTheStart() {
         val record = ListSyncRecord("u1", listRead = true, fullReadStartedAt = NOW)
 
-        assertEquals(FullReadPlan.Resume(null), planFullRead(record, canReadPrivate = true, manual = false, now = NOW))
+        assertEquals(FullReadPlan.Resume(null), planFullRead(record, canReadPrivate = true, manual = false, now = NOW, DEFAULT_AGES.fullRead))
     }
 }

@@ -19,6 +19,7 @@ import org.vndba.core.testing.MutableClock
 import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.core.testing.bodyJson
 import org.vndba.core.testing.jsonResponse
+import org.vndba.data.vnlist.model.VnListSyncAges
 import org.vndba.data.vnlist.model.VnListSyncState
 import org.vndba.data.vnlist.model.VnListSyncTrigger
 import org.vndba.support.vndbtesting.FakeVndbServer
@@ -137,6 +138,9 @@ fun pageJson(
     more: Boolean,
 ): String = """{"results":[${entries.joinToString(",") { it.toJson() }}],"more":$more}"""
 
+/** The defaults of the remote configuration. */
+internal val DEFAULT_AGES = VnListSyncAges(fresh = 300, fullRead = 86_400)
+
 /**
  * The Repository that the real [vnListDataModule] builds, over fakes of its edges only: the list that VNDB holds, a
  * database in memory, the clock and the dispatchers (`TEST-13`). The delays of the rate limit are virtual when the
@@ -172,7 +176,7 @@ internal class SyncHarness(
         ownerId: String = "u1",
         storedReadPrivate: Boolean = list.canReadPrivate,
         refresh: suspend () -> Boolean = { list.canReadPrivate },
-    ) = repository.sync(TEST_TOKEN, ownerId, storedReadPrivate, trigger, refresh)
+    ) = repository.sync(TEST_TOKEN, ownerId, storedReadPrivate, trigger, DEFAULT_AGES, refresh)
 
     suspend fun state(): VnListSyncState = repository.syncState.first()
 
