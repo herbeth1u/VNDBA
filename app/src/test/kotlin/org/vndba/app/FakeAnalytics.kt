@@ -6,7 +6,14 @@ import org.vndba.core.logging.Analytics
 class FakeAnalytics : Analytics {
     val captured = mutableListOf<Throwable>()
 
+    var reloads: Int = 0
+        private set
+
     override suspend fun capture(throwable: Throwable) {
         captured += throwable
+    }
+
+    override suspend fun reload() {
+        reloads++
     }
 }

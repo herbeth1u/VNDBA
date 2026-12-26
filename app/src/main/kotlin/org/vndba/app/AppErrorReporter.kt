@@ -22,7 +22,7 @@ private const val LOG_TAG = "VNDBA"
  * A debug build logs the error locally with `Log.e` and goes no further: no [Analytics] backend receives it, so that
  * debugging does not spend the telemetry quota. The local log is not telemetry and does not depend on the consent.
  * Any other build gives the error to every [Analytics] backend that is bound, and each reads the consent itself. With
- * no backend bound (before T3) nothing happens.
+ * no backend bound nothing happens.
  */
 class AppErrorReporter(
     private val appInfo: AppInfo,
@@ -37,5 +37,10 @@ class AppErrorReporter(
         } else {
             analytics.forEach { it.capture(throwable) }
         }
+    }
+
+    /** In a debug build too: a backend is needed there to read the remote configuration. */
+    override suspend fun reload() {
+        analytics.forEach { it.reload() }
     }
 }

@@ -426,6 +426,8 @@ class VndbApiTest {
             val cancelling =
                 object : ErrorReporter {
                     override suspend fun capture(throwable: Throwable): Unit = throw CancellationException("cancelled while reporting")
+
+                    override suspend fun reload() = Unit
                 }
             val t = testApi(timeSource = testScheduler.timeSource, errorReporter = cancelling) { respond("rejected", HttpStatusCode.BadRequest) }
             try {
