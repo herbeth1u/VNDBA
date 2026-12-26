@@ -246,7 +246,7 @@ On API 37.2, with a local release build that reports to the test project: `./gra
 | R4 | `am force-stop` | no event |
 | R5 | Accept, decline, accept in one process, then `am crash` | one event, with the same person as in R2 |
 | R6 | The frames of R2, read with `retrace` and the `mapping.txt` of the build | the names of the source code. If `am crash` gives system frames only, the trace of any error of the app is used |
-| R7 | `telemetry_max_message_chars` set to 50 in the test project, wait 5 minutes, two starts | the message of the next crash has 50 characters at most |
+| R7 | `telemetry_max_message_chars` set to 50 in the test project, wait 5 minutes, two starts, then an error with a longer message, thrown by a temporary line that is not committed | the message received has 50 characters at most |
 | R8 | "Exception autocapture" switched off, wait 10 minutes, two starts, `am crash` | nothing received. Switched on again: received. The delay seen is written in `operations.md` |
 
 ## Measurements

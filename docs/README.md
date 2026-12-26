@@ -76,6 +76,7 @@ The telemetry is one lot, LT.
 |---|---|
 | [telemetry/README.md](telemetry/README.md) | Index of the telemetry documents, reading order, status |
 | [telemetry/00-foundation.md](telemetry/00-foundation.md) | Rules `TEL-1` to `TEL-17`, vocabulary, modules, consent workflow, local storage, invariants, global parameters |
+| [telemetry/operations.md](telemetry/operations.md) | How PostHog is operated: projects, flags, build on the test project, reading of a trace, delays, privacy page |
 | [specs/LT/README.md](specs/LT/README.md) | The specification of the lot: consent, crash reports, remote configuration, privacy policy |
 | [lot-1](telemetry/lot-1.md), [lot-2](telemetry/lot-2.md), [lot-3](telemetry/lot-3.md), [lot-4](telemetry/lot-4.md), [lot-5](telemetry/lot-5.md), [lot-6](telemetry/lot-6.md), [acceptance](telemetry/acceptance.md) | The first design of the lots, superseded |
 | [decisions/0014-telemetry.md](decisions/0014-telemetry.md) | Decision record: PostHog Cloud EU, core artifact behind a wrapper, opt-in only |
