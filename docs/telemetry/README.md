@@ -12,7 +12,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 The summary for the whole project is in [security and privacy](../architecture/security-and-privacy.md). The remote-configuration keys and the consent preference are in [preferences](../product/preferences.md).
 
 ## Status of the lots
-The telemetry is one lot, [LT](../specs/LT/README.md). The foundation keeps the rules. The seven other documents are the first design, kept for the links: [lot-1.md](lot-1.md), [lot-2.md](lot-2.md), [lot-3.md](lot-3.md), [lot-4.md](lot-4.md), [lot-5.md](lot-5.md), [lot-6.md](lot-6.md) and [acceptance.md](acceptance.md).
+The telemetry is one lot, [LT](../specs/LT/README.md). The foundation keeps the rules. The first design (`lot-1.md` to `lot-6.md` and `acceptance.md`) is deleted (owner, 2026-12-27); it stays in the history of Git, at the commit `3d36801f`.
 
 ## Conventions of this directory
 - Every fact has one owner document. The specification cites the rule IDs of the foundation and of the project documents and does not copy them.

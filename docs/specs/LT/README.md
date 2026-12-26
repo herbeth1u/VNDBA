@@ -91,7 +91,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Settings of the VNDB client | read once per process, at the first request | [behaviour](behaviour.md#the-first-use-of-the-vndb-client) |
 | Waits and number of retries | they fall back together | [behaviour](behaviour.md#the-flags) |
 | Key `genres` | without a namespace | [behaviour](behaviour.md#the-flags) |
-| Documents of the first design | kept as superseded, because merged specifications link to them | [steps](steps.md#steps) |
+| Documents of the first design | kept as superseded during the lot, then deleted (E16) | [steps](steps.md#steps) |
 
 ## Reading order
 | Order | File | Read when |

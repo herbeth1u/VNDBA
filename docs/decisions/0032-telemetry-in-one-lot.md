@@ -38,7 +38,7 @@ Status: Decided, by the merge of the specification, for the choices of the archi
 - The VNDB client reads its settings once per process, before its first request.
 - The number of retries and the list of waits fall back to their defaults together.
 - The key `genres` has no namespace.
-- The documents of the first design stay, as superseded, because merged specifications link to them.
+- The documents of the first design stayed, as superseded, until the end of the lot. They are deleted, and the links of the merged specifications lead to LT (owner, 2026-12-27).
 
 ## Alternatives considered
 | Alternative | Why it was not retained |

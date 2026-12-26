@@ -112,5 +112,5 @@ Stop and ask the owner if: a step needs a library or a module that this document
 - Deferred to L7: the titles language and the blur on the cards of the design system, which the later screens reuse, and the reset of the filters. Until then: the values are stored and read by no screen.
 - Deferred to L8: the spoiler level, and the blur of the cover and of the screenshots, on the details of a visual novel, with `spoilerLevelFor` and `blursImage`. Until then: the two functions are used by their tests only.
 - Deferred to L9: the spoiler level of the tags and of the characters, and the blur of the images of the characters. Until then: no screen shows them.
-- Deferred to T2: the row "Send crash reports" of the Preferences screen, see [telemetry lot 2](../../telemetry/lot-2.md). Until then: the screen has no row on telemetry.
+- Deferred to LT: the row "Send crash reports" of the Preferences screen, see [LT](../LT/README.md). Until then: the screen has no row on telemetry.
 - Deferred to L16: the accessibility review of the screen with a screen reader. Until then: each control is one node with a name, a role and a state.
