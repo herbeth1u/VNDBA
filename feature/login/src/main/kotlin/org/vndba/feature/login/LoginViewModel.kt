@@ -24,6 +24,8 @@ import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.errorReportingExceptionHandler
 import org.vndba.core.network.NetworkException
+import org.vndba.data.config.RemoteConfigRepository
+import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Session
@@ -35,6 +37,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 /** The state of the Login screen. The token is in [token] only: no `SavedStateHandle`, no state, no log (`SEC-2`). */
 class LoginViewModel(
     sessionRepository: SessionRepository,
+    remoteConfigRepository: RemoteConfigRepository,
     private val logIn: LogInUseCase,
     private val logOut: LogOutUseCase,
     private val errorReporter: ErrorReporter,
@@ -61,9 +64,8 @@ class LoginViewModel(
         combine(
             sessionRepository.session,
             snapshotFlow { token.value.text.isNotBlank() },
-            tokenVisible,
-            operation,
-            failure,
+            combine(tokenVisible, operation, failure, ::LoginForm),
+            remoteConfigRepository.config,
             ::toUiState,
         ).flowOn(dispatchers.io)
             .stateIn(
@@ -147,6 +149,13 @@ class LoginViewModel(
         }
 }
 
+/** What the user did on the screen. One input of `uiState`: `combine` takes five flows at most. */
+private data class LoginForm(
+    val tokenVisible: Boolean,
+    val operation: LoginOperation,
+    val failure: LoginFailure?,
+)
+
 private fun loginFailureOf(exception: Exception): LoginFailure =
     when (exception) {
         is NetworkException.Unauthorized -> LoginFailure.Rejected
@@ -159,9 +168,8 @@ private fun loginFailureOf(exception: Exception): LoginFailure =
 private fun toUiState(
     session: Session,
     hasToken: Boolean,
-    tokenVisible: Boolean,
-    operation: LoginOperation,
-    failure: LoginFailure?,
+    form: LoginForm,
+    config: RemoteConfig,
 ): LoginUiState {
     val status: LoginStatus
     val account: Account?
@@ -187,9 +195,10 @@ private fun toUiState(
         userId = account?.userId.orEmpty(),
         canReadList = account?.permissions?.listRead == true,
         canEditList = account?.permissions?.listWrite == true,
-        tokenVisible = tokenVisible,
-        canLogIn = hasToken && operation == LoginOperation.Idle,
-        operation = operation,
-        failure = failure,
+        tokenVisible = form.tokenVisible,
+        canLogIn = hasToken && form.operation == LoginOperation.Idle,
+        operation = form.operation,
+        failure = form.failure,
+        tokenPageUrl = config.tokenPageUrl,
     )
 }

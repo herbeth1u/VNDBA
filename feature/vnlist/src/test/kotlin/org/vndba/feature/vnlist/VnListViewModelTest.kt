@@ -39,6 +39,8 @@ import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
+import org.vndba.data.config.RemoteConfigRepository
+import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
@@ -60,7 +62,7 @@ private val NOW: Instant = Instant.ofEpochSecond(1_800_000_000)
 private val SYNCED_AT: Instant = NOW.minusSeconds(60)
 private val ACCOUNT = Account("u1", "alice", Permissions(listRead = true, listWrite = true))
 
-/** TEST-3 and TEST-12: the two Repositories and the use case are mocks, everything else is a fake. */
+/** TEST-3 and TEST-12: the three Repositories and the use case are mocks, everything else is a fake. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class VnListViewModelTest : KoinTest {
     private val errorReporter = RecordingErrorReporter()
@@ -92,12 +94,14 @@ class VnListViewModelTest : KoinTest {
     private val storedSession = MutableStateFlow<Session?>(null)
     private val sync = MutableStateFlow(VnListSyncState(isSyncing = false, lastSyncedAt = null, failure = null))
     private val entries = MutableStateFlow(0)
+    private val remoteConfig = MutableStateFlow<RemoteConfig?>(RemoteConfig.Default)
 
     private lateinit var syncVnList: SyncVnListUseCase
 
     @Before
     fun setUp() {
         declareMock<SessionRepository> { every { session } returns storedSession.filterNotNull() }
+        declareMock<RemoteConfigRepository> { every { config } returns remoteConfig.filterNotNull() }
         declareMock<VnListRepository> {
             every { syncState } returns sync
             every { observeEntryCount() } returns entries
@@ -121,15 +125,15 @@ class VnListViewModelTest : KoinTest {
     fun everyStatusOfAConnectedSession() =
         runTest(UnconfinedTestDispatcher()) {
             val viewModel = collectedViewModel()
-            assertEquals(VnListUiState(VnListScreenStatus.Loading), viewModel.uiState.value)
+            assertEquals(stateOf(VnListScreenStatus.Loading), viewModel.uiState.value)
 
             // Whatever the list is, a session that is not connected shows nothing of it.
             entries.value = 3
             sync.value = VnListSyncState(isSyncing = true, lastSyncedAt = SYNCED_AT, failure = VnListSyncFailure.Server)
             storedSession.value = Session.NotConnected
-            assertEquals(VnListUiState(VnListScreenStatus.NotConnected), viewModel.uiState.value)
+            assertEquals(stateOf(VnListScreenStatus.NotConnected), viewModel.uiState.value)
             storedSession.value = Session.Expired(ACCOUNT)
-            assertEquals(VnListUiState(VnListScreenStatus.TokenRejected), viewModel.uiState.value)
+            assertEquals(stateOf(VnListScreenStatus.TokenRejected), viewModel.uiState.value)
 
             storedSession.value = Session.Connected(ACCOUNT)
             val offline = VnListSyncFailure.Offline
@@ -264,8 +268,23 @@ class VnListViewModelTest : KoinTest {
 
             // The indicator belongs to a connected session.
             storedSession.value = Session.Expired(ACCOUNT)
-            assertEquals(VnListUiState(VnListScreenStatus.TokenRejected), viewModel.uiState.value)
+            assertEquals(stateOf(VnListScreenStatus.TokenRejected), viewModel.uiState.value)
         }
+
+    @Test
+    fun theTokenPageFollowsTheRemoteConfiguration() =
+        runTest(UnconfinedTestDispatcher()) {
+            storedSession.value = Session.Expired(ACCOUNT)
+            remoteConfig.value = null
+            val viewModel = collectedViewModel()
+            assertEquals("before the file is read", "https://vndb.org/u/tokens", viewModel.uiState.value.tokenPageUrl)
+
+            remoteConfig.value = RemoteConfig.Default.copy(tokenPageUrl = "https://beta.vndb.org/tokens")
+
+            assertEquals("https://beta.vndb.org/tokens", viewModel.uiState.value.tokenPageUrl)
+        }
+
+    private fun stateOf(status: VnListScreenStatus) = VnListUiState(status, tokenPageUrl = RemoteConfig.Default.tokenPageUrl)
 
     private fun VnListViewModel.assertShows(
         status: VnListScreenStatus,

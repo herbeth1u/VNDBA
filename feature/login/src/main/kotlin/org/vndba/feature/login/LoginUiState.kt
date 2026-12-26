@@ -1,5 +1,7 @@
 package org.vndba.feature.login
 
+import org.vndba.data.config.model.RemoteConfig
+
 enum class LoginStatus { Loading, NotConnected, Connected, Expired }
 
 enum class LoginOperation { Idle, Checking, ConfirmingLogout, LoggingOut }
@@ -18,6 +20,8 @@ data class LoginUiState(
     val canLogIn: Boolean,
     val operation: LoginOperation,
     val failure: LoginFailure?,
+    /** The page of VNDB that creates a token. */
+    val tokenPageUrl: String,
 ) {
     companion object {
         val Loading: LoginUiState =
@@ -31,6 +35,7 @@ data class LoginUiState(
                 canLogIn = false,
                 operation = LoginOperation.Idle,
                 failure = null,
+                tokenPageUrl = RemoteConfig.Default.tokenPageUrl,
             )
     }
 }

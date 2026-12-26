@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
-import org.vndba.domain.web.TOKEN_PAGE_URL
 import org.vndba.domain.web.openCustomTab
 
 /**
@@ -27,7 +26,7 @@ fun LoginRoute(
         token = token,
         onToggleTokenVisible = viewModel::onToggleTokenVisible,
         onLogIn = viewModel::onLogIn,
-        onCreateToken = { context.openCustomTab(TOKEN_PAGE_URL) },
+        onCreateToken = { context.openCustomTab(uiState.tokenPageUrl) },
         onLogOutRequested = viewModel::onLogOutRequested,
         onLogOutConfirmed = viewModel::onLogOutConfirmed,
         onLogOutDismissed = viewModel::onLogOutDismissed,

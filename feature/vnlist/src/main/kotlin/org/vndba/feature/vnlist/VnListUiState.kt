@@ -22,4 +22,6 @@ data class VnListUiState(
     val count: UiText? = null,
     /** The age of the list, or why it is incomplete. Not null for [VnListScreenStatus.Content] only. */
     val detail: UiText? = null,
+    /** The page of VNDB that creates a token. */
+    val tokenPageUrl: String,
 )

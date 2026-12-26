@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
-import org.vndba.domain.web.TOKEN_PAGE_URL
 import org.vndba.domain.web.openCustomTab
 
 /**
@@ -24,7 +23,7 @@ fun VnListRoute(
     VnListScreen(
         uiState = uiState,
         onOpenLogin = onOpenLogin,
-        onOpenTokens = { context.openCustomTab(TOKEN_PAGE_URL) },
+        onOpenTokens = { context.openCustomTab(uiState.tokenPageUrl) },
         onRefresh = viewModel::onRefresh,
         modifier = modifier,
     )
