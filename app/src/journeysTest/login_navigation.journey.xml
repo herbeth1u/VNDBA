@@ -7,6 +7,7 @@
         opened once, so that no welcome page of the browser appears. Never type a real token.
     </description>
     <actions xml:space="preserve">
+        <action>Tap the "Decline" button of the Welcome screen</action>
         <action>Verify that the My VN list screen shows "You are not logged in" and a "Log in" button, and that no keyboard is open</action>
         <action>Tap the "Settings" destination of the navigation bar</action>
         <action>Verify that the row "VNDB account" shows "Not logged in"</action>

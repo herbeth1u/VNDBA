@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Welcome and consent">
+    <description>
+        Checks the first screen of the app, that a choice is stored once, and the switch of the crash reports in
+        Preferences (lot LT, criterion 7).
+        Before the journey, clear the data of the app and launch it. Use the debug build. The device has a network
+        connection and a browser that has already been opened once, so that no welcome page of the browser appears. No
+        session is needed: never type a token.
+    </description>
+    <actions xml:space="preserve">
+        <action>Verify that the screen shows the title "Welcome to VNDBA" and the two buttons "Decline" and "Accept", and that the app shows no navigation bar with destinations</action>
+        <action>Scroll down to "Privacy policy" if it is not visible, and tap it</action>
+        <action>Verify that a browser tab shows a web page</action>
+        <action>Press the Back key until the browser tab is closed</action>
+        <action>Verify that the screen with the title "Welcome to VNDBA" is still shown</action>
+        <action>Press the Back key once, then open the app again</action>
+        <action>Verify that the screen with the title "Welcome to VNDBA" is shown</action>
+        <action>Tap the "Decline" button</action>
+        <action>Verify that the My VN list screen is shown</action>
+        <action>Tap the "Settings" destination of the navigation bar, then the row "Preferences"</action>
+        <action>Scroll down to the section "Privacy"</action>
+        <action>Verify that the switch "Send crash reports" is off</action>
+        <action>Tap the row "Send crash reports"</action>
+        <action>Verify that the switch "Send crash reports" is on</action>
+        <action>Close the app from the recent apps, then open it again</action>
+        <action>Verify that the My VN list screen is shown, without the Welcome screen</action>
+        <action>Tap the "Settings" destination of the navigation bar, then the row "Preferences"</action>
+        <action>Scroll down to the section "Privacy"</action>
+        <action>Verify that the switch "Send crash reports" is on</action>
+    </actions>
+</journey>

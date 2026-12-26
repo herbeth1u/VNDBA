@@ -6,6 +6,7 @@
         below are made up: never type a real token.
     </description>
     <actions xml:space="preserve">
+        <action>Tap the "Decline" button of the Welcome screen</action>
         <action>Tap the "Log in" button of the My VN list screen</action>
         <action>Verify that the "Log in" button is disabled</action>
         <action>Enter three spaces into the field "VNDB token"</action>

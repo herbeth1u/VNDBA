@@ -6,6 +6,7 @@
         Before the journey, and outside it, log in with the real token and wait until My VN list shows "Last
         synchronised" with a time, then turn the airplane mode on. Start the journey at least one minute after that time,
         so that the new time differs. The token is never typed by the journey.
+        The Welcome screen has already been answered with "Decline".
     </description>
     <actions xml:space="preserve">
         <action>Verify that the My VN list screen shows a number of visual novels and "Last synchronised" with a time, and no banner. Remember the number and the time</action>

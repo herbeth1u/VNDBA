@@ -5,6 +5,7 @@
         Before the journey, and outside it, log in with the real token, wait until My VN list shows "Last synchronised"
         with a time, and note that time. Then press the Home key and wait 5 minutes and 30 seconds: a list synchronised
         less than 5 minutes ago is not synchronised again. The token is never typed by the journey.
+        The Welcome screen has already been answered with "Decline".
     </description>
     <actions xml:space="preserve">
         <action>Open the recent apps and tap VNDBA</action>
