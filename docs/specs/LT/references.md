@@ -8,7 +8,7 @@ Status: draft, last reviewed 2026-12-26
 | H1 | PostHog 7.4.4 uploads through an `OkHttpClient` 5.5.1 that we give it (gate G4) | Confirmed on the JVM | [P1](#p1-the-upload-and-the-flags) |
 | H2 | One request brings every flag, with payloads of any JSON type, and a disabled flag keeps its payload | Confirmed | [P1](#p1-the-upload-and-the-flags) |
 | H3 | A success of the reload means that the flags are there | False: an answer limited by the quota is a success too | [P1](#p1-the-upload-and-the-flags) |
-| H4 | A flush, an opt-out and a close are enough to stop | False: a request still leaves, and a file can stay | [P2](#p2-the-stop) |
+| H4 | A flush, an opt-out and a close are enough to stop | False: a request can still leave (accepted, Q17), and a file can stay | [P2](#p2-the-stop) |
 | H5 | PostHog can start again in the same process | Confirmed, with `persistOptOut = false` only | [P2](#p2-the-stop) |
 | H6 | A crash is written before the process dies | Confirmed | [P3](#p3-the-crash) |
 | H7 | The masking of the first design is stable when it runs twice | False for a URL with a query. Corrected | [P4](#p4-the-masking) |
@@ -32,6 +32,7 @@ The prototypes P1 to P3 ran on the JVM, on Windows, with OkHttp 5.5.1, `mockwebs
 | The server is down | 3 | 3,015 to 3,025 ms | the same |
 | The server holds its answer, with the gate | 3 | 3,007 to 3,024 ms | the same |
 
+- These runs had a gate in the HTTP client that blocked every request after the refusal. The gate is not in the lot (Q17). Without it, a request that was waiting left 24 to 78 ms after the opt-out.
 - Without the repeated deletion, 3 runs of 5 left one `.event`. With it, 0 or 1 repetition was needed. 40 repetitions of 25 ms are one second.
 - With the opt-out persisted by default, a new consent in the same process captured nothing. With `persistOptOut = false`, it sent one `/config` and one event, with one crash handler.
 - `PostHog.with` leaves 7 threads per instance after `close()`. The shared instance has 6 executor threads and 3 timers.
@@ -63,6 +64,7 @@ Read with kotlinx.serialization 1.13.0 on the JVM, on 2026-12-26, with `decodeFr
 | A limit per identical error, with a fingerprint | PostHog groups the errors. One limit per process bounds the volume (owner, Q7) |
 | A custom message for each HTTP error, built from the body | The body can hold private data. The status and the endpoint are enough to find the cause (owner, Q6) |
 | Wait for the end of the dispatch before the first screen | A refusal can take 3 s, on a splash |
+| A gate in the HTTP client that blocks the requests after a refusal | A request that ends within a second of the change is not a violation of the choice, and does not deserve more logic (owner, Q17) |
 | `collectLatest` on the consent | It cancels a stop in progress |
 | Read the 13 values of the VNDB client at each request | The bucket and the timeouts are built once. A change of value during a session has no use |
 | `:data:config` depends on `:support:vndbclient` | The configuration would know one of its readers (owner, Q16) |

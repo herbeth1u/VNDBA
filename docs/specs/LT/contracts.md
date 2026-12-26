@@ -183,12 +183,6 @@ internal class PhBeforeSend(
     private val settings: TelemetrySettings,
     private val throttle: PhThrottle,
 ) : PostHogBeforeSend
-
-// NetworkGate.kt
-/** Lets the requests of PostHog pass until it is closed. A closed gate is never opened again. */
-internal class NetworkGate : Interceptor {
-    fun close()
-}
 ```
 Guarantees:
 1. This module is the only one that depends on `com.posthog:posthog`.
@@ -555,7 +549,7 @@ Every later instrumented test that starts `MainActivity` uses `ConsentTestRule` 
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
 | LT-I1 | While the stored consent is not `Granted`, no PostHog request is sent and no queue folder is created | `PostHogStartTest`, `WelcomeFlowTest` in [tests](tests.md#tests) |
-| LT-I2 | When `reload()` returns after a refusal, no PostHog request can leave any more and no `.event` file is left | `PostHogStopTest` in [tests](tests.md#tests) |
+| LT-I2 | When `reload()` returns after a refusal, no `.event` file is left and no new report is taken. A request that was already waiting can still end, within about a second (owner, Q17) | `PostHogStopTest` in [tests](tests.md#tests) |
 | LT-I3 | Every exception message that leaves the device went through `PhScrub.message`, in the whole chain of causes. When the masking fails, the event is dropped | `PhBeforeSendTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
 | LT-I4 | The only event sent is `$exception` | `PhBeforeSendTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
 | LT-I5 | A crash gives one fatal event, on disk before the previous crash handler runs, and sent at the latest at the next start | `PostHogCrashTest` in [tests](tests.md#tests) |
