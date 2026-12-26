@@ -115,6 +115,9 @@ object PhScrub {
 
     /** Applies [message] to the `value` of each entry of an `$exception_list`. Returns a copy. */
     fun exceptionList(list: Any?, maxChars: Int): Any?
+
+    /** Replaces the `value` of each entry of an `$exception_list` by `<redacted>`. Returns a copy. */
+    fun redactedList(list: Any?): Any?
 }
 
 /** The volume guard of the non-fatal errors. Thread-safe. The count starts at 0 with the instance and never goes down. */
@@ -128,10 +131,23 @@ class PhThrottle {
 }
 ```
 
-### 4. The message of an unexpected status (`:core:network`)
-Module `:core:network`, file `core/network/src/main/kotlin/org/vndba/core/network/NetworkException.kt` (changed). The message of `NetworkException.Unknown` with a status becomes `"Unexpected status $status for $endpoint"`. The message without a status, the `body` property and the constructor do not change.
+### 4. The messages of the network errors (`:core:network`, `:support:vndbclient`)
+The network code masks nothing: the message of an exception is complete, whatever its type, and `PhScrub` is the only place that masks (owner, Q18).
 
-Guarantee: no text of a response body is in the message of any `NetworkException`.
+Module `:core:network`, file `core/network/src/main/kotlin/org/vndba/core/network/NetworkException.kt` (changed). `NetworkException.Unknown` does not change: its message still ends with the first characters of the body. `Malformed` gets the message of the decoder:
+```kotlin
+/** [reason] is the simple class name of the decoding exception, [detail] its message. The detail can quote the body. */
+class Malformed(
+    endpoint: String,
+    val reason: String,
+    val detail: String? = null,
+) : NetworkException(endpoint, "Malformed response from $endpoint: $reason" + detail?.let { ": $it" }.orEmpty())
+```
+Module `:support:vndbclient`, file `VndbApi.kt` (changed): the four places that build a `Malformed` from an exception give it `detail = (failure.cause ?: failure).message`, from the exception that gives `reason`. `PageLimitExceeded` has no detail. The KDoc of `readBody` no longer says that the message is never read.
+
+Guarantees:
+1. `Malformed` still has no `cause`, and no `NetworkException` holds a header or the token (L2, invariant L2-I1).
+2. `VndbClientSettings.maxErrorBodyChars` still cuts `Unknown.body`. The detail of `Malformed` is cut by `PhScrub` only.
 
 ### 5. The PostHog backend, `:core:logging-posthog` (new module)
 Path `core/logging-posthog`, accessor `projects.core.loggingPosthog`, package `org.vndba.core.logging.posthog`, files in `core/logging-posthog/src/main/kotlin/org/vndba/core/logging/posthog/`.
@@ -182,6 +198,8 @@ internal class PhContext(private val appInfo: AppInfo) : PostHogContext
 internal class PhBeforeSend(
     private val settings: TelemetrySettings,
     private val throttle: PhThrottle,
+    /** A test replaces it to make the masking fail. */
+    private val mask: (list: Any?, maxChars: Int) -> Any? = PhScrub::exceptionList,
 ) : PostHogBeforeSend
 ```
 Guarantees:
@@ -550,10 +568,10 @@ Every later instrumented test that starts `MainActivity` uses `ConsentTestRule` 
 |---|---|---|
 | LT-I1 | While the stored consent is not `Granted`, no PostHog request is sent and no queue folder is created | `PostHogStartTest`, `WelcomeFlowTest` in [tests](tests.md#tests) |
 | LT-I2 | When `reload()` returns after a refusal, no `.event` file is left and no new report is taken. A request that was already waiting can still end, within about a second (owner, Q17) | `PostHogStopTest` in [tests](tests.md#tests) |
-| LT-I3 | Every exception message that leaves the device went through `PhScrub.message`, in the whole chain of causes. When the masking fails, the event is dropped | `PhBeforeSendTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
+| LT-I3 | Every exception message that leaves the device went through `PhScrub.message`, in the whole chain of causes. When the masking fails, the event is sent with `<redacted>` in place of its messages | `PhBeforeSendTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
 | LT-I4 | The only event sent is `$exception` | `PhBeforeSendTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
 | LT-I5 | A crash gives one fatal event, on disk before the previous crash handler runs, and sent at the latest at the next start | `PostHogCrashTest` in [tests](tests.md#tests) |
-| LT-I6 | No text of an HTTP body, no VNDB token and no VNDB account identifier is in an event | `NetworkExceptionTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
+| LT-I6 | No VNDB token is in an event, and no property holds data of the VNDB account. A text of an HTTP body can only be in the message of an exception, after `PhScrub` | `PhScrubTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
 | LT-I7 | A debug build installs no crash handler of PostHog and gives no error to a backend | `PostHogStartTest`, `AppErrorReporterTest` in [tests](tests.md#tests) |
 | LT-I8 | `config` always gives a complete configuration that every reader accepts. A flag that is absent or not usable gives its default. Without a usable answer, the stored values stay | `RemoteConfigRepositoryTest`, `ConfigValuesTest`, `VndbClientSettingsMapperTest` in [tests](tests.md#tests) |
 | LT-I9 | A refusal never changes the stored remote configuration nor the anonymous identifier | `UpdateTrackingWithConsentUseCaseTest` in [tests](tests.md#tests) |

@@ -46,7 +46,7 @@ Out:
 One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4. Any other module or library: stop.
 
 ## Rules applied
-- Telemetry: `TEL-1` to `TEL-17`. Step 1 amends `TEL-1`, `TEL-7`, `TEL-12`, `TEL-13`, `TEL-14`, `TEL-15` and `TEL-17`. Owner: [foundation](../../telemetry/00-foundation.md).
+- Telemetry: `TEL-1` to `TEL-17`. Step 1 amends `TEL-1`, `TEL-7`, `TEL-12`, `TEL-13`, `TEL-14`, `TEL-15`, `TEL-17`, `TEL-I2`, `TEL-I7`, `TEL-I8`, and `API-CLI-13` of the [client rules](../../api/client-rules.md). Owner: [foundation](../../telemetry/00-foundation.md).
 - Product: `PROD-5`, `PROD-6`, `PROD-7`, `PREF-1`, `PREF-2`. Owners: [overview](../../product/overview.md), [preferences](../../product/preferences.md).
 - Modules and dependencies: `ARCH-DEP-1`, `ARCH-DEP-3`, `ARCH-DEP-10`, `ARCH-MOD-4`, `ARCH-MOD-9`, `ARCH-MOD-12`, `DEPS-7`, `DEPS-8`, `BUILD-6`, `BUILD-7`, `BUILD-10`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md), [dependencies](../../architecture/dependencies.md), [build](../../architecture/build-and-toolchain.md).
 - State and UI: `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-17` (amended by step 1), `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21`, `ARCH-STATE-22`, `ARCH-NAV-1`, `ARCH-NAV-10`, `UI-1`. Owners: [state and ViewModels](../../architecture/state-and-viewmodels.md), [navigation](../../architecture/navigation-and-adaptive.md), [UI principles](../../product/ui-principles.md).
@@ -61,7 +61,7 @@ One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4.
 | Q3 | How does the app open the page? | In a custom tab, as the page of the token | owner, 2026-12-26 |
 | Q4 | What does the Welcome screen say? | The text of [behaviour](behaviour.md#the-welcome-screen). "Your IP address is not stored" needs the setting "Discard client IP data" | owner, 2026-12-26 |
 | Q5 | What does Preferences show? | A section "Privacy" with the switch "Send crash reports", its description of one sentence, and the row "Privacy policy". No dialog | owner, 2026-12-26 |
-| Q6 | What does the message of an unexpected HTTP status hold? | The status and the endpoint. The body stays in its property and is never sent | owner, 2026-12-26 |
+| Q6 | What does the message of an unexpected HTTP status hold? | Replaced by Q18 | owner, 2026-12-26 |
 | Q7 | Which limits on the non-fatal reports? | 20 per process, with a remote key. No limit per identical error | owner, 2026-12-26 |
 | Q8 | Which addresses can the remote key of the token page give? | `https`, on `vndb.org` or one of its subdomains. Another one is ignored | owner, 2026-12-26 |
 | Q9 | Which bounds for the remote numbers of VNDB? | A minimum and no maximum: 60 s for the fresh age, 3,600 s for the full read | owner, 2026-12-26 |
@@ -73,6 +73,7 @@ One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4.
 | Q15 | How does the code read a flag? | `reader.flag<T>(key)`, which returns the converted value or null. A flag that is absent, not convertible or out of its bounds gives its default | owner, 2026-12-26 |
 | Q16 | How do the remote settings reach the VNDB client? | They are plain values of `RemoteConfig`, read through `config` like the others. `:data:session` hands them to the client, and `:data:config` depends on no `:support` module | owner, 2026-12-26 |
 | Q17 | Is a request that was already waiting blocked after a refusal? | No. No logic is added for a request that ends within a second of the change. The rest of the stop is kept: wait, opt out, close, delete | owner, 2026-12-26 |
+| Q18 | Where are the messages masked? | In `PhScrub` only, in the same way for every type of exception. The network errors keep their complete message, `Malformed` included, and an error that is eligible is always sent. This amends L2 (invariant L2-I12) | owner, 2026-12-26 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -84,7 +85,7 @@ The owner validates these by merging the pull request that holds this specificat
 | Two choices close to each other | one `reload()` at a time, which reads the stored consent | [behaviour](behaviour.md#start-and-stop-of-posthog) |
 | Lazy parameters of `PostHogAnalytics` | they break a cycle of Koin | [contracts](contracts.md#5-the-posthog-backend-corelogging-posthog-new-module) |
 | Read failure of the three stores | not reported: the report reads them | [behaviour](behaviour.md#failures-of-the-files) |
-| A failure of the masking | the event is dropped | [behaviour](behaviour.md#phbeforesend) |
+| A failure of the masking | the event is sent, with `<redacted>` in place of its messages | [behaviour](behaviour.md#phbeforesend) |
 | An answer without any flag | treated as a failure, so the quota cannot erase the values | [behaviour](behaviour.md#the-refresh-of-the-remote-configuration) |
 | Settings of the VNDB client | read once per process, at the first request | [behaviour](behaviour.md#the-first-use-of-the-vndb-client) |
 | Waits and number of retries | they fall back together | [behaviour](behaviour.md#the-flags) |
@@ -103,7 +104,7 @@ The owner validates these by merging the pull request that holds this specificat
 | 7 | [errata.md](errata.md) | before correcting a document, and at the end of the lot |
 
 ## Known risks
-- A search term can be in the message of an error. It is accepted (`TEL-5`), and both the Welcome screen and the policy say it.
+- A search term or a part of an answer from VNDB can be in the message of an error. It is accepted (`TEL-5`, Q18), and both the Welcome screen and the policy say it.
 - `PostHogContext` and `httpClient` are internal to the library, without a guarantee. The version is pinned, and the tests of step 4 are replayed at each upgrade.
 - A crash before PostHog has started is lost.
 - `:data:vnlist`, `:data:vndetails`, `:data:vncards` and `:data:stats` use `VndbApi` and get its settings only because `:data:session` is loaded. `AppModuleTest` fails if it is not.
