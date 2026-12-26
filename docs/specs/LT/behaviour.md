@@ -389,7 +389,7 @@ Leaks that are accepted (`TEL-5`): a search term in a path or in a sentence, whe
 `flag(key, type)` calls `PostHog.getFeatureFlagResult(key, sendFeatureFlagEvent = false)`, then:
 1. No result gives null.
 2. A result without a payload gives `enabled` when `type` is `Boolean`, and null for any other type. So a simple on/off flag is read with `flag<Boolean>`.
-3. A payload is changed into a `JsonElement`: null, a boolean, a text, a number, a list and a map, each into its own kind. A `Double` without decimals whose absolute value is at most 2^53 becomes a whole number, because PostHog gives `5.0` for `5`.
+3. A payload is changed into a `JsonElement` by `jsonElementOf` of `:core:common`: null, a boolean, a text, a number, a list and a map, each into its own kind. A `Double` without decimals whose absolute value is at most 2^53 becomes a whole number, because PostHog gives `5.0` for `5`.
 4. The element is decoded with `Json { ignoreUnknownKeys = true }` and `serializer(type)`. Any `Exception` gives null: kotlinx.serialization throws an `IndexOutOfBoundsException` for a list read as a number, and not only its own type.
 5. A payload is read whatever `enabled` is.
 

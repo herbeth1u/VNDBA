@@ -26,7 +26,7 @@ Out:
 ## Modules touched
 | Module | Change | Edges (all checked against `ARCH-DEP-1`) |
 |---|---|---|
-| `:core:info`, `:core:logging`, `:core:network`, `:core:testing` | the generic bricks | none |
+| `:core:common`, `:core:info`, `:core:logging`, `:core:network`, `:core:testing` | the generic bricks | none |
 | `:core:logging-posthog` (new, pure JVM) | everything | `:core:logging`, `:core:common`, `:core:info`, `:core:network` |
 | `:support:vndbclient`, `:support:vndbtesting` | the settings read at the first use | none |
 | `:data:preferences` | the consent | none |
