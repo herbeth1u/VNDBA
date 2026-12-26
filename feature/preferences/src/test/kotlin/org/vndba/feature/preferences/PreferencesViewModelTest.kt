@@ -37,6 +37,7 @@ import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.preferences.PreferencesRepository
+import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.SexualLevel
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.ThemeMode
@@ -113,6 +114,7 @@ class PreferencesViewModelTest : KoinTest {
                     sexualLevel = SexualLevel.Suggestive,
                     violenceLevel = ViolenceLevel.Brutal,
                     resetFiltersAtStartup = true,
+                    crashReports = Consent.Unknown,
                 )
 
             val choices =

@@ -35,6 +35,7 @@ import org.vndba.core.uitesting.button
 import org.vndba.core.uitesting.click
 import org.vndba.core.uitesting.openTab
 import org.vndba.core.uitesting.waitFor
+import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.SexualLevel
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.ThemeMode
@@ -91,6 +92,7 @@ class PreferencesFlowTest {
                 sexualLevel = SexualLevel.Explicit,
                 violenceLevel = ViolenceLevel.Brutal,
                 resetFiltersAtStartup = true,
+                crashReports = Consent.Unknown,
             )
         assertEquals(expected, runBlocking { preferences.repository.preferences.first() })
     }

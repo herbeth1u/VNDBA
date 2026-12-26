@@ -27,6 +27,7 @@ internal class PreferencesTestRule : ExternalResource() {
             repository.setSexualLevel(default.sexualLevel)
             repository.setViolenceLevel(default.violenceLevel)
             repository.setResetFiltersAtStartup(default.resetFiltersAtStartup)
+            repository.setCrashReports(default.crashReports)
         }
         GlobalContext.get().get<SystemNightMode>().setMode(ThemeMode.System)
     }

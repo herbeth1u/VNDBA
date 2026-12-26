@@ -23,6 +23,7 @@ import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.data.preferences.datastore.PREFERENCES_FILE_NAME
 import org.vndba.data.preferences.datastore.PreferenceKeys
 import org.vndba.data.preferences.datastore.createPreferencesDataStore
+import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.SexualLevel
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.ThemeMode
@@ -77,6 +78,7 @@ class PreferencesRepositoryTest {
                     sexualLevel = SexualLevel.Safe,
                     violenceLevel = ViolenceLevel.Safe,
                     resetFiltersAtStartup = false,
+                    crashReports = Consent.Unknown,
                 )
 
             assertEquals(expected, withRepository { it.preferences.first() })
@@ -115,6 +117,9 @@ class PreferencesRepositoryTest {
             }
             ViolenceLevel.entries.reversed().forEach { value ->
                 check(expected.copy(violenceLevel = value)) { it.setViolenceLevel(value) }
+            }
+            Consent.entries.reversed().forEach { value ->
+                check(expected.copy(crashReports = value)) { it.setCrashReports(value) }
             }
             listOf(false, true).forEach { value ->
                 check(expected.copy(dynamicColors = value)) { it.setDynamicColors(value) }
@@ -157,6 +162,9 @@ class PreferencesRepositoryTest {
             check("violence_level", "violent") { it.setViolenceLevel(ViolenceLevel.Violent) }
             check("violence_level", "brutal") { it.setViolenceLevel(ViolenceLevel.Brutal) }
             check("reset_filters_at_startup", true) { it.setResetFiltersAtStartup(true) }
+            check("crash_reports", "unknown") { it.setCrashReports(Consent.Unknown) }
+            check("crash_reports", "granted") { it.setCrashReports(Consent.Granted) }
+            check("crash_reports", "denied") { it.setCrashReports(Consent.Denied) }
         }
 
     @Test
@@ -167,6 +175,7 @@ class PreferencesRepositoryTest {
                     it[PreferenceKeys.THEME] = "sepia"
                     it[PreferenceKeys.SPOILER_LEVEL] = "HIDE"
                     it[PreferenceKeys.SEXUAL_LEVEL] = ""
+                    it[PreferenceKeys.CRASH_REPORTS] = "Granted"
                     it[PreferenceKeys.TITLES_LANGUAGE] = "original"
                 }
             }
@@ -200,22 +209,21 @@ class PreferencesRepositoryTest {
         }
 
     @Test
-    fun anUnreadableFileGivesTheDefaultsAndIsReported() =
+    fun anUnreadableFileGivesTheDefaultsWithoutAReport() =
         runTest {
             assertTrue(file.mkdir())
 
             withRepository { repository ->
                 // `toList` returns: the flow completes.
                 assertEquals(listOf(UserPreferences.Default), repository.preferences.toList())
-                assertTrue("${reporter.captured}", reporter.captured.single() is IOException)
 
-                val failure = runCatching { repository.setThemeMode(ThemeMode.Dark) }.exceptionOrNull()
+                val failure = runCatching { repository.setCrashReports(Consent.Granted) }.exceptionOrNull()
                 assertTrue("expected IOException, got $failure", failure is IOException)
 
                 assertTrue(file.delete())
-                repository.setThemeMode(ThemeMode.Dark)
-                assertEquals(UserPreferences.Default.copy(themeMode = ThemeMode.Dark), repository.preferences.first())
-                assertEquals(1, reporter.captured.size)
+                repository.setCrashReports(Consent.Granted)
+                assertEquals(UserPreferences.Default.copy(crashReports = Consent.Granted), repository.preferences.first())
+                assertEquals(emptyList<Throwable>(), reporter.captured)
             }
         }
 }
