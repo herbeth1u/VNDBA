@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import org.vndba.data.preferences.datastore.PreferenceKeys
 import org.vndba.data.preferences.datastore.PreferencesDataStoreDataSource
 import org.vndba.data.preferences.datastore.storedValue
+import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.SexualLevel
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.ThemeMode
@@ -37,4 +38,6 @@ class PreferencesRepository internal constructor(
     suspend fun setViolenceLevel(value: ViolenceLevel) = local.save(PreferenceKeys.VIOLENCE_LEVEL, value.storedValue)
 
     suspend fun setResetFiltersAtStartup(value: Boolean) = local.save(PreferenceKeys.RESET_FILTERS, value)
+
+    suspend fun setCrashReports(value: Consent) = local.save(PreferenceKeys.CRASH_REPORTS, value.storedValue)
 }

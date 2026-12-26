@@ -34,13 +34,11 @@ val preferencesDataModule: Module =
             val errorReporter = get<ErrorReporter>()
             val scope = get<CoroutineScope>(named(PREFERENCES_STORE_SCOPE))
             PreferencesDataStoreDataSource(
-                store =
-                    createPreferencesDataStore(
-                        directory = get<AppInfo>().dataStoreDirectory,
-                        scope = scope,
-                        onCorruption = { scope.launch { errorReporter.capture(it) } },
-                    ),
-                errorReporter = errorReporter,
+                createPreferencesDataStore(
+                    directory = get<AppInfo>().dataStoreDirectory,
+                    scope = scope,
+                    onCorruption = { scope.launch { errorReporter.capture(it) } },
+                ),
             )
         }
         singleOf(::PreferencesRepository)

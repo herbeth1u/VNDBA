@@ -1,6 +1,7 @@
 package org.vndba.data.preferences.datastore
 
 import androidx.datastore.preferences.core.Preferences
+import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.SexualLevel
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.ThemeMode
@@ -49,6 +50,14 @@ internal val ViolenceLevel.storedValue: String
             ViolenceLevel.Brutal -> "brutal"
         }
 
+internal val Consent.storedValue: String
+    get() =
+        when (this) {
+            Consent.Unknown -> "unknown"
+            Consent.Granted -> "granted"
+            Consent.Denied -> "denied"
+        }
+
 /** An absent key, or a text that is the `storedValue` of no entry, reads as the default of its preference (PREF-6). */
 internal fun Preferences.toUserPreferences(): UserPreferences {
     val default = UserPreferences.Default
@@ -69,5 +78,8 @@ internal fun Preferences.toUserPreferences(): UserPreferences {
             ViolenceLevel.entries.find { it.storedValue == this[PreferenceKeys.VIOLENCE_LEVEL] }
                 ?: default.violenceLevel,
         resetFiltersAtStartup = this[PreferenceKeys.RESET_FILTERS] ?: default.resetFiltersAtStartup,
+        crashReports =
+            Consent.entries.find { it.storedValue == this[PreferenceKeys.CRASH_REPORTS] }
+                ?: default.crashReports,
     )
 }

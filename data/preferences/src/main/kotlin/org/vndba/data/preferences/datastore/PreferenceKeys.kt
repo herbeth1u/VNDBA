@@ -13,4 +13,5 @@ internal object PreferenceKeys {
     val SEXUAL_LEVEL = stringPreferencesKey("sexual_level")
     val VIOLENCE_LEVEL = stringPreferencesKey("violence_level")
     val RESET_FILTERS = booleanPreferencesKey("reset_filters_at_startup")
+    val CRASH_REPORTS = stringPreferencesKey("crash_reports")
 }

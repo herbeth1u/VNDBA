@@ -19,6 +19,9 @@ enum class SexualLevel { Safe, Suggestive, Explicit }
 /** From the mildest to the strongest: the code compares the entries by this order. */
 enum class ViolenceLevel { Safe, Violent, Brutal }
 
+/** The choice of the user on the crash reports. [Unknown]: no choice was made yet. */
+enum class Consent { Unknown, Granted, Denied }
+
 /**
  * The preferences of the user. The constructor has no default value, so a preference that a caller forgets does not
  * compile. The defaults are in [Default].
@@ -32,6 +35,7 @@ data class UserPreferences(
     val sexualLevel: SexualLevel,
     val violenceLevel: ViolenceLevel,
     val resetFiltersAtStartup: Boolean,
+    val crashReports: Consent,
 ) {
     companion object {
         /**
@@ -48,6 +52,7 @@ data class UserPreferences(
                 sexualLevel = SexualLevel.Safe,
                 violenceLevel = ViolenceLevel.Safe,
                 resetFiltersAtStartup = false,
+                crashReports = Consent.Unknown,
             )
     }
 }
