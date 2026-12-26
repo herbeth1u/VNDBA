@@ -22,6 +22,7 @@ import org.vndba.feature.preferences.preferencesFeatureModule
 import org.vndba.feature.search.searchFeatureModule
 import org.vndba.feature.settings.settingsFeatureModule
 import org.vndba.feature.vnlist.vnListFeatureModule
+import org.vndba.feature.welcome.welcomeFeatureModule
 import java.time.Clock
 
 /** Provides the database and its DAOs. `:app` owns the database, so the DAOs are provided here (ARCH-DATA-4). */
@@ -70,6 +71,7 @@ val appModule =
             settingsFeatureModule,
             preferencesFeatureModule,
             loginFeatureModule,
+            welcomeFeatureModule,
             vnListDomainModule,
             telemetryDomainModule,
             postHogModule,

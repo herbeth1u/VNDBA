@@ -32,6 +32,7 @@ import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.preferences.PreferencesRepository
+import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.ThemeMode
 import org.vndba.data.preferences.model.UserPreferences
@@ -40,12 +41,13 @@ import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
 import org.vndba.data.session.model.Session
 import org.vndba.data.vnlist.model.VnListSyncTrigger
+import org.vndba.domain.telemetry.UpdateTrackingWithConsentUseCase
 import org.vndba.domain.vnlist.SyncVnListUseCase
 import org.vndba.domain.vnlist.vnListDomainModule
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** TEST-3 and TEST-12: `MainDispatcherRule`, collection in `backgroundScope`, the Repositories and the use case are mocks. */
+/** TEST-3 and TEST-12: `MainDispatcherRule`, collection in `backgroundScope`, the Repositories and the use cases are mocks. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModelTest : KoinTest {
     private val errorReporter = RecordingErrorReporter()
@@ -92,14 +94,20 @@ class AppViewModelTest : KoinTest {
 
     private val defaultTheme = AppTheme(ThemeMode.System, dynamicColors = true)
 
+    /** The Welcome screen is answered, as in most starts. */
+    private val answered = UserPreferences.Default.copy(crashReports = Consent.Denied)
+
     private lateinit var syncVnList: SyncVnListUseCase
+
+    private lateinit var updateTracking: UpdateTrackingWithConsentUseCase
 
     @Before
     fun setUp() {
         declareMock<SessionRepository> { every { session } returns storedSession.filterNotNull() }
-        storedPreferences.value = UserPreferences.Default
+        storedPreferences.value = answered
         declareMock<PreferencesRepository> { every { preferences } returns storedPreferences.filterNotNull() }
         syncVnList = declareMock { coEvery { this@declareMock.invoke(any()) } just runs }
+        updateTracking = declareMock { coEvery { this@declareMock.invoke(any()) } just runs }
     }
 
     @Test
@@ -168,7 +176,7 @@ class AppViewModelTest : KoinTest {
             backgroundScope.launch { viewModel.uiState.collect { states += it } }
             assertEquals(listOf(AppUiState(AppScreen.Loading, defaultTheme)), states)
 
-            storedPreferences.value = UserPreferences.Default.copy(themeMode = ThemeMode.Dark, dynamicColors = false)
+            storedPreferences.value = answered.copy(themeMode = ThemeMode.Dark, dynamicColors = false)
 
             val expected =
                 listOf(
@@ -181,8 +189,8 @@ class AppViewModelTest : KoinTest {
     @Test
     fun theSystemReceivesTheStoredTheme() =
         runTest(UnconfinedTestDispatcher()) {
-            val dark = UserPreferences.Default.copy(themeMode = ThemeMode.Dark)
-            val light = UserPreferences.Default.copy(themeMode = ThemeMode.Light)
+            val dark = answered.copy(themeMode = ThemeMode.Dark)
+            val light = answered.copy(themeMode = ThemeMode.Light)
             storedPreferences.value = dark
             storedSession.value = Session.NotConnected
             val viewModel = get<AppViewModel>()
@@ -206,6 +214,59 @@ class AppViewModelTest : KoinTest {
             storedPreferences.value = dark
             assertEquals(listOf<Throwable>(failure), errorReporter.captured)
             assertEquals(AppUiState(AppScreen.Main, dark.toAppTheme()), viewModel.uiState.value)
+        }
+
+    @Test
+    fun withoutAChoiceTheWelcomeScreenIsShown() =
+        runTest(UnconfinedTestDispatcher()) {
+            storedPreferences.value = null
+            storedSession.value = Session.NotConnected
+            val viewModel = get<AppViewModel>()
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            assertEquals(AppScreen.Loading, viewModel.uiState.value.screen)
+
+            storedPreferences.value = UserPreferences.Default
+            assertEquals(AppScreen.Welcome, viewModel.uiState.value.screen)
+            coVerify(exactly = 0) { updateTracking(any()) }
+
+            val granted = UserPreferences.Default.copy(crashReports = Consent.Granted)
+            storedPreferences.value = granted
+            assertEquals(AppScreen.Main, viewModel.uiState.value.screen)
+            coVerify(exactly = 1) { updateTracking(true) }
+
+            storedPreferences.value = granted.copy(themeMode = ThemeMode.Dark)
+            assertEquals(ThemeMode.Dark, viewModel.uiState.value.theme.mode)
+            coVerify(exactly = 1) { updateTracking(any()) }
+
+            storedPreferences.value = answered
+            assertEquals(AppScreen.Main, viewModel.uiState.value.screen)
+            coVerify(exactly = 1) { updateTracking(false) }
+            coVerify(exactly = 2) { updateTracking(any()) }
+        }
+
+    @Test
+    fun theScreenDoesNotWaitForPostHog() =
+        runTest(UnconfinedTestDispatcher()) {
+            coEvery { updateTracking(any()) } coAnswers { awaitCancellation() }
+            storedSession.value = Session.NotConnected
+            val viewModel = get<AppViewModel>()
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            coVerify(exactly = 1) { updateTracking(false) }
+            assertEquals(AppScreen.Main, viewModel.uiState.value.screen)
+        }
+
+    @Test
+    fun aFailureOfTheUseCaseIsReported() =
+        runTest(UnconfinedTestDispatcher()) {
+            val failure = IllegalStateException("test")
+            coEvery { updateTracking(any()) } throws failure
+            storedSession.value = Session.NotConnected
+            val viewModel = get<AppViewModel>()
+            backgroundScope.launch { viewModel.uiState.collect {} }
+
+            assertEquals(AppScreen.Main, viewModel.uiState.value.screen)
+            assertEquals(listOf<Throwable>(failure), errorReporter.captured)
         }
 
     /** The number of calls since the start of the test, all of them automatic. */
