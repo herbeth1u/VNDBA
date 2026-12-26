@@ -146,7 +146,7 @@ class Malformed(
 Module `:support:vndbclient`, file `VndbApi.kt` (changed): the four places that build a `Malformed` from an exception give it `detail = (failure.cause ?: failure).message`, from the exception that gives `reason`. `PageLimitExceeded` has no detail. The KDoc of `readBody` no longer says that the message is never read.
 
 Guarantees:
-1. `Malformed` still has no `cause`, and no `NetworkException` holds a header or the token (L2, invariant L2-I1).
+1. `Malformed` still has no `cause`, and no `NetworkException` holds the `Authorization` header or the token (L2, invariant L2-I1). The detail of a `NoTransformationFoundException` names the `Accept` header of the request, which is always `application/json`.
 2. `VndbClientSettings.maxErrorBodyChars` still cuts `Unknown.body`. The detail of `Malformed` is cut by `PhScrub` only.
 
 ### 5. The PostHog backend, `:core:logging-posthog` (new module)
