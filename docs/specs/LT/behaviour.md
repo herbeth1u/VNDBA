@@ -12,6 +12,12 @@ Status: draft, last reviewed 2026-12-26
 5. At a later start, a stored choice shows the four destinations directly.
 
 ### The Welcome screen
+The rendering to reach. The images come from a Compose prototype with the theme of the app and the fixed colours (`dynamicColor = false`). When an image and the text differ, the text wins.
+
+| Light | Dark | Font scale 2, 320x640 dp |
+|---|---|---|
+| ![Welcome screen, light](images/welcome-light.png) | ![Welcome screen, dark](images/welcome-dark.png) | ![Welcome screen, large font](images/welcome-large-font.png) |
+
 A `Scaffold` whose `bottomBar` holds the two buttons, whose `snackbarHost` shows the message, and whose content is one column that scrolls, centred, 640 dp wide at most, with 24 dp of padding on the four sides and 16 dp between two blocks. The Scaffold applies the insets of the system bars and of the display cutout. The blocks, in order:
 
 | Block | Content | Style |
@@ -26,9 +32,9 @@ A `Scaffold` whose `bottomBar` holds the two buttons, whose `snackbarHost` shows
 | Never sent | `welcome_consent_never_sent` | `bodyMedium` |
 | Recipient | `welcome_consent_recipient` | `bodyMedium` |
 | Change | `welcome_consent_change` | `bodyMedium` |
-| Link | `TextButton` with `welcome_privacy_policy` | - |
+| Link | `TextButton` with `welcome_privacy_policy` and `contentPadding = PaddingValues(vertical = 8.dp)`, so that its text starts where the blocks above start | - |
 
-The bottom bar is a `Surface` that holds a `Row`, centred, 640 dp wide at most, with the padding of `WindowInsets.safeDrawing` on the bottom and on the two sides, then 24 dp horizontally and 16 dp vertically, and 16 dp between the buttons. Both buttons are a `FilledTonalButton` with `Modifier.weight(1f)`: "Decline" at the start, "Accept" at the end. Both are enabled when `canChoose` is true.
+The bottom bar is a `Surface` that holds a `Row`, centred, 640 dp wide at most, with the padding of `WindowInsets.safeDrawing` on the bottom and on the two sides, then 24 dp horizontally and 16 dp vertically, and 16 dp between the buttons. Both buttons are a `FilledTonalButton` with `Modifier.weight(1f)`: "Decline" at the start, "Accept" at the end. Both are enabled when `canChoose` is true. Their label is one line in the style `labelLarge` that shrinks to fit, as the labels of L6: `maxLines = 1` and `TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)`. Without it, "Decline" and "Accept" break in the middle of the word at the font scale 2.
 
 `feature/welcome/src/main/res/values/strings.xml`:
 
@@ -55,7 +61,13 @@ The link opens `uiState.privacyPolicyUrl` with `Context.openCustomTab` in `Welco
 `WelcomeScreen.kt` has four previews, each on a phone: `WelcomeScreenPreview` with `@PreviewLightDark` (two), `WelcomeScreenLargeFont` with `fontScale = 2f`, and `WelcomeScreenSaving` with `canChoose = false`. The previews use `android.R.color.darker_gray` for both icons.
 
 ### The Preferences screen
-A sixth section, after "My VN list". Its rows, in order:
+A sixth section, after "My VN list". The images show the end of the screen, with the switch on.
+
+| Light | Dark |
+|---|---|
+| ![Section Privacy, light](images/preferences-privacy-light.png) | ![Section Privacy, dark](images/preferences-privacy-dark.png) |
+
+Its rows, in order:
 
 | Row | Control | Texts |
 |---|---|---|
