@@ -51,7 +51,7 @@ Status: Decided (mechanism, cache and keys).
 | `vndb_bucket_capacity` | integer, at least 1 | 10 | Requests of the burst of the token bucket of the VNDB client (`API-CLI-2`) |
 | `vndb_bucket_refill_ms` | integer, at least 1 | 1600 | Milliseconds to regain one token |
 | `vndb_max_retries` | integer, at least 0 | 3 | Retries after a `429` (`API-CLI-4`) |
-| `vndb_backoff_seconds` | list of numbers above 0, at least as long as `vndb_max_retries` | `[2, 4, 8]` | Seconds waited before retry 1, 2, 3 when `Retry-After` is absent |
+| `vndb_backoff_seconds` | list of numbers, each at least 0.001, at least as long as `vndb_max_retries` | `[2, 4, 8]` | Seconds waited before retry 1, 2, 3 when `Retry-After` is absent |
 | `vndb_max_retry_after_seconds` | integer, at least 0 | 30 | A `Retry-After` above this ends the call with `RateLimited` |
 | `vndb_max_pages` | integer, at least 1 | 500 | Most pages one paged request emits |
 | `vndb_max_results_per_page` | integer, at least 1 | 100 | Upper bound of `results`, checked before a request (`API-CLI-8`) |

@@ -447,7 +447,7 @@ config:
 | `vndb_bucket_capacity` | `Int` | 10 | at least 1 |
 | `vndb_bucket_refill_ms` | `Int` | 1,600 | at least 1 |
 | `vndb_max_retries` | `Int` | 3 | at least 0 |
-| `vndb_backoff_seconds` | `List<Double>` | `[2, 4, 8]` | each is "seconds" above 0. The list can be empty |
+| `vndb_backoff_seconds` | `List<Double>` | `[2, 4, 8]` | each is "seconds", at least 0.001. The list can be empty |
 | `vndb_max_retry_after_seconds` | `Int` | 30 | at least 0 |
 | `vndb_max_pages` | `Int` | 500 | at least 1 |
 | `vndb_max_results_per_page` | `Int` | 100 | at least 1 |
