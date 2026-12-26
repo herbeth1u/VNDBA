@@ -51,6 +51,9 @@ A model of the nine rules in Python, with the corpus and 200,000 random messages
 ### P5 The screens
 The images of [behaviour](behaviour.md#the-welcome-screen) are rendered by `android preview render` from a prototype that is not committed, on 2026-12-26. The first rendering showed two defects, corrected in the text: at the font scale 2 the labels of the two buttons broke in the middle of the word, and the link was not aligned with the text above it.
 
+### P6 The conversion of the flags
+Read with kotlinx.serialization 1.13.0 on the JVM, on 2026-12-26, with `decodeFromJsonElement(serializer(type), element)`. The results are the rows with a payload in [the conversions](tests.md#the-conversions-of-a-flag). `NaN` and an infinite number fail to convert to a `Double`. A list read as an `Int` or as a `String` throws an `IndexOutOfBoundsException`, so the reader catches every `Exception`.
+
 ## Rejected options
 | Option | Why it is rejected |
 |---|---|
@@ -62,6 +65,10 @@ The images of [behaviour](behaviour.md#the-welcome-screen) are rendered by `andr
 | Wait for the end of the dispatch before the first screen | A refusal can take 3 s, on a splash |
 | `collectLatest` on the consent | It cancels a stop in progress |
 | Read the 13 values of the VNDB client at each request | The bucket and the timeouts are built once. A change of value during a session has no use |
+| `:data:config` depends on `:support:vndbclient` | The configuration would know one of its readers (owner, Q16) |
+| A module `:data:vndbclient` for the binding of the settings | One more module for one definition. It would remove the hidden need of the four other `:data` modules, which a test covers |
+| Open `:support` to `:app`, `:feature` and `:domain` | A screen could call `VndbApi` and go round the repositories (`ARCH-DEP-10`). It would only move one definition |
+| Keep the last good value of an invalid flag | A null has one meaning, and deleting a flag must bring its default back (owner, Q15) |
 | Read them in the Koin definition, with `runBlocking` | It blocks the thread that creates the ViewModel (`PROD-7`) |
 | Reporting the read failure of the three stores | The report reads the same stores: endless loop |
 | A module `:data:consent` with its own file | The consent is a choice of the user like the others, and one repository is enough (owner, Q14) |

@@ -386,7 +386,16 @@ Leaks that are accepted (`TEL-5`): a search term in a path or in a sentence, whe
 `exceptionList` returns a copy of the list in which the `value` of each `Map` is masked when it is a text. Another entry, and an input that is not a `List`, are returned as they are.
 
 ### The answer of the flags
-`PostHogFeatureFlagReader.reload()` calls `PostHog.reloadFeatureFlags` and waits for its callback, `FLAGS_TIMEOUT` at most. It returns true when the callback came with `errorsLoading` at false. The wait is needed because a stop can end the thread that would have called back. `flag(key)` calls `PostHog.getFeatureFlagResult(key, sendFeatureFlagEvent = false)` and maps a result to `FeatureFlag(result.payload)`, whatever `enabled` is.
+`PostHogFeatureFlagReader.reload()` calls `PostHog.reloadFeatureFlags` and waits for its callback, `FLAGS_TIMEOUT` at most. It returns true when the callback came with `errorsLoading` at false. The wait is needed because a stop can end the thread that would have called back.
+
+`flag(key, type)` calls `PostHog.getFeatureFlagResult(key, sendFeatureFlagEvent = false)`, then:
+1. No result gives null.
+2. A result without a payload gives `enabled` when `type` is `Boolean`, and null for any other type. So a simple on/off flag is read with `flag<Boolean>`.
+3. A payload is changed into a `JsonElement`: null, a boolean, a text, a number, a list and a map, each into its own kind. A `Double` without decimals whose absolute value is at most 2^53 becomes a whole number, because PostHog gives `5.0` for `5`.
+4. The element is decoded with `Json { ignoreUnknownKeys = true }` and `serializer(type)`. Any `Exception` gives null: kotlinx.serialization throws an `IndexOutOfBoundsException` for a list read as a number, and not only its own type.
+5. A payload is read whatever `enabled` is.
+
+What converts, read with kotlinx.serialization 1.13.0 ([P6](references.md#p6-the-conversion-of-the-flags)): a text that holds a number is accepted as a number; 99.9 is not an `Int`; a number is not a `String`; a list with one wrong entry is null as a whole.
 
 ### The refresh of the remote configuration
 `RemoteConfigRepository` holds a `Mutex` and `refreshed = false`.
@@ -394,49 +403,66 @@ Leaks that are accepted (`TEL-5`): a search term in a path or in a sentence, whe
 refresh():
     mutex.withLock:
         if refreshed: return
-        states = remote.fetch() ?: return
-        if every state is Absent: return
-        in one edit of the file, for each flag:
-            Valid   -> write the value
-            Absent  -> remove the key, so the default applies
-            Invalid -> leave the key, so the last good value stays
+        values = remote.fetch() ?: return
+        if values.isEmpty: return
+        local.replace(values)
         refreshed = true
 ```
-1. An answer that has none of the 22 flags writes nothing. PostHog gives such an answer, marked as a success, when the quota of the flags is reached. Without this step the quota would erase every stored value.
+1. An answer without any usable value among the 22 writes nothing. PostHog gives such an answer, marked as a success, when the quota of the flags is reached. Without this step the quota would erase every stored value.
 2. After a failure, the next run of the reaction, which is a return to the app after more than 5 seconds, asks again. There is no other retry and no periodic read.
 3. A new value applies at once to the readers of `config`, and at the next process to the VNDB client.
+4. A flag that is absent or not usable loses its stored value, so its default applies (owner, Q15).
+
+### The stored configuration
+```
+config:
+    store.data
+        .catch: an IOException emits empty preferences and is not reported; another exception is thrown again
+        .map { it.toConfigValues().checked().toRemoteConfig() }
+        .distinctUntilChanged()
+```
+| Case | What `config` emits |
+|---|---|
+| No file | `RemoteConfig.Default` |
+| The file cannot be read | `RemoteConfig.Default`. The flow then ends, and the next collection reads the file again |
+| The file is corrupted | It is replaced by an empty one, the corruption is given to `ErrorReporter`, then `RemoteConfig.Default` |
+| One value is missing or out of its bounds | The default of this value. The others stay |
+| Fewer waits than retries | The default of both |
+
+1. This is `PreferencesDataStoreDataSource` of `:data:preferences`, after the block 6 of [contracts](contracts.md#6-the-consent-in-datapreferences). The failure is not reported for the same reason: a report reads the sample rate and the message length in this file.
+2. The key of a value in the file is the key of its flag. A `Double`, an `Int` and a `String` are stored as they are. A list is stored as a text with one entry per line, separated by a line feed. An empty text is an empty list. An entry of `vndb_backoff_seconds` that is not a number makes the whole list null.
 
 ### The flags
-A number is accepted as a number or as a text that holds a number. "Integer" cuts the decimals, towards zero, and is invalid above 2,147,483,647. "Seconds" is a number that is invalid above 2,147,483. `NaN` and an infinite number are invalid. A list is accepted as a list, or as a text that holds a JSON array. A text is trimmed; a text between double quotes is decoded as a JSON text first. A boolean or an object is always invalid.
+"Read as" is the type that `ConfigRemoteDataSource` gives to `flag<T>`. A flag that is absent, that does not convert to this type, or that is out of its bounds is null in `ConfigValues`, and its default applies. "Seconds" is a number that is out of bounds above 2,147,483.
 
-| Key | Stored as | Default | Valid when |
+| Key | Read as | Default | Bounds |
 |---|---|---|---|
-| `telemetry.error_sample_rate` | double | 1.0 | a number, brought into 0.0 to 1.0 |
-| `telemetry.max_message_chars` | int | 300 | an integer, brought into 50 to 1000 |
-| `telemetry.max_errors_per_process` | int | 20 | an integer, at least 0 |
-| `min_supported_app_version` | text | none | a text that, without what follows its first `-` or `+`, matches `\d{1,9}(\.\d{1,9}){0,2}`. Stored as `major.minor.patch`, with 0 for a missing part |
-| `privacy_policy_url` | text | [Parameters](#parameters) | [A link](#a-link-from-a-flag) |
-| `vndb_token_page_url` | text | [Parameters](#parameters) | [A link](#a-link-from-a-flag) whose host is `vndb.org` or ends with `.vndb.org` |
-| `genres` | text, a JSON array | the 43 names | a list. The entries that are not a text, or are blank, are dropped. An empty result is invalid |
-| `vndb_list_fresh_seconds` | int | 300 | an integer, at least 60 |
-| `vndb_list_full_read_seconds` | int | 86,400 | an integer, at least 3,600 |
-| `vndb_bucket_capacity` | int | 10 | an integer, at least 1 |
-| `vndb_bucket_refill_ms` | int | 1,600 | an integer, at least 1 |
-| `vndb_max_retries` | int | 3 | an integer, at least 0 |
-| `vndb_backoff_seconds` | text, a JSON array | `[2, 4, 8]` | a list of "seconds" above 0. It can be empty |
-| `vndb_max_retry_after_seconds` | int | 30 | an integer, at least 0 |
-| `vndb_max_pages` | int | 500 | an integer, at least 1 |
-| `vndb_max_results_per_page` | int | 100 | an integer, at least 1 |
-| `vndb_max_filter_predicates` | int | 1,000 | an integer, at least 1 |
-| `vndb_max_ids_in_or` | int | 100 | an integer, at least 1 |
-| `vndb_connect_timeout_seconds` | double | 10 | "seconds", at least 0.001 |
-| `vndb_socket_timeout_seconds` | double | 10 | "seconds", at least 0.001 |
-| `vndb_call_timeout_seconds` | double | 15 | "seconds", 0 (no limit) or at least 0.001 |
-| `vndb_max_error_body_chars` | int | 200 | an integer, at least 0 |
+| `telemetry.error_sample_rate` | `Double` | 1.0 | brought into 0.0 to 1.0 |
+| `telemetry.max_message_chars` | `Int` | 300 | brought into 50 to 1000 |
+| `telemetry.max_errors_per_process` | `Int` | 20 | at least 0 |
+| `min_supported_app_version` | `String` | none | trimmed; without what follows its first `-` or `+`, it matches `\d{1,9}(\.\d{1,9}){0,2}`. Kept as `major.minor.patch`, with 0 for a missing part |
+| `privacy_policy_url` | `String` | [Parameters](#parameters) | [A link](#a-link-from-a-flag) |
+| `vndb_token_page_url` | `String` | [Parameters](#parameters) | [A link](#a-link-from-a-flag) whose host is `vndb.org` or ends with `.vndb.org` |
+| `genres` | `List<String>` | the 43 names | the entries that are blank or hold a line feed are dropped. An empty result is out of bounds |
+| `vndb_list_fresh_seconds` | `Int` | 300 | at least 60 |
+| `vndb_list_full_read_seconds` | `Int` | 86,400 | at least 3,600 |
+| `vndb_bucket_capacity` | `Int` | 10 | at least 1 |
+| `vndb_bucket_refill_ms` | `Int` | 1,600 | at least 1 |
+| `vndb_max_retries` | `Int` | 3 | at least 0 |
+| `vndb_backoff_seconds` | `List<Double>` | `[2, 4, 8]` | each is "seconds" above 0. The list can be empty |
+| `vndb_max_retry_after_seconds` | `Int` | 30 | at least 0 |
+| `vndb_max_pages` | `Int` | 500 | at least 1 |
+| `vndb_max_results_per_page` | `Int` | 100 | at least 1 |
+| `vndb_max_filter_predicates` | `Int` | 1,000 | at least 1 |
+| `vndb_max_ids_in_or` | `Int` | 100 | at least 1 |
+| `vndb_connect_timeout_seconds` | `Double` | 10 | "seconds", at least 0.001 |
+| `vndb_socket_timeout_seconds` | `Double` | 10 | "seconds", at least 0.001 |
+| `vndb_call_timeout_seconds` | `Double` | 15 | "seconds", 0 (no limit) or at least 0.001 |
+| `vndb_max_error_body_chars` | `Int` | 200 | at least 0 |
 
-1. The thirteen last defaults are read from `VndbClientDefaults` and from `MAX_ERROR_BODY_CHARS`, and are not written again in `:data:config`.
-2. A stored value goes through the same decoding when it is read, so a value that a later version refuses gives its default.
-3. `vndbClientSettings()` checks one more rule: when the backoff list has fewer values than `vndb_max_retries`, **both** take their default. Each flag can change alone, and `VndbClientSettings` refuses such a pair with an exception.
+1. The defaults are in `RemoteConfig.Default` only. `:data:config` does not see the VNDB client, so a test of `:data:session` checks that its thirteen defaults equal those of `VndbClientSettings()`.
+2. The bounds are checked by `ConfigValues.checked()`, on an answer and again on what the file holds, so a value that a later version refuses gives its default.
+3. `ConfigValues.toRemoteConfig()` puts the default in place of each null, then checks one more rule: when the backoff list has fewer values than `maxRetries`, **both** take their default. Each flag can change alone, and `VndbClientSettings` refuses such a pair with an exception. The values that reach the VNDB client are therefore always accepted.
 4. There is no other upper bound (owner). A capacity above 13 can exceed the limit of VNDB, and a very small age of the list costs requests: it is the choice of the owner in PostHog.
 5. A flag never holds a secret: anyone can read it with the token of the APK.
 
@@ -444,7 +470,7 @@ A number is accepted as a number or as a text that holds a number. "Integer" cut
 A text of 2,048 characters at most, that `java.net.URI` parses, with the scheme `https` (any case), a host, and no user information. Anything else is invalid.
 
 ### The first use of the VNDB client
-`VndbApi` keeps its `VndbConnection` in a `@Volatile` field, filled once under a `Mutex` by `connector.connect()`. If `connect()` throws, the field stays empty and the next call tries again. `createVndbApi` gives a connector that calls `settingsProvider.settings()`, then builds the Ktor client, the bucket and the `HttpCaller` as today. `decode` does not connect.
+The settings are read here and not when Koin creates `VndbApi`, because reading the file suspends and a start is never blocked (`PROD-7`). `VndbApi` keeps its `VndbConnection` in a `@Volatile` field, filled once under a `Mutex` by `connector.connect()`. If `connect()` throws, the field stays empty and the next call tries again. `createVndbApi` gives a connector that calls `settingsProvider.settings()`, then builds the Ktor client, the bucket and the `HttpCaller` as today. `decode` does not connect.
 
 ### The ages in SyncVnListUseCase
 Inside `withToken`, after the account is read: `val config = remoteConfigRepository.config.first()`, then `sync(..., trigger, VnListSyncAges(config.listFreshSeconds.toLong(), config.listFullReadSeconds.toLong())) { ... }`. A run that is joined keeps the ages of the call that started it.
