@@ -36,6 +36,8 @@ import org.vndba.core.logging.ExpectedFailure
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
+import org.vndba.data.config.RemoteConfigRepository
+import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.preferences.PreferencesRepository
 import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.SexualLevel
@@ -46,7 +48,7 @@ import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
 import java.io.IOException
 
-/** TEST-3 and TEST-12: the Repository is a mock, everything else is a fake. */
+/** TEST-3 and TEST-12: the two Repositories are mocks, everything else is a fake. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PreferencesViewModelTest : KoinTest {
     private val errorReporter = RecordingErrorReporter()
@@ -73,6 +75,8 @@ class PreferencesViewModelTest : KoinTest {
     /** Null until the store gives its first value. */
     private val stored = MutableStateFlow<UserPreferences?>(null)
 
+    private val remoteConfig = MutableStateFlow(RemoteConfig.Default)
+
     private lateinit var repository: PreferencesRepository
 
     @Before
@@ -88,7 +92,9 @@ class PreferencesViewModelTest : KoinTest {
                 coEvery { setSexualLevel(any()) } just runs
                 coEvery { setViolenceLevel(any()) } just runs
                 coEvery { setResetFiltersAtStartup(any()) } just runs
+                coEvery { setCrashReports(any()) } just runs
             }
+        declareMock<RemoteConfigRepository> { every { config } returns remoteConfig }
     }
 
     /** The ViewModel of Koin, with its state collected as the Route does it. */
@@ -102,7 +108,7 @@ class PreferencesViewModelTest : KoinTest {
     fun theScreenIsLoadingUntilTheStoreAnswers() =
         runTest(UnconfinedTestDispatcher()) {
             val viewModel = collectedViewModel()
-            assertEquals(PreferencesUiState(choices = null, message = null), viewModel.uiState.value)
+            assertEquals(stateOf(choices = null), viewModel.uiState.value)
 
             stored.value =
                 UserPreferences(
@@ -127,8 +133,43 @@ class PreferencesViewModelTest : KoinTest {
                     sexualLevel = SexualLevel.Suggestive,
                     violenceLevel = ViolenceLevel.Brutal,
                     resetFiltersAtStartup = true,
+                    sendCrashReports = false,
                 )
-            assertEquals(PreferencesUiState(choices = choices, message = null), viewModel.uiState.value)
+            assertEquals(stateOf(choices), viewModel.uiState.value)
+
+            val address = "https://example.org/privacy"
+            remoteConfig.value = RemoteConfig.Default.copy(privacyPolicyUrl = address)
+            assertEquals(PreferencesUiState(choices, address, message = null), viewModel.uiState.value)
+        }
+
+    @Test
+    fun theSwitchFollowsTheStoredConsent() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = collectedViewModel()
+            listOf(Consent.Granted to true, Consent.Unknown to false, Consent.Denied to false).forEach { (consent, isOn) ->
+                stored.value = UserPreferences.Default.copy(crashReports = consent)
+                assertEquals(
+                    "$consent",
+                    isOn,
+                    viewModel.uiState.value.choices
+                        ?.sendCrashReports,
+                )
+            }
+
+            viewModel.onChange(PreferenceChange.CrashReports(true))
+            coVerify(exactly = 1) { repository.setCrashReports(Consent.Granted) }
+            viewModel.onChange(PreferenceChange.CrashReports(false))
+            coVerify(exactly = 1) { repository.setCrashReports(Consent.Denied) }
+            coVerify(exactly = 2) { repository.setCrashReports(any()) }
+
+            coEvery { repository.setCrashReports(any()) } throws IOException("test")
+            viewModel.onChange(PreferenceChange.CrashReports(true))
+            assertEquals(PreferencesMessageUiState.SaveFailed, viewModel.uiState.value.message)
+            assertEquals(
+                false,
+                viewModel.uiState.value.choices
+                    ?.sendCrashReports,
+            )
         }
 
     @Test
@@ -209,7 +250,7 @@ class PreferencesViewModelTest : KoinTest {
             val before = viewModel.uiState.value.choices
 
             viewModel.onChange(PreferenceChange.Theme(ThemeMode.Dark))
-            assertEquals(PreferencesUiState(before, PreferencesMessageUiState.SaveFailed), viewModel.uiState.value)
+            assertEquals(stateOf(before, PreferencesMessageUiState.SaveFailed), viewModel.uiState.value)
             assertEquals(listOf<Throwable>(failure), errorReporter.captured)
 
             viewModel.onMessageShown()
@@ -224,6 +265,11 @@ class PreferencesViewModelTest : KoinTest {
             assertEquals(PreferencesMessageUiState.SaveFailed, viewModel.uiState.value.message)
             assertEquals(listOf<Throwable>(failure), errorReporter.captured)
         }
+
+    private fun stateOf(
+        choices: PreferencesChoices?,
+        message: PreferencesMessageUiState? = null,
+    ) = PreferencesUiState(choices, RemoteConfig.Default.privacyPolicyUrl, message)
 
     private class ExpectedTestFailure :
         IOException("test"),

@@ -22,13 +22,17 @@ import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.errorReportingExceptionHandler
+import org.vndba.data.config.RemoteConfigRepository
+import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.preferences.PreferencesRepository
+import org.vndba.data.preferences.model.Consent
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
 /** The state of the Preferences screen. A control shows the stored value, so a failed write leaves it where it was. */
 class PreferencesViewModel(
     private val repository: PreferencesRepository,
+    remoteConfigRepository: RemoteConfigRepository,
     private val errorReporter: ErrorReporter,
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
@@ -45,13 +49,20 @@ class PreferencesViewModel(
 
     private val choices: Flow<PreferencesChoices> = repository.preferences.map { it.toChoices() }
 
+    private val privacyPolicyUrl: Flow<String> = remoteConfigRepository.config.map { it.privacyPolicyUrl }
+
     val uiState: StateFlow<PreferencesUiState> =
-        combine(choices, message, ::PreferencesUiState)
+        combine(choices, privacyPolicyUrl, message, ::PreferencesUiState)
             .flowOn(dispatchers.io)
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                initialValue = PreferencesUiState(choices = null, message = null),
+                initialValue =
+                    PreferencesUiState(
+                        choices = null,
+                        privacyPolicyUrl = RemoteConfig.Default.privacyPolicyUrl,
+                        message = null,
+                    ),
             )
 
     /**
@@ -91,5 +102,8 @@ class PreferencesViewModel(
             is PreferenceChange.Sexual -> repository.setSexualLevel(change.level)
             is PreferenceChange.Violence -> repository.setViolenceLevel(change.level)
             is PreferenceChange.ResetFilters -> repository.setResetFiltersAtStartup(change.enabled)
+            is PreferenceChange.CrashReports -> repository.setCrashReports(consentOf(change.enabled))
         }
+
+    private fun consentOf(enabled: Boolean): Consent = if (enabled) Consent.Granted else Consent.Denied
 }

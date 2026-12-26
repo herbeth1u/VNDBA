@@ -32,5 +32,10 @@
   <string name="preferences_section_list">My VN list</string>
   <string name="preferences_reset_filters">Reset filters at startup</string>
   <string name="preferences_reset_filters_description">Resets all your filters (but not the sort order) in your VN list every time the app starts.</string>
+  <string name="preferences_section_privacy">Privacy</string>
+  <string name="preferences_crash_reports">Send crash reports</string>
+  <string name="preferences_crash_reports_description">Sends the app and Android versions, the device model, the language, a random identifier and the technical trace to a crash reporting tool when an error happens</string>
+  <string name="preferences_privacy_policy">Privacy policy</string>
+  <string name="preferences_privacy_policy_description">Opens a web page</string>
   <string name="preferences_save_failed">The change could not be saved</string>
 </resources>

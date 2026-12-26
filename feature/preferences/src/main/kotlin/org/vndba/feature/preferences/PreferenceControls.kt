@@ -62,6 +62,22 @@ internal fun SwitchPreference(
     }
 }
 
+/** A row that opens something. The whole row is the target. */
+@Composable
+internal fun LinkPreference(
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        onClick = onClick,
+        modifier = Modifier.semantics { role = Role.Button },
+        supportingContent = { Text(description) },
+    ) {
+        Text(title)
+    }
+}
+
 /** A row of segments, one of which is selected. */
 @Composable
 internal fun ChoicePreference(

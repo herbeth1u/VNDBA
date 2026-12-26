@@ -44,12 +44,13 @@ private val ContentMaxWidth = 640.dp
  * Every change is saved at once, so there is no Save button. The labels of a control are in the order of the entries of
  * its enum.
  */
-@Suppress("LongParameterList") // The parameters that the specification of lot L6 lists.
+@Suppress("LongParameterList") // The parameters that the specifications of the lots L6 and LT list.
 @Composable
 fun PreferencesScreen(
     uiState: PreferencesUiState,
     dynamicColorsAvailable: Boolean,
     onChange: (PreferenceChange) -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
     onMessageShown: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -68,6 +69,7 @@ fun PreferencesScreen(
                 choices = uiState.choices,
                 dynamicColorsAvailable = dynamicColorsAvailable,
                 onChange = onChange,
+                onOpenPrivacyPolicy = onOpenPrivacyPolicy,
                 innerPadding = innerPadding,
             )
         }
@@ -79,6 +81,7 @@ private fun PreferencesContent(
     choices: PreferencesChoices,
     dynamicColorsAvailable: Boolean,
     onChange: (PreferenceChange) -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
     innerPadding: PaddingValues,
 ) {
     Column(
@@ -97,6 +100,7 @@ private fun PreferencesContent(
         SpoilersSection(choices = choices, onChange = onChange)
         ImagesSection(choices = choices, onChange = onChange)
         ListSection(choices = choices, onChange = onChange)
+        PrivacySection(choices = choices, onChange = onChange, onOpenPrivacyPolicy = onOpenPrivacyPolicy)
     }
 }
 
@@ -221,6 +225,26 @@ private fun ListSection(
     )
 }
 
+@Composable
+private fun PrivacySection(
+    choices: PreferencesChoices,
+    onChange: (PreferenceChange) -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
+) {
+    PreferenceSection(stringResource(R.string.preferences_section_privacy))
+    SwitchPreference(
+        title = stringResource(R.string.preferences_crash_reports),
+        description = stringResource(R.string.preferences_crash_reports_description),
+        checked = choices.sendCrashReports,
+        onCheckedChange = { onChange(PreferenceChange.CrashReports(it)) },
+    )
+    LinkPreference(
+        title = stringResource(R.string.preferences_privacy_policy),
+        description = stringResource(R.string.preferences_privacy_policy_description),
+        onClick = onOpenPrivacyPolicy,
+    )
+}
+
 @PreviewLightDark
 @Composable
 private fun PreferencesScreenDefaults() = PreviewOf(UserPreferences.Default.toChoices())
@@ -234,7 +258,7 @@ private fun PreferencesScreenWithoutDynamicColors() =
 @Composable
 private fun PreferencesScreenLoading() = PreviewOf(choices = null)
 
-@Preview(fontScale = 2f, widthDp = 360, heightDp = 1600)
+@Preview(fontScale = 2f, widthDp = 360, heightDp = 2200)
 @Composable
 private fun PreferencesScreenLargeFont() =
     PreviewOf(
@@ -247,6 +271,7 @@ private fun PreferencesScreenLargeFont() =
             sexualLevel = SexualLevel.Explicit,
             violenceLevel = ViolenceLevel.Brutal,
             resetFiltersAtStartup = true,
+            sendCrashReports = true,
         ),
     )
 
@@ -257,9 +282,10 @@ private fun PreviewOf(
 ) {
     VndbaTheme(dynamicColor = false) {
         PreferencesScreen(
-            uiState = PreferencesUiState(choices = choices, message = null),
+            uiState = PreferencesUiState(choices = choices, privacyPolicyUrl = "", message = null),
             dynamicColorsAvailable = dynamicColorsAvailable,
             onChange = {},
+            onOpenPrivacyPolicy = {},
             onMessageShown = {},
             onBack = {},
         )

@@ -10,7 +10,9 @@ android {
 
 dependencies {
     implementation(projects.domain.designsystem)
+    implementation(projects.domain.web)
     implementation(projects.data.preferences)
+    implementation(projects.data.config)
     implementation(projects.core.common)
     implementation(projects.core.logging)
 

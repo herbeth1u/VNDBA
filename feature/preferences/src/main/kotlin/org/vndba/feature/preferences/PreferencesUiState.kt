@@ -1,5 +1,6 @@
 package org.vndba.feature.preferences
 
+import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.SexualLevel
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.ThemeMode
@@ -12,6 +13,7 @@ import org.vndba.domain.designsystem.message.UiText
 /** What the Screen shows (ARCH-STATE-7). [choices] is null until the store has answered. */
 data class PreferencesUiState(
     val choices: PreferencesChoices?,
+    val privacyPolicyUrl: String,
     val message: PreferencesMessageUiState?,
 )
 
@@ -25,6 +27,7 @@ data class PreferencesChoices(
     val sexualLevel: SexualLevel,
     val violenceLevel: ViolenceLevel,
     val resetFiltersAtStartup: Boolean,
+    val sendCrashReports: Boolean,
 )
 
 internal fun UserPreferences.toChoices(): PreferencesChoices =
@@ -37,6 +40,7 @@ internal fun UserPreferences.toChoices(): PreferencesChoices =
         sexualLevel = sexualLevel,
         violenceLevel = violenceLevel,
         resetFiltersAtStartup = resetFiltersAtStartup,
+        sendCrashReports = crashReports == Consent.Granted,
     )
 
 /** The one-shot messages of the screen (ARCH-STATE-8). */
@@ -78,6 +82,10 @@ sealed interface PreferenceChange {
     ) : PreferenceChange
 
     data class ResetFilters(
+        val enabled: Boolean,
+    ) : PreferenceChange
+
+    data class CrashReports(
         val enabled: Boolean,
     ) : PreferenceChange
 }
