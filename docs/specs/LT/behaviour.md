@@ -281,8 +281,10 @@ stop():
     wasRunning = running
     try:
         if wasRunning:
-            PostHog.flush()
-            wait until the queue is empty or drainTimeout is over, looking every POLL_INTERVAL
+            until drainTimeout is over:
+                PostHog.flush()
+                wait POLL_INTERVAL
+                if the queue is empty: leave the loop
     finally, in withContext(NonCancellable):
         if wasRunning:
             running = false
@@ -290,7 +292,7 @@ stop():
             PostHog.close()
         deleteQueue()
 ```
-1. The queue is empty when `ph-queue` does not exist or holds no file whose name ends with `.event`, sub-folders included.
+1. The queue is empty when `ph-queue` does not exist or holds no file whose name ends with `.event`, sub-folders included. `flush()` is called again before each look, because PostHog ignores a flush while another one runs: an event written after that one would wait for the timer of the library, 30 s. The first look comes after one `POLL_INTERVAL`, because PostHog writes an event on its own thread. An error captured just before the refusal, and still not written at that look, is not sent. No file of it is left.
 2. `flush()` right after `setup` sends the crash that the previous process left on disk.
 3. A request that was already waiting can still leave 24 to 78 ms after the opt-out. It is accepted, and nothing is done against it: it is not a violation of the choice of the user (owner, Q17).
 4. A cancellation during the wait still runs the `finally` block, then goes on to the caller. Nothing suspends between `setup` and `running = true`, so a start is never left half done.
