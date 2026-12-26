@@ -7,6 +7,7 @@
         after overwriting files/datastore/session.preferences_pb with noise, and once after deleting the key
         vndba_session_key of the Android Keystore with throwaway code. Then launch the app. Use the debug build. Never
         type a real token.
+        The Welcome screen has already been answered with "Decline".
     </description>
     <actions xml:space="preserve">
         <action>Verify that the app is running and that the My VN list screen shows "You are not logged in" and a "Log in" button</action>

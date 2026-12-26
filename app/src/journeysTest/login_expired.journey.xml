@@ -5,6 +5,7 @@
         Before the journey, and outside it, bring the app into that state: log in, then let throwaway code call
         SessionRepository.withToken with a block that throws NetworkException.Unauthorized. Then force-stop the app and
         launch it. Use the debug build. The journey stops at the empty token field: never type a real token.
+        The Welcome screen has already been answered with "Decline".
     </description>
     <actions xml:space="preserve">
         <action>Verify that the My VN list screen shows "Your token was rejected" and a "Log in again" button</action>

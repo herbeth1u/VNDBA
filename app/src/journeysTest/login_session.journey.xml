@@ -5,6 +5,7 @@
         parts "Success", "Restart" and "Logout").
         Before the journey, and outside it, log in with the real token, then force-stop the app and launch it: the token
         is never typed by the journey and the token field is empty when it starts. The journey leaves the app logged out.
+        The Welcome screen has already been answered with "Decline".
     </description>
     <actions xml:space="preserve">
         <action>Verify that the My VN list screen shows a number of visual novels and "Last synchronised" with a time, and no "Log in" button. Wait up to 30 seconds for it</action>

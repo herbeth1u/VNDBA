@@ -7,6 +7,7 @@
         while My VN list shows "Downloading the rest of your list." (slow the network of the emulator down if it is too
         short, then set the speed back to full). Then turn the airplane mode on and launch the app. The token is never
         typed by the journey.
+        The Welcome screen has already been answered with "Decline".
     </description>
     <actions xml:space="preserve">
         <action>Verify that the My VN list screen shows a number of visual novels and "This list is incomplete. Pull down to download the rest."</action>
