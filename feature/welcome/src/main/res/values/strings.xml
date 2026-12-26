@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="welcome_title">Welcome to VNDBA</string>
+  <string name="welcome_subtitle">An unofficial app for VNDB.org</string>
+  <string name="welcome_feature_offline">• Your list, available offline</string>
+  <string name="welcome_feature_search">• Search and discover visual novels</string>
+  <string name="welcome_feature_edit">• Edit your list once you are logged in</string>
+  <string name="welcome_consent_title">Help fix crashes?</string>
+  <string name="welcome_consent_message">VNDBA can send crash and error reports. Nothing is sent unless you accept, and the app works the same if you decline.</string>
+  <string name="welcome_consent_sent">Sent: app and Android versions, device model, language, a random identifier and the technical trace. The error message is filtered but can still contain a search term or a part of an answer from VNDB.</string>
+  <string name="welcome_consent_never_sent">Never sent: your VNDB token, your account, your list, or how you use the app.</string>
+  <string name="welcome_consent_recipient">Reports go to a crash reporting tool, on servers in the EU. Your IP address is not stored.</string>
+  <string name="welcome_consent_change">You can change this at any time in Settings, Preferences.</string>
+  <string name="welcome_privacy_policy">Privacy policy</string>
+  <string name="welcome_decline">Decline</string>
+  <string name="welcome_accept">Accept</string>
+  <string name="welcome_save_failed">Your choice could not be saved</string>
+</resources>
