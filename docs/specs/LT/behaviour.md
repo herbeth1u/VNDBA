@@ -150,9 +150,9 @@ The date is the one of the pull request that publishes the page. The version sta
 ## Parameters
 | Name | Default | Unit | Meaning | Where configured |
 |---|---|---|---|---|
-| `telemetry.error_sample_rate` | 1.0 | share | Non-fatal errors that are kept | remote key |
-| `telemetry.max_message_chars` | 300 | characters | Longest masked message | remote key |
-| `telemetry.max_errors_per_process` | 20 | events | Non-fatal events per process | remote key |
+| `telemetry_error_sample_rate` | 1.0 | share | Non-fatal errors that are kept | remote key |
+| `telemetry_max_message_chars` | 300 | characters | Longest masked message | remote key |
+| `telemetry_max_errors_per_process` | 20 | events | Non-fatal events per process | remote key |
 | `min_supported_app_version` | none | - | Oldest version that is supported. No consumer | remote key |
 | `privacy_policy_url` | `https://herbeth1u.github.io/VNDBA/privacy/` | - | The page that the two links open | remote key |
 | `vndb_token_page_url` | `https://vndb.org/u/tokens` | - | The page that creates a VNDB token | remote key |
@@ -435,9 +435,9 @@ config:
 
 | Key | Read as | Default | Bounds |
 |---|---|---|---|
-| `telemetry.error_sample_rate` | `Double` | 1.0 | brought into 0.0 to 1.0 |
-| `telemetry.max_message_chars` | `Int` | 300 | brought into 50 to 1000 |
-| `telemetry.max_errors_per_process` | `Int` | 20 | at least 0 |
+| `telemetry_error_sample_rate` | `Double` | 1.0 | brought into 0.0 to 1.0 |
+| `telemetry_max_message_chars` | `Int` | 300 | brought into 50 to 1000 |
+| `telemetry_max_errors_per_process` | `Int` | 20 | at least 0 |
 | `min_supported_app_version` | `String` | none | trimmed; without what follows its first `-` or `+`, it matches `\d{1,9}(\.\d{1,9}){0,2}`. Kept as `major.minor.patch`, with 0 for a missing part |
 | `privacy_policy_url` | `String` | [Parameters](#parameters) | [A link](#a-link-from-a-flag) |
 | `vndb_token_page_url` | `String` | [Parameters](#parameters) | [A link](#a-link-from-a-flag) whose host is `vndb.org` or ends with `.vndb.org` |

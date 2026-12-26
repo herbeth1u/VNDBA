@@ -22,7 +22,7 @@ The work is one lot, [LT](../specs/LT/README.md). Anything that is not written i
 | TEL-9 | PostHog has its own `OkHttpClient`, a named singleton built with the factory of `:core:network` ([ADR 0016](../decisions/0016-one-okhttpclient-per-library.md)). | Decided |
 | TEL-10 | The PostHog project token (`phc_...`) is public by design. It is one constant in the source, the same for every build type, so that F-Droid builds include it and stay reproducible. Only the personal API key (`phx_...`), the VNDB token and the keystore are secrets (`SEC-2`). | Decided |
 | TEL-11 | Obfuscation is mandatory. R8 keeps its defaults, `-dontobfuscate` is forbidden, and the `mapping.txt` of each release is kept to read the traces (`BUILD-9`, `REL-7`). | Decided |
-| TEL-12 | Volume guard: at most 20 non-fatal reports per process, remote key `telemetry.max_errors_per_process`. There is no limit per identical error, and a crash always passes (owner, 2026-12-26). | Decided |
+| TEL-12 | Volume guard: at most 20 non-fatal reports per process, remote key `telemetry_max_errors_per_process`. There is no limit per identical error, and a crash always passes (owner, 2026-12-26). | Decided |
 | TEL-13 | The remote configuration is read once per process, after the SDK is enabled. A read that failed is tried again when the reaction to the consent runs again. An answer without any known flag counts as failed (ADR 0032). | Decided |
 | TEL-14 | Tests run on the JVM against a local server, and on an emulator. The real service is tested with a local release build on the test project (`TEL-1`). There is no shell application, no separate build variant and no canary. | Decided |
 | TEL-15 | The persisted telemetry data of the project are the consent, a stable random anonymous identifier and the remote-configuration cache (`TEL-16`), the first in the DataStore of `:data:preferences`, the two others each in their own (`:data:telemetry`, `:data:config`). PostHog keeps the rest of its state in memory (default preferences) with `persistOptOut = false`, and only its event queue on disk. | Decided |
@@ -156,11 +156,11 @@ The messages of the network errors are complete, body included, and are masked b
 | `POSTHOG_TOKEN` | the public token of the production project | One constant for every build type. | Constant in the source, replaced only by `vndba.posthogToken`, on the machine of the owner |
 | PostHog core | 7.4.4 | `com.posthog:posthog`, pinned. | Version catalog |
 | `DRAIN_TIMEOUT_MS` | 3000 | Maximum wait for the empty queue before the DROP. | Constant, `PostHogOptions` |
-| `MESSAGE_MAX_CHARS` | 300 | Maximum length of a masked message, from 50 to 1000. Remote property `telemetry.max_message_chars`. | `:data:config` |
-| `ERROR_SAMPLE_RATE` | 1.0 | Share of non-fatal errors sent, from 0.0 to 1.0. Fatal errors always pass. Remote property `telemetry.error_sample_rate`. | `:data:config` |
+| `MESSAGE_MAX_CHARS` | 300 | Maximum length of a masked message, from 50 to 1000. Remote property `telemetry_max_message_chars`. | `:data:config` |
+| `ERROR_SAMPLE_RATE` | 1.0 | Share of non-fatal errors sent, from 0.0 to 1.0. Fatal errors always pass. Remote property `telemetry_error_sample_rate`. | `:data:config` |
 | `MIN_SUPPORTED_APP_VERSION` | none | Remote property `min_supported_app_version` (no `telemetry` prefix: it concerns the whole application). No consumer yet. | `:data:config` |
 | `PRIVACY_POLICY_URL` | `https://herbeth1u.github.io/VNDBA/privacy/` | Remote property `privacy_policy_url`, an `https` URL opened in a custom tab. | `:data:config` |
-| `telemetry.max_errors_per_process` | 20 | Maximum non-fatal errors per process. Remote property. | `:data:config` |
+| `telemetry_max_errors_per_process` | 20 | Maximum non-fatal errors per process. Remote property. | `:data:config` |
 | Queue folder | `noBackupFilesDir/ph-queue` | Event storage. | `:core:logging-posthog` |
 
 ## Measurements behind these documents

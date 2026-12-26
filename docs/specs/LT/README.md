@@ -118,7 +118,7 @@ The owner validates these by merging the pull request that holds this specificat
 Stop and ask the owner if:
 - step 3 is merged and GitHub Pages is not enabled with the source "GitHub Actions" (settings of the repository, the owner only);
 - step 5 starts and the owner has not created the production project (EU region) with "Discard client IP data" and "Exception autocapture" on, or has not given its `phc_` token;
-- step 7 starts and the owner has not created the test project, or has not put in the environment variable `POSTHOG_PERSONAL_API_KEY` a personal key limited to the two projects and to the scope `feature_flag:write`. The agent creates the 22 flags in both projects with it (Q19), and never an account or a project;
+- step 7 starts and the owner has not created the test project, or has not put a personal key of each account in the environment variables `POSTHOG_TEST_PERSONAL_API_KEY` (scopes `feature_flag:write` and `query:read`) and `POSTHOG_PRODUCTION_PERSONAL_API_KEY` (scope `feature_flag:write`), and the token of the test project in `POSTHOG_TEST_PROJECT_TOKEN`. The agent creates the 22 flags in both projects with the two keys (Q19), and never an account or a project;
 - the gate G4 fails, a test of `PostHogStopTest` is unstable, or R2 shows an IP address;
 - a step needs a library or a module that this document does not list, or a rule of `AGENTS.md` blocks it;
 - M1 or M2 exceeds its alert level;
