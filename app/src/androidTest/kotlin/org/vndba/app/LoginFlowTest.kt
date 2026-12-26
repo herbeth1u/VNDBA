@@ -34,11 +34,15 @@ class LoginFlowTest {
     @get:Rule(order = 0)
     internal val session = SessionTestRule()
 
-    /** Order 1. The splash stays until an effect of `AppRoute` collects the state of the app. */
-    @get:Rule(order = 1)
+    /** Order 2: the Welcome screen is already answered. */
+    @get:Rule(order = 2)
+    internal val consent = ConsentTestRule()
+
+    /** Order 3. The splash stays until an effect of `AppRoute` collects the state of the app. */
+    @get:Rule(order = 3)
     val launchEffects = LaunchEffectsRule(MainActivity::class.java)
 
-    @get:Rule(order = 2)
+    @get:Rule(order = 4)
     val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = launchEffects.effectContext))
 
     @MinSdkTest

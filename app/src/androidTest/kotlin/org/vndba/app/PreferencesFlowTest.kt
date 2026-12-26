@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.view.WindowCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -42,6 +43,7 @@ import org.vndba.data.preferences.model.ThemeMode
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
+import java.io.File
 
 /** The Preferences screen and the theme of the app, on the real graph and the real file. */
 @OptIn(ExperimentalTestApi::class)
@@ -54,11 +56,14 @@ class PreferencesFlowTest {
     @get:Rule(order = 1)
     internal val preferences = PreferencesTestRule()
 
-    /** Order 2, for the same reason as in [LoginFlowTest]. */
+    /** Orders 2 and 3, for the same reasons as in [LoginFlowTest]. */
     @get:Rule(order = 2)
-    val launchEffects = LaunchEffectsRule(MainActivity::class.java)
+    internal val consent = ConsentTestRule()
 
     @get:Rule(order = 3)
+    val launchEffects = LaunchEffectsRule(MainActivity::class.java)
+
+    @get:Rule(order = 4)
     val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = launchEffects.effectContext))
 
     @MinSdkTest
@@ -92,7 +97,7 @@ class PreferencesFlowTest {
                 sexualLevel = SexualLevel.Explicit,
                 violenceLevel = ViolenceLevel.Brutal,
                 resetFiltersAtStartup = true,
-                crashReports = Consent.Unknown,
+                crashReports = Consent.Denied,
             )
         assertEquals(expected, runBlocking { preferences.repository.preferences.first() })
     }
@@ -124,6 +129,28 @@ class PreferencesFlowTest {
                 compose.waitFor(slider(title, labels[stop]))
             }
         }
+    }
+
+    /** The file stands for a report that waits: a debug build takes none, and the stop must delete the folder. */
+    @MinSdkTest
+    @Test
+    fun theSwitchStartsAndStopsPostHog() {
+        val crashReports = switch("Send crash reports")
+        val queue = File(InstrumentationRegistry.getInstrumentation().targetContext.noBackupFilesDir, "ph-queue")
+        openPreferences()
+        compose.waitFor(crashReports and isOff())
+
+        compose.scrollAndClick(crashReports)
+        compose.waitFor(crashReports and isOn())
+        assertEquals(Consent.Granted, consent.stored())
+        compose.waitUntil("the start of PostHog", TIMEOUT_MILLIS) { FakePostHog.configRequests == 1 }
+        queue.mkdirs()
+        File(queue, "waiting.event").writeText("{}")
+
+        compose.scrollAndClick(crashReports)
+        compose.waitFor(crashReports and isOff())
+        assertEquals(Consent.Denied, consent.stored())
+        compose.waitUntil("the deletion of the queue", TIMEOUT_MILLIS) { !queue.exists() }
     }
 
     private fun openPreferences() {
