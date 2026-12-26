@@ -171,7 +171,7 @@ class VndbApi(
                 if (emitted ==
                     settings.maxPages
                 ) {
-                    throw reported(malformed(endpointOf(query.endpoint), PAGE_LIMIT_REASON))
+                    throw reported(NetworkException.Malformed(endpointOf(query.endpoint), PAGE_LIMIT_REASON))
                 }
                 page++
             }
@@ -207,7 +207,7 @@ class VndbApi(
         try {
             json.decodeFromJsonElement(serializer, element)
         } catch (failure: SerializationException) {
-            throw reported(malformed(endpointOf(endpoint), reasonOf(failure)))
+            throw reported(malformed(endpointOf(endpoint), failure))
         }
 
     private fun checkLimits(query: VndbQuery) {
@@ -241,7 +241,7 @@ class VndbApi(
         if (auth is VndbAuth.Token) header(HttpHeaders.Authorization, "Token ${auth.value}")
     }
 
-    /** Reads the typed body. The message of a decoding exception is never read: it can hold a part of the body. */
+    /** Reads the typed body. */
     private suspend fun <T> readBody(
         endpoint: String,
         response: HttpResponse,
@@ -254,11 +254,11 @@ class VndbApi(
         } catch (io: IOException) {
             throw NetworkException.Offline(endpoint, io)
         } catch (failure: ContentConvertException) {
-            throw malformed(endpoint, reasonOf(failure))
+            throw malformed(endpoint, failure)
         } catch (failure: NoTransformationFoundException) {
-            throw malformed(endpoint, reasonOf(failure))
+            throw malformed(endpoint, failure)
         } catch (failure: SerializationException) {
-            throw malformed(endpoint, reasonOf(failure))
+            throw malformed(endpoint, failure)
         }
 
     /**
@@ -277,15 +277,19 @@ class VndbApi(
         return failure
     }
 
+    /**
+     * The reason and the detail come from the cause of [failure] when there is one, otherwise from [failure] itself.
+     * The detail can quote the body: `PhScrub` masks it before a report leaves the device (ADR 0032).
+     */
     private fun malformed(
         endpoint: String,
-        reason: String,
-    ): NetworkException.Malformed = NetworkException.Malformed(endpoint, reason)
+        failure: Throwable,
+    ): NetworkException.Malformed {
+        val source = failure.cause ?: failure
+        return NetworkException.Malformed(endpoint, source::class.simpleName ?: "Unknown", source.message)
+    }
 
     private fun endpointOf(endpoint: VndbEndpoint): String = "POST ${endpoint.path}"
-
-    /** The class name of the cause when there is one, otherwise the class name of the failure itself. */
-    private fun reasonOf(failure: Throwable): String = (failure.cause ?: failure)::class.simpleName ?: "Unknown"
 }
 
 /**

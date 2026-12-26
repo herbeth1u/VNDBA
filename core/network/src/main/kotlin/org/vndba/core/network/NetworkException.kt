@@ -5,7 +5,7 @@ import kotlin.time.Duration
 
 /**
  * The six failures of a call (`API-CLI-13`). [endpoint] is the HTTP method, one space and the path without its query,
- * for example `POST /things`. No message, property or `toString` holds a request header or the token (`L2-I1`).
+ * for example `POST /things`. No message, property or `toString` holds the token or its header (`L2-I1`).
  *
  * `Offline`, `Unauthorized`, `RateLimited` and `Server` are normal outcomes and are [ExpectedFailure]; `Malformed` and
  * `Unknown` are not, so they are the ones that get reported (`ARCH-STATE-20`).
@@ -38,11 +38,17 @@ sealed class NetworkException(
     ) : NetworkException(endpoint, "Server error ($status) for $endpoint"),
         ExpectedFailure
 
-    /** [reason] is the simple class name of the decoding exception, never a part of the response body (`L2-I12`). */
+    /**
+     * [reason] is the simple class name of the decoding exception, [detail] its message. The detail can quote the body.
+     */
     class Malformed(
         endpoint: String,
         val reason: String,
-    ) : NetworkException(endpoint, "Malformed response from $endpoint: $reason")
+        val detail: String? = null,
+    ) : NetworkException(
+            endpoint,
+            "Malformed response from $endpoint: $reason" + detail?.let { ": $it" }.orEmpty(),
+        )
 
     class Unknown(
         endpoint: String,
