@@ -19,8 +19,10 @@ class JsonElementsTest {
         assertEquals("5", jsonElementOf(5.0).toString())
         assertEquals("-5", jsonElementOf(-5.0).toString())
         assertEquals("99.9", jsonElementOf(99.9).toString())
-        assertEquals("9007199254740992", jsonElementOf(9_007_199_254_740_992.0).toString())
+        assertEquals("1000000000000000000", jsonElementOf(1e18).toString())
+        // Above what a `Long` holds.
         assertEquals("1.0E300", jsonElementOf(1e300).toString())
+        assertEquals("-1.0E300", jsonElementOf(-1e300).toString())
     }
 
     @Test
