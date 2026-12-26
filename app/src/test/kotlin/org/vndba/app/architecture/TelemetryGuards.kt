@@ -39,4 +39,11 @@ object TelemetryGuards {
         listOfNotNull(
             "gradle.properties holds vndba.posthogToken (LT-I14)".takeIf { "vndba.posthogToken" in properties },
         )
+
+    /** The app says "a crash reporting tool" (owner, Q13 of lot LT). [strings] is the text of a `strings.xml` file. */
+    fun nameViolations(strings: String): List<String> =
+        strings
+            .lines()
+            .filter { it.contains("posthog", ignoreCase = true) }
+            .map { "a text of the app names PostHog: '${it.trim()}'" }
 }

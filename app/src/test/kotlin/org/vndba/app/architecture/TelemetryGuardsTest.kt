@@ -68,14 +68,16 @@ class TelemetryGuardsTest {
         assertEquals(1, TelemetryGuards.catalogViolations(android).size)
     }
 
+    private fun sourceFiles(isWanted: (File) -> Boolean): List<File> =
+        root
+            .walkTopDown()
+            .onEnter { it == root || (it.name != "build" && !it.name.startsWith(".")) }
+            .filter(isWanted)
+            .toList()
+
     @Test
     fun noRuleOfR8SwitchesTheObfuscationOff() {
-        val rules =
-            root
-                .walkTopDown()
-                .onEnter { it == root || (it.name != "build" && !it.name.startsWith(".")) }
-                .filter { it.extension == "pro" }
-                .toList()
+        val rules = sourceFiles { it.extension == "pro" }
 
         assertTrue("No .pro file was found, so the guard looks at nothing", rules.isNotEmpty())
         assertEquals(none, rules.flatMap { TelemetryGuards.obfuscationViolations(it.readText()) })
@@ -95,5 +97,19 @@ class TelemetryGuardsTest {
     @Test
     fun aCommittedTokenPropertyFails() {
         assertEquals(1, TelemetryGuards.propertyViolations("org.gradle.caching=true\nvndba.posthogToken=phc_x").size)
+    }
+
+    @Test
+    fun noTextOfTheAppNamesPostHog() {
+        val strings = sourceFiles { it.name == "strings.xml" }
+
+        assertTrue("No strings.xml file was found, so the guard looks at nothing", strings.isNotEmpty())
+        assertEquals(none, strings.flatMap { TelemetryGuards.nameViolations(it.readText()) })
+    }
+
+    @Test
+    fun aTextThatNamesPostHogFails() {
+        val sample = "<string name=\"a\">Reports go to POSTHOG</string>\n<string name=\"b\">Reports go to a tool</string>"
+        assertEquals(1, TelemetryGuards.nameViolations(sample).size)
     }
 }
