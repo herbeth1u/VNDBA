@@ -292,7 +292,7 @@ stop():
             PostHog.close()
         deleteQueue()
 ```
-1. The queue is empty when `ph-queue` does not exist or holds no file whose name ends with `.event`, sub-folders included. `flush()` is called again before each look, because PostHog ignores a flush while another one runs: an event written after that one would wait for the timer of the library, 30 s. The first look comes after one `POLL_INTERVAL`, because PostHog writes an event on its own thread. An error captured just before the refusal, and still not written at that look, is not sent. No file of it is left.
+1. The queue is empty when `ph-queue` does not exist or holds no file whose name ends with `.event`, sub-folders included. `flush()` is called again before each look, because PostHog ignores a flush while another one runs: an event written after that one would wait for the timer of the library, 30 s. The first look comes after one `POLL_INTERVAL`, because PostHog writes an event on its own thread. An error captured just before the refusal, and still not written at that look, is not sent: accepted (owner, 2026-12-26). No file of it is left.
 2. `flush()` right after `setup` sends the crash that the previous process left on disk.
 3. A request that was already waiting can still leave 24 to 78 ms after the opt-out. It is accepted, and nothing is done against it: it is not a violation of the choice of the user (owner, Q17).
 4. A cancellation during the wait still runs the `finally` block, then goes on to the caller. Nothing suspends between `setup` and `running = true`, so a start is never left half done.
@@ -389,7 +389,7 @@ Leaks that are accepted (`TEL-5`): a search term in a path or in a sentence, whe
 `flag(key, type)` calls `PostHog.getFeatureFlagResult(key, sendFeatureFlagEvent = false)`, then:
 1. No result gives null.
 2. A result without a payload gives `enabled` when `type` is `Boolean`, and null for any other type. So a simple on/off flag is read with `flag<Boolean>`.
-3. A payload is changed into a `JsonElement` by `jsonElementOf` of `:core:common`: null, a boolean, a text, a number, a list and a map, each into its own kind. A `Double` without decimals whose absolute value is at most 2^53 becomes a whole number, because PostHog gives `5.0` for `5`.
+3. A payload is changed into a `JsonElement` by `jsonElementOf` of `:core:common`: null, a boolean, a text, a number, a list and a map, each into its own kind. A `Double` without decimals becomes a whole number when a `Long` can hold it, because PostHog gives `5.0` for `5`.
 4. The element is decoded with `Json { ignoreUnknownKeys = true }` and `serializer(type)`. Any `Exception` gives null: kotlinx.serialization throws an `IndexOutOfBoundsException` for a list read as a number, and not only its own type.
 5. A payload is read whatever `enabled` is.
 
