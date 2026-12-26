@@ -13,6 +13,7 @@ dependencies {
     implementation(projects.domain.session)
     implementation(projects.domain.web)
     implementation(projects.data.session)
+    implementation(projects.data.config)
     implementation(projects.core.common)
     implementation(projects.core.logging)
     implementation(projects.core.network)

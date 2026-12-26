@@ -262,39 +262,39 @@ fun VnListDetailPlaceholder(modifier: Modifier = Modifier) {
 
 private val previewLastSynced = UiText.Resource(R.string.vnlist_last_synced, persistentListOf("14:32"))
 
+private fun previewState(status: VnListScreenStatus) = VnListUiState(status, tokenPageUrl = "")
+
 private val previewContent =
-    VnListUiState(
-        status = VnListScreenStatus.Content,
+    previewState(VnListScreenStatus.Content).copy(
         count = UiText.Plural(R.plurals.vnlist_count, quantity = 527, args = persistentListOf("527")),
         detail = previewLastSynced,
     )
 
 @PreviewLightDark
 @Composable
-private fun VnListScreenLoading() = PreviewOf(VnListUiState(VnListScreenStatus.Loading))
+private fun VnListScreenLoading() = PreviewOf(previewState(VnListScreenStatus.Loading))
 
 @PreviewLightDark
 @Composable
-private fun VnListScreenNotConnected() = PreviewOf(VnListUiState(VnListScreenStatus.NotConnected))
+private fun VnListScreenNotConnected() = PreviewOf(previewState(VnListScreenStatus.NotConnected))
 
 @PreviewLightDark
 @Composable
-private fun VnListScreenTokenRejected() = PreviewOf(VnListUiState(VnListScreenStatus.TokenRejected))
+private fun VnListScreenTokenRejected() = PreviewOf(previewState(VnListScreenStatus.TokenRejected))
 
 @PreviewLightDark
 @Composable
-private fun VnListScreenEmpty() = PreviewOf(VnListUiState(VnListScreenStatus.Empty))
+private fun VnListScreenEmpty() = PreviewOf(previewState(VnListScreenStatus.Empty))
 
 @PreviewLightDark
 @Composable
-private fun VnListScreenFirstSync() = PreviewOf(VnListUiState(VnListScreenStatus.FirstSync))
+private fun VnListScreenFirstSync() = PreviewOf(previewState(VnListScreenStatus.FirstSync))
 
 @PreviewLightDark
 @Composable
 private fun VnListScreenFirstSyncFailed() =
     PreviewOf(
-        VnListUiState(
-            status = VnListScreenStatus.FirstSyncFailed,
+        previewState(VnListScreenStatus.FirstSyncFailed).copy(
             failure =
                 VnListFailureUi(
                     isOffline = true,

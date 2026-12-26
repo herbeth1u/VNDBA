@@ -22,6 +22,8 @@ import org.vndba.core.common.AppDispatchers
 import org.vndba.core.common.formatTimeOrDateTime
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.errorReportingExceptionHandler
+import org.vndba.data.config.RemoteConfigRepository
+import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Session
 import org.vndba.data.vnlist.VnListRepository
@@ -44,9 +46,11 @@ private const val STOP_TIMEOUT_MS = 5_000L
 private val REFRESH_INDICATOR_MIN: Duration = 500.milliseconds
 
 /** The state of My VN list: the session, the synchronisation and the number of local entries (lot L5). */
+@Suppress("LongParameterList") // The signature is the contract of lot LT.
 class VnListViewModel(
     sessionRepository: SessionRepository,
     vnListRepository: VnListRepository,
+    remoteConfigRepository: RemoteConfigRepository,
     private val syncVnList: SyncVnListUseCase,
     private val clock: Clock,
     errorReporter: ErrorReporter,
@@ -83,7 +87,7 @@ class VnListViewModel(
         }
 
     val uiState: StateFlow<VnListUiState> =
-        combine(content, refreshing) { content, isRefreshing ->
+        combine(content, refreshing, remoteConfigRepository.config) { content, isRefreshing, config ->
             VnListUiState(
                 status = content.status,
                 isRefreshing = isRefreshing && content.canRefresh,
@@ -91,12 +95,14 @@ class VnListViewModel(
                 failure = content.failure,
                 count = content.count,
                 detail = content.detail,
+                tokenPageUrl = config.tokenPageUrl,
             )
         }.flowOn(dispatchers.io)
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                initialValue = VnListUiState(VnListScreenStatus.Loading),
+                initialValue =
+                    VnListUiState(VnListScreenStatus.Loading, tokenPageUrl = RemoteConfig.Default.tokenPageUrl),
             )
 
     /** Pull-to-refresh and the "Retry" buttons. Ignored while a refresh asked by this function runs. */
