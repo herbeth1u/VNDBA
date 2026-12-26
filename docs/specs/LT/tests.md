@@ -48,18 +48,22 @@ The conventions are those of [testing](../../process/testing.md): JUnit 4, `runT
 | `PostHogStopTest.aCancelledStopStillStops` | the same | The caller of `reload()` is cancelled during the wait: the folder is deleted, no request leaves, and a later consent starts PostHog | LT-I2, LT-I12 |
 | `PostHogStopTest.aRefusalAtTheStartDeletesTheQueue` | the same | A `.event` file is in the folder and PostHog never started: the file is deleted, nothing is sent | LT-I2 |
 | `PostHogStopTest.randomChoicesEndOnTheLastOne` | the same | 50 draws of a sequence of 2 to 6 choices, each followed by a `reload()` in its own coroutine: at the end an error arrives when the last choice is `Granted`, and nothing arrives otherwise | LT-I12 |
-| `PostHogFeatureFlagReaderTest.theAnswerOfTheServer` | `core/logging-posthog/src/test/kotlin/org/vndba/core/logging/posthog/PostHogFeatureFlagReaderTest.kt` | A number, a text, a list, a disabled flag with a payload, a flag without one, an absent flag. Then a 500: `reload()` is false. Before any start: false | LT-I8 |
+| `PostHogFeatureFlagReaderTest.theAnswerOfTheServer` | `core/logging-posthog/src/test/kotlin/org/vndba/core/logging/posthog/PostHogFeatureFlagReaderTest.kt` | One answer with every row of [the conversions](#the-conversions-of-a-flag). Then a 500: `reload()` is false. Before any start: `reload()` is false and a flag is null | LT-I8 |
 | `PreferencesRepositoryTest.everyValueSurvivesARestart`, `PreferencesRepositoryTest.withoutAFileEveryPreferenceHasItsDefault` and `PreferencesRepositoryTest.anUnknownValueReadsAsTheDefaultOfItsPreference` (changed) | `data/preferences/src/test/kotlin/org/vndba/data/preferences/PreferencesRepositoryTest.kt` | The existing cases, with `crashReports`: no file gives `Unknown`, each of the three values is read in the next life, an unknown text gives `Unknown` | LT-I1 |
 | `PreferencesRepositoryTest.anUnreadableFileGivesTheDefaultsWithoutAReport` (was `anUnreadableFileGivesTheDefaultsAndIsReported`) | the same | A directory at the path of the file: the defaults, with `Unknown`, nothing reported, and `setCrashReports` throws an `IOException` | LT-I1 |
 | `TelemetryIdRepositoryTest.theIdentifierIsCreatedOnce` | `data/telemetry/src/test/kotlin/org/vndba/data/telemetry/TelemetryIdRepositoryTest.kt` | 20 calls at the same time and the next life give the same UUID of version 4. A stored text that is not a UUID is replaced | LT-I9 |
 | `TelemetryIdRepositoryTest.anUnreadableFileGivesARandomIdentifier` | the same | A directory at the path: a UUID, no exception, nothing reported | LT-I9 |
-| `ConfigFlagTest.theValuesOfEachFlag` | `data/config/src/test/kotlin/org/vndba/data/config/remote/ConfigFlagTest.kt` | The table of [the flags](#the-values-of-the-flags), and the exact set of the 22 keys | LT-I8, `SPEC-16` |
-| `ConfigFlagTest.randomPayloadsNeverThrow` | the same | For each flag, random numbers, texts, lists, maps, `NaN`, infinities and null: no exception, and a value that is accepted is accepted again once stored | LT-I8 |
-| `RemoteConfigRepositoryTest.theDefaults` | `data/config/src/test/kotlin/org/vndba/data/config/RemoteConfigRepositoryTest.kt` | Without a file, `config` equals a `RemoteConfig` whose nine values are written in the test, and `vndbClientSettings()` equals `VndbClientSettings()` | LT-I8, `PREF-1` |
-| `RemoteConfigRepositoryTest.aRefreshStoresEachFlagAlone` | the same | A valid flag is stored, an invalid one keeps its last value, an absent one takes its default. The next life reads the same values | LT-I8 |
+| `ConfigValuesTest.theBoundsOfEachFlag` | `data/config/src/test/kotlin/org/vndba/data/config/model/ConfigValuesTest.kt` | The table of [the bounds](#the-bounds-of-the-flags) through `checked()`; a second `checked()` changes nothing | LT-I8, `SPEC-16` |
+| `ConfigValuesTest.randomValuesGiveAConfigurationThatIsAccepted` | the same | Random values, null included, for the 22 members: `toRemoteConfig()` never throws, each value is in its bounds, and there is at least one wait per retry | LT-I8 |
+| `ConfigRemoteDataSourceTest.eachFlagIsReadWithItsKeyAndItsType` | `data/config/src/test/kotlin/org/vndba/data/config/remote/ConfigRemoteDataSourceTest.kt` | An answer with the exact 22 keys and a different value for each: each member has its value, none is null. A reader that returns false gives null | LT-I8 |
+| `VndbClientSettingsMapperTest.theDefaultsAreThoseOfTheClient` | `data/session/src/test/kotlin/org/vndba/data/session/remote/VndbClientSettingsMapperTest.kt` | `RemoteConfig.Default.vndbClient.toSettings()` equals `VndbClientSettings()` | LT-I8, `PREF-1` |
+| `VndbClientSettingsMapperTest.eachValueReachesItsMember` | the same | Thirteen values that all differ from the defaults: each is in its member, with its unit | LT-I8 |
+| `VndbClientSettingsMapperTest.theProviderReadsTheStoredConfiguration` | the same | The provider that `sessionDataModule` binds, over a stored capacity of 1: `settings().bucketCapacity` is 1. Creating it reads no file | LT-I8, `PROD-7` |
+| `RemoteConfigRepositoryTest.theDefaults` | `data/config/src/test/kotlin/org/vndba/data/config/RemoteConfigRepositoryTest.kt` | Without a file, `config` equals a `RemoteConfig` whose 22 values are written in the test | LT-I8, `PREF-1` |
+| `RemoteConfigRepositoryTest.aRefreshStoresEachFlagAlone` | the same | Over stored values: a valid flag is stored, one out of its bounds and an absent one take their default. A list keeps its order, and an empty one stays empty. The next life reads the same values | LT-I8 |
 | `RemoteConfigRepositoryTest.anUnusableAnswerChangesNothing` | the same | A reader that returns false, then an answer without any of the 22 flags: every stored value stays, and the next `refresh()` asks again. After a success, a third one does not ask | LT-I8 |
 | `RemoteConfigRepositoryTest.theListOfWaitsGoesWithTheRetries` | the same | 5 retries with 3 waits: 3 retries and the waits 2, 4 and 8 s. 0 retries with an empty list: kept | LT-I8 |
-| `RemoteConfigRepositoryTest.anUnreadableFileGivesTheDefaults` | the same | A directory at the path: the defaults, nothing reported. `refresh()` throws an `IOException`, and asks again at the next call | LT-I8 |
+| `RemoteConfigRepositoryTest.anUnreadableFileGivesTheDefaults` | the same | A directory at the path: the defaults, nothing reported. `refresh()` throws an `IOException`, and asks again at the next call. A corrupted file: the defaults, and one report | LT-I8 |
 | `TelemetryKoinControlTest`, `ConfigKoinControlTest` | `src/test/kotlin` of each new `:data` module, at the root of its package | As `PreferencesKoinControlTest`: the module resolves without touching the disk, and fails without `AppInfo` | `PROD-7`, `QUAL-2` |
 | `UpdateTrackingWithConsentUseCaseTest.theConsentIsDispatched` | `domain/telemetry/src/test/kotlin/org/vndba/domain/telemetry/UpdateTrackingWithConsentUseCaseTest.kt` | With `true`: `reload()`, then `refresh()`. With `false`: `reload()` only, so neither the configuration nor the identifier changes | LT-I9 |
 | `AppTelemetrySettingsTest.eachReadIsNew` | `domain/telemetry/src/test/kotlin/org/vndba/domain/telemetry/AppTelemetrySettingsTest.kt` | `Granted` gives true, `Unknown` and `Denied` false. A change of the consent or of the configuration is read by the next call | LT-I1 |
@@ -141,23 +145,42 @@ The instrumented tests use the real graph:
 | `/kana/vn` | the same | `/kana/vn` |
 | an empty text | an empty text | `/` |
 
-### The values of the flags
-| Flag | Accepted, with the stored value | Refused |
+### The conversions of a flag
+| Payload | Read as | Result |
 |---|---|---|
-| `telemetry.error_sample_rate` | 0.5; `"0.5"` gives 0.5; -1 gives 0.0; 7 gives 1.0 | true, `NaN`, `"a"`, null |
-| `telemetry.max_message_chars` | 300; 49 gives 50; 1001 gives 1000; 99.9 gives 99 | `[]`, 2147483648 |
-| `telemetry.max_errors_per_process` | 0; 20; `" 5 "` gives 5 | -1 |
-| `min_supported_app_version` | `5` gives `5.0.0`; `5.1` gives `5.1.0`; `5.0.1-rc1` gives `5.0.1`; `"\"5.0.0\""` gives `5.0.0` | `v5`, `5.0.0.1`, `5.`, an empty text |
+| `5`, `5.0`, `"5"` | `Int` | 5 |
+| `99.9`, `2147483648`, `"a"`, `true`, `[1]` | `Int` | null |
+| `0.5`, `"0.5"`, `5` | `Double` | 0.5, 0.5, 5.0 |
+| `"x"` | `String` | `x` |
+| `5` | `String` | null |
+| `["A", "B"]`, `[]` | `List<String>` | the same |
+| `["A", 1]`, `"A"` | `List<String>` | null |
+| `[2, 4.5]` | `List<Double>` | 2.0 and 4.5 |
+| `{"id": 1, "name": "n", "other": 2}` | a `@Serializable` class with `id: Int` and `name: String` | the object |
+| `{"id": 1}` | the same class | null |
+| `true` | `Boolean` | true |
+| none, flag enabled, then disabled | `Boolean` | true, then false |
+| none, flag enabled | `Int` | null |
+| `7`, on a disabled flag | `Int` | 7 |
+| an absent flag | `Boolean` | null |
+
+### The bounds of the flags
+| Flag | Kept, with the resulting value | Out of bounds: null |
+|---|---|---|
+| `telemetry.error_sample_rate` | 0.5; -1.0 gives 0.0; 7.0 gives 1.0 | - |
+| `telemetry.max_message_chars` | 300; 49 gives 50; 1001 gives 1000 | - |
+| `telemetry.max_errors_per_process` | 0; 20 | -1 |
+| `min_supported_app_version` | `5` gives `5.0.0`; ` 5.1 ` gives `5.1.0`; `5.0.1-rc1` gives `5.0.1` | `v5`, `5.0.0.1`, `5.`, an empty text |
 | `privacy_policy_url` | `https://example.org/p`; `HTTPS://example.org` | `http://example.org`, `https://`, `https://u@example.org`, a text of 2,049 characters |
 | `vndb_token_page_url` | `https://vndb.org/u/tokens`; `https://beta.vndb.org/x` | `https://evilvndb.org`, `https://vndb.org.evil.org` |
-| `genres` | `["A", 1, " ", "B"]` gives `["A","B"]`; the same as a text | `[]`, `[1]`, `A` |
+| `genres` | `["A", " ", "B"]` gives `["A", "B"]` | `[]`, `[" "]` |
 | `vndb_list_fresh_seconds` | 60 | 59 |
 | `vndb_list_full_read_seconds` | 3600 | 3599 |
-| `vndb_backoff_seconds` | `[2, 4, 8]`; `"[0.5]"`; `[]` | `[0]`, `[2, "a"]`, 2 |
+| `vndb_backoff_seconds` | `[2.0, 4.0, 8.0]`; `[0.5]`; `[]` | `[0.0]`, `[2.0, -1.0]`, `[2147484.0]` |
 | `vndb_max_error_body_chars`, `vndb_max_retries`, `vndb_max_retry_after_seconds` | 0 | -1 |
-| the six other integer keys | 1 | 0 |
-| `vndb_connect_timeout_seconds`, `vndb_socket_timeout_seconds` | 0.001 | 0, 2147484 |
-| `vndb_call_timeout_seconds` | 0, 0.001 | -1, 0.0005 |
+| the six other `Int` keys | 1 | 0 |
+| `vndb_connect_timeout_seconds`, `vndb_socket_timeout_seconds` | 0.001 | 0.0, 2147484.0 |
+| `vndb_call_timeout_seconds` | 0.0, 0.001 | -1.0, 0.0005 |
 
 ### The guards
 Each is a pure function on a text in `TelemetryGuards.kt`, beside the test, with a sample that fails.
@@ -182,7 +205,8 @@ Each is a pure function on a text in `TelemetryGuards.kt`, beside the test, with
 | A crash without a network | one report at the next start with a network | `PostHogCrashTest.aCrashIsStoredThenSentAtTheNextStart` |
 | The report of an unreadable store reads this store | no loop: an `IOException` of these three stores is not reported | `PreferencesRepositoryTest.anUnreadableFileGivesTheDefaultsWithoutAReport` |
 | The quota of the flags is reached | every stored value stays | `RemoteConfigRepositoryTest.anUnusableAnswerChangesNothing` |
-| The owner deletes every flag | the last values stay on the devices that have them | the same. To go back to a default, the owner sets its value |
+| The owner deletes one flag | its default applies after the next read | `RemoteConfigRepositoryTest.aRefreshStoresEachFlagAlone` |
+| The owner deletes the 22 flags | the last values stay on the devices that have them | `RemoteConfigRepositoryTest.anUnusableAnswerChangesNothing` |
 | The privacy page is moved | the flag gives the new address, to those who accepted only. The old address must stay | none: accepted, written in `operations.md` |
 | No browser on the device | what `openCustomTab` of L5 does | none: accepted, unchanged code |
 | Font scale 2 on a screen of 320x640 | the text scrolls, the two buttons stay visible | criterion 8 |

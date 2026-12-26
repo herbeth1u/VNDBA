@@ -31,7 +31,8 @@ Out:
 | `:support:vndbclient`, `:support:vndbtesting` | the settings read at the first use | none |
 | `:data:preferences` | the consent | none |
 | `:data:telemetry` (new, pure JVM) | everything | `:core:common`, `:core:info`, `:core:logging` |
-| `:data:config` (new, pure JVM) | everything | the same, and `:support:vndbclient` |
+| `:data:config` (new, pure JVM) | everything | the same |
+| `:data:session` | hands the remote settings to the VNDB client | `:data:config` |
 | `:data:vnlist` | the ages are given by the caller | none |
 | `:domain:telemetry` (new, pure JVM) | everything | `:data:preferences`, `:data:config`, `:data:telemetry`, `:core:logging` |
 | `:domain:vnlist` | reads the two ages | `:data:config` |
@@ -69,6 +70,8 @@ One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4.
 | Q12 | Do the specifications show the screens? | Yes. Each screen that a lot creates or changes has images, rendered from a Compose prototype that is not committed. It becomes the rule `SPEC-18` | owner, 2026-12-26 |
 | Q13 | Does the app name PostHog to the user? | No: the texts of the app say "a crash reporting tool". The privacy policy page keeps the name and the two addresses | owner, 2026-12-26 |
 | Q14 | Where is the consent stored? | In `:data:preferences`, as `UserPreferences.crashReports`. No module `:data:consent`. The anonymous identifier stays in `:data:telemetry`. This amends `TEL-15` and ADR 0031 | owner, 2026-12-26 |
+| Q15 | How does the code read a flag? | `reader.flag<T>(key)`, which returns the converted value or null. A flag that is absent, not convertible or out of its bounds gives its default | owner, 2026-12-26 |
+| Q16 | How do the remote settings reach the VNDB client? | They are plain values of `RemoteConfig`, read through `config` like the others. `:data:session` hands them to the client, and `:data:config` depends on no `:support` module | owner, 2026-12-26 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.
@@ -102,6 +105,7 @@ The owner validates these by merging the pull request that holds this specificat
 - A search term can be in the message of an error. It is accepted (`TEL-5`), and both the Welcome screen and the policy say it.
 - `PostHogContext` and `httpClient` are internal to the library, without a guarantee. The version is pinned, and the tests of step 4 are replayed at each upgrade.
 - A crash before PostHog has started is lost.
+- `:data:vnlist`, `:data:vndetails`, `:data:vncards` and `:data:stats` use `VndbApi` and get its settings only because `:data:session` is loaded. `AppModuleTest` fails if it is not.
 - A wrong remote value of the VNDB client can slow the app or exceed the limit of VNDB. The owner tries a value in the test project first.
 - The privacy page is a promise. It is changed before the data that is sent.
 - The retention of one year is the one of the events on the free plan. The page says "one year"; if PostHog says otherwise in the project, the page is corrected in step 7.

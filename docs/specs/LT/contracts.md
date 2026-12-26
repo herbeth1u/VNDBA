@@ -78,23 +78,27 @@ interface TelemetrySettings {
     suspend fun anonymousId(): String
 }
 
-/** One flag of the last answer of the server. [payload] is null when the flag has none or one that is not JSON. */
-class FeatureFlag(
-    val payload: Any?,
-)
-
+/** The flags of the server, already converted to the type that the caller wants. */
 interface FeatureFlagReader {
     /** Asks the server for every flag, in one request. False when no usable answer came, or when the backend is stopped. Never throws, except a cancellation. */
     suspend fun reload(): Boolean
 
-    /** The flag of the last answer, or null when the answer does not have it. A disabled flag is returned like any other. */
-    fun flag(key: String): FeatureFlag?
+    /** What the extension [flag] calls. */
+    fun <T : Any> flag(key: String, type: KType): T?
 }
+
+/**
+ * The value of the flag [key] in the last answer, as a [T]: `Boolean`, `Int`, `Double`, `String`, a `List` of them, or a
+ * `@Serializable` class for a JSON object. Null when the flag is absent or when its value is not a [T]. Never throws.
+ */
+inline fun <reified T : Any> FeatureFlagReader.flag(key: String): T? = flag(key, typeOf<T>())
 ```
 Guarantees:
 1. `AppErrorReporter.reload()` of `:app` calls `reload()` of every bound `Analytics`, in the order of the list, in a debug build too. `AppErrorReporter.capture` does not change.
-2. `RecordingErrorReporter` of `:core:testing` gets `var reloads: Int = 0` (private setter), increased by `reload()`. `FakeAnalytics` of `:app` gets the same.
-3. The KDoc sentences "`reload()` is not here yet: it arrives with the telemetry lot that needs it." are deleted.
+2. The call is `reader.flag<Int>("my_number")`, `reader.flag<MySettings>("my_object")` or `reader.flag<Boolean>("my_feature") == true`. The function with the reified type is an extension, because Kotlin does not allow `inline` on a member of an interface.
+3. `FakeFeatureFlagReader(var answer: Map<String, Any>? = null)` is added to `:core:testing`, in `TestDoubles.kt`: `reload()` returns `answer != null`, and `flag` returns the value of the key when it is an instance of the class of `type`, null otherwise.
+4. `RecordingErrorReporter` of `:core:testing` gets `var reloads: Int = 0` (private setter), increased by `reload()`. `FakeAnalytics` of `:app` gets the same.
+5. The KDoc sentences "`reload()` is not here yet: it arrives with the telemetry lot that needs it." are deleted.
 
 ### 3. The masking of `:core:logging`
 Module `:core:logging`, package `org.vndba.core.logging.scrub`, files `core/logging/src/main/kotlin/org/vndba/core/logging/scrub/PhScrub.kt` and `PhThrottle.kt`.
@@ -191,7 +195,7 @@ Guarantees:
 2. `settings` and `httpClient` are `Lazy`, and are read at the first `reload()` or `capture()`, never in the constructor. Without it, Koin has a cycle: `ErrorReporter` needs `PostHogAnalytics`, which needs `TelemetrySettings`, whose stores need `ErrorReporter`.
 3. The module does not bind `PostHogOptions`, `TelemetrySettings`, `AppInfo` or `AppDispatchers`: `:app` and `:domain:telemetry` do.
 
-Its `build.gradle.kts`: `api(projects.core.logging)`, `implementation` of `projects.core.common`, `projects.core.info`, `projects.core.network`, `libs.posthog`, `libs.koin.core`; `testImplementation` of `projects.core.testing`, `libs.mockwebserver3`, `libs.koin.test`, `libs.koin.test.junit4`, `libs.kotlinx.coroutines.test`.
+Its `build.gradle.kts`: `api(projects.core.logging)`, `implementation` of `projects.core.common`, `projects.core.info`, `projects.core.network`, `libs.posthog`, `libs.kotlinx.serialization.json`, `libs.koin.core`, and the plugin `libs.plugins.kotlin.serialization` for the sample class of its tests; `testImplementation` of `projects.core.testing`, `libs.mockwebserver3`, `libs.koin.test`, `libs.koin.test.junit4`, `libs.kotlinx.coroutines.test`.
 
 ### 6. The consent in `:data:preferences`
 The consent is a preference like the others. Module `:data:preferences`, files in `data/preferences/src/main/kotlin/org/vndba/data/preferences/`, all changed: `model/UserPreferences.kt`, `PreferencesRepository.kt`, `PreferencesDataModule.kt`, `datastore/PreferenceKeys.kt`, `datastore/PreferenceMapping.kt`, `datastore/PreferencesDataStoreDataSource.kt`.
@@ -232,7 +236,17 @@ class TelemetryIdRepository internal constructor(
 // TelemetryDataModule.kt
 val telemetryDataModule: Module
 ```
-Internal: `datastore/TelemetryDataStoreDataSource.kt`, `datastore/TelemetryDataStoreFactory.kt`, `internal const val TELEMETRY_STORE_SCOPE = "telemetry-store"`, `internal const val TELEMETRY_FILE_NAME = "telemetry.preferences_pb"`.
+```kotlin
+// datastore/TelemetryDataStoreDataSource.kt
+internal class TelemetryDataStoreDataSource(private val store: DataStore<Preferences>) {
+    /** The stored text, or null when there is none or when the file cannot be read. */
+    suspend fun anonymousId(): String?
+
+    /** In one edit: keeps the valid UUID that is there, or else writes [candidate]. Returns what the file holds. Throws an `IOException` when the file cannot be written. */
+    suspend fun keepOrStore(candidate: String): String
+}
+```
+Internal: `datastore/TelemetryDataStoreFactory.kt`, `internal const val TELEMETRY_STORE_SCOPE = "telemetry-store"`, `internal const val TELEMETRY_FILE_NAME = "telemetry.preferences_pb"`.
 
 ### 8. The remote configuration, `:data:config` (new module)
 Package `org.vndba.data.config`, files in `data/config/src/main/kotlin/org/vndba/data/config/`.
@@ -249,12 +263,31 @@ data class RemoteConfig(
     val genres: List<String>,
     val listFreshSeconds: Int,
     val listFullReadSeconds: Int,
+    val vndbClient: VndbClientConfig,
 ) {
     companion object {
         /** The only definition of these defaults. The values are in the table "The flags" of behaviour.md. */
         val Default: RemoteConfig
     }
 }
+
+// model/VndbClientConfig.kt
+/** The settings of the VNDB client, as plain values. `:data:config` does not know the client. */
+data class VndbClientConfig(
+    val bucketCapacity: Int,
+    val bucketRefillMs: Int,
+    val maxRetries: Int,
+    val backoffSeconds: List<Double>,
+    val maxRetryAfterSeconds: Int,
+    val maxPages: Int,
+    val maxResultsPerPage: Int,
+    val maxFilterPredicates: Int,
+    val maxIdsInOr: Int,
+    val connectTimeoutSeconds: Double,
+    val socketTimeoutSeconds: Double,
+    val callTimeoutSeconds: Double,
+    val maxErrorBodyChars: Int,
+)
 
 // RemoteConfigRepository.kt
 class RemoteConfigRepository internal constructor(
@@ -266,38 +299,48 @@ class RemoteConfigRepository internal constructor(
 
     /** Reads the flags of the server once per process and stores them. Throws an `IOException` when the file cannot be written. */
     suspend fun refresh()
-
-    internal suspend fun vndbClientSettings(): VndbClientSettings
 }
 
 // ConfigDataModule.kt
 val configDataModule: Module
 ```
-`configDataModule` also binds `single<VndbClientSettingsProvider> { VndbClientSettingsProvider { get<RemoteConfigRepository>().vndbClientSettings() } }`, with the repository read inside the lambda.
-
-Internal: `remote/ConfigRemoteDataSource.kt`, `remote/ConfigFlag.kt` (the 22 flags and their decoding), `remote/JsonTexts.kt` (a list of texts or of numbers to and from a JSON text), `datastore/ConfigDataStoreDataSource.kt`, `datastore/ConfigDataStoreFactory.kt`, `internal const val CONFIG_STORE_SCOPE = "config-store"`, `internal const val CONFIG_FILE_NAME = "config.preferences_pb"`. `kotlinx.serialization` is imported in the package `remote` only (architecture test 17).
+The internal classes:
 ```kotlin
-// remote/ConfigFlag.kt
-internal class ConfigFlag<T : Any>(
-    val key: String,
-    val storeKey: Preferences.Key<T>,
-    /** The value to store, or null when the payload is invalid. */
-    val decode: (Any?) -> T?,
-)
+// model/ConfigValues.kt
+/** The 22 values of an answer or of the file, one nullable member per flag, in the order of the table "The flags". Null: no usable value. */
+internal data class ConfigValues(/* 22 members, for example */ val errorSampleRate: Double?) {
+    /** True when every member is null. */
+    val isEmpty: Boolean
 
-internal sealed interface FlagState {
-    data object Absent : FlagState
-    data object Invalid : FlagState
-    data class Valid(val value: Any) : FlagState
+    /** The same values, null in place of each one that is out of its bounds. */
+    fun checked(): ConfigValues
+
+    /** A complete configuration: the default in place of each null. */
+    fun toRemoteConfig(): RemoteConfig
 }
 
 // remote/ConfigRemoteDataSource.kt
 internal class ConfigRemoteDataSource(private val flags: FeatureFlagReader) {
-    /** The state of each of the 22 flags, or null when the server gave no usable answer. */
-    suspend fun fetch(): Map<ConfigFlag<*>, FlagState>?
+    /** One `flag<T>` per key of the table "The flags", then `checked()`. Null when the server gave no usable answer. */
+    suspend fun fetch(): ConfigValues?
 }
+
+// datastore/ConfigDataStoreDataSource.kt
+internal class ConfigDataStoreDataSource(private val store: DataStore<Preferences>) {
+    /** Always emits a complete configuration: each value is the stored one, or else its default. Never fails on an `IOException`. */
+    val config: Flow<RemoteConfig>
+
+    /** In one edit: writes each value that is not null, and removes the key of each null. Throws an `IOException` when the file cannot be written. */
+    suspend fun replace(values: ConfigValues)
+}
+
+// datastore/ConfigKeys.kt
+/** The 22 keys of the file. No other file names them. */
+internal object ConfigKeys
 ```
-The module depends on `:core:common`, `:core:info`, `:core:logging` and `:support:vndbclient` (`implementation`, `ARCH-DEP-10`).
+Also internal: `datastore/ConfigDataStoreFactory.kt`, `internal const val CONFIG_STORE_SCOPE = "config-store"`, `internal const val CONFIG_FILE_NAME = "config.preferences_pb"`. The package `remote` does not import DataStore, and the package `datastore` does not import `remote`: `ConfigValues` is what they share. How `config` falls back is in [behaviour](behaviour.md#the-stored-configuration).
+
+The module depends on `:core:common`, `:core:info` and `:core:logging`. It does not depend on a `:support` module.
 
 ### 9. The settings of the VNDB client, read when it is first used
 Module `:support:vndbclient`, files `VndbClientSettingsProvider.kt` (created), `VndbApi.kt` and `VndbClientModule.kt` (changed), in `support/vndbclient/src/main/kotlin/org/vndba/support/vndbclient/`.
@@ -341,8 +384,20 @@ fun createVndbApi(
 Guarantees:
 1. `query`, `pages`, `get` and `decode` keep their signatures. The settings and the bucket are those of the first use, until the process ends.
 2. The two checks of the limits of `pages` now throw at the first collection of the flow, not at the call.
-3. `vndbClientModule` no longer binds `VndbClientSettings`. It passes `settingsProvider = get()`, which `configDataModule` binds. `liveVndbModule` of `:support:vndbtesting` binds `VndbClientSettingsProvider { VndbClientSettings() }`. `FakeVndbServer` builds `VndbApi(get(), get(), VndbConnector { VndbConnection(settings, get()) })` and no longer binds `settings`.
-4. The KDoc of `VndbFilter.kt` that names `VndbApi.settings.maxIdsInOr` names `VndbApi.settings().maxIdsInOr`.
+3. `vndbClientModule` no longer binds `VndbClientSettings`. It passes `settingsProvider = get()`, which `sessionDataModule` binds. The four other `:data` modules that use `VndbApi` do not bind it: in the app, `:data:session` is always loaded, and `AppModuleTest` fails if it is not. `liveVndbModule` of `:support:vndbtesting` binds `VndbClientSettingsProvider { VndbClientSettings() }`. `FakeVndbServer` builds `VndbApi(get(), get(), VndbConnector { VndbConnection(settings, get()) })` and no longer binds `settings`.
+4. The bridge is in `:data:session`, the one module that sees both `:support:vndbclient` and `:data:config`. `SessionRepository` does not change. `sessionDataModule` gets `includes(vndbClientModule, configDataModule)` and this definition, which reads no file when it is created (`PROD-7`):
+```kotlin
+// SessionDataModule.kt
+single<VndbClientSettingsProvider> {
+    val repository = get<RemoteConfigRepository>()
+    VndbClientSettingsProvider { repository.config.first().vndbClient.toSettings() }
+}
+
+// remote/VndbClientSettingsMapper.kt (created)
+/** The same thirteen values, with a `Duration` for each time. */
+internal fun VndbClientConfig.toSettings(): VndbClientSettings
+```
+5. The KDoc of `VndbFilter.kt` that names `VndbApi.settings.maxIdsInOr` names `VndbApi.settings().maxIdsInOr`.
 
 ### 10. The ages of the synchronisation
 Module `:data:vnlist`, file `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/model/VnListSyncAges.kt`:
@@ -506,7 +561,7 @@ Every later instrumented test that starts `MainActivity` uses `ConsentTestRule` 
 | LT-I5 | A crash gives one fatal event, on disk before the previous crash handler runs, and sent at the latest at the next start | `PostHogCrashTest` in [tests](tests.md#tests) |
 | LT-I6 | No text of an HTTP body, no VNDB token and no VNDB account identifier is in an event | `NetworkExceptionTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
 | LT-I7 | A debug build installs no crash handler of PostHog and gives no error to a backend | `PostHogStartTest`, `AppErrorReporterTest` in [tests](tests.md#tests) |
-| LT-I8 | An absent, invalid or unreachable remote value gives the last stored value, or else the default | `RemoteConfigRepositoryTest`, `ConfigFlagTest` in [tests](tests.md#tests) |
+| LT-I8 | `config` always gives a complete configuration that every reader accepts. A flag that is absent or not usable gives its default. Without a usable answer, the stored values stay | `RemoteConfigRepositoryTest`, `ConfigValuesTest`, `VndbClientSettingsMapperTest` in [tests](tests.md#tests) |
 | LT-I9 | A refusal never changes the stored remote configuration nor the anonymous identifier | `UpdateTrackingWithConsentUseCaseTest` in [tests](tests.md#tests) |
 | LT-I10 | At most `telemetry.max_errors_per_process` non-fatal events are accepted per process, and a fatal one always is | `PhThrottleTest` in [tests](tests.md#tests) |
 | LT-I11 | The splash waits for the stored consent only, never for PostHog | `AppViewModelTest` in [tests](tests.md#tests) |
