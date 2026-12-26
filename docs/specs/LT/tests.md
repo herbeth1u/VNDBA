@@ -7,7 +7,7 @@ Status: draft, last reviewed 2026-12-26
 | Level | Decision | Tests and step, or reason |
 |---|---|---|
 | Architecture tests | Planned | The existing rules run on the new modules, and the rule 23 is added with its sample (step 4) |
-| Guards | Planned | `TelemetryGuardsTest` (step 3 and step 4), `PostHogTokenRulesTest` (step 5), `checkModuleGraph` and `checkComposeStability` on the new modules (step 6) |
+| Guards | Planned | `TelemetryGuardsTest` (step 3, step 4 and step 6), `PostHogTokenRulesTest` (step 5), `checkModuleGraph` and `checkComposeStability` on the new modules (step 6) |
 | JVM unit tests | Planned | The masking and the throttle (step 2), PostHog against a local server (step 4), the stores, the flags and the use cases (step 5), the ViewModels (step 6) |
 | DAO tests on the JVM | Not planned | The lot has no table. The storage is DataStore, tested on real files by the JVM unit tests |
 | Koin tests | Planned | `AppModuleTest` and the negative controls of the three `:data` modules (step 5), then the Welcome screen (step 6) |
@@ -168,6 +168,7 @@ Each is a pure function on a text in `TelemetryGuards.kt`, beside the test, with
 | The version | `gradle/libs.versions.toml` has no line `posthog = "7.4.4"`, or contains `posthog-android` | 4 |
 | The obfuscation | a line of a `.pro` file of the repository, without what follows `#`, contains `-dontobfuscate` | 4 |
 | The property | `gradle.properties` contains `vndba.posthogToken` | 4 |
+| The name | a `strings.xml` file of the repository contains `posthog`, in any case (Q13) | 6 |
 
 ## Edge cases
 | Case | Expected behaviour | Test |
