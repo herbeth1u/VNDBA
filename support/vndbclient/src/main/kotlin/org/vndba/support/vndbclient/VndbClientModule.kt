@@ -14,8 +14,8 @@ import kotlin.time.Duration
 const val VNDB_OKHTTP_CLIENT: String = "vndb"
 
 /**
- * The Koin module of the VNDB client. Nothing here makes a request when it is created (`PROD-7`). Telemetry lot T5
- * replaces the binding of [VndbClientSettings] by one that reads the remote configuration.
+ * The Koin module of the VNDB client. Nothing here makes a request or reads a file when it is created (`PROD-7`).
+ * `:data:session` binds the [VndbClientSettingsProvider], which reads the remote configuration of `:data:config`.
  *
  * The `User-Agent` is `VNDBA/` followed by `versionName` and nothing else (`API-OVR-8`). `HttpLogSink` must be bound
  * by the app; it is read in debug builds only.
@@ -23,7 +23,6 @@ const val VNDB_OKHTTP_CLIENT: String = "vndb"
 val vndbClientModule: Module =
     module {
         single { VndbConfig() }
-        single { VndbClientSettings() }
         single(named(VNDB_OKHTTP_CLIENT)) {
             // The timeouts of `VndbClientSettings` are carried by the Ktor plugin; the call timeout of the client is
             // zero (none), so that the plugin's own request timeout is the only one.
@@ -43,7 +42,7 @@ val vndbClientModule: Module =
                 okHttpClient = get(named(VNDB_OKHTTP_CLIENT)),
                 errorReporter = get(),
                 config = get(),
-                settings = get(),
+                settingsProvider = get(),
                 logging = logging,
             )
         }

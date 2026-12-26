@@ -15,7 +15,9 @@ import org.koin.dsl.module
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.FeatureFlagReader
 import org.vndba.core.testing.FakeAppInfo
+import org.vndba.core.testing.FakeFeatureFlagReader
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.data.session.model.Account
@@ -46,6 +48,7 @@ class SessionKoinControlTest {
                     single<AppInfo> { FakeAppInfo(dataStoreDirectory = directory) }
                     single<AppDispatchers> { TestAppDispatchers(UnconfinedTestDispatcher(testScheduler)) }
                     single<ErrorReporter> { RecordingErrorReporter() }
+                    single<FeatureFlagReader> { FakeFeatureFlagReader() }
                     single<Aead> { aead }
                 }
             val application = koinApplication { modules(sessionDataModule, fakes) }

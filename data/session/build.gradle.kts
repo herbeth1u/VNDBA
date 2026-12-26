@@ -14,6 +14,8 @@ dependencies {
     // `api`: `Flow` is in the public signatures.
     api(libs.kotlinx.coroutines.core)
 
+    // The remote settings of the VNDB client, which this module hands to it.
+    implementation(projects.data.config)
     // `implementation`: no consumer sees `VndbApi`, a filter or a query.
     implementation(projects.support.vndbclient)
     // The session file, encrypted as a whole by the `Aead` that `:app` provides (`SEC-1`, ADR 0025).

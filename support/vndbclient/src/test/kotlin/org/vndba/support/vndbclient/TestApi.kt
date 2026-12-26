@@ -3,6 +3,7 @@ package org.vndba.support.vndbclient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.request.HttpRequestData
+import kotlinx.coroutines.runBlocking
 import org.koin.dsl.koinApplication
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.testing.RecordingErrorReporter
@@ -33,6 +34,8 @@ fun testApi(
             modules(server.module)
         }
     val api = application.koin.get<VndbApi>()
+    // The first use connects, and the connector asks Koin for the `HttpCaller`: it must be done before the end.
+    runBlocking { api.settings() }
     application.close()
     return TestApi(api, server.engine, reporter)
 }

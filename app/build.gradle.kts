@@ -6,8 +6,16 @@ plugins {
     alias(libs.plugins.room3)
 }
 
+// TEL-10: public by design, the same in every published build. Only `vndba.posthogToken`, on the machine of the owner,
+// replaces it.
+val postHogProductionToken = "phc_uCmr9y2RJG5h56vZQmNmBvMMiFsMbHszmYudj5yywgPD"
+
 android {
     namespace = "org.vndba.app"
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "org.vndba.app"
@@ -15,6 +23,14 @@ android {
         versionCode = 50000
         versionName = "5.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val token =
+            resolvePostHogToken(
+                production = postHogProductionToken,
+                override = providers.gradleProperty(POSTHOG_TOKEN_PROPERTY).orNull,
+                isCi = providers.environmentVariable("CI").orNull == "true",
+            )
+        buildConfigField("String", "POSTHOG_TOKEN", "\"$token\"")
     }
 
     // `android.util.Log` returns default values on the JVM, so a unit test can run the debug branch of AppErrorReporter.
@@ -37,6 +53,7 @@ dependencies {
     implementation(projects.feature.login)
     implementation(projects.domain.designsystem)
     implementation(projects.domain.vnlist)
+    implementation(projects.domain.telemetry)
     implementation(projects.data.vnlist)
     // The startup reaction of `AppViewModel` reads the session (ARCH-STATE-17).
     implementation(projects.data.session)
@@ -48,6 +65,7 @@ dependencies {
     implementation(projects.core.network)
     implementation(projects.core.info)
     implementation(projects.core.logging)
+    implementation(projects.core.loggingPosthog)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen)

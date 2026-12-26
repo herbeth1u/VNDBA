@@ -10,16 +10,20 @@ import org.vndba.core.network.createOkHttpClient
 import org.vndba.core.testing.FakeAppInfo
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.support.vndbclient.VNDB_OKHTTP_CLIENT
+import org.vndba.support.vndbclient.VndbClientSettings
+import org.vndba.support.vndbclient.VndbClientSettingsProvider
 import kotlin.time.Duration
 
 /**
  * The real VNDB of a contract test (`API-TEST-3`), loaded after the real Koin module. It gives only what `:app`
- * provides, and an HTTP client with a test `User-Agent`: Koin builds the `VndbApi` with the code of the app (TEST-13).
+ * provides, the default settings, and an HTTP client with a test `User-Agent`: Koin builds the `VndbApi` with the code
+ * of the app (TEST-13).
  */
 fun liveVndbModule(): Module =
     module {
         single<AppInfo> { FakeAppInfo() }
         single<ErrorReporter> { RecordingErrorReporter() }
+        single<VndbClientSettingsProvider> { VndbClientSettingsProvider { VndbClientSettings() } }
         single(named(VNDB_OKHTTP_CLIENT)) {
             createOkHttpClient(userAgent = "VNDBA-contract-test", callTimeout = Duration.ZERO)
         }

@@ -158,7 +158,7 @@ class VndbClientSettingsTest {
                     okHttpClient = cleartextClient(),
                     errorReporter = RecordingErrorReporter(),
                     config = VndbConfig(server.url("/kana").toString().trimEnd('/')),
-                    settings = VndbClientSettings(socketTimeout = 300.milliseconds),
+                    settingsProvider = { VndbClientSettings(socketTimeout = 300.milliseconds) },
                 )
             val elapsed =
                 measureTime {
