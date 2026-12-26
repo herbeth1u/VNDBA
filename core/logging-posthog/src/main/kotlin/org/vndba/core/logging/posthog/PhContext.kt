@@ -18,5 +18,6 @@ internal class PhContext(
     /** Read at each event: the user can change the language while the app runs. */
     override fun getDynamicContext(): Map<String, Any> = mapOf("\$locale" to Locale.getDefault().toLanguageTag())
 
+    /** Required by the interface. Empty on purpose: the name and the version of the PostHog library are not sent. */
     override fun getSdkInfo(): Map<String, Any> = emptyMap()
 }
