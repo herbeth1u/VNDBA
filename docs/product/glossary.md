@@ -27,7 +27,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 ## Project terms
 | Term | Meaning |
 |---|---|
-| Lot | A unit of work of the roadmap (L0 to L16, LP, LA, LL, T1 to T6). One or more discussions and one or more pull requests per lot. See the [roadmap](../roadmap.md) and [lots](../process/lots.md). |
+| Lot | A unit of work of the roadmap (L0 to L16, LP, LA, LE, LT). One or more discussions and one or more pull requests per lot. See the [roadmap](../roadmap.md) and [lots](../process/lots.md). |
 | Spike | A throwaway prototype made to measure a decision. A spike is never copied into the repository as is. |
 | Root | One of the top-level module groups: `:app`, `:feature`, `:domain`, `:data`, `:support`, `:core`. |
 | Route | A composable that owns the ViewModel, collects `uiState` and calls a Screen. Named `XxxRoute`. |

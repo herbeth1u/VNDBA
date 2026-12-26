@@ -57,7 +57,7 @@ Conventions used in all documents:
 ## Roadmap and process
 | Document | Answers |
 |---|---|
-| [roadmap.md](roadmap.md) | The ordered lots L0 to L16, LP, LA, LL and T1 to T6, dependencies, critical path, gates and their status |
+| [roadmap.md](roadmap.md) | The ordered lots L0 to L16, LP, LA, LE and LT, dependencies, critical path, gates and their status |
 | [process/workflow.md](process/workflow.md) | Hybrid workflow, discussions per lot, branches, commits, pull requests, review checklist, definition of done |
 | [process/lots.md](process/lots.md) | Per lot: scope, modules, questions to specify, acceptance criteria, tests, gates, risks |
 | [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written and stored (one folder of seven files per lot), the determinism rules and checks, corrections during a lot, the start-of-lot prompt |
@@ -70,22 +70,18 @@ Conventions used in all documents:
 | [../.claude/skills/README.md](../.claude/skills/README.md) | The project skills (`new-module`, `new-screen`, `vndb-api`, `add-dependency`, `lot-workflow`, `review-against-rules`, `resolve-review-threads`, `vndba-specs`) and how they are kept in sync |
 
 ## Telemetry
-The code is not written yet; lots T1 to T6 are scheduled in the roadmap.
+The telemetry is one lot, LT.
 
 | Document | Answers |
 |---|---|
-| [telemetry/README.md](telemetry/README.md) | Index of the telemetry documents, reading order, status of each lot |
+| [telemetry/README.md](telemetry/README.md) | Index of the telemetry documents, reading order, status |
 | [telemetry/00-foundation.md](telemetry/00-foundation.md) | Rules `TEL-1` to `TEL-17`, vocabulary, modules, consent workflow, local storage, invariants, global parameters |
-| [telemetry/lot-1.md](telemetry/lot-1.md) | Masking of exception messages, normalised HTTP errors, volume guard (T1) |
-| [telemetry/lot-2.md](telemetry/lot-2.md) | Consent, welcome screen, `ErrorReporter` contract (T2) |
-| [telemetry/lot-3.md](telemetry/lot-3.md) | PostHog adapter, crash capture (T3) |
-| [telemetry/lot-4.md](telemetry/lot-4.md) | Withdrawal of consent: DRAIN then DROP (T4) |
-| [telemetry/lot-5.md](telemetry/lot-5.md) | Remote configuration by feature flags (T5) |
-| [telemetry/lot-6.md](telemetry/lot-6.md) | F-Droid delivery and trace deobfuscation (T6) |
-| [telemetry/acceptance.md](telemetry/acceptance.md) | Acceptance recipe: cases R1 to R20, properties P1 to P5 |
+| [specs/LT/README.md](specs/LT/README.md) | The specification of the lot: consent, crash reports, remote configuration, privacy policy |
+| [lot-1](telemetry/lot-1.md), [lot-2](telemetry/lot-2.md), [lot-3](telemetry/lot-3.md), [lot-4](telemetry/lot-4.md), [lot-5](telemetry/lot-5.md), [lot-6](telemetry/lot-6.md), [acceptance](telemetry/acceptance.md) | The first design of the lots, superseded |
 | [decisions/0014-telemetry.md](decisions/0014-telemetry.md) | Decision record: PostHog Cloud EU, core artifact behind a wrapper, opt-in only |
 | [decisions/0015-consent-flow-and-welcome-screen.md](decisions/0015-consent-flow-and-welcome-screen.md) | Decision record: consent repository, use case and welcome screen |
 | [decisions/0016-one-okhttpclient-per-library.md](decisions/0016-one-okhttpclient-per-library.md) | Decision record: one `OkHttpClient` per library, built by a factory |
+| [decisions/0032-telemetry-in-one-lot.md](decisions/0032-telemetry-in-one-lot.md) | Decision record: one lot, the volume limit, the test build, the consent in the preferences, the settings of the VNDB client |
 
 ## Reading order for a new contributor
 1. [AGENTS.md](../AGENTS.md) and [product/overview.md](product/overview.md).

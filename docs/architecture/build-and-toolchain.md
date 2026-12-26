@@ -79,7 +79,7 @@ kotlin.code.style=official
 ## R8 and reproducibility
 Status: Measured on a spike. To redo on the real app (lot L0 for the skeleton, lot L16 for the app).
 - R8 default obfuscation is on. `proguard-rules.pro` has `-keepattributes SourceFile,LineNumberTable`, `-renamesourcefileattribute SourceFile` and the one Room rule of `ARCH-DATA-9`. No other keep rule was needed for Navigation 3 keys, Room, Koin, Ktor, Coil, DataStore and PostHog.
-- `mapping.txt` is kept for every release (used to read crash traces with R8 `retrace`; the chain is in the telemetry lot T6). `-dontobfuscate` is forbidden.
+- `mapping.txt` is kept for every release (used to read crash traces with R8 `retrace`; the procedure is in `docs/telemetry/operations.md`). `-dontobfuscate` is forbidden.
 - Reproducibility was proven on a small app: two `assembleRelease` builds were byte-identical across two Windows folders, Windows against Linux, and JDK 21 only (same size, 1,137,200 bytes, in the last run).
 - The only source of non-determinism found was the "Dependency metadata" block of the APK signing block, removed by `dependenciesInfo { includeInApk = false; includeInBundle = false }`. The F-Droid scanner also flags that block.
 - `vcsInfo.include = false` is a precaution, not tested with a Git repository.

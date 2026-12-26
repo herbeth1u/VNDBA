@@ -1,7 +1,7 @@
 # ADR 0014: Telemetry: PostHog Cloud EU through the core artifact behind a wrapper, opt-in only
 
 Purpose: record the choice of the telemetry back end and its principles: PostHog Cloud EU, core artifact behind a project wrapper, opt-in only, public project token, remote configuration by one feature flag per property, other crash reporters dropped.
-Status: Accepted
+Status: Accepted. Amended by [0032](0032-telemetry-in-one-lot.md)
 Date: 2026-12-14
 
 ## Context
