@@ -48,6 +48,9 @@ A model of the nine rules in Python, with the corpus and 200,000 random messages
 - With the rules of the first design, 27,343 messages of 200,000 changed at the second pass: the expression 6 stops at the `>` of `?<query>`, so the second pass added a `>`. With the two exceptions of [maskUrl](behaviour.md#maskurl-and-maskpath), none of 200,000 changed.
 - When the parts are separated by a space, no sensitive value was left. When they are glued, 32 messages kept a JWT, because `\b` does not match between two letters. The leak is accepted.
 
+### P5 The screens
+The images of [behaviour](behaviour.md#the-welcome-screen) are rendered by `android preview render` from a prototype that is not committed, on 2026-12-26. The first rendering showed two defects, corrected in the text: at the font scale 2 the labels of the two buttons broke in the middle of the word, and the link was not aligned with the text above it.
+
 ## Rejected options
 | Option | Why it is rejected |
 |---|---|

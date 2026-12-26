@@ -1,7 +1,7 @@
 # Writing specifications
 
 Purpose: explain how a lot specification is written so that two implementers reach the same result, how a complex question is answered before it is specified, and how the specification is stored and checked.
-Status: draft for 5.0.0, last reviewed 2026-12-23
+Status: draft for 5.0.0, last reviewed 2026-12-26
 
 ## Rules
 | ID | Rule | Status |
@@ -14,7 +14,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-23
 | SPEC-6 | Merging a specification validates it: every fact in the six reading files is Decided. A figure carries its unit and the word `Measured`, with "emulator, indicative" when taken on an emulator. The words `Recommended` and `Open` appear only in `references.md`. | Decided |
 | SPEC-7 | The language is English. A specification contains no secret and no personal data. | Decided |
 | SPEC-8 | During a lot, the implementer corrects a document only for an indisputable error, proven by a test, a repeated measurement, the code, or a contradiction between two documents. At the slightest doubt, ask the owner first. See [Corrections during a lot](#corrections-during-a-lot-spec-8). | Decided |
-| SPEC-9 | A specification is a folder of seven files with fixed names, fixed `##` titles and a fixed order, copied from [`docs/specs/_template/`](../specs/_template/README.md). A section with nothing to say contains `Not applicable: <reason>`. A section is never removed, renamed or invented, and the titles of a published specification never change. | Decided |
+| SPEC-9 | A specification is a folder of seven files, with an `images/` folder when `SPEC-18` applies. The files have fixed names, fixed `##` titles and a fixed order, copied from [`docs/specs/_template/`](../specs/_template/README.md). A section with nothing to say contains `Not applicable: <reason>`. A section is never removed, renamed or invented, and the titles of a published specification never change. | Decided |
 | SPEC-10 | Everything the implementation needs is written exactly: module names, packages, file paths, identifiers, signatures with their visibility, parameter names, default values, keys, labels, thresholds with unit and with the bound stated as inclusive or exclusive, and orders. The implementer is left no choice. A list whose order has no meaning is sorted alphabetically. | Decided |
 | SPEC-11 | No open point blocks the implementation at merge. What the owner can answer is answered before the pull request (`SPEC-3`). What remains is written in one of two forms, one per line: `Deferred to <lot>: <question>. Until then: <exact behaviour>.` or `Confirm at implementation: <what to read>. Rule: <how to decide>. Fallback: <value>.` | Decided |
 | SPEC-12 | Every step of `steps.md` is numbered in execution order and has a `Files:` line (path, then created, changed or deleted), a `Symbols:` line when it writes code, and a `Done when:` line (a command that passes or an observable result). Documentation steps come first. | Recommended |
@@ -23,6 +23,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-23
 | SPEC-15 | Every test of a lot is planned in its specification, at every level. The section "Tests" of `tests.md` starts with the table `### Test levels`: one row per level of the [test pyramid](testing.md#test-pyramid), in the same order, each `Planned` with its step or `Not planned` with its reason (see [Planning the test levels](#planning-the-test-levels-spec-15)). A level is never left out and never deferred to the implementation. | Decided |
 | SPEC-16 | For every parameter of `behaviour.md`, the specification considers the remote configuration (`PREF-1`, `TEL-7`). A value that the owner could want to change without a release (a frequency, an age, a limit, a URL) becomes a remote key with its local default. In doubt, the owner is asked (`SPEC-3`). A parameter that stays a constant has its reason in "Parameters". Until telemetry lot T5 is merged, a remote key is a constant, and an open point of [telemetry lot 5](../telemetry/lot-5.md#open-points) lists it. | Decided (owner, 2026-12-23, review of the pull request 190) |
 | SPEC-17 | Pseudo-code names the real coroutine function (`launch`, `async`, `withContext`, `coroutineScope`). For every coroutine that a lot starts, `behaviour.md` states its scope, the context passed, its dispatcher and where its failure goes (`ARCH-STATE-18`, `ARCH-STATE-19`). | Decided (owner, 2026-12-23, review of the pull request 190) |
+| SPEC-18 | A lot that creates or changes a screen shows it. `behaviour.md` holds one image of the screen in the light theme and one in the dark theme, and, for a new screen, one at the font scale 2 on 320x640 dp. The images are PNG files in `docs/specs/<lot-id>/images/`, rendered from a throwaway Compose prototype with `VndbaTheme(dynamicColor = false)` and the final texts. The prototype is never committed. When an image and the text differ, the text wins, and a defect that an image shows is corrected in the text before the pull request. | Decided (owner, 2026-12-26, review of the pull request 206) |
 
 ## Deterministic lots
 A lot is a unit that can be started, finished and checked alone.

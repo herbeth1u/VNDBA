@@ -65,6 +65,7 @@ One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4.
 | Q9 | Which bounds for the remote numbers of VNDB? | A minimum and no maximum: 60 s for the fresh age, 3,600 s for the full read | owner, 2026-12-26 |
 | Q10 | How is the real service tested? | With a local release build on the test project, through a Gradle property. No shell application. CI and F-Droid always use the production token | owner, 2026-12-26 |
 | Q11 | Which tests go beyond the JVM? | Instrumented Compose tests on both emulators of the CI, and one journey. No Robolectric | owner, 2026-12-26 |
+| Q12 | Do the specifications show the screens? | Yes. Each screen that a lot creates or changes has images, rendered from a Compose prototype that is not committed. It becomes the rule `SPEC-18` | owner, 2026-12-26 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.

@@ -30,6 +30,7 @@ Do this before writing `tests.md`, for every lot. "Tests required" in `docs/proc
 ## 4. Write
 Copy `docs/specs/_template` to `docs/specs/<lot-id>`, then fill `contracts.md`, `behaviour.md`, `tests.md`, `steps.md`, `README.md` and `references.md`, in this order. The rules are `SPEC-9` to `SPEC-13` and `SPEC-15`. In practice:
 - Write every name, path, signature, key, label, default value, threshold and order in full. Use pseudo-code for a step with branches, and tables for cases.
+- Render every screen that the lot creates or changes and add its images (`SPEC-18`). Write the prototype in a Git worktree outside the project, render it with `android preview render`, look at each image, and correct the text when it shows a defect.
 - Look for the edge cases that nobody has seen: zero, maximum, empty, negative, old data, bounds plus and minus one.
 - The decision record and the amended rules are the first step of `steps.md`, not files of the specification pull request.
 - There is no size limit: the specification is as long as it needs to be complete.
