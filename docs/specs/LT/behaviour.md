@@ -49,7 +49,7 @@ The bottom bar is a `Surface` that holds a `Row`, centred, 640 dp wide at most, 
 | `welcome_consent_message` | VNDBA can send crash and error reports. Nothing is sent unless you accept, and the app works the same if you decline. |
 | `welcome_consent_sent` | Sent: app and Android versions, device model, language, a random identifier and the technical trace. The error message is filtered but can still contain a search term. |
 | `welcome_consent_never_sent` | Never sent: your VNDB token, your account, your list, or how you use the app. |
-| `welcome_consent_recipient` | Reports go to PostHog, on servers in the EU. Your IP address is not stored. |
+| `welcome_consent_recipient` | Reports go to a crash reporting tool, on servers in the EU. Your IP address is not stored. |
 | `welcome_consent_change` | You can change this at any time in Settings, Preferences. |
 | `welcome_privacy_policy` | Privacy policy |
 | `welcome_decline` | Decline |
@@ -72,7 +72,7 @@ Its rows, in order:
 | Row | Control | Texts |
 |---|---|---|
 | Section title | `PreferenceSection` | `preferences_section_privacy`: "Privacy" |
-| Switch | `SwitchPreference`, checked when the stored consent is `Granted` | `preferences_crash_reports`: "Send crash reports". `preferences_crash_reports_description`: "Sends the app and Android versions, the device model, the language, a random identifier and the technical trace to PostHog when an error happens" |
+| Switch | `SwitchPreference`, checked when the stored consent is `Granted` | `preferences_crash_reports`: "Send crash reports". `preferences_crash_reports_description`: "Sends the app and Android versions, the device model, the language, a random identifier and the technical trace to a crash reporting tool when an error happens" |
 | Link | `LinkPreference`: a `ListItem` with `onClick`, whose whole row is the target, with the role `Button` | `preferences_privacy_policy`: "Privacy policy". `preferences_privacy_policy_description`: "Opens a web page" |
 
 The switch stores `Granted` or `Denied` at once, through the same queue of writes as the other rows. A failed write leaves the switch where it was and shows "The change could not be saved". No dialog, no progress indicator: the stop of PostHog runs behind the screen.
