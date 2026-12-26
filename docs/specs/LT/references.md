@@ -84,6 +84,7 @@ Read with kotlinx.serialization 1.13.0, on 2026-12-26, for seven bodies that hol
 
 ## Sources
 Read on 2026-12-26, except the source code of PostHog 7.4.4 (`com.posthog:posthog` sources, Maven Central).
+- [PostHog, scopes of the API](https://posthog.com/docs/api/scopes) and [API overview](https://posthog.com/docs/api): the scope `feature_flag:write`, and the host `https://eu.posthog.com` of the private API. The body of the request that creates a flag could not be read, so it is a point to confirm.
 - [PostHog, events retention](https://posthog.com/docs/data/events-retention): one year on the free plan. The retention of the errors is not given on its own.
 - [PostHog, data storage and privacy](https://posthog.com/docs/privacy/data-storage): "Discard client IP data" in the settings of the project.
 - [VNDB, privacy policy and licensing](https://vndb.org/d17): the address that the page links to.
