@@ -1,5 +1,6 @@
 package org.vndba.core.network
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,5 +27,14 @@ class NetworkExceptionTest {
 
         expected.forEach { assertTrue("${it::class.simpleName} must be an ExpectedFailure", it is ExpectedFailure) }
         unexpected.forEach { assertFalse("${it::class.simpleName} must not be an ExpectedFailure", it is ExpectedFailure) }
+    }
+
+    @Test
+    fun theMessagesAreComplete() {
+        val endpoint = "POST /vn"
+
+        assertEquals("Unexpected status 418 for POST /vn: text", NetworkException.Unknown(endpoint, 418, "text").message)
+        assertEquals("Malformed response from POST /vn: Reason: detail", NetworkException.Malformed(endpoint, "Reason", "detail").message)
+        assertEquals("Malformed response from POST /vn: Reason", NetworkException.Malformed(endpoint, "Reason").message)
     }
 }

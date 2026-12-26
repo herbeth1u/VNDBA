@@ -30,6 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.scrub.PhScrub
 import org.vndba.core.network.NetworkException
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.bodyJson
@@ -166,6 +167,9 @@ class VndbApiTest {
                         t.reporter.captured.flatMap { listOf(it.toString(), it.message.orEmpty()) }
                 texts.forEach { assertFalse("'$it' holds the token", it.contains(secret)) }
             }
+            val notJson = api { respond("a body", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/html")) }
+            val malformed = failureOf { notJson.api.query<Item>(query, auth) } as NetworkException.Malformed
+            assertFalse("'$malformed' holds the token", malformed.toString().contains(secret))
             val get = api { respond("", HttpStatusCode.Unauthorized) }
             val failure = failureOf { get.api.get<Item>("/authinfo", auth = auth) }
             assertFalse(failure.toString().contains(secret))
@@ -285,17 +289,17 @@ class VndbApiTest {
         }
 
     @Test
-    fun malformedCarriesNoPartOfTheBody() =
+    fun malformedKeepsTheMessageOfTheDecoder() =
         runTest {
             val marker = "SECRETBODY"
             listOf("""{"results":[{"id":"$marker"}],"more":false}""", "not json $marker", """{"results":"$marker"}""").forEach { body ->
                 val t = api { jsonResponse(body) }
                 val failure = failureOf { t.api.query<Item>(query) } as NetworkException.Malformed
                 assertNull(failure.cause)
-                val texts =
-                    listOf(failure.message.orEmpty(), failure.reason, failure.endpoint, failure.toString()) +
-                        t.reporter.captured.flatMap { listOf(it.toString(), it.message.orEmpty(), it.cause?.toString().orEmpty()) }
-                texts.forEach { assertFalse("'$it' holds a part of the body", it.contains(marker)) }
+                assertEquals("JsonDecodingException", failure.reason)
+                assertTrue("'${failure.detail}' is not the message of the decoder", failure.detail.orEmpty().contains("JSON input:"))
+                val masked = PhScrub.message(failure.message, 300).orEmpty()
+                assertFalse("'$masked' holds a part of the body", masked.contains(marker))
             }
         }
 
