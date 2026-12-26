@@ -56,9 +56,9 @@ internal suspend fun <T> TestScope.configLife(
 /** An answer with the 22 flags. Every value is valid, and differs from its default and from the others of its type. */
 internal val EVERY_FLAG: Map<String, Any> =
     mapOf(
-        "telemetry.error_sample_rate" to 0.5,
-        "telemetry.max_message_chars" to 101,
-        "telemetry.max_errors_per_process" to 102,
+        "telemetry_error_sample_rate" to 0.5,
+        "telemetry_max_message_chars" to 101,
+        "telemetry_max_errors_per_process" to 102,
         "min_supported_app_version" to "5.1.0",
         "privacy_policy_url" to "https://example.org/privacy",
         "vndb_token_page_url" to "https://beta.vndb.org/tokens",

@@ -12,9 +12,9 @@ internal class ConfigRemoteDataSource(
     suspend fun fetch(): ConfigValues? {
         if (!flags.reload()) return null
         return ConfigValues(
-            errorSampleRate = flags.flag<Double>("telemetry.error_sample_rate"),
-            maxMessageChars = flags.flag<Int>("telemetry.max_message_chars"),
-            maxErrorsPerProcess = flags.flag<Int>("telemetry.max_errors_per_process"),
+            errorSampleRate = flags.flag<Double>("telemetry_error_sample_rate"),
+            maxMessageChars = flags.flag<Int>("telemetry_max_message_chars"),
+            maxErrorsPerProcess = flags.flag<Int>("telemetry_max_errors_per_process"),
             minSupportedAppVersion = flags.flag<String>("min_supported_app_version"),
             privacyPolicyUrl = flags.flag<String>("privacy_policy_url"),
             tokenPageUrl = flags.flag<String>("vndb_token_page_url"),

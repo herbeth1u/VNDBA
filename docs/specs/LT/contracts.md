@@ -575,7 +575,7 @@ Every later instrumented test that starts `MainActivity` uses `ConsentTestRule` 
 | LT-I7 | A debug build installs no crash handler of PostHog and gives no error to a backend | `PostHogStartTest`, `AppErrorReporterTest` in [tests](tests.md#tests) |
 | LT-I8 | `config` always gives a complete configuration that every reader accepts. A flag that is absent or not usable gives its default. Without a usable answer, the stored values stay | `RemoteConfigRepositoryTest`, `ConfigValuesTest`, `VndbClientSettingsMapperTest` in [tests](tests.md#tests) |
 | LT-I9 | A refusal never changes the stored remote configuration nor the anonymous identifier | `UpdateTrackingWithConsentUseCaseTest` in [tests](tests.md#tests) |
-| LT-I10 | At most `telemetry.max_errors_per_process` non-fatal events are accepted per process, and a fatal one always is | `PhThrottleTest` in [tests](tests.md#tests) |
+| LT-I10 | At most `telemetry_max_errors_per_process` non-fatal events are accepted per process, and a fatal one always is | `PhThrottleTest` in [tests](tests.md#tests) |
 | LT-I11 | The splash waits for the stored consent only, never for PostHog | `AppViewModelTest` in [tests](tests.md#tests) |
 | LT-I12 | After any sequence of choices, the state of PostHog follows the last stored one | `PostHogStopTest` in [tests](tests.md#tests) |
 | LT-I13 | `com.posthog` is imported in `:core:logging-posthog` only, and `posthog-android` is nowhere | `ArchitectureTest`, `TelemetryGuardsTest` in [tests](tests.md#tests) |

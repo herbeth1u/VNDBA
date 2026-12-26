@@ -40,9 +40,9 @@ Status: Decided (mechanism, cache and keys).
 | Flag key | Payload | Default | Used by |
 |---|---|---|---|
 | `genres` | list of tag names | the list below | Tags tab (Genres), lot L9 |
-| `telemetry.error_sample_rate` | number from 0.0 to 1.0 | 1.0 | Sampling of non-fatal error reports, [LT](../specs/LT/behaviour.md#the-flags) |
-| `telemetry.max_message_chars` | number, integer from 50 to 1000 | 300 | Length of a masked error message, [LT](../specs/LT/behaviour.md#the-flags) |
-| `telemetry.max_errors_per_process` | integer, at least 0 | 20 | Non-fatal error reports per process, [LT](../specs/LT/behaviour.md#the-flags) |
+| `telemetry_error_sample_rate` | number from 0.0 to 1.0 | 1.0 | Sampling of non-fatal error reports, [LT](../specs/LT/behaviour.md#the-flags) |
+| `telemetry_max_message_chars` | number, integer from 50 to 1000 | 300 | Length of a masked error message, [LT](../specs/LT/behaviour.md#the-flags) |
+| `telemetry_max_errors_per_process` | integer, at least 0 | 20 | Non-fatal error reports per process, [LT](../specs/LT/behaviour.md#the-flags) |
 | `min_supported_app_version` | text `major.minor.patch`, or none | none | No consumer yet, [LT](../specs/LT/behaviour.md#the-flags). Concerns the whole application, hence no `telemetry.` prefix. |
 | `privacy_policy_url` | text, an absolute `https` URL | `https://herbeth1u.github.io/VNDBA/privacy/` | Link of the welcome screen and of the Preferences row, opened in a custom tab. [LT](../specs/LT/behaviour.md#the-flags) |
 | `vndb_token_page_url` | text, an absolute `https` URL on `vndb.org` or one of its subdomains | `https://vndb.org/u/tokens` | The page that creates a VNDB token, opened from Login and My VN list. [LT](../specs/LT/behaviour.md#the-flags) |

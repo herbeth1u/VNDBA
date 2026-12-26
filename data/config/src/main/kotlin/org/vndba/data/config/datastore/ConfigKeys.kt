@@ -9,9 +9,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
  * the users. The two lists are texts with one entry per line.
  */
 internal object ConfigKeys {
-    val ERROR_SAMPLE_RATE = doublePreferencesKey("telemetry.error_sample_rate")
-    val MAX_MESSAGE_CHARS = intPreferencesKey("telemetry.max_message_chars")
-    val MAX_ERRORS_PER_PROCESS = intPreferencesKey("telemetry.max_errors_per_process")
+    val ERROR_SAMPLE_RATE = doublePreferencesKey("telemetry_error_sample_rate")
+    val MAX_MESSAGE_CHARS = intPreferencesKey("telemetry_max_message_chars")
+    val MAX_ERRORS_PER_PROCESS = intPreferencesKey("telemetry_max_errors_per_process")
     val MIN_SUPPORTED_APP_VERSION = stringPreferencesKey("min_supported_app_version")
     val PRIVACY_POLICY_URL = stringPreferencesKey("privacy_policy_url")
     val TOKEN_PAGE_URL = stringPreferencesKey("vndb_token_page_url")

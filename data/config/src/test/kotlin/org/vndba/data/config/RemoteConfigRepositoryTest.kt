@@ -105,9 +105,9 @@ class RemoteConfigRepositoryTest {
 
             val default = RemoteConfig.Default
             val answer =
-                EVERY_FLAG - "telemetry.max_message_chars" - "min_supported_app_version" +
+                EVERY_FLAG - "telemetry_max_message_chars" - "min_supported_app_version" +
                     mapOf(
-                        "telemetry.max_errors_per_process" to 7,
+                        "telemetry_max_errors_per_process" to 7,
                         "vndb_list_fresh_seconds" to 59,
                         "genres" to emptyList<String>(),
                         "vndb_max_pages" to "not a number",

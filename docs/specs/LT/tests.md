@@ -175,9 +175,9 @@ The instrumented tests use the real graph:
 ### The bounds of the flags
 | Flag | Kept, with the resulting value | Out of bounds: null |
 |---|---|---|
-| `telemetry.error_sample_rate` | 0.5; -1.0 gives 0.0; 7.0 gives 1.0 | - |
-| `telemetry.max_message_chars` | 300; 49 gives 50; 1001 gives 1000 | - |
-| `telemetry.max_errors_per_process` | 0; 20 | -1 |
+| `telemetry_error_sample_rate` | 0.5; -1.0 gives 0.0; 7.0 gives 1.0 | - |
+| `telemetry_max_message_chars` | 300; 49 gives 50; 1001 gives 1000 | - |
+| `telemetry_max_errors_per_process` | 0; 20 | -1 |
 | `min_supported_app_version` | `5` gives `5.0.0`; ` 5.1 ` gives `5.1.0`; `5.0.1-rc1` gives `5.0.1` | `v5`, `5.0.0.1`, `5.`, an empty text |
 | `privacy_policy_url` | `https://example.org/p`; `HTTPS://example.org` | `http://example.org`, `https://`, `https://u@example.org`, a text of 2,049 characters |
 | `vndb_token_page_url` | `https://vndb.org/u/tokens`; `https://beta.vndb.org/x` | `https://evilvndb.org`, `https://vndb.org.evil.org` |
@@ -246,7 +246,7 @@ On API 37.2, with a local release build that reports to the test project: `./gra
 | R4 | `am force-stop` | no event |
 | R5 | Accept, decline, accept in one process, then `am crash` | one event, with the same person as in R2 |
 | R6 | The frames of R2, read with `retrace` and the `mapping.txt` of the build | the names of the source code. If `am crash` gives system frames only, the trace of any error of the app is used |
-| R7 | `telemetry.max_message_chars` set to 50 in the test project, wait 5 minutes, two starts | the message of the next crash has 50 characters at most |
+| R7 | `telemetry_max_message_chars` set to 50 in the test project, wait 5 minutes, two starts | the message of the next crash has 50 characters at most |
 | R8 | "Exception autocapture" switched off, wait 10 minutes, two starts, `am crash` | nothing received. Switched on again: received. The delay seen is written in `operations.md` |
 
 ## Measurements
