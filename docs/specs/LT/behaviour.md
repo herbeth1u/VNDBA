@@ -58,7 +58,7 @@ The bottom bar is a `Surface` that holds a `Row`, centred, 640 dp wide at most, 
 
 The link opens `uiState.privacyPolicyUrl` with `Context.openCustomTab` in `WelcomeRoute`. The Welcome screen stays behind it.
 
-`WelcomeScreen.kt` has four previews, each on a phone: `WelcomeScreenPreview` with `@PreviewLightDark` (two), `WelcomeScreenLargeFont` with `fontScale = 2f`, and `WelcomeScreenSaving` with `canChoose = false`. The previews use `android.R.color.darker_gray` for both icons.
+`WelcomeScreen.kt` has four previews, each on a phone: `WelcomeScreenPreview` with `@PreviewLightDark` (two), `WelcomeScreenLargeFont` with `fontScale = 2f`, and `WelcomeScreenSaving` with `canChoose = false`. The previews use `android.R.drawable.ic_menu_gallery` for both icons.
 
 ### The Preferences screen
 A sixth section, after "My VN list". The images show the end of the screen, with the switch on.
