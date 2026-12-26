@@ -82,4 +82,27 @@ internal class PostHogFeatureFlagReaderTest {
             postHog.server.flags = { FakePostHogServer.answer("{}", code = 500) }
             assertFalse("after an error of the server", postHog.flagReader.reload())
         }
+
+    /** One request gives every flag. The second reload and the stop wait for what a read would have sent. */
+    @Test
+    fun readingAFlagSendsNoRequest() =
+        runBlocking {
+            postHog.server.flags = { FakePostHogServer.answer(answerOf(listOf(Flag("five", "5"), Flag("on", null)))) }
+            postHog.accept()
+            assertTrue(postHog.flagReader.reload())
+
+            repeat(3) {
+                assertRead<Int>("five" to 5, "absent" to null)
+                assertRead<Boolean>("on" to true)
+            }
+
+            assertTrue(postHog.flagReader.reload())
+            postHog.refuse()
+            // PostHog asks for its own configuration when it starts.
+            val paths =
+                postHog.server.requests
+                    .map { it.path }
+                    .filter { it != CONFIG_PATH }
+            assertEquals("one request per reload, none per read", listOf(FLAGS_PATH, FLAGS_PATH), paths)
+        }
 }
