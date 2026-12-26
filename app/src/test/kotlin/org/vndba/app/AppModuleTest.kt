@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -18,7 +19,8 @@ import org.koin.test.verify.verify
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
-import org.vndba.core.network.HttpCaller
+import org.vndba.core.logging.FeatureFlagReader
+import org.vndba.core.logging.TelemetrySettings
 import org.vndba.core.testing.FakeAppInfo
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.data.preferences.PreferencesRepository
@@ -36,6 +38,7 @@ import org.vndba.data.vnlist.VnListDao
 import org.vndba.data.vnlist.VnListRow
 import org.vndba.domain.session.LogInUseCase
 import org.vndba.domain.session.LogOutUseCase
+import org.vndba.domain.telemetry.UpdateTrackingWithConsentUseCase
 import org.vndba.domain.vnlist.SyncVnListUseCase
 import org.vndba.feature.explore.ExploreViewModel
 import org.vndba.feature.login.LoginViewModel
@@ -45,6 +48,7 @@ import org.vndba.feature.settings.SettingsViewModel
 import org.vndba.feature.vnlist.VnListViewModel
 import java.nio.file.Files
 import java.time.Clock
+import kotlin.reflect.KClass
 
 /**
  * QUAL-2: Koin is checked by the manual "resolve everything" test (mandatory) and by `Module.verify()`, and a negative
@@ -183,6 +187,13 @@ class AppModuleTest {
         koin.get<SettingsViewModel>()
         koin.get<LoginViewModel>()
         koin.get<PreferencesViewModel>()
+        // The telemetry.
+        koin.get<UpdateTrackingWithConsentUseCase>()
+        koin.get<TelemetrySettings>()
+        koin.get<FeatureFlagReader>()
+        assertEquals("one backend", 1, koin.getAll<Analytics>().size)
+        // The four other `:data` modules that use `VndbApi` rely on `:data:session` for it.
+        assertNotNull(koin.get<Any>(vndbClientClass("VndbClientSettingsProvider")))
         koin.close()
     }
 
@@ -191,12 +202,13 @@ class AppModuleTest {
     fun theSessionGraphResolvesWithoutTouchingTheDisk() {
         val parent = Files.createTempDirectory("vndba-app-module").toFile()
         val directory = parent.resolve("datastore")
+        val noBackupDirectory = parent.resolve("no-backup")
         val koin =
             koinApplication {
                 allowOverride(true)
                 modules(appModule)
                 modules(testOverrides)
-                modules(module { single<AppInfo> { FakeAppInfo(dataStoreDirectory = directory) } })
+                modules(module { single<AppInfo> { FakeAppInfo(dataStoreDirectory = directory, noBackupDirectory = noBackupDirectory) } })
             }.koin
         try {
             koin.get<SessionRepository>()
@@ -212,6 +224,7 @@ class AppModuleTest {
             // The real cipher: a Keystore call would throw, because the JVM has no Android Keystore.
             assertTrue(koin.get<Aead>() is AndroidKeystoreAead)
             assertFalse(directory.exists())
+            assertFalse(noBackupDirectory.exists())
         } finally {
             koin.close()
             parent.deleteRecursively()
@@ -239,12 +252,15 @@ class AppModuleTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test
     fun theAppModuleVerifies() {
-        // `verify()` reads the constructors, not the definitions. Three definitions build an argument themselves, and that
-        // argument is deliberately not a Koin type (errata E11 of lot L4): the DataStore of the session and the one of the
-        // preferences, which no other class may open, and the `HttpCaller` of the VNDB client.
-        // `everythingThatTheAppModuleDeclaresResolves` runs the three.
-        appModule.verify(extraTypes = listOf(DataStore::class, HttpCaller::class))
+        // `verify()` reads the constructors, not the definitions. Some definitions build an argument themselves, and that
+        // argument is deliberately not a Koin type (errata E11 of lot L4): the four DataStores (session, preferences,
+        // telemetry, configuration), which no other class may open, the connector of the VNDB client, and the two lazy
+        // parameters of the PostHog backend. `everythingThatTheAppModuleDeclaresResolves` runs them all.
+        appModule.verify(extraTypes = listOf(DataStore::class, vndbClientClass("VndbConnector"), Lazy::class))
     }
+
+    /** `:app` cannot import `:support:vndbclient` (ARCH-DEP-10), which is on its runtime classpath. */
+    private fun vndbClientClass(name: String): KClass<*> = Class.forName("org.vndba.support.vndbclient.$name").kotlin
 
     // The negative controls of the includes live in `:data:vnlist` (`VnListKoinControlTest`): the constructor of
     // `VnListRepository` is internal (`L2-I16`), so only that module can name it (errata E9).

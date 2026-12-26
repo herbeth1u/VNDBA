@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -22,6 +23,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,15 +36,21 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import org.koin.core.qualifier.named
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.scrub.PhScrub
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.FakeAppInfo
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.bodyJson
 import org.vndba.core.testing.jsonResponse
 import org.vndba.support.vndbmodel.Page
 import org.vndba.support.vndbmodel.VnId
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -481,6 +494,74 @@ class VndbApiTest {
             assertRejected { t.api.query<Item>(vnQuery(SAMPLE_FIELDS, anyOfIds(ids, maxIds = 1001))) }
             assertEquals(1, t.requests.size)
             assertTrue(t.reporter.captured.isEmpty())
+        }
+
+    /** The real module over an `OkHttpClient` that answers without a network. */
+    @Test
+    fun theClientConnectsAtTheFirstUse() =
+        runTest {
+            val answered = AtomicInteger()
+            val reads = AtomicInteger()
+            val offline =
+                Interceptor { chain ->
+                    answered.incrementAndGet()
+                    Response
+                        .Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .header("Content-Type", "application/json")
+                        .body(EMPTY_PAGE.toResponseBody("application/json".toMediaType()))
+                        .build()
+                }
+            var answer = CompletableDeferred<VndbClientSettings>()
+            val edges =
+                module {
+                    single<AppInfo> { FakeAppInfo() }
+                    single<ErrorReporter> { RecordingErrorReporter() }
+                    single(named(VNDB_OKHTTP_CLIENT)) { OkHttpClient.Builder().addInterceptor(offline).build() }
+                    single<VndbClientSettingsProvider> {
+                        VndbClientSettingsProvider {
+                            reads.incrementAndGet()
+                            answer.await()
+                        }
+                    }
+                }
+            val application = koinApplication { modules(vndbClientModule, edges) }
+            try {
+                val api = application.koin.get<VndbApi>()
+                assertEquals("resolving reads nothing", 0, reads.get())
+
+                answer.completeExceptionally(IllegalStateException("no settings"))
+                val failure = runCatching { api.query<Item>(query) }.exceptionOrNull()
+                assertEquals("no settings", failure?.message)
+                assertEquals(0, answered.get())
+
+                answer = CompletableDeferred()
+                val calls = List(10) { launch { api.query<Item>(query) } }
+                runCurrent()
+                assertEquals("the ten calls wait for one read", 2, reads.get())
+                answer.complete(VndbClientSettings(maxPages = 7))
+                calls.joinAll()
+
+                assertEquals(10, answered.get())
+                assertEquals(7, api.settings().maxPages)
+                assertEquals(2, reads.get())
+            } finally {
+                application.close()
+            }
+        }
+
+    @Test
+    fun pagesAreCheckedWhenTheyAreCollected() =
+        runTest {
+            val t = api { jsonResponse(EMPTY_PAGE) }
+
+            val pages = t.api.pages<Item>(vnQuery(SAMPLE_FIELDS, results = 101))
+
+            assertRejected { pages.toList() }
+            assertTrue(t.requests.isEmpty())
         }
 
     private suspend fun assertRejected(block: suspend () -> Any?) {

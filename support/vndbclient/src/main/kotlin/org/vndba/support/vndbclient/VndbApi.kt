@@ -17,6 +17,8 @@ import io.ktor.util.reflect.TypeInfo
 import io.ktor.util.reflect.typeInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -33,6 +35,7 @@ import org.vndba.core.network.NetworkException
 import org.vndba.core.network.NetworkJson
 import org.vndba.core.network.RetryPolicy
 import org.vndba.core.network.TokenBucket
+import org.vndba.core.network.createHttpClient
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -59,8 +62,8 @@ object VndbClientDefaults {
 }
 
 /**
- * Every tunable value of the client, in one object, so that telemetry lot T5 can replace the one Koin binding of it
- * with values read from the remote configuration. There is no upper bound on any value (Q3, Q5).
+ * Every tunable value of the client, in one object that a [VndbClientSettingsProvider] gives. In the app the values
+ * come from the remote configuration of `:data:config`. There is no upper bound on any value (Q3, Q5).
  */
 @Suppress("LongParameterList") // The thirteen values of the table `Parameters`, one flag each.
 data class VndbClientSettings(
@@ -97,6 +100,16 @@ data class VndbClientSettings(
     }
 }
 
+/** What the client is made of once its settings are known. */
+class VndbConnection(
+    val settings: VndbClientSettings,
+    val caller: HttpCaller,
+)
+
+fun interface VndbConnector {
+    suspend fun connect(): VndbConnection
+}
+
 /**
  * The one entry to the VNDB API. It sends a typed [VndbQuery] or a `GET`, adds the `Authorization` header (the only
  * place that does), decodes the body, reports `Malformed` and `Unknown` errors once and rethrows every error unchanged
@@ -105,23 +118,37 @@ data class VndbClientSettings(
  * The four generic entry points take the type argument: `api.pages<UlistEntryDto>(query, auth)`. The three that read a
  * body give its `TypeInfo` to the `ContentNegotiation` plugin, which decodes it (errata E1).
  *
+ * It connects at the first request, not when it is created: the settings are in a file, and a start is never blocked
+ * (`PROD-7`). The settings of the first use stay until the process ends.
+ *
  * Suppressed `TooManyFunctions`: the four entry points, their four `@PublishedApi` bodies and the private steps.
  */
 @Suppress("TooManyFunctions")
 class VndbApi(
-    private val caller: HttpCaller,
     private val config: VndbConfig,
-    val settings: VndbClientSettings,
     private val errorReporter: ErrorReporter,
+    private val connector: VndbConnector,
     private val json: Json = NetworkJson,
 ) {
+    private val mutex = Mutex()
+
+    /** Written under [mutex], once. */
+    @Volatile
+    private var connection: VndbConnection? = null
+
+    /** The settings in force. The first call connects. */
+    suspend fun settings(): VndbClientSettings = connection().settings
+
     /** `POST <baseUrl><endpoint.path>` with the body of [query]. */
     suspend inline fun <reified T> query(
         query: VndbQuery,
         auth: VndbAuth = VndbAuth.Anonymous,
     ): VndbPage<T> = queryWith(query, typeInfo<VndbPage<T>>(), auth)
 
-    /** The first page of [query], then the next while the last one has `more`; at most `settings.maxPages` pages. */
+    /**
+     * The first page of [query], then the next while the last one has `more`; at most `maxPages` pages of the settings.
+     * A [query] above a limit of the settings fails when the flow is collected.
+     */
     inline fun <reified T> pages(
         query: VndbQuery,
         auth: VndbAuth = VndbAuth.Anonymous,
@@ -148,7 +175,7 @@ class VndbApi(
         pageType: TypeInfo,
         auth: VndbAuth,
     ): VndbPage<T> {
-        checkLimits(query)
+        checkLimits(query, settings())
         return fetchPage(query, pageType, auth)
     }
 
@@ -157,9 +184,10 @@ class VndbApi(
         query: VndbQuery,
         pageType: TypeInfo,
         auth: VndbAuth,
-    ): Flow<VndbPage<T>> {
-        checkLimits(query)
-        return flow {
+    ): Flow<VndbPage<T>> =
+        flow {
+            val settings = settings()
+            checkLimits(query, settings)
             var page = query.page
             var emitted = 0
             while (true) {
@@ -168,15 +196,12 @@ class VndbApi(
                 emit(result)
                 emitted++
                 if (!result.more) return@flow
-                if (emitted ==
-                    settings.maxPages
-                ) {
+                if (emitted == settings.maxPages) {
                     throw reported(NetworkException.Malformed(endpointOf(query.endpoint), PAGE_LIMIT_REASON))
                 }
                 page++
             }
         }
-    }
 
     @PublishedApi
     internal suspend fun <T> getWith(
@@ -188,7 +213,7 @@ class VndbApi(
         val endpoint = "GET $path"
         return reporting {
             val response =
-                caller.execute(endpoint) {
+                connection().caller.execute(endpoint) {
                     method = HttpMethod.Get
                     url(config.baseUrl + path)
                     parameters.forEach { (name, value) -> parameter(name, value) }
@@ -210,7 +235,16 @@ class VndbApi(
             throw reported(malformed(endpointOf(endpoint), failure))
         }
 
-    private fun checkLimits(query: VndbQuery) {
+    /** A failure of [connector] is thrown to the caller, and the next call connects again. */
+    private suspend fun connection(): VndbConnection =
+        connection ?: mutex.withLock {
+            connection ?: connector.connect().also { connection = it }
+        }
+
+    private fun checkLimits(
+        query: VndbQuery,
+        settings: VndbClientSettings,
+    ) {
         require(query.results <= settings.maxResultsPerPage) {
             "results must be at most ${settings.maxResultsPerPage}, was ${query.results}"
         }
@@ -227,7 +261,7 @@ class VndbApi(
         val endpoint = endpointOf(query.endpoint)
         return reporting {
             val response =
-                caller.execute(endpoint) {
+                connection().caller.execute(endpoint) {
                     method = HttpMethod.Post
                     url(config.baseUrl + query.endpoint.path)
                     authorize(auth)
@@ -293,8 +327,9 @@ class VndbApi(
 }
 
 /**
- * Builds the `VndbApi` of the app: one Ktor client on [okHttpClient], one token bucket and one retry policy from
- * [settings] (`API-CLI-2`, `API-CLI-3`, `API-CLI-4`, `API-CLI-6`).
+ * Builds the `VndbApi` of the app. At its first request it takes its settings from [settingsProvider], then makes one
+ * Ktor client on [okHttpClient], one token bucket and one retry policy from them (`API-CLI-2`, `API-CLI-3`,
+ * `API-CLI-4`, `API-CLI-6`).
  *
  * Suppressed `LongParameterList`: the signature is fixed by the contract, every value but two has a default.
  */
@@ -303,23 +338,28 @@ fun createVndbApi(
     okHttpClient: OkHttpClient,
     errorReporter: ErrorReporter,
     config: VndbConfig = VndbConfig(),
-    settings: VndbClientSettings = VndbClientSettings(),
+    settingsProvider: VndbClientSettingsProvider = VndbClientSettingsProvider { VndbClientSettings() },
     logging: HttpLogging? = null,
     timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ): VndbApi {
-    val client =
-        org.vndba.core.network.createHttpClient(
-            okHttpClient = okHttpClient,
-            timeouts = HttpTimeouts(settings.connectTimeout, settings.socketTimeout, settings.callTimeout),
-            encodings = setOf(HttpContentEncoding.Gzip),
-            logging = logging,
-        )
-    val caller =
-        HttpCaller(
-            client = client,
-            bucket = TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource),
-            retryPolicy = RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter),
-            maxErrorBodyChars = settings.maxErrorBodyChars,
-        )
-    return VndbApi(caller, config, settings, errorReporter)
+    val connector =
+        VndbConnector {
+            val settings = settingsProvider.settings()
+            val client =
+                createHttpClient(
+                    okHttpClient = okHttpClient,
+                    timeouts = HttpTimeouts(settings.connectTimeout, settings.socketTimeout, settings.callTimeout),
+                    encodings = setOf(HttpContentEncoding.Gzip),
+                    logging = logging,
+                )
+            val caller =
+                HttpCaller(
+                    client = client,
+                    bucket = TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource),
+                    retryPolicy = RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter),
+                    maxErrorBodyChars = settings.maxErrorBodyChars,
+                )
+            VndbConnection(settings, caller)
+        }
+    return VndbApi(config, errorReporter, connector)
 }

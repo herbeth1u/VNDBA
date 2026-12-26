@@ -9,9 +9,12 @@ import org.vndba.core.common.AppDispatchers
 import org.vndba.core.common.DefaultAppDispatchers
 import org.vndba.core.info.AppInfo
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.posthog.PostHogOptions
+import org.vndba.core.logging.posthog.postHogModule
 import org.vndba.core.network.HttpLogSink
 import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.VnListDao
+import org.vndba.domain.telemetry.telemetryDomainModule
 import org.vndba.domain.vnlist.vnListDomainModule
 import org.vndba.feature.explore.exploreFeatureModule
 import org.vndba.feature.login.loginFeatureModule
@@ -33,7 +36,8 @@ val databaseModule =
 
 /**
  * The state of the whole app, its dispatchers, its clock, its `AppInfo`, the [Aead] of the session file (ADR 0025), the
- * one [ErrorReporter] (ADR 0020, ADR 0021), the [SystemNightMode] (ADR 0031) and the sink of the HTTP log.
+ * one [ErrorReporter] (ADR 0020, ADR 0021), the PostHog project (`TEL-10`), the [SystemNightMode] (ADR 0031) and the
+ * sink of the HTTP log.
  * `vndbClientModule` reads the sink in debug builds only, at the level `Headers` at most, with the `Authorization`
  * header sanitized (`API-CLI-12`).
  */
@@ -43,8 +47,9 @@ val appStateModule =
         single<Clock> { Clock.systemUTC() }
         single<AppInfo> { AndroidAppInfo(androidContext()) }
         single<Aead> { AndroidKeystoreAead() }
-        // Koin does not inject a `List` by itself: `getAll()` gathers every bound `Analytics` backend (none yet).
+        // Koin does not inject a `List` by itself: `getAll()` gathers every bound `Analytics` backend.
         single<ErrorReporter> { AppErrorReporter(appInfo = get(), analytics = getAll()) }
+        single { PostHogOptions(token = BuildConfig.POSTHOG_TOKEN) }
         single<HttpLogSink> { HttpLogSink { message -> Log.d("VNDBA-http", message) } }
         single<SystemNightMode> { AndroidSystemNightMode(androidContext()) }
         viewModelOf(::AppViewModel)
@@ -66,5 +71,7 @@ val appModule =
             preferencesFeatureModule,
             loginFeatureModule,
             vnListDomainModule,
+            telemetryDomainModule,
+            postHogModule,
         )
     }

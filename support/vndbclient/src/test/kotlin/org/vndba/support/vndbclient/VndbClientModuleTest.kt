@@ -34,6 +34,9 @@ class VndbClientModuleTest {
     private val logged = CopyOnWriteArrayList<String>()
     private val token = "SECRETTOKEN123"
 
+    /** How many times the client asked for its settings. */
+    private var settingsReads = 0
+
     @After
     fun cleanUp() {
         // `vndbClientModule` is one shared `Module`: closing the application drops the singletons it cached, so that
@@ -53,6 +56,7 @@ class VndbClientModuleTest {
         info: AppInfo = FakeAppInfo(),
         config: VndbConfig? = null,
         namedClient: OkHttpClient? = null,
+        settings: VndbClientSettings = VndbClientSettings(),
     ): Koin =
         koinApplication {
             modules(
@@ -61,6 +65,12 @@ class VndbClientModuleTest {
                     single<AppInfo> { info }
                     single<ErrorReporter> { RecordingErrorReporter() }
                     single<HttpLogSink> { HttpLogSink { logged += it } }
+                    single<VndbClientSettingsProvider> {
+                        VndbClientSettingsProvider {
+                            settingsReads++
+                            settings
+                        }
+                    }
                     if (config != null) single { config }
                     namedClient?.let { client -> single<OkHttpClient>(named(VNDB_OKHTTP_CLIENT)) { client } }
                 },
@@ -97,14 +107,14 @@ class VndbClientModuleTest {
         val koin = koin(config = VndbConfig(server.url("/kana").toString().trimEnd('/')))
         koin.get<VndbApi>()
         koin.get<OkHttpClient>(named(VNDB_OKHTTP_CLIENT))
-        koin.get<VndbClientSettings>()
         assertEquals(0, server.requestCount)
+        assertEquals("the settings are read at the first use", 0, settingsReads)
     }
 
     @Test
     fun resolvesVndbApiWithAFakeAppInfoAndAFakeErrorReporter() {
         val api = koin().get<VndbApi>()
-        assertEquals(VndbClientSettings(), api.settings)
+        assertEquals(VndbClientSettings(), runBlocking { api.settings() })
     }
 
     @Test
@@ -121,10 +131,12 @@ class VndbClientModuleTest {
     }
 
     @Test
-    fun defaultsAreBoundUntilTheRemoteConfigurationExists() {
-        val koin = koin()
+    fun theModuleTakesItsSettingsFromTheProvider() {
+        val settings = VndbClientSettings(bucketCapacity = 1)
+        val koin = koin(settings = settings)
         assertEquals(VndbConfig(), koin.get<VndbConfig>())
-        assertEquals(VndbClientSettings(), koin.get<VndbClientSettings>())
+        assertEquals(settings, runBlocking { koin.get<VndbApi>().settings() })
+        assertNull("the settings have no binding of their own", koin.getOrNull<VndbClientSettings>())
     }
 
     /** A debug call on a real server: the named client is replaced by one that accepts cleartext (tests only). */

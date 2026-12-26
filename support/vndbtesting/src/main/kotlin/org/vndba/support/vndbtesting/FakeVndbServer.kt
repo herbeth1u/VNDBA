@@ -16,6 +16,8 @@ import org.vndba.core.network.TokenBucket
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.support.vndbclient.VndbApi
 import org.vndba.support.vndbclient.VndbClientSettings
+import org.vndba.support.vndbclient.VndbConnection
+import org.vndba.support.vndbclient.VndbConnector
 import kotlin.time.TimeSource
 
 /**
@@ -36,7 +38,6 @@ class FakeVndbServer(
 
     val module: Module =
         module {
-            single { settings }
             single<ErrorReporter> { errorReporter ?: reporter }
             single {
                 // The same `ContentNegotiation` as `createHttpClient`.
@@ -54,6 +55,6 @@ class FakeVndbServer(
                 )
             }
             // Not `singleOf`: it would ask Koin for the `Json`, which has a default value.
-            single { VndbApi(get(), get(), get(), get()) }
+            single { VndbApi(get(), get(), VndbConnector { VndbConnection(settings, get()) }) }
         }
 }

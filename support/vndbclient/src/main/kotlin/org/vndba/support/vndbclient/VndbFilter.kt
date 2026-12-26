@@ -292,7 +292,7 @@ class OrFilter(
 
 /**
  * One [IdFilter] for one id, an [OrFilter] of [IdFilter] for 2 to [maxIds] ids (`API-CLI-9`). A caller passes
- * `VndbApi.settings.maxIdsInOr`.
+ * `VndbApi.settings().maxIdsInOr`.
  */
 fun anyOfIds(
     ids: List<VnId>,
