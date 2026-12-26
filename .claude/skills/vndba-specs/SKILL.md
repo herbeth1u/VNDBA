@@ -9,7 +9,7 @@ Goal: a folder `docs/specs/<lot-id>/` that two developers can implement without 
 
 ## 1. Prepare
 1. Start from an up-to-date `v5` (clone `herbeth1u/VNDBA` if the repository is not open). Read in this order: `AGENTS.md`, `docs/process/writing-specs.md`, the seven files of `docs/specs/_template/`, `docs/process/testing.md`, `docs/roadmap.md`, the section of the lot in `docs/process/lots.md`, then only the documents that this section names.
-2. Read `docs/telemetry/lot-3.md` once: it is the level of precision to reach (exact contract, steps, traced tests, edge cases). For a telemetry lot, its document and the foundation are the design input: keep their decisions, and ask about any difference.
+2. Read `docs/specs/L6` once: it is the level of precision to reach (exact contract, steps, traced tests, edge cases).
 3. Check in `docs/roadmap.md` that the needs of the lot are merged. If not, say so and propose the order. For each consumed contract, read `contracts.md` of the source lot. If the source lot is specified in a single file, read the real names in the code of `v5` and cite the path.
 4. Create the task list: reading, questions, prototypes, test levels, one task per file, check, delivery.
 
