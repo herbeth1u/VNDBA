@@ -414,8 +414,8 @@ dependencies {
 ```
 
 Guarantees:
-1. The function builds `CustomTabsIntent.Builder().build()` and calls `launchUrl(this, link.toUri())`.
-2. It opens an address only when its scheme is `https`; any other value is ignored, so that no `file`, `content` or `intent` address can be opened.
+1. The function builds `CustomTabsIntent.Builder().build()` and calls `launchUrl(this, link.toUri().normalizeScheme())`.
+2. It opens an address only when its scheme is `https`, in any case; any other value is ignored, so that no `file`, `content` or `intent` address can be opened.
 3. When no browser can handle the intent (`ActivityNotFoundException`), nothing happens and nothing is reported.
 4. The module does not depend on Compose and has no Koin module. A composable reads `val context = LocalContext.current` and calls `context.openCustomTab(link)` in a callback: `LoginRoute` passes `onCreateToken = { context.openCustomTab(TOKEN_PAGE_URL) }` to `LoginScreen`.
 
