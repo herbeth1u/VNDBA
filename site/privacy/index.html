@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>VNDBA privacy policy</title>
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 42rem; margin: 0 auto; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>VNDBA privacy policy</h1>
+  <p>Version 1, 26 December 2026. It applies to VNDBA 5.0.0 and later.</p>
+  <p>VNDBA is a free and open source Android app for VNDB.org. It is not affiliated with VNDB. It has no advertising and no usage statistics.</p>
+
+  <h2>What stays on your device</h2>
+  <ul>
+    <li>Your VNDB token, encrypted. It is never part of a backup.</li>
+    <li>A copy of your VNDB list and of the pages that you open.</li>
+    <li>Your preferences and your choice about crash reports.</li>
+    <li>A random identifier, used only for the reports described below.</li>
+  </ul>
+  <p>Logging out erases the token and the copy of your list. Uninstalling the app erases everything.</p>
+
+  <h2>What the app sends to VNDB</h2>
+  <p>To show your list, to search and to edit your list, the app talks to VNDB.org. It sends your token with the requests that need it. VNDB has its own <a href="https://vndb.org/d17">privacy policy</a>.</p>
+
+  <h2>Crash and error reports</h2>
+  <p>The app asks for your consent the first time it starts. Without it, nothing in this section happens, and the app works the same.</p>
+  <p>With your consent, the app sends a report to PostHog when it crashes or meets an unexpected error. A report contains:</p>
+  <ul>
+    <li>the version of the app and of Android, the device model and the language of the device;</li>
+    <li>the technical trace of the error, and its message. The message is filtered to remove addresses, tokens and identifiers, but it can still contain a search term or a part of an answer from VNDB;</li>
+    <li>the date and time, the random identifier of this installation, and a random session identifier.</li>
+  </ul>
+  <p>At each start the app also asks PostHog for its settings. This request contains the random identifier and the time zone of the device.</p>
+  <p>The app never sends your VNDB token, your VNDB account, your list, or how you use the app.</p>
+
+  <h2>Who receives the reports</h2>
+  <p>PostHog stores them on servers in the European Union. The app contacts two addresses: <code>eu.i.posthog.com</code> and <code>eu-assets.i.posthog.com</code>. PostHog sees your IP address when it receives a request, as any server does, and does not store it with the reports. The reports are kept for one year. They are used only to fix the app, and are not sold or shared.</p>
+
+  <h2>Changing your mind</h2>
+  <p>Open Settings, then Preferences, and turn off "Send crash reports". The app sends the reports that are waiting, for three seconds at most, erases the others and stops contacting PostHog. The random identifier stays on your device and is not used any more.</p>
+
+  <h2>Your rights</h2>
+  <p>The legal basis is your consent. You can ask for access to your data or for its deletion, and you can complain to the data protection authority of your country. A report does not say who you are, so we may not be able to find yours.</p>
+
+  <h2>Contact and changes</h2>
+  <p>Write to <a href="mailto:vndba.app@gmail.com">vndba.app@gmail.com</a>. This page is the current version. Its earlier versions are in the <a href="https://github.com/herbeth1u/VNDBA/commits/v5/site/privacy/index.html">history of the source code</a>.</p>
+</body>
+</html>
