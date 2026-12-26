@@ -1,7 +1,7 @@
 # ADR 0031: Two image levels, the preferences read behind the splash, and the theme given to the system
 
 Purpose: record which preferences the app has and their defaults, how an image is blurred, how the preferences are stored and saved, and how the theme applies from the first frame.
-Status: Accepted. Amends [0006](0006-state-management.md)
+Status: Accepted. Amends [0006](0006-state-management.md). Amended by [0032](0032-telemetry-in-one-lot.md)
 Date: 2026-12-25
 
 ## Context

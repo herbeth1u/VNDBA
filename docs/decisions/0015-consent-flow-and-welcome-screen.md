@@ -1,7 +1,7 @@
 # ADR 0015: Consent flow: a repository, a use case and a welcome screen
 
 Purpose: record how the telemetry consent is asked, stored and dispatched: a welcome screen in its own feature module, `ConsentRepository` on DataStore, `AppViewModel` reacting to the flow, and a use case that dispatches the choice to the SDKs.
-Status: Accepted
+Status: Accepted. Amended by [0032](0032-telemetry-in-one-lot.md)
 Date: 2026-12-14
 
 Refined on 2026-12-16 by [ADR 0020](0020-startup-reactions-in-the-app-view-model.md): the reaction is a flow combined into the `uiState` of `AppViewModel` (not collected in a separate coroutine), and "navigates to `WelcomeRoute`" becomes "the root state shows the welcome screen". The decisions below about the repository, the use case and the welcome screen stand.

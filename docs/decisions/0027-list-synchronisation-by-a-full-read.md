@@ -1,7 +1,7 @@
 # ADR 0027: The list is synchronised by an incremental read and a full read by id, which replaces the deletion sweep
 
 Purpose: record how the VNDB list is mirrored into the local database, when, what the user sees of it, and how a logout stops the operations in progress.
-Status: Accepted. Amends [0011](0011-offline-first-one-way-sync.md) and [0025](0025-session-token-storage-and-logout.md)
+Status: Accepted. Amends [0011](0011-offline-first-one-way-sync.md) and [0025](0025-session-token-storage-and-logout.md). Amended by [0032](0032-telemetry-in-one-lot.md)
 Date: 2026-12-23
 
 ## Context
