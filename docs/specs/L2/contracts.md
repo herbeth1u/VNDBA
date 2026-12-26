@@ -110,7 +110,7 @@ Guarantees:
 2. These are the six error types of `API-CLI-13`. No other `Throwable` leaves a call of `HttpCaller` or `VndbApi`, except `CancellationException`, which is never wrapped (`L2-I4`).
 3. `Malformed` has no `cause`: its `reason` is the simple class name of the decoding exception and never a part of the response body (`L2-I12`). Amended by ADR 0032: `detail` holds the message of the decoder.
 4. `Unknown.body` is at most `maxErrorBodyChars` characters of `HttpCaller` (200 by default, `MAX_ERROR_BODY_CHARS`), cut from the start of the text of the response.
-5. No message, property or `toString` holds a request header or the token (`L2-I1`).
+5. No message, property or `toString` holds the `Authorization` header or the token (`L2-I1`). Amended by lot LT (erratum E2): the `detail` of a `Malformed` can name the `Accept` header, which is always `application/json`.
 6. `Offline`, `Unauthorized`, `RateLimited` and `Server` implement `ExpectedFailure` of `:core:logging`; `Malformed` and `Unknown` do not (`L2-I17`). `:core:network` declares `api(projects.core.logging)` for it (errata E8).
 
 File `HttpClientOptions.kt`.
@@ -1083,7 +1083,7 @@ Guarantees:
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
-| L2-I1 | The token appears in no log, no exception message, no `toString` and no report: `VndbAuth.Token.toString()` is masked and no `NetworkException` holds a header value | `VndbAuthTest.tokenToStringIsMasked`, `VndbApiTest.noErrorTextContainsTheToken` in [tests](tests.md#tests) |
+| L2-I1 | The token appears in no log, no exception message, no `toString` and no report: `VndbAuth.Token.toString()` is masked and no `NetworkException` holds the `Authorization` header. Amended by lot LT (erratum E2) | `VndbAuthTest.tokenToStringIsMasked`, `VndbApiTest.noErrorTextContainsTheToken` in [tests](tests.md#tests) |
 | L2-I2 | In any window of 300 seconds, the client sends at most `bucketCapacity` plus the number of whole refills of that window: 197 requests with the defaults (capacity 10 plus 187 refills of 1,600 ms). A retry takes a token like any request | `TokenBucketTest.neverExceedsTheLimitInAnyWindow`, `HeavySessionTest.fourHundredRequestsStayUnderTheLimit` in [tests](tests.md#tests) |
 | L2-I3 | Exactly one layer negotiates and decodes gzip: the Ktor `ContentEncoding` plugin asks for `gzip` once, OkHttp does not decode, and `HttpCaller` receives plain text | `GzipOnTheWireTest.ktorAsksForGzipAndDecodesTheBody` in [tests](tests.md#tests) |
 | L2-I4 | Every failure of a call is one of the six `NetworkException` types and nothing else, except a `CancellationException`, which is never wrapped | `HttpCallerTest.everyFailureIsOneOfTheSixTypes`, `VndbApiTest.cancellationIsNotWrapped` in [tests](tests.md#tests) |
