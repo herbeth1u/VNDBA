@@ -119,6 +119,13 @@ Names, Decided: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE
 - The texts, the icon and the screenshots are written in lot L16. The limits that F-Droid sets on each text are not recorded here: check them in lot L16 (Open).
 - The GitHub release notes and the changelog file say the same thing. English only.
 
+## The privacy policy page
+Status: Decided (owner, 2026-12-26, [lot LT](../specs/LT/behaviour.md#the-privacy-policy)).
+- The page is `site/privacy/index.html`, at `https://herbeth1u.github.io/VNDBA/privacy/`. The workflow `pages` (`.github/workflows/pages.yml`) publishes the folder `site` at each push to `v5` that changes this folder or the workflow, and on request (`workflow_dispatch`). It uses no secret.
+- The address never changes once a version is released: the installed versions open it.
+- A change of meaning gives the page a new version and a new date, and is published before the version of the app that needs it.
+- `TelemetryGuardsTest` fails when the page does not name the two hosts of PostHog.
+
 ## Roll back
 Status: Recommended. Nothing here was exercised.
 - Never move or delete a published tag, and never reuse a `versionCode`.
