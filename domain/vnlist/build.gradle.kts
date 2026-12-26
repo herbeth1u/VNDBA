@@ -7,6 +7,8 @@ dependencies {
     api(projects.data.vnlist)
     // `api`: `SessionRepository` is in the public constructor.
     api(projects.data.session)
+    // `api`: `RemoteConfigRepository` is in the public constructor.
+    api(projects.data.config)
     implementation(projects.core.logging)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.koin.core)

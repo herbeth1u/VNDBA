@@ -25,6 +25,7 @@ import org.vndba.data.vnlist.model.ListSyncRecord
 import org.vndba.data.vnlist.model.UlistEntry
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListCard
+import org.vndba.data.vnlist.model.VnListSyncAges
 import org.vndba.data.vnlist.model.VnListSyncFailure
 import org.vndba.data.vnlist.model.VnListSyncState
 import org.vndba.data.vnlist.model.VnListSyncTrigger
@@ -72,15 +73,18 @@ class VnListRepository internal constructor(
      * call for another account cancels it.
      *
      * [canReadPrivate] is the stored permission `listread`. [refreshCanReadPrivate] reads it from VNDB: it is called
-     * once, before the first request of the list, and never when the list is fresh.
+     * once, before the first request of the list, and never when the list is fresh. A run that is joined keeps the
+     * [ages] of the call that started it.
      *
      * The call that started the run rethrows its failure, after [syncState] shows it.
      */
+    @Suppress("LongParameterList") // The signature is fixed by the contracts of the lots L5 and LT.
     suspend fun sync(
         token: String,
         ownerId: String,
         canReadPrivate: Boolean,
         trigger: VnListSyncTrigger,
+        ages: VnListSyncAges,
         refreshCanReadPrivate: suspend () -> Boolean,
     ) {
         val manual = trigger == VnListSyncTrigger.Manual
@@ -89,7 +93,7 @@ class VnListRepository internal constructor(
                 do {
                     val joined =
                         joinOrStart(ownerId, manual) { run ->
-                            execute(run, token, canReadPrivate, refreshCanReadPrivate)
+                            execute(run, token, canReadPrivate, ages, refreshCanReadPrivate)
                         }
                     // Outside the lock. A failure of the joined run is thrown to the call that started it, not here.
                     joined?.job?.join()
@@ -147,12 +151,15 @@ class VnListRepository internal constructor(
         run: Run,
         token: String,
         canReadPrivate: Boolean,
+        ages: VnListSyncAges,
         refreshCanReadPrivate: suspend () -> Boolean,
     ) {
         val stored = local.syncRecord()?.takeIf { it.ownerId == run.ownerId }
         // No record, or the one of another account: whose rows are on the device is then unknown.
         if (stored == null) local.clear()
-        val isFresh = stored != null && isFresh(stored, canReadPrivate, status.value.failure, clock.epochSecond())
+        val isFresh =
+            stored != null &&
+                isFresh(stored, canReadPrivate, status.value.failure, clock.epochSecond(), ages.fresh)
         if (isFresh && !run.fullReadRequested) {
             run.skippedFullRead = true
             return
@@ -162,7 +169,7 @@ class VnListRepository internal constructor(
             val readPrivate = refreshCanReadPrivate()
             local.saveLabels(remote.fetchLabels(token).labels.map { it.toModel() })
             val recent = incrementalRead(stored ?: ListSyncRecord(run.ownerId, listRead = readPrivate), token)
-            val complete = fullRead(run, recent, readPrivate, token)
+            val complete = fullRead(run, recent, readPrivate, token, ages.fullRead)
             local.saveSyncRecord(complete.copy(syncedAt = clock.epochSecond()))
             status.value = RunStatus()
         } catch (e: CancellationException) {
@@ -205,9 +212,10 @@ class VnListRepository internal constructor(
         record: ListSyncRecord,
         readPrivate: Boolean,
         token: String,
+        fullReadSeconds: Long,
     ): ListSyncRecord {
         var current =
-            when (planFullRead(record, readPrivate, run.fullReadRequested, clock.epochSecond())) {
+            when (planFullRead(record, readPrivate, run.fullReadRequested, clock.epochSecond(), fullReadSeconds)) {
                 FullReadPlan.Skip -> {
                     run.skippedFullRead = true
                     return record
