@@ -32,14 +32,14 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :feature:settings  :feature:preferences  :feature:login  :feature:welcome
 :domain:designsystem         theme, components, fast scroller, empty/error/loading states, Explore previews
 :domain:descriptionparser    use case parsing the VNDB BBCode (pure JVM)
-:domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs)
+:domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs), AppTelemetrySettings
 :domain:session              LogInUseCase and LogOutUseCase (pure JVM)
-:domain:web                  openCustomTab, TOKEN_PAGE_URL (Android, without Compose)
+:domain:web                  openCustomTab (Android, without Compose)
 :domain:vnlist               SyncVnListUseCase (pure JVM)
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
 :data:vncards                Search and the four rankings (one card set, one DTO)
-:data:vnlist  :data:vndetails  :data:preferences  :data:config  :data:consent  :data:telemetry ...
+:data:vnlist  :data:vndetails  :data:preferences  :data:config  :data:telemetry ...
                              each = Repository + DataSource (+ the Room entities and DAOs it owns)
 :support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models
 :support:vndbclient          VNDB protocol: VndbApi, settings, queries, typed filters, pagination, authentication, reporting, Koin module
@@ -48,7 +48,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, retry policy, generic HTTP errors, JSON
 :core:media                  image loading (Coil), with its own OkHttpClient
 :core:common                 combineMore, AppDispatchers (injected dispatchers), gzip of a text, hash of the layout of a serializable class, current second of a Clock, text of an Instant, generic utilities
-:core:info                   AppInfo (isDebug), implemented in :app
+:core:info                   AppInfo (isDebug, versions, device, private directories), implemented in :app
 :core:logging                ErrorReporter, ExpectedFailure and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
 :core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
 :core:testing                fakes and helpers of the unit tests, generic (test code only)
@@ -78,8 +78,8 @@ Note on the VNDB client (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two
 Lot L2 created two: `:support:vndbclient` (the protocol: client configuration, token header, the `results` / `more` envelope, typed filters, error reporting) and `:support:vndbmodel` (the vocabulary: `VnId`, `Released`, `DisplayTitles`, `Page` and the shared image and title DTOs), because five `:data` modules use them. Field sets stay in the `:data` module that makes the query. Alternative root names that were considered: `:datacommon`, `:foundation`.
 
 ## Telemetry modules
-`:core:logging` holds the generic contracts and the masking bricks, `:core:logging-posthog` the PostHog adapter; both stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:consent`, the anonymous identifier in `:data:telemetry`, the remote configuration and its DataStore cache in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).
+`:core:logging` holds the generic contracts and the masking bricks, `:core:logging-posthog` the PostHog adapter; both stay generic. Remote-config keys, defaults and event names are VNDBA-specific and belong in a `:data` module: the consent in `:data:preferences`, the anonymous identifier in `:data:telemetry`, the remote configuration and its DataStore cache in `:data:config`. The dispatch of the consent is `:domain:telemetry` and the welcome screen is `:feature:welcome`. The details are in the [telemetry foundation](../telemetry/00-foundation.md#modules).
 
 ## Open points
-- Final names and the exact `:data` split (for example `:data:config`): to refine as lots are specified.
+- Final names and the exact `:data` split: to refine as lots are specified.
 - Where an Explore preview component lives if several features use it: `:domain:designsystem` is the default; to confirm at lot L14.

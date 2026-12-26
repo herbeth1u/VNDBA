@@ -1,7 +1,7 @@
 # Telemetry lot 2 (T2): consent, welcome screen and error reporter contract
 
 Purpose: specify the persisted consent, the use case that dispatches it, the `ErrorReporter` contract, the welcome screen that asks for the consent at first launch, and the switch in Preferences.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: Superseded by [LT](../specs/LT/README.md) on 2026-12-26. Kept because the specifications of earlier lots link to it.
 Amended 2026-12-16 (owner, lot LA pull request 2, [ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md)): lot LA creates `:core:logging` with `ErrorReporter` and `Analytics` (each with `capture` only), `onEachReporting`, and binds `AppErrorReporter` of `:app`, the one `ErrorReporter` of the app, which dispatches to every bound `Analytics` backend. This lot adds `reload()` to `ErrorReporter` (implemented by `AppErrorReporter`, which calls the `reload()` that this lot also adds to `Analytics`). There is no `NoOpErrorReporter`: tests use a fake, and `AppErrorReporter` with no backend bound does nothing. The reaction of `AppViewModel` uses `onEachReporting` from `:core:logging`: the effect of the consent completes before the value goes downstream.
 
 ## Identification

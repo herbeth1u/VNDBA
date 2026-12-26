@@ -108,7 +108,7 @@ sealed class NetworkException(
 Guarantees:
 1. `endpoint` is the HTTP method, one space, and the path without its query: `POST /ulist`, `GET /ulist_labels`.
 2. These are the six error types of `API-CLI-13`. No other `Throwable` leaves a call of `HttpCaller` or `VndbApi`, except `CancellationException`, which is never wrapped (`L2-I4`).
-3. `Malformed` has no `cause`: its `reason` is the simple class name of the decoding exception and never a part of the response body (`L2-I12`).
+3. `Malformed` has no `cause`: its `reason` is the simple class name of the decoding exception and never a part of the response body (`L2-I12`). Amended by ADR 0032: `detail` holds the message of the decoder.
 4. `Unknown.body` is at most `maxErrorBodyChars` characters of `HttpCaller` (200 by default, `MAX_ERROR_BODY_CHARS`), cut from the start of the text of the response.
 5. No message, property or `toString` holds a request header or the token (`L2-I1`).
 6. `Offline`, `Unauthorized`, `RateLimited` and `Server` implement `ExpectedFailure` of `:core:logging`; `Malformed` and `Unknown` do not (`L2-I17`). `:core:network` declares `api(projects.core.logging)` for it (errata E8).
@@ -528,7 +528,7 @@ Guarantees:
 6. `createVndbApi` builds `HttpCaller(createHttpClient(okHttpClient, HttpTimeouts(settings.connectTimeout, settings.socketTimeout, settings.callTimeout), setOf(HttpContentEncoding.Gzip), logging), TokenBucket(settings.bucketCapacity, settings.bucketRefillInterval, timeSource), RetryPolicy(settings.maxRetries, settings.backoff, settings.maxRetryAfter), settings.maxErrorBodyChars)`.
 7. The four inline functions are the only generic entry points, and a DataSource always has a concrete type to give. No public function takes a `KSerializer` or a `TypeInfo`. The four `*With` members are `@PublishedApi internal`, so no other module can call them. `queryWith`, `pagesWith` and `getWith` read the body with `response.body<T>(type)`, which makes the plugin decode it with `NetworkJson`; `decodeWith` calls `json.decodeFromJsonElement(serializer, element)`.
 8. `VndbClientSettings` is a plain Kotlin object: it holds no Android type and is read once when `createVndbApi` is called. Changing a value takes a new `VndbApi`, hence a new process start with the Koin binding of [Parameters](behaviour.md#parameters).
-9. The `Malformed` rule of [behaviour](behaviour.md#error-mapping) applies to the three body reads and to `decodeWith`: the `reason` is a class name, never a message.
+9. The `Malformed` rule of [behaviour](behaviour.md#error-mapping) applies to the three body reads and to `decodeWith`: the `reason` is a class name, never a message. Amended by ADR 0032: `detail` holds the message of the decoder.
 
 File `VndbClientModule.kt`.
 ```kotlin
@@ -1094,7 +1094,7 @@ Guarantees:
 | L2-I9 | `Released.parse` gives the five states without throwing, the title rule gives the same result as the measured rule, and `VnId` accepts only `v` and a positive number | `ReleasedParseTest`, `DisplayTitlesTest`, `VnIdTest` in [tests](tests.md#tests) |
 | L2-I10 | The default client refuses cleartext, follows no redirect, and sends the `User-Agent` `VNDBA/<versionName>` on every request | `OkHttpClientFactoryTest` in [tests](tests.md#tests) |
 | L2-I11 | `pages` follows `more` until it is false, emits every page in order, and stops with `Malformed` after 500 pages | `VndbApiTest.pagesFollowMoreAndStopAtTheEnd`, `VndbApiTest.pagesStopWithMalformedAfterTheCap` in [tests](tests.md#tests) |
-| L2-I12 | A `Malformed` error holds no part of the response body, and `Unknown.body` holds at most 200 characters | `VndbApiTest.malformedCarriesNoPartOfTheBody`, `HttpCallerTest.unknownBodyIsCutAt200Characters` in [tests](tests.md#tests) |
+| L2-I12 | A `Malformed` error holds no part of the response body, and `Unknown.body` holds at most 200 characters. Amended by ADR 0032: `detail` holds the message of the decoder. | `VndbApiTest.malformedCarriesNoPartOfTheBody`, `HttpCallerTest.unknownBodyIsCutAt200Characters` in [tests](tests.md#tests) |
 | L2-I13 | The task `test` never runs a `*ContractTest`, and `check` never runs `contractTest` | `ContractTestTaskTest` in [tests](tests.md#tests) |
 | L2-I14 | `VndbApi` reports a failure only when it is not an `ExpectedFailure` (today `Malformed` and `Unknown`), once per failed call, and rethrows the same instance | `VndbApiTest.onlyMalformedAndUnknownAreReported`, `VndbApiTest.aFailedCallIsReportedOnce` in [tests](tests.md#tests) |
 | L2-I15 | `:core:network` is generic, the new module edges follow the matrix, no `:app`, `:feature` or `:domain` module declares a dependency on a `:support` module, and the only `:support` module they reach is `:support:vndbmodel`, through the `api` of a `:data` module | `ArchitectureTest.coreContainsNothingNamedAfterVndb`, `ModuleGraphRulesTest`, `ModuleGraphTaskTest`, `checkModuleGraph` in [tests](tests.md#tests) |

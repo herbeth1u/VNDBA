@@ -38,9 +38,9 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Explore hub | Previews leading to Rankings, Statistics, Recommendations | No | L14 |
 | Recommendations | Suggestions from votes and tags | No (cut candidate) | L15 |
 | Settings hub | Entry to Preferences and VNDB account | Yes ([L6 specification](../specs/L6/behaviour.md)) | L4 and L6 |
-| Preferences | See [preferences](preferences.md) | Yes ([L6 specification](../specs/L6/behaviour.md)) | L6 |
+| Preferences | See [preferences](preferences.md). Its last section is "Privacy" | Yes ([L6 specification](../specs/L6/behaviour.md), section "Privacy": [LT specification](../specs/LT/behaviour.md#the-preferences-screen)) | L6, LT |
 | Login | Token entry, permissions, logout, warnings | Yes ([L4 specification](../specs/L4/behaviour.md)) | L4 |
-| Welcome | Shown while the telemetry consent is unknown: presents the app, explains the consent, Accept and Decline | Partly (content blocks and buttons decided; texts and visuals open) | T2 |
+| Welcome | Shown while the telemetry consent is unknown: presents the app, explains the consent, Accept and Decline | Yes ([LT specification](../specs/LT/behaviour.md#the-welcome-screen)) | LT |
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |
 | First run without login | What a user who is not logged in sees | Business rules yes; the My VN list message yes ([L4 specification](../specs/L4/behaviour.md#states)); the banner of a limited session yes ([L5 specification](../specs/L5/behaviour.md#the-my-vn-list-screen)); the banner of an expired session above the list no | L4, L5 and L7 |
 
@@ -52,10 +52,10 @@ Status: Decided (business rules from the project owner).
 - The message of My VN list and its button are specified by lot L4; the banner of a limited session is specified by lot L5, and the banner of an expired session above the list by lot L7.
 
 ## Welcome screen
-Status: Decided (existence, own feature module `:feature:welcome`, equal Accept and Decline buttons); Open (texts and visuals).
-- Shown instead of the four destinations while the telemetry consent is `UNKNOWN`, which is at first launch. It is outside the four back stacks: no bottom bar, no rail. Back leaves the app and the screen returns at the next start.
+Status: Decided (existence, own feature module `:feature:welcome`, equal Accept and Decline buttons, texts and visuals).
+- Shown instead of the four destinations while the telemetry consent is `Unknown`, which is at first launch. It is outside the four back stacks: no bottom bar, no rail. Back leaves the app and the screen returns at the next start.
 - It presents the app in a few lines, explains why a consent is asked and what is sent, then offers two buttons of equal weight. It never asks for a login.
-- The choice can be changed at any time in Settings, Preferences. Details: [telemetry lot 2](../telemetry/lot-2.md) and [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md).
+- The choice can be changed at any time in Settings, Preferences. Details: [LT](../specs/LT/behaviour.md#the-welcome-screen) and [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md).
 
 ## My VN list: Advanced filters panel
 Status: Decided (product rules from the project owner).
@@ -108,6 +108,5 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 | Rankings screen | L12 |
 | Statistics screen | L13 |
 | Explore hub form | L14 |
-| Welcome screen texts and visuals | T2 |
 | Empty, error, offline and loading states | L1 |
 | Accessibility | L16 |

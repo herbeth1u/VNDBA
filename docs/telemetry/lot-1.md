@@ -1,7 +1,7 @@
 # Telemetry lot 1 (T1): masking of error messages and network errors
 
 Purpose: specify `PhScrub`, `PhHttp` and `PhThrottle`, the three pure bricks that mask exception messages, normalise HTTP error messages and limit the volume of reports.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: Superseded by [LT](../specs/LT/README.md) on 2026-12-26. Kept because the specifications of earlier lots link to it.
 
 ## Identification
 - Needs: L0. Base: `v5`.

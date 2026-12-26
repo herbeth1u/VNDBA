@@ -1,7 +1,7 @@
 # Telemetry lot 6 (T6): F-Droid delivery and trace deobfuscation
 
 Purpose: specify what makes the telemetry deliverable on F-Droid and readable in production: scanner guards, obfuscation and trace reading, privacy text, operating procedure and the emulator recipe.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: Superseded by [LT](../specs/LT/README.md) on 2026-12-26. Kept because the specifications of earlier lots link to it.
 
 ## Identification
 - Needs: T1 to T5 merged. It runs just before L16. Base: `v5`.

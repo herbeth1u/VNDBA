@@ -1,7 +1,7 @@
 # Telemetry lot 3 (T3): PostHog adapter, crash capture
 
 Purpose: specify the PostHog implementation of `ErrorReporter`: start after consent, device context, masking filter, crash recovery and the named `OkHttpClient`.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: Superseded by [LT](../specs/LT/README.md) on 2026-12-26. Kept because the specifications of earlier lots link to it.
 
 ## Identification
 - Needs: T1, T2 and L2 (the `:core:network` factory of `OkHttpClient`). Base: `v5`.

@@ -1,7 +1,7 @@
 # Telemetry acceptance recipe
 
 Purpose: give the cross-cutting test plan of the telemetry: recipe cases R1 to R20, properties P1 to P5 on random inputs, and the points still to confirm by measurement.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: Superseded by [LT](../specs/LT/README.md) on 2026-12-26. Kept because the specifications of earlier lots link to it.
 
 The recipe is run just before L16. It redefines nothing: each case names the lot that specifies it and the invariant of the [foundation](00-foundation.md#invariants) that it proves. It is played lot by lot as lots merge, then in full after lot 6. It runs on the JVM and on an emulator (`TEL-14`, `ROAD-6`).
 

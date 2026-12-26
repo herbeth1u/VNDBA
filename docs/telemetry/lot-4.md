@@ -1,7 +1,7 @@
 # Telemetry lot 4 (T4): withdrawal of consent, DRAIN then DROP
 
 Purpose: specify how the SDK stops when the consent is refused or withdrawn, with no PostHog request after `reload()` returns with a refused consent, and how a consent granted again is handled in the same process.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: Superseded by [LT](../specs/LT/README.md) on 2026-12-26. Kept because the specifications of earlier lots link to it.
 
 ## Identification
 - Needs: T3. Base: `v5`.

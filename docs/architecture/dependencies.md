@@ -89,4 +89,4 @@ The Konsist and Detekt configurations are not changed to accommodate a library.
 - The F-Droid scanner in APK mode on the libraries that lot L1 added to the catalog (step 4 of "Adding a library"): the source scan does not read the catalog, and the APK has nothing to scan until a module uses them. Not done in the pull request of lot L1 that first uses them (the shell): `fdroidserver` is not installed on the machine used, so the scan is left to the `release-build` job of continuous integration. Still open.
 - Licence of fdroidserver.
 - Reuse of image ids (decides whether `coil-network-cache-control` is needed).
-- PostHog events upload under OkHttp 5.5.1 is unverified (gate G4, lot T3); fallback: pin OkHttp 4.12.1.
+- PostHog events upload under OkHttp 5.5.1 is unverified (gate G4, lot LT); fallback: pin OkHttp 4.12.1.

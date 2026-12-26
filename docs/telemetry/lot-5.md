@@ -1,7 +1,7 @@
 # Telemetry lot 5 (T5): remote configuration through feature flags
 
 Purpose: specify how the app reads its remote configuration from PostHog feature flags, one flag per property, how every value is cached locally in DataStore, and how the rest of the app reads it.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: Superseded by [LT](../specs/LT/README.md) on 2026-12-26. Kept because the specifications of earlier lots link to it.
 
 ## Identification
 - Needs: T3 (and, through T2, LL for the default privacy policy URL). Base: `v5`. If T4 changes the reporter in the same period, T5 merges after it.
