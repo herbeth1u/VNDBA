@@ -56,7 +56,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | Room 3 (`room3-runtime`, `room3-compiler`, plugin `androidx.room3`) | 3.0.3 | Apache-2.0 | Local database | |
 | `room3-testing` | 3.0.3 (the version of `room3`, resolved on Google Maven on 2026-12-21, `DEPS-6`) | Apache-2.0 | `MigrationTestHelper`, to test the migrations of the real database after 5.0.0 | Allowed, and not in the catalog: nothing is tested with it before 5.0.0, and no test of a fake database is written (owner, review of the pull request 178, 2026-12-21). The first lot that ships a `Migration` adds it to the catalog, in test scope only (nothing in the APK), and chooses the module that can run it: `MigrationTestHelper` does not run in a JVM test of `:app` (measured, ADR 0024). A hand-written implementation is not possible, because the helper reads the exported schema files. The owner validated this proposal by merging the specification of lot L3 (`DEPS-5`) |
 | `androidx.sqlite:sqlite-bundled` | 2.7.1 | Apache-2.0 (POM) | SQLite driver | Provides four `libsqliteJni.so`; the compiled SQLite source licence was not read |
-| PostHog core `com.posthog:posthog` | 7.4.4 | MIT | Opt-in telemetry | Behind a wrapper |
+| PostHog core `com.posthog:posthog` | 7.4.4 | MIT | Opt-in telemetry | Behind a wrapper. In the catalog since lot LT |
 | Konsist | 0.18.1 | Apache-2.0 | Architecture tests | Test only |
 | Detekt | 1.23.8 | Apache-2.0 | Static analysis | |
 | Spotless plugin | 8.12.0 | Apache-2.0 | Formatting | |
@@ -89,4 +89,3 @@ The Konsist and Detekt configurations are not changed to accommodate a library.
 - The F-Droid scanner in APK mode on the libraries that lot L1 added to the catalog (step 4 of "Adding a library"): the source scan does not read the catalog, and the APK has nothing to scan until a module uses them. Not done in the pull request of lot L1 that first uses them (the shell): `fdroidserver` is not installed on the machine used, so the scan is left to the `release-build` job of continuous integration. Still open.
 - Licence of fdroidserver.
 - Reuse of image ids (decides whether `coil-network-cache-control` is needed).
-- PostHog events upload under OkHttp 5.5.1 is unverified (gate G4, lot LT); fallback: pin OkHttp 4.12.1.

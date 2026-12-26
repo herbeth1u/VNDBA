@@ -208,4 +208,14 @@ class ArchitectureTest {
         assertFound("file with a StateFlow", ArchitectureRules.productionFiles(scope).count { "StateFlow" in it.text })
         assertNone(ArchitectureRules.forbiddenStreams(scope))
     }
+
+    // Test 23 (TEL-2, LT-I13)
+    @Test
+    fun onlyOneModuleImportsPostHog() {
+        assertTrue(
+            "No file imports PostHog, so the rule has nothing to allow",
+            ArchitectureRules.productionFiles(scope).any { file -> file.imports.any { it.name.startsWith("com.posthog.") } },
+        )
+        assertNone(ArchitectureRules.postHogImportsOutsideItsModule(scope))
+    }
 }
