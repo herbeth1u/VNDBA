@@ -6,13 +6,14 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 
 /**
- * Opens [link], an `https` address, in a custom tab (`SEC-12`). The receiver is the context of an Activity.
+ * Opens [link], an `https` address in any case, in a custom tab (`SEC-12`). The receiver is an Activity context.
  *
  * An address with another scheme (`file`, `content`, `intent`) is ignored, and nothing happens when no browser can
  * open the link.
  */
 fun Context.openCustomTab(link: String) {
-    val uri = link.toUri()
+    // Android compares schemes with their case: no browser would match `HTTPS`.
+    val uri = link.toUri().normalizeScheme()
     if (uri.scheme != "https") return
     try {
         CustomTabsIntent.Builder().build().launchUrl(this, uri)
