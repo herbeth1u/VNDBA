@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-26
 ## Identification
 - Needs: LA, L1, L2, L5 and L6, merged. Base: `v5`. It comes before L7. It replaces the lots LL, T1 to T6 and the acceptance recipe.
 - Consumes: the reactions of LA, the design system of L1, the HTTP factory and the VNDB client of L2, the token page of L4 and L5, the Preferences screen of L6. The table is in [contracts](contracts.md#consumes).
-- Exposes: `ConsentRepository`, `RemoteConfigRepository` and its 22 keys, `TelemetrySettings`, `FeatureFlagReader`, `ErrorReporter.reload`, `VndbClientSettingsProvider`, `PhScrub`, `ConsentTestRule`. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `Consent` in `UserPreferences`, `RemoteConfigRepository` and its 22 keys, `TelemetrySettings`, `FeatureFlagReader`, `ErrorReporter.reload`, `VndbClientSettingsProvider`, `PhScrub`, `ConsentTestRule`. The signatures are in [contracts](contracts.md#exposes).
 - Risk: high. A mistake sends data that the user refused. The invariants LT-I1 to LT-I6 cover it, and each has a test.
 
 ## Scope
@@ -14,7 +14,7 @@ In, in order:
 2. The masking, the volume guard, the generic contracts (step 2).
 3. The privacy policy page (step 3).
 4. The PostHog backend: start, capture, crash, stop (step 4).
-5. The three stores, the remote configuration, and the code that reads it: the VNDB client, the ages of the synchronisation, the page of the token (step 5).
+5. The consent in the preferences, the two new stores, the remote configuration, and the code that reads it: the VNDB client, the ages of the synchronisation, the page of the token (step 5).
 6. The Welcome screen, the section "Privacy" of Preferences, the reaction of `AppViewModel`, four instrumented tests, the journeys (step 6).
 7. The recipe on the real service, the operations document, the closing (step 7).
 
@@ -29,16 +29,17 @@ Out:
 | `:core:info`, `:core:logging`, `:core:network`, `:core:testing` | the generic bricks | none |
 | `:core:logging-posthog` (new, pure JVM) | everything | `:core:logging`, `:core:common`, `:core:info`, `:core:network` |
 | `:support:vndbclient`, `:support:vndbtesting` | the settings read at the first use | none |
-| `:data:consent`, `:data:telemetry` (new, pure JVM) | everything | `:core:common`, `:core:info`, `:core:logging` |
+| `:data:preferences` | the consent | none |
+| `:data:telemetry` (new, pure JVM) | everything | `:core:common`, `:core:info`, `:core:logging` |
 | `:data:config` (new, pure JVM) | everything | the same, and `:support:vndbclient` |
 | `:data:vnlist` | the ages are given by the caller | none |
-| `:domain:telemetry` (new, pure JVM) | everything | `:data:consent`, `:data:config`, `:data:telemetry`, `:core:logging` |
+| `:domain:telemetry` (new, pure JVM) | everything | `:data:preferences`, `:data:config`, `:data:telemetry`, `:core:logging` |
 | `:domain:vnlist` | reads the two ages | `:data:config` |
 | `:domain:web` | `TOKEN_PAGE_URL` is deleted | none |
-| `:feature:welcome` (new, Android) | everything | `:domain:designsystem`, `:domain:web`, `:data:consent`, `:data:config`, `:core:common`, `:core:logging` |
-| `:feature:preferences` | the section "Privacy" | `:data:consent`, `:data:config`, `:domain:web` |
+| `:feature:welcome` (new, Android) | everything | `:domain:designsystem`, `:domain:web`, `:data:preferences`, `:data:config`, `:core:common`, `:core:logging` |
+| `:feature:preferences` | the section "Privacy" | `:data:config`, `:domain:web` |
 | `:feature:login`, `:feature:vnlist` | the address of the token page | `:data:config` |
-| `:app` | the screen, the reaction, the token, the tests | `:feature:welcome`, `:domain:telemetry`, `:data:consent`, `:data:config`, `:core:logging-posthog` |
+| `:app` | the screen, the reaction, the token, the tests | `:feature:welcome`, `:domain:telemetry`, `:data:config`, `:core:logging-posthog` |
 | `build-logic` | the token of a build | none |
 
 One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4. Any other module or library: stop.
@@ -67,6 +68,7 @@ One library is added, already validated (`DEPS-8`): `com.posthog:posthog` 7.4.4.
 | Q11 | Which tests go beyond the JVM? | Instrumented Compose tests on both emulators of the CI, and one journey. No Robolectric | owner, 2026-12-26 |
 | Q12 | Do the specifications show the screens? | Yes. Each screen that a lot creates or changes has images, rendered from a Compose prototype that is not committed. It becomes the rule `SPEC-18` | owner, 2026-12-26 |
 | Q13 | Does the app name PostHog to the user? | No: the texts of the app say "a crash reporting tool". The privacy policy page keeps the name and the two addresses | owner, 2026-12-26 |
+| Q14 | Where is the consent stored? | In `:data:preferences`, as `UserPreferences.crashReports`. No module `:data:consent`. The anonymous identifier stays in `:data:telemetry`. This amends `TEL-15` and ADR 0031 | owner, 2026-12-26 |
 
 ### Architect decisions
 The owner validates these by merging the pull request that holds this specification. Each is written as final in the other files.

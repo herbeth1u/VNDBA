@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-26
 ## Behaviour
 
 ### The first launch
-1. The splash stays until the session, the preferences and the consent are read from their files.
+1. The splash stays until the session and the preferences, which hold the consent, are read from their files.
 2. The consent is `Unknown`: the Welcome screen is shown in place of the four destinations. It has no bottom bar, no rail and no back stack.
 3. "Accept" stores `Granted`, "Decline" stores `Denied`. The app shows the four destinations when the stored value changes, with My VN list selected.
 4. Back leaves the app and stores nothing: the Welcome screen is shown at the next start.
@@ -176,19 +176,19 @@ The parameters that stay constants (`SPEC-16`):
 ## States
 | State | Behaviour |
 |---|---|
-| Loading | Welcome: the splash covers it. Preferences: the loading bar of L6, until the preferences, the consent and the remote configuration are read from their files |
+| Loading | Welcome: the splash covers it. Preferences: the loading bar of L6, until the preferences and the remote configuration are read from their files |
 | Empty | Not applicable: no list |
-| Error | A choice that cannot be saved shows the snackbar, and the two buttons are enabled again. A consent file that cannot be read gives `Unknown`: the Welcome screen is shown again |
+| Error | A choice that cannot be saved shows the snackbar, and the two buttons are enabled again. A preferences file that cannot be read gives `Unknown`: the Welcome screen is shown again |
 | Offline | The choice works. PostHog keeps the reports on disk. The stored remote values or the defaults apply. The custom tab shows the error page of the browser |
 | Read-only | Not applicable: nothing here is written to VNDB |
 | First run | The Welcome screen, whether or not a session exists |
 
 ## Data and API
-Nothing changes in the requests to VNDB. The three new files are in `AppInfo.dataStoreDirectory`, are not encrypted, and hold no secret:
+Nothing changes in the requests to VNDB. The files are in `AppInfo.dataStoreDirectory`, are not encrypted, and hold no secret. The last two are new:
 
 | File | Keys |
 |---|---|
-| `consent.preferences_pb` | `telemetry_consent` (boolean): absent is `Unknown`, true is `Granted`, false is `Denied` |
+| `preferences.preferences_pb` (L6) | one more key, `crash_reports` (text): `unknown`, `granted` or `denied`. Absent is `Unknown` |
 | `telemetry.preferences_pb` | `anonymous_id` (text): a random UUID in its canonical form of 36 characters |
 | `config.preferences_pb` | one key per flag, whose name is the key of the flag |
 
@@ -206,7 +206,7 @@ Only after a consent.
 ### Failures of the files
 | Case | Behaviour |
 |---|---|
-| `consent.preferences_pb`, `telemetry.preferences_pb` or `config.preferences_pb` is corrupted | It is replaced by an empty file and the corruption is reported, as in `:data:preferences` |
+| One of the three files is corrupted | It is replaced by an empty file and the corruption is given to `ErrorReporter`, as in L6. For the preferences, the choice is lost with the file: this report is not sent, and the Welcome screen is shown again |
 | A read throws an `IOException` | `Unknown`, a random identifier for this call only, or the defaults. **It is not reported**: the report would read the same file and fail again, without end |
 | A write throws an `IOException` | The consent: the snackbar. The remote configuration: the exception handler of `AppViewModel` reports it. The identifier: the random one is used for this call |
 
@@ -215,14 +215,16 @@ Only after a consent.
 ### The choice of the screen in AppViewModel
 ```kotlin
 private val screen: Flow<AppScreen> =
-    consentRepository.consent
+    preferencesRepository.preferences
+        .map { it.crashReports }
+        .distinctUntilChanged()
         .onEachReporting(errorReporter) { consent ->
             if (consent != Consent.Unknown) {
                 viewModelScope.launch(exceptionHandler + dispatchers.io) { updateTracking(consent == Consent.Granted) }
             }
         }.map { if (it == Consent.Unknown) AppScreen.Welcome else AppScreen.Main }
 ```
-1. The effect only starts the work, so the splash waits for the file and never for PostHog (`ARCH-STATE-17`).
+1. The effect only starts the work, so the splash waits for the file and never for PostHog (`ARCH-STATE-17`). `distinctUntilChanged` is needed: without it, a change of any other preference dispatches the consent again.
 2. `Unknown` calls nothing.
 3. Two launches can run in any order. This is safe: `reload()` ignores the value that it was launched for, reads the stored consent itself, and one call runs at a time. The call launched for the last write runs after this write, and so does every call that runs after it, so the last call always applies the last choice.
 4. The reaction runs again when the UI collects again after more than 5 seconds in the background. Every call below is idempotent.
@@ -242,7 +244,7 @@ invoke(enabled):
 choose(consent):
     if not saving.compareAndSet(false, true): return
     launch on viewModelScope with exceptionHandler + dispatchers.io:
-        try: withContext(NonCancellable) { consentRepository.setConsent(consent) }
+        try: withContext(NonCancellable) { preferencesRepository.setCrashReports(consent) }
         catch CancellationException: rethrow
         catch Exception e: message = SaveFailed; errorReporter.capture(e)
         finally: saving = false
@@ -471,5 +473,5 @@ F-Droid passes no property. The property is never written in a committed file.
 | `updateTracking` | `viewModelScope` of `AppViewModel`, with the handler | IO | the handler. A cancellation still ends the stop |
 | `WelcomeViewModel.choose` | `viewModelScope`, with the handler | IO, `NonCancellable` for the write | the snackbar and `capture` |
 | `PreferenceChange.CrashReports` | the queue of writes of L6 | main for the lock, then IO | the snackbar of L6 |
-| The three stores | `consent-store`, `telemetry-store`, `config-store`: `SupervisorJob() + dispatchers.io + handler` | IO | the handler |
+| The two new stores | `telemetry-store`, `config-store`: `SupervisorJob() + dispatchers.io + handler` | IO | the handler |
 | `PhBeforeSend` | `runBlocking` on the calling thread | the calling thread | the event is dropped |

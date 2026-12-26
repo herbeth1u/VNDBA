@@ -64,6 +64,8 @@ The images of [behaviour](behaviour.md#the-welcome-screen) are rendered by `andr
 | Read the 13 values of the VNDB client at each request | The bucket and the timeouts are built once. A change of value during a session has no use |
 | Read them in the Koin definition, with `runBlocking` | It blocks the thread that creates the ViewModel (`PROD-7`) |
 | Reporting the read failure of the three stores | The report reads the same stores: endless loop |
+| A module `:data:consent` with its own file | The consent is a choice of the user like the others, and one repository is enough (owner, Q14) |
+| The anonymous identifier in the preferences too | It is not a choice of the user, and no screen shows it (owner, Q14) |
 | `ACTION_VIEW` for the page | The app already has custom tabs (owner, Q3) |
 | Deobfuscation by PostHog | Its tool is not a validated library, and `retrace` is enough |
 

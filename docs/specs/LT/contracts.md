@@ -10,7 +10,7 @@ Status: draft, last reviewed 2026-12-26
 | L2 | `createOkHttpClient`, `NetworkException`, `VndbApi`, `VndbClientSettings`, `vndbClientModule` | [L2](../L2/contracts.md#exposes) |
 | L4 | `LoginRoute`, `LoginUiState`, `LoginViewModel` | [L4](../L4/contracts.md#exposes) |
 | L5 | `VnListRepository.sync`, `SyncVnListUseCase`, `Context.openCustomTab`, `VnListUiState` | [L5](../L5/contracts.md#exposes) |
-| L6 | `PreferencesViewModel`, `PreferencesScreen`, `SwitchPreference`, `PreferenceSection`, the DataStore pattern of `:data:preferences`, `LaunchEffectsRule`, `PreferencesTestRule` | [L6](../L6/contracts.md#exposes) |
+| L6 | `PreferencesRepository`, `UserPreferences`, `PreferencesViewModel`, `PreferencesScreen`, `SwitchPreference`, `PreferenceSection`, the DataStore pattern of `:data:preferences`, `LaunchEffectsRule`, `PreferencesTestRule` | [L6](../L6/contracts.md#exposes) |
 
 ## Exposes
 One block per contract. The behaviour of each function is in [behaviour](behaviour.md). A file named here without "changed" is new. Every new module applies `id("vndba.jvm.library")`, except `:feature:welcome` (`id("vndba.android.library")` and `id("vndba.compose")`).
@@ -193,27 +193,30 @@ Guarantees:
 
 Its `build.gradle.kts`: `api(projects.core.logging)`, `implementation` of `projects.core.common`, `projects.core.info`, `projects.core.network`, `libs.posthog`, `libs.koin.core`; `testImplementation` of `projects.core.testing`, `libs.mockwebserver3`, `libs.koin.test`, `libs.koin.test.junit4`, `libs.kotlinx.coroutines.test`.
 
-### 6. The consent, `:data:consent` (new module)
-Package `org.vndba.data.consent`, files in `data/consent/src/main/kotlin/org/vndba/data/consent/`.
+### 6. The consent in `:data:preferences`
+The consent is a preference like the others. Module `:data:preferences`, files in `data/preferences/src/main/kotlin/org/vndba/data/preferences/`, all changed: `model/UserPreferences.kt`, `PreferencesRepository.kt`, `PreferencesDataModule.kt`, `datastore/PreferenceKeys.kt`, `datastore/PreferenceMapping.kt`, `datastore/PreferencesDataStoreDataSource.kt`.
 ```kotlin
-// model/Consent.kt
+// model/UserPreferences.kt
+/** The choice of the user on the crash reports. [Unknown]: no choice was made yet. */
 enum class Consent { Unknown, Granted, Denied }
 
-// ConsentRepository.kt
-class ConsentRepository internal constructor(
-    private val local: ConsentDataStoreDataSource,
-) {
-    /** The stored choice, then every change. `Unknown` when nothing was chosen or when the file cannot be read. Never fails. */
-    val consent: Flow<Consent>
+data class UserPreferences(
+    // the eight members of L6, then:
+    val crashReports: Consent, // Consent.Unknown in UserPreferences.Default
+)
 
-    /** Stores the choice. `Unknown` erases it. Throws an `IOException` when the file cannot be written. */
-    suspend fun setConsent(consent: Consent)
-}
+// PreferencesRepository.kt
+suspend fun setCrashReports(value: Consent)
 
-// ConsentDataModule.kt
-val consentDataModule: Module
+// datastore/PreferenceKeys.kt
+val CRASH_REPORTS = stringPreferencesKey("crash_reports") // "unknown", "granted" or "denied"
+
+// datastore/PreferencesDataStoreDataSource.kt: the parameter errorReporter is removed
+internal class PreferencesDataStoreDataSource(private val store: DataStore<Preferences>)
 ```
-Internal: `datastore/ConsentDataStoreDataSource.kt`, `datastore/ConsentDataStoreFactory.kt`, `internal const val CONSENT_STORE_SCOPE = "consent-store"`, `internal const val CONSENT_FILE_NAME = "consent.preferences_pb"`.
+Guarantees:
+1. An absent key, an unknown text or a file that cannot be read gives `Consent.Unknown`.
+2. `preferences` no longer reports the `IOException` of a read: a report reads the consent in this same file, fails again, and never ends. It still emits the defaults. The corruption is still given to `ErrorReporter`.
 
 ### 7. The anonymous identifier, `:data:telemetry` (new module)
 Package `org.vndba.data.telemetry`, files in `data/telemetry/src/main/kotlin/org/vndba/data/telemetry/`.
@@ -367,7 +370,7 @@ class UpdateTrackingWithConsentUseCase(
 
 // AppTelemetrySettings.kt
 class AppTelemetrySettings(
-    private val consentRepository: ConsentRepository,
+    private val preferencesRepository: PreferencesRepository,
     private val remoteConfigRepository: RemoteConfigRepository,
     private val telemetryIdRepository: TelemetryIdRepository,
 ) : TelemetrySettings
@@ -375,12 +378,12 @@ class AppTelemetrySettings(
 // TelemetryDomainModule.kt
 val telemetryDomainModule: Module =
     module {
-        includes(consentDataModule, configDataModule, telemetryDataModule)
+        includes(preferencesDataModule, configDataModule, telemetryDataModule)
         single<TelemetrySettings> { AppTelemetrySettings(get(), get(), get()) }
         factoryOf(::UpdateTrackingWithConsentUseCase)
     }
 ```
-Edges: `:data:consent`, `:data:config` and `:data:telemetry` (`api`), `:core:logging`.
+Edges: `:data:preferences`, `:data:config` and `:data:telemetry` (`api`), `:core:logging`.
 
 ### 12. The welcome screen, `:feature:welcome` (new module)
 Package and namespace `org.vndba.feature.welcome`, files in `feature/welcome/src/main/kotlin/org/vndba/feature/welcome/`.
@@ -399,7 +402,7 @@ sealed interface WelcomeMessageUiState : MessageUiState {
 
 // WelcomeViewModel.kt
 class WelcomeViewModel(
-    private val consentRepository: ConsentRepository,
+    private val preferencesRepository: PreferencesRepository,
     remoteConfigRepository: RemoteConfigRepository,
     private val errorReporter: ErrorReporter,
     private val dispatchers: AppDispatchers,
@@ -432,18 +435,18 @@ fun WelcomeScreen(
 )
 
 // WelcomeFeatureModule.kt
-val welcomeFeatureModule: Module // includes(consentDataModule, configDataModule), viewModelOf(::WelcomeViewModel)
+val welcomeFeatureModule: Module // includes(preferencesDataModule, configDataModule), viewModelOf(::WelcomeViewModel)
 ```
-Edges: `:domain:designsystem`, `:domain:web`, `:data:consent`, `:data:config`, `:core:common`, `:core:logging`.
+Edges: `:domain:designsystem`, `:domain:web`, `:data:preferences`, `:data:config`, `:core:common`, `:core:logging`.
 
 ### 13. The screens that change
 | Module | Change |
 |---|---|
-| `:feature:preferences` | `PreferencesViewModel(repository, consentRepository: ConsentRepository, remoteConfigRepository: RemoteConfigRepository, errorReporter, dispatchers)`. `PreferencesChoices` gets the last member `sendCrashReports: Boolean`, and `toChoices(sendCrashReports: Boolean)` its parameter. `PreferencesUiState(choices, privacyPolicyUrl: String, message)`. `PreferenceChange.CrashReports(val enabled: Boolean)`. `PreferencesScreen` gets `onOpenPrivacyPolicy: () -> Unit` after `onChange`. `PreferenceControls.kt` gets `LinkPreference(title: String, description: String, onClick: () -> Unit)`, internal. New edges: `:data:consent`, `:data:config`, `:domain:web` |
+| `:feature:preferences` | `PreferencesViewModel(repository, remoteConfigRepository: RemoteConfigRepository, errorReporter, dispatchers)`. `PreferencesChoices` gets the last member `sendCrashReports: Boolean`, which `toChoices()` fills with `crashReports == Consent.Granted`. `PreferencesUiState(choices, privacyPolicyUrl: String, message)`. `PreferenceChange.CrashReports(val enabled: Boolean)`. `PreferencesScreen` gets `onOpenPrivacyPolicy: () -> Unit` after `onChange`. `PreferenceControls.kt` gets `LinkPreference(title: String, description: String, onClick: () -> Unit)`, internal. New edges: `:data:config`, `:domain:web` |
 | `:feature:login` | `LoginUiState` gets the last member `tokenPageUrl: String`, and `LoginViewModel` the parameter `remoteConfigRepository: RemoteConfigRepository` after `sessionRepository`. New edge: `:data:config` |
 | `:feature:vnlist` | `VnListUiState` gets the last member `tokenPageUrl: String`, without a default, and `VnListViewModel` the parameter `remoteConfigRepository: RemoteConfigRepository` after `vnListRepository`. New edge: `:data:config` |
 | `:domain:web` | `VndbLinks.kt` is deleted, with `TOKEN_PAGE_URL` |
-| `:app` | `AppScreen` gets `Welcome`, between `Loading` and `Main`. `AppViewModel` gets `consentRepository: ConsentRepository` after `preferencesRepository`, and `updateTracking: UpdateTrackingWithConsentUseCase` after `syncVnList`. New edges: `:feature:welcome`, `:domain:telemetry`, `:data:consent`, `:data:config` (tests only), `:core:logging-posthog` |
+| `:app` | `AppScreen` gets `Welcome`, between `Loading` and `Main`. `AppViewModel` gets `updateTracking: UpdateTrackingWithConsentUseCase` after `syncVnList`. New edges: `:feature:welcome`, `:domain:telemetry`, `:data:config` (tests only), `:core:logging-posthog` |
 
 ### 14. The token of PostHog (`:app` and `build-logic`)
 File `build-logic/convention/src/main/kotlin/PostHogTokenRules.kt`:
@@ -481,7 +484,7 @@ Files `app/src/androidTest/kotlin/org/vndba/app/ConsentTestRule.kt` and `FakePos
 internal class ConsentTestRule(
     private val initial: Consent = Consent.Denied,
 ) : ExternalResource() {
-    val repository: ConsentRepository
+    val repository: PreferencesRepository
 }
 
 /** Answers in place of PostHog. It never calls `chain.proceed`, so no request leaves the device. */

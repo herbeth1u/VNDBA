@@ -83,7 +83,7 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 - the mechanism of reactions: a flow of a `:data` module, combined into `uiState`, its effect calling a use case through `onEachReporting` (an `onEach` that reports a failure): the effect always completes before the value goes downstream, so it holds the gate and must terminate. A reaction runs at every collection, because the flow emits its current value at start, and again at every change; it stops 5 seconds after the UI stops collecting, so every effect is idempotent ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md));
 - the rules for adding a reaction (`ARCH-STATE-17`: one small flow per reaction, never a UI side effect, failures reported through `ErrorReporter` and never crashing the app, no blocking work on the main thread).
 
-The first reactions come from other lots: the telemetry consent (LT, `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
+The first reactions come from other lots: the telemetry consent (LT, `PreferencesRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
 **Modules touched.** `:app`, and the new generic module `:core:logging` (`ErrorReporter`), added by the owner on 2026-12-16 ([LA](../specs/LA.md)).
 **Needs.** L1.
 
@@ -197,7 +197,7 @@ The first reactions come from other lots: the telemetry consent (LT, `ConsentRep
 ## LT - Telemetry
 **Specification.** [docs/specs/LT/](../specs/LT/README.md).
 **Scope.** The Welcome screen and the consent, the switch in Preferences, the crash and error reports through PostHog, the withdrawal of the consent, the remote configuration and the code that reads it, the privacy policy page, the recipe on the real service. The lot replaces LL, T1 to T6 and the acceptance recipe.
-**Modules touched.** `:core:logging-posthog`, `:data:consent`, `:data:telemetry`, `:data:config`, `:domain:telemetry`, `:feature:welcome` (new), and those that the specification lists.
+**Modules touched.** `:core:logging-posthog`, `:data:telemetry`, `:data:config`, `:domain:telemetry`, `:feature:welcome` (new), and those that the specification lists.
 **Needs.** LA, L1, L2, L5, L6.
 
 **To specify before starting.** Specified in [docs/specs/LT](../specs/LT/README.md).
