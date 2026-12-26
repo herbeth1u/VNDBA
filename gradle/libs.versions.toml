@@ -59,6 +59,10 @@ ktor = "3.6.3"
 # https://github.com/square/okhttp/releases/tag/parent-5.5.1
 okhttp = "5.5.1"
 
+# Telemetry, after a consent only (lot LT)
+# https://github.com/PostHog/posthog-android/releases/tag/core-v7.4.4
+posthog = "7.4.4"
+
 # Tests
 # https://github.com/junit-team/junit4/blob/main/doc/ReleaseNotes4.13.2.md
 junit = "4.13.2"
@@ -145,6 +149,9 @@ ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "k
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 mockwebserver3 = { module = "com.squareup.okhttp3:mockwebserver3", version.ref = "okhttp" }
+
+# Telemetry: the core artifact, used by :core:logging-posthog only (DEPS-8)
+posthog = { module = "com.posthog:posthog", version.ref = "posthog" }
 
 # Tests
 junit = { module = "junit:junit", version.ref = "junit" }
