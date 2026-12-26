@@ -1,0 +1,513 @@
+# Lot LT - Contracts
+Purpose: define exactly what the lot consumes and what it exposes, so that later lots depend on these names and on nothing else.
+Status: draft, last reviewed 2026-12-26
+
+## Consumes
+| Source lot | Contract used | Where it is defined |
+|---|---|---|
+| LA | `AppViewModel`, `AppScreen`, `ErrorReporter`, `Analytics`, `onEachReporting`, `errorReportingExceptionHandler`, `AppErrorReporter` | [LA](../LA.md), and the code in `core/logging/src/main/kotlin/org/vndba/core/logging/` |
+| L1 | `VndbaTheme`, `MessageEffect`, `MessageUiState`, `UiText`, `PreviewLightDark` usage | [L1](../L1.md), and the code in `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/` |
+| L2 | `createOkHttpClient`, `NetworkException`, `VndbApi`, `VndbClientSettings`, `vndbClientModule` | [L2](../L2/contracts.md#exposes) |
+| L4 | `LoginRoute`, `LoginUiState`, `LoginViewModel` | [L4](../L4/contracts.md#exposes) |
+| L5 | `VnListRepository.sync`, `SyncVnListUseCase`, `Context.openCustomTab`, `VnListUiState` | [L5](../L5/contracts.md#exposes) |
+| L6 | `PreferencesViewModel`, `PreferencesScreen`, `SwitchPreference`, `PreferenceSection`, the DataStore pattern of `:data:preferences`, `LaunchEffectsRule`, `PreferencesTestRule` | [L6](../L6/contracts.md#exposes) |
+
+## Exposes
+One block per contract. The behaviour of each function is in [behaviour](behaviour.md). A file named here without "changed" is new. Every new module applies `id("vndba.jvm.library")`, except `:feature:welcome` (`id("vndba.android.library")` and `id("vndba.compose")`).
+
+### 1. The application facts of `:core:info`
+Module `:core:info`, file `core/info/src/main/kotlin/org/vndba/core/info/AppInfo.kt` (changed). The three members that exist stay. These five are added:
+```kotlin
+interface AppInfo {
+    /** The `versionCode` of the running application, for example `50000`. */
+    val versionCode: Long
+
+    /** The application id, for example `org.vndba.app`. */
+    val packageName: String
+
+    /** The version of the operating system, for example `16`. Never blank. */
+    val osVersion: String
+
+    /** The model of the device, never the name that the user gave to it. Never blank. */
+    val deviceModel: String
+
+    /** A private directory that is never part of a backup. */
+    val noBackupDirectory: File
+}
+```
+The same file gets this extension property:
+```kotlin
+/** `<packageName>@<versionName>+<versionCode>`: tells which `mapping.txt` reads a trace. */
+val AppInfo.releaseIdentifier: String get() = "$packageName@$versionName+$versionCode"
+```
+Guarantees:
+1. `AndroidAppInfo` of `:app` implements them: `PackageInfo.longVersionCode` from API 28 and `PackageInfo.versionCode.toLong()` below, `context.packageName`, `Build.VERSION.RELEASE`, `Build.MODEL`, `context.noBackupFilesDir`. A blank `RELEASE` or `MODEL` gives `unknown`.
+2. `FakeAppInfo` of `:core:testing` gets the five members as constructor parameters after the three that exist, with the defaults `50_000L`, `"org.vndba.app"`, `"16"`, `"Fake device"` and `File(System.getProperty("java.io.tmpdir"), "fake-no-backup")`.
+
+### 2. The generic telemetry contracts of `:core:logging`
+Module `:core:logging`, files in `core/logging/src/main/kotlin/org/vndba/core/logging/`: `ErrorReporter.kt` (changed), `Analytics.kt` (changed), `TelemetrySettings.kt`, `FeatureFlagReader.kt`.
+```kotlin
+interface ErrorReporter {
+    suspend fun capture(throwable: Throwable)
+
+    /** Makes every backend follow the stored consent: started when it is granted, stopped otherwise. Idempotent. */
+    suspend fun reload()
+}
+
+interface Analytics {
+    suspend fun capture(throwable: Throwable)
+
+    /** Reads the stored consent, then starts or stops this backend. Idempotent. */
+    suspend fun reload()
+}
+
+/** The parameters of a telemetry backend, read again at every use. No function throws an `IOException`. */
+interface TelemetrySettings {
+    suspend fun isConsentGranted(): Boolean
+
+    /** From 0.0 to 1.0. */
+    suspend fun errorSampleRate(): Double
+
+    /** From 50 to 1000. */
+    suspend fun maxMessageChars(): Int
+
+    /** At least 0. */
+    suspend fun maxErrorsPerProcess(): Int
+
+    /** A random UUID, the same at every call. */
+    suspend fun anonymousId(): String
+}
+
+/** One flag of the last answer of the server. [payload] is null when the flag has none or one that is not JSON. */
+class FeatureFlag(
+    val payload: Any?,
+)
+
+interface FeatureFlagReader {
+    /** Asks the server for every flag, in one request. False when no usable answer came, or when the backend is stopped. Never throws, except a cancellation. */
+    suspend fun reload(): Boolean
+
+    /** The flag of the last answer, or null when the answer does not have it. A disabled flag is returned like any other. */
+    fun flag(key: String): FeatureFlag?
+}
+```
+Guarantees:
+1. `AppErrorReporter.reload()` of `:app` calls `reload()` of every bound `Analytics`, in the order of the list, in a debug build too. `AppErrorReporter.capture` does not change.
+2. `RecordingErrorReporter` of `:core:testing` gets `var reloads: Int = 0` (private setter), increased by `reload()`. `FakeAnalytics` of `:app` gets the same.
+3. The KDoc sentences "`reload()` is not here yet: it arrives with the telemetry lot that needs it." are deleted.
+
+### 3. The masking of `:core:logging`
+Module `:core:logging`, package `org.vndba.core.logging.scrub`, files `core/logging/src/main/kotlin/org/vndba/core/logging/scrub/PhScrub.kt` and `PhThrottle.kt`.
+```kotlin
+object PhScrub {
+    /** Masks an exception message with the nine rules. null gives null. */
+    fun message(raw: String?, maxChars: Int): String?
+
+    /** Masks the path, the query and the credentials of a URL. Keeps the scheme, the host and the port. */
+    fun maskUrl(url: String): String
+
+    /** The masked path of a URL, without host and without query. At least "/". */
+    fun maskPath(url: String): String
+
+    /** Applies [message] to the `value` of each entry of an `$exception_list`. Returns a copy. */
+    fun exceptionList(list: Any?, maxChars: Int): Any?
+}
+
+/** The volume guard of the non-fatal errors. Thread-safe. The count starts at 0 with the instance and never goes down. */
+class PhThrottle {
+    fun allow(
+        fatal: Boolean,
+        sampleRate: Double,
+        maxPerProcess: Int,
+        random: Double = kotlin.random.Random.nextDouble(),
+    ): Boolean
+}
+```
+
+### 4. The message of an unexpected status (`:core:network`)
+Module `:core:network`, file `core/network/src/main/kotlin/org/vndba/core/network/NetworkException.kt` (changed). The message of `NetworkException.Unknown` with a status becomes `"Unexpected status $status for $endpoint"`. The message without a status, the `body` property and the constructor do not change.
+
+Guarantee: no text of a response body is in the message of any `NetworkException`.
+
+### 5. The PostHog backend, `:core:logging-posthog` (new module)
+Path `core/logging-posthog`, accessor `projects.core.loggingPosthog`, package `org.vndba.core.logging.posthog`, files in `core/logging-posthog/src/main/kotlin/org/vndba/core/logging/posthog/`.
+```kotlin
+// PostHogOptions.kt
+class PostHogOptions(
+    val token: String,
+    val host: String = "https://eu.i.posthog.com",
+    /** The longest wait for the queue to be sent when the backend stops. */
+    val drainTimeout: Duration = 3.seconds,
+)
+
+// PostHogModule.kt
+/** The name under which the `OkHttpClient` of PostHog is registered (ADR 0016). */
+const val POSTHOG_OKHTTP_CLIENT: String = "posthog"
+
+val postHogModule: Module =
+    module {
+        single(named(POSTHOG_OKHTTP_CLIENT)) { createOkHttpClient() }
+        single {
+            PostHogAnalytics(
+                options = get(),
+                appInfo = get(),
+                settings = inject(),
+                httpClient = inject(named(POSTHOG_OKHTTP_CLIENT)),
+                dispatchers = get(),
+            )
+        } bind Analytics::class
+        single<FeatureFlagReader> { PostHogFeatureFlagReader() }
+    }
+
+// PostHogAnalytics.kt
+internal class PostHogAnalytics(
+    private val options: PostHogOptions,
+    private val appInfo: AppInfo,
+    private val settings: Lazy<TelemetrySettings>,
+    private val httpClient: Lazy<OkHttpClient>,
+    private val dispatchers: AppDispatchers,
+) : Analytics
+
+// PostHogFeatureFlagReader.kt
+internal class PostHogFeatureFlagReader : FeatureFlagReader
+
+// PhContext.kt
+internal class PhContext(private val appInfo: AppInfo) : PostHogContext
+
+// PhBeforeSend.kt
+internal class PhBeforeSend(
+    private val settings: TelemetrySettings,
+    private val throttle: PhThrottle,
+) : PostHogBeforeSend
+
+// NetworkGate.kt
+/** Lets the requests of PostHog pass until it is closed. A closed gate is never opened again. */
+internal class NetworkGate : Interceptor {
+    fun close()
+}
+```
+Guarantees:
+1. This module is the only one that depends on `com.posthog:posthog`.
+2. `settings` and `httpClient` are `Lazy`, and are read at the first `reload()` or `capture()`, never in the constructor. Without it, Koin has a cycle: `ErrorReporter` needs `PostHogAnalytics`, which needs `TelemetrySettings`, whose stores need `ErrorReporter`.
+3. The module does not bind `PostHogOptions`, `TelemetrySettings`, `AppInfo` or `AppDispatchers`: `:app` and `:domain:telemetry` do.
+
+Its `build.gradle.kts`: `api(projects.core.logging)`, `implementation` of `projects.core.common`, `projects.core.info`, `projects.core.network`, `libs.posthog`, `libs.koin.core`; `testImplementation` of `projects.core.testing`, `libs.mockwebserver3`, `libs.koin.test`, `libs.koin.test.junit4`, `libs.kotlinx.coroutines.test`.
+
+### 6. The consent, `:data:consent` (new module)
+Package `org.vndba.data.consent`, files in `data/consent/src/main/kotlin/org/vndba/data/consent/`.
+```kotlin
+// model/Consent.kt
+enum class Consent { Unknown, Granted, Denied }
+
+// ConsentRepository.kt
+class ConsentRepository internal constructor(
+    private val local: ConsentDataStoreDataSource,
+) {
+    /** The stored choice, then every change. `Unknown` when nothing was chosen or when the file cannot be read. Never fails. */
+    val consent: Flow<Consent>
+
+    /** Stores the choice. `Unknown` erases it. Throws an `IOException` when the file cannot be written. */
+    suspend fun setConsent(consent: Consent)
+}
+
+// ConsentDataModule.kt
+val consentDataModule: Module
+```
+Internal: `datastore/ConsentDataStoreDataSource.kt`, `datastore/ConsentDataStoreFactory.kt`, `internal const val CONSENT_STORE_SCOPE = "consent-store"`, `internal const val CONSENT_FILE_NAME = "consent.preferences_pb"`.
+
+### 7. The anonymous identifier, `:data:telemetry` (new module)
+Package `org.vndba.data.telemetry`, files in `data/telemetry/src/main/kotlin/org/vndba/data/telemetry/`.
+```kotlin
+// TelemetryIdRepository.kt
+class TelemetryIdRepository internal constructor(
+    private val local: TelemetryDataStoreDataSource,
+) {
+    /** The stored random UUID, created at the first call. Never throws an `IOException`. */
+    suspend fun anonymousId(): String
+}
+
+// TelemetryDataModule.kt
+val telemetryDataModule: Module
+```
+Internal: `datastore/TelemetryDataStoreDataSource.kt`, `datastore/TelemetryDataStoreFactory.kt`, `internal const val TELEMETRY_STORE_SCOPE = "telemetry-store"`, `internal const val TELEMETRY_FILE_NAME = "telemetry.preferences_pb"`.
+
+### 8. The remote configuration, `:data:config` (new module)
+Package `org.vndba.data.config`, files in `data/config/src/main/kotlin/org/vndba/data/config/`.
+```kotlin
+// model/RemoteConfig.kt
+data class RemoteConfig(
+    val errorSampleRate: Double,
+    val maxMessageChars: Int,
+    val maxErrorsPerProcess: Int,
+    /** `major.minor.patch`, or null when there is no minimum. */
+    val minSupportedAppVersion: String?,
+    val privacyPolicyUrl: String,
+    val tokenPageUrl: String,
+    val genres: List<String>,
+    val listFreshSeconds: Int,
+    val listFullReadSeconds: Int,
+) {
+    companion object {
+        /** The only definition of these defaults. The values are in the table "The flags" of behaviour.md. */
+        val Default: RemoteConfig
+    }
+}
+
+// RemoteConfigRepository.kt
+class RemoteConfigRepository internal constructor(
+    private val remote: ConfigRemoteDataSource,
+    private val local: ConfigDataStoreDataSource,
+) {
+    /** The stored values, or the default of each one that is absent. Never fails, and needs no consent and no network. */
+    val config: Flow<RemoteConfig>
+
+    /** Reads the flags of the server once per process and stores them. Throws an `IOException` when the file cannot be written. */
+    suspend fun refresh()
+
+    internal suspend fun vndbClientSettings(): VndbClientSettings
+}
+
+// ConfigDataModule.kt
+val configDataModule: Module
+```
+`configDataModule` also binds `single<VndbClientSettingsProvider> { VndbClientSettingsProvider { get<RemoteConfigRepository>().vndbClientSettings() } }`, with the repository read inside the lambda.
+
+Internal: `remote/ConfigRemoteDataSource.kt`, `remote/ConfigFlag.kt` (the 22 flags and their decoding), `remote/JsonTexts.kt` (a list of texts or of numbers to and from a JSON text), `datastore/ConfigDataStoreDataSource.kt`, `datastore/ConfigDataStoreFactory.kt`, `internal const val CONFIG_STORE_SCOPE = "config-store"`, `internal const val CONFIG_FILE_NAME = "config.preferences_pb"`. `kotlinx.serialization` is imported in the package `remote` only (architecture test 17).
+```kotlin
+// remote/ConfigFlag.kt
+internal class ConfigFlag<T : Any>(
+    val key: String,
+    val storeKey: Preferences.Key<T>,
+    /** The value to store, or null when the payload is invalid. */
+    val decode: (Any?) -> T?,
+)
+
+internal sealed interface FlagState {
+    data object Absent : FlagState
+    data object Invalid : FlagState
+    data class Valid(val value: Any) : FlagState
+}
+
+// remote/ConfigRemoteDataSource.kt
+internal class ConfigRemoteDataSource(private val flags: FeatureFlagReader) {
+    /** The state of each of the 22 flags, or null when the server gave no usable answer. */
+    suspend fun fetch(): Map<ConfigFlag<*>, FlagState>?
+}
+```
+The module depends on `:core:common`, `:core:info`, `:core:logging` and `:support:vndbclient` (`implementation`, `ARCH-DEP-10`).
+
+### 9. The settings of the VNDB client, read when it is first used
+Module `:support:vndbclient`, files `VndbClientSettingsProvider.kt` (created), `VndbApi.kt` and `VndbClientModule.kt` (changed), in `support/vndbclient/src/main/kotlin/org/vndba/support/vndbclient/`.
+```kotlin
+// VndbClientSettingsProvider.kt
+/** Where the client takes its settings, once, before its first request. */
+fun interface VndbClientSettingsProvider {
+    suspend fun settings(): VndbClientSettings
+}
+
+// VndbApi.kt
+/** What the client is made of once its settings are known. */
+class VndbConnection(
+    val settings: VndbClientSettings,
+    val caller: HttpCaller,
+)
+
+fun interface VndbConnector {
+    suspend fun connect(): VndbConnection
+}
+
+class VndbApi(
+    private val config: VndbConfig,
+    private val errorReporter: ErrorReporter,
+    private val connector: VndbConnector,
+    private val json: Json = NetworkJson,
+) {
+    /** The settings in force. The first call connects. */
+    suspend fun settings(): VndbClientSettings
+}
+
+fun createVndbApi(
+    okHttpClient: OkHttpClient,
+    errorReporter: ErrorReporter,
+    config: VndbConfig = VndbConfig(),
+    settingsProvider: VndbClientSettingsProvider = VndbClientSettingsProvider { VndbClientSettings() },
+    logging: HttpLogging? = null,
+    timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+): VndbApi
+```
+Guarantees:
+1. `query`, `pages`, `get` and `decode` keep their signatures. The settings and the bucket are those of the first use, until the process ends.
+2. The two checks of the limits of `pages` now throw at the first collection of the flow, not at the call.
+3. `vndbClientModule` no longer binds `VndbClientSettings`. It passes `settingsProvider = get()`, which `configDataModule` binds. `liveVndbModule` of `:support:vndbtesting` binds `VndbClientSettingsProvider { VndbClientSettings() }`. `FakeVndbServer` builds `VndbApi(get(), get(), VndbConnector { VndbConnection(settings, get()) })` and no longer binds `settings`.
+4. The KDoc of `VndbFilter.kt` that names `VndbApi.settings.maxIdsInOr` names `VndbApi.settings().maxIdsInOr`.
+
+### 10. The ages of the synchronisation
+Module `:data:vnlist`, file `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/model/VnListSyncAges.kt`:
+```kotlin
+/** From which age, in seconds, an automatic synchronisation ([fresh]) and a full read ([fullRead]) are due. */
+data class VnListSyncAges(
+    val fresh: Long,
+    val fullRead: Long,
+)
+```
+`VnListRepository.sync` gets the parameter `ages: VnListSyncAges` after `trigger`. In `VnListSyncPlan.kt`, `FRESH_SECONDS` and `FULL_READ_SECONDS` are deleted, `isFresh` gets the last parameter `freshSeconds: Long`, and `planFullRead` gets the last parameter `fullReadSeconds: Long`.
+
+Module `:domain:vnlist`: `SyncVnListUseCase(sessionRepository, vnListRepository, remoteConfigRepository: RemoteConfigRepository)`, with `configDataModule` in the `includes` of `vnListDomainModule`.
+
+### 11. The dispatch of the consent, `:domain:telemetry` (new module)
+Package `org.vndba.domain.telemetry`, files in `domain/telemetry/src/main/kotlin/org/vndba/domain/telemetry/`.
+```kotlin
+// UpdateTrackingWithConsentUseCase.kt
+class UpdateTrackingWithConsentUseCase(
+    private val errorReporter: ErrorReporter,
+    private val remoteConfigRepository: RemoteConfigRepository,
+) {
+    suspend operator fun invoke(enabled: Boolean)
+}
+
+// AppTelemetrySettings.kt
+class AppTelemetrySettings(
+    private val consentRepository: ConsentRepository,
+    private val remoteConfigRepository: RemoteConfigRepository,
+    private val telemetryIdRepository: TelemetryIdRepository,
+) : TelemetrySettings
+
+// TelemetryDomainModule.kt
+val telemetryDomainModule: Module =
+    module {
+        includes(consentDataModule, configDataModule, telemetryDataModule)
+        single<TelemetrySettings> { AppTelemetrySettings(get(), get(), get()) }
+        factoryOf(::UpdateTrackingWithConsentUseCase)
+    }
+```
+Edges: `:data:consent`, `:data:config` and `:data:telemetry` (`api`), `:core:logging`.
+
+### 12. The welcome screen, `:feature:welcome` (new module)
+Package and namespace `org.vndba.feature.welcome`, files in `feature/welcome/src/main/kotlin/org/vndba/feature/welcome/`.
+```kotlin
+// WelcomeUiState.kt
+data class WelcomeUiState(
+    val privacyPolicyUrl: String,
+    /** The two buttons are enabled. */
+    val canChoose: Boolean,
+    val message: WelcomeMessageUiState?,
+)
+
+sealed interface WelcomeMessageUiState : MessageUiState {
+    data object SaveFailed : WelcomeMessageUiState
+}
+
+// WelcomeViewModel.kt
+class WelcomeViewModel(
+    private val consentRepository: ConsentRepository,
+    remoteConfigRepository: RemoteConfigRepository,
+    private val errorReporter: ErrorReporter,
+    private val dispatchers: AppDispatchers,
+) : ViewModel() {
+    val uiState: StateFlow<WelcomeUiState>
+    fun onAccept()
+    fun onDecline()
+    fun onMessageShown()
+}
+
+// WelcomeRoute.kt
+@Composable
+fun WelcomeRoute(
+    @DrawableRes iconBackground: Int,
+    @DrawableRes iconForeground: Int,
+    modifier: Modifier = Modifier,
+)
+
+// WelcomeScreen.kt
+@Composable
+fun WelcomeScreen(
+    uiState: WelcomeUiState,
+    @DrawableRes iconBackground: Int,
+    @DrawableRes iconForeground: Int,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+    onOpenPrivacyPolicy: () -> Unit,
+    onMessageShown: () -> Unit,
+    modifier: Modifier = Modifier,
+)
+
+// WelcomeFeatureModule.kt
+val welcomeFeatureModule: Module // includes(consentDataModule, configDataModule), viewModelOf(::WelcomeViewModel)
+```
+Edges: `:domain:designsystem`, `:domain:web`, `:data:consent`, `:data:config`, `:core:common`, `:core:logging`.
+
+### 13. The screens that change
+| Module | Change |
+|---|---|
+| `:feature:preferences` | `PreferencesViewModel(repository, consentRepository: ConsentRepository, remoteConfigRepository: RemoteConfigRepository, errorReporter, dispatchers)`. `PreferencesChoices` gets the last member `sendCrashReports: Boolean`, and `toChoices(sendCrashReports: Boolean)` its parameter. `PreferencesUiState(choices, privacyPolicyUrl: String, message)`. `PreferenceChange.CrashReports(val enabled: Boolean)`. `PreferencesScreen` gets `onOpenPrivacyPolicy: () -> Unit` after `onChange`. `PreferenceControls.kt` gets `LinkPreference(title: String, description: String, onClick: () -> Unit)`, internal. New edges: `:data:consent`, `:data:config`, `:domain:web` |
+| `:feature:login` | `LoginUiState` gets the last member `tokenPageUrl: String`, and `LoginViewModel` the parameter `remoteConfigRepository: RemoteConfigRepository` after `sessionRepository`. New edge: `:data:config` |
+| `:feature:vnlist` | `VnListUiState` gets the last member `tokenPageUrl: String`, without a default, and `VnListViewModel` the parameter `remoteConfigRepository: RemoteConfigRepository` after `vnListRepository`. New edge: `:data:config` |
+| `:domain:web` | `VndbLinks.kt` is deleted, with `TOKEN_PAGE_URL` |
+| `:app` | `AppScreen` gets `Welcome`, between `Loading` and `Main`. `AppViewModel` gets `consentRepository: ConsentRepository` after `preferencesRepository`, and `updateTracking: UpdateTrackingWithConsentUseCase` after `syncVnList`. New edges: `:feature:welcome`, `:domain:telemetry`, `:data:consent`, `:data:config` (tests only), `:core:logging-posthog` |
+
+### 14. The token of PostHog (`:app` and `build-logic`)
+File `build-logic/convention/src/main/kotlin/PostHogTokenRules.kt`:
+```kotlin
+/** The Gradle property that replaces the production token in a local build. */
+const val POSTHOG_TOKEN_PROPERTY: String = "vndba.posthogToken"
+
+/** The token to compile. Throws a `GradleException` when [override] is set in CI or is not a project token. */
+fun resolvePostHogToken(production: String, override: String?, isCi: Boolean): String
+```
+In `app/build.gradle.kts`: `buildFeatures { buildConfig = true }` and
+```kotlin
+// TEL-10: public by design, the same in every published build.
+val postHogProductionToken = "<the value given by the owner, see the stop conditions of README.md>"
+
+defaultConfig {
+    val token =
+        resolvePostHogToken(
+            production = postHogProductionToken,
+            override = providers.gradleProperty(POSTHOG_TOKEN_PROPERTY).orNull,
+            isCi = providers.environmentVariable("CI").orNull == "true",
+        )
+    buildConfigField("String", "POSTHOG_TOKEN", "\"$token\"")
+}
+```
+`AppModule.kt` binds `single { PostHogOptions(token = BuildConfig.POSTHOG_TOKEN) }` in `appStateModule`, and `appModule` includes `welcomeFeatureModule`, `telemetryDomainModule` and `postHogModule`.
+
+### 15. The privacy policy page
+File `site/privacy/index.html`, published at `https://herbeth1u.github.io/VNDBA/privacy/` by `.github/workflows/pages.yml`. The text is in [behaviour](behaviour.md#the-text-of-the-page).
+
+### 16. The rules for the instrumented tests of `:app`
+Files `app/src/androidTest/kotlin/org/vndba/app/ConsentTestRule.kt` and `FakePostHog.kt`.
+```kotlin
+/** Starts each test with [initial] as the stored consent and with [FakePostHog] in place of the network. Ends with no choice. */
+internal class ConsentTestRule(
+    private val initial: Consent = Consent.Denied,
+) : ExternalResource() {
+    val repository: ConsentRepository
+}
+
+/** Answers in place of PostHog. It never calls `chain.proceed`, so no request leaves the device. */
+internal object FakePostHog : Interceptor {
+    /** The method and the path of each request, in order. */
+    val requests: List<String>
+    fun reset()
+}
+```
+Every later instrumented test that starts `MainActivity` uses `ConsentTestRule` at the order 2.
+
+## Invariants
+| ID | Invariant (always true) | Tested by |
+|---|---|---|
+| LT-I1 | While the stored consent is not `Granted`, no PostHog request is sent and no queue folder is created | `PostHogStartTest`, `WelcomeFlowTest` in [tests](tests.md#tests) |
+| LT-I2 | When `reload()` returns after a refusal, no PostHog request can leave any more and no `.event` file is left | `PostHogStopTest` in [tests](tests.md#tests) |
+| LT-I3 | Every exception message that leaves the device went through `PhScrub.message`, in the whole chain of causes. When the masking fails, the event is dropped | `PhBeforeSendTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
+| LT-I4 | The only event sent is `$exception` | `PhBeforeSendTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
+| LT-I5 | A crash gives one fatal event, on disk before the previous crash handler runs, and sent at the latest at the next start | `PostHogCrashTest` in [tests](tests.md#tests) |
+| LT-I6 | No text of an HTTP body, no VNDB token and no VNDB account identifier is in an event | `NetworkExceptionTest`, `PostHogCaptureTest` in [tests](tests.md#tests) |
+| LT-I7 | A debug build installs no crash handler of PostHog and gives no error to a backend | `PostHogStartTest`, `AppErrorReporterTest` in [tests](tests.md#tests) |
+| LT-I8 | An absent, invalid or unreachable remote value gives the last stored value, or else the default | `RemoteConfigRepositoryTest`, `ConfigFlagTest` in [tests](tests.md#tests) |
+| LT-I9 | A refusal never changes the stored remote configuration nor the anonymous identifier | `UpdateTrackingWithConsentUseCaseTest` in [tests](tests.md#tests) |
+| LT-I10 | At most `telemetry.max_errors_per_process` non-fatal events are accepted per process, and a fatal one always is | `PhThrottleTest` in [tests](tests.md#tests) |
+| LT-I11 | The splash waits for the stored consent only, never for PostHog | `AppViewModelTest` in [tests](tests.md#tests) |
+| LT-I12 | After any sequence of choices, the state of PostHog follows the last stored one | `PostHogStopTest` in [tests](tests.md#tests) |
+| LT-I13 | `com.posthog` is imported in `:core:logging-posthog` only, and `posthog-android` is nowhere | `ArchitectureTest`, `TelemetryGuardsTest` in [tests](tests.md#tests) |
+| LT-I14 | A published build holds the production token | `PostHogTokenRulesTest`, `TelemetryGuardsTest` in [tests](tests.md#tests) |
+| LT-I15 | The two hosts of PostHog are on the privacy policy page | `TelemetryGuardsTest` in [tests](tests.md#tests) |

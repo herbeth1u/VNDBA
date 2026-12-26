@@ -83,13 +83,13 @@ The analysis spikes are not part of the repository: L0 is written from the docum
 - the mechanism of reactions: a flow of a `:data` module, combined into `uiState`, its effect calling a use case through `onEachReporting` (an `onEach` that reports a failure): the effect always completes before the value goes downstream, so it holds the gate and must terminate. A reaction runs at every collection, because the flow emits its current value at start, and again at every change; it stops 5 seconds after the UI stops collecting, so every effect is idempotent ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md));
 - the rules for adding a reaction (`ARCH-STATE-17`: one small flow per reaction, never a UI side effect, failures reported through `ErrorReporter` and never crashing the app, no blocking work on the main thread).
 
-The first reactions come from other lots: the telemetry consent (T2, `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
+The first reactions come from other lots: the telemetry consent (LT, `ConsentRepository -> AppViewModel -> UpdateTrackingWithConsentUseCase`, [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md)), then the session and the token (L4), the synchronisation triggers (L5) and the preferences (L6). Each of those lots registers its reaction; LA defines none of their behaviour.
 **Modules touched.** `:app`, and the new generic module `:core:logging` (`ErrorReporter`), added by the owner on 2026-12-16 ([LA](../specs/LA.md)).
 **Needs.** L1.
 
 **To specify before starting.** All four are answered in [LA](../specs/LA.md) ("Questions answered") and [ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md).
 - Whether reactions are constructor parameters of `AppViewModel` or a set of `AppReaction` objects collected by Koin (`ARCH-MOD-9`).
-- How the root state tells the shell to show a full-screen state outside the four back stacks (the welcome screen of T2), compatibly with `ARCH-NAV-1`.
+- How the root state tells the shell to show a full-screen state outside the four back stacks (the welcome screen of LT), compatibly with `ARCH-NAV-1`.
 - Whether `AppViewModel` is shared with `MainActivity` through the activity scope or created in the root composable, and how the splash condition reads it.
 - What a failing reaction does besides logging (retry at the next start, a visible message, nothing).
 
@@ -118,7 +118,7 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 
 **Tests required.** `MockEngine` tests above the wire and `mockwebserver3` tests of the OkHttp stack (`API-TEST-1`); decoding tests on public fixtures only; filter builder tests that compare JSON (`API-TEST-7`); contract tests against the real API with `VNDB_TOKEN`, run by `./gradlew contractTest`, outside CI and read-only (`API-TEST-3`, `API-TEST-4`).
 **Gates.** None.
-**Known risks.** The token bucket is proved on a virtual clock, not live. A remote capacity above 13 can exceed 200 requests in 300 seconds (no upper bound, telemetry lot T5). The rate limits are 200 requests per 5 minutes and 1 second of execution time per minute.
+**Known risks.** The token bucket is proved on a virtual clock, not live. A remote capacity above 13 can exceed 200 requests in 300 seconds (no upper bound, lot LT). The rate limits are 200 requests per 5 minutes and 1 second of execution time per minute.
 
 ## L3 - Local database
 **Specification.** [docs/specs/L3/](../specs/L3/README.md).
@@ -194,6 +194,19 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Gates.** None.
 **Known risks.** Measured DataStore cold reads: 104 ms (value stored) and 36 ms (no file) on API 36, 22 to 53 ms on API 26 (emulators, indicative).
 
+## LT - Telemetry
+**Specification.** [docs/specs/LT/](../specs/LT/README.md).
+**Scope.** The Welcome screen and the consent, the switch in Preferences, the crash and error reports through PostHog, the withdrawal of the consent, the remote configuration and the code that reads it, the privacy policy page, the recipe on the real service. The lot replaces LL, T1 to T6 and the acceptance recipe.
+**Modules touched.** `:core:logging-posthog`, `:data:consent`, `:data:telemetry`, `:data:config`, `:domain:telemetry`, `:feature:welcome` (new), and those that the specification lists.
+**Needs.** LA, L1, L2, L5, L6.
+
+**To specify before starting.** Specified in [docs/specs/LT](../specs/LT/README.md).
+
+**Acceptance criteria.** Nothing is sent without a consent, and no request leaves after a refusal (`TEL-I1`, `TEL-I2`). Every message is masked (`TEL-I3`). Every remote key has a local default (`PREF-1`). The published page says what the app does.
+**Tests required.** The masking on a corpus; the PostHog backend against a local server; the four instrumented tests; the recipe on the test project.
+**Gates.** G4.
+**Known risks.** A mistake sends data that the user refused. The page is a promise: it changes before the data that is sent, and its address never changes once released.
+
 ## L7 - My VN list
 **Scope.** Cards (cover, title, "year . length", status and label chips, vote badge), the local filter "Filter your VN list...", the floating "Advanced filters" panel (header with the count), 9 sort orders ascending and descending (id, title in two forms, release date, length, popularity as `votecount`, rating, status, vote), filters of status, wishlist, blacklist and vote, custom labels as plain chips, correct plurals, fast scroller, states, pull-to-refresh, adaptive grid (`ARCH-NAV-8`, `ARCH-NAV-9`). The filter field must not take focus automatically: it opened the keyboard at launch on API 26.
 **Modules touched.** `:feature:vnlist`, `:data:vnlist`, `:domain:designsystem`.
@@ -241,30 +254,8 @@ The first reactions come from other lots: the telemetry consent (T2, `ConsentRep
 **Known risks.** None recorded beyond the corpus criteria.
 
 ## LL - Privacy policy
-**Scope.** The privacy policy of VNDBA, written in English and published as a web page on GitHub Pages, and the decision of its URL. It delivers:
-- the text of the policy: what the app stores on the device (the VNDB token encrypted and never backed up, the local copy of the VNDB data, the preferences), what it sends and to whom (only VNDB for the app features; only PostHog Cloud EU for the error reports of the telemetry, and only after the consent, with the content, the hosts and the anonymous identifier listed in the [telemetry documents](../telemetry/00-foundation.md)), what it never sends, the consent and how to withdraw it, and how to ask a question;
-- the publication: the source of the page in the repository, built and served by GitHub Pages, over `https`;
-- the URL: stable, because it is compiled into the app as `DEFAULT_PRIVACY_POLICY_URL` and used until the remote configuration provides another one. The remote flag `privacy_policy_url` ([preferences](../product/preferences.md#remote-configuration)) lets the owner move the page without a new release, never as the only copy of the URL.
+Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because merged specifications link to it.
 
-The app side is not in this lot: the link on the welcome screen and in Preferences belongs to T2, and the flag and its cache to T5. The facts of the policy that depend on the telemetry (the IP address wording, the retention at PostHog) are confirmed in T6, which updates the page.
-**Modules touched.** None of the app. A folder of the repository published by GitHub Pages, and the CI check of the page source.
-**Needs.** L0.
-
-**To specify before starting.**
-- The exact URL and the source folder or branch of GitHub Pages.
-- The contact the policy gives for a question, which the owner chooses: the repository issue tracker, or an address. No address is written without the owner.
-- The retention of the reports at PostHog and the "Discard client IP data" setting: read in T6, the first version states what is known and nothing more.
-- How the page states its own date and version, and how a change of the policy is announced in the app.
-- Whether the F-Droid listing links to the same page ([fdroid](fdroid.md)).
-
-**Acceptance criteria.**
-- The page is served over `https` at the final URL, in English, and every statement about data in it is true for the app (checked against the [security and privacy](../architecture/security-and-privacy.md) document and the telemetry documents).
-- It lists both PostHog hosts, what a report contains, the anonymous identifier and that it stays on the device when the consent is refused, and says that nothing is sent without the consent.
-- It contains no secret and no personal data of the owner that the owner did not approve.
-- The URL constant is an `https` URL and is the same as the published page.
-**Tests required.** A unit test that the constant is an absolute `https` URL; a CI check that the page source lists both PostHog hosts (shared with the telemetry test `PrivacyHosts` of T6); a manual check of the published page.
-**Gates.** None.
-**Known risks.** A page that says more than the app does is a false statement. The URL must not change once released: older versions keep it.
 
 ## L9 - VN details: tabs
 **Scope.** Tags (Genres, Popular, Content, Technical, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Staff.
@@ -361,12 +352,15 @@ The app side is not in this lot: the link on the welcome screen and in Preferenc
 ## L16 - Delivery of 5.0.0
 **Scope.** Accessibility, performance, the F-Droid listing (texts, screenshots, a 512 by 512 icon), the final version, the release by CI, reproducibility on the real app, the `fdroiddata` submission, the category, the creation of `main`, and the tag. See [release](release.md) and [fdroid](fdroid.md).
 **Modules touched.** `:app`, fastlane metadata, and any module that accessibility touches.
-**Needs.** L10, LL, T6, the acceptance recipe.
+**Needs.** L10, LT.
 
 **To specify before starting.**
 - Accessibility (TalkBack, content descriptions, font scale, contrast), `UI-10`.
 - The app icon and the screenshots. The icon originals (1024 px foreground and background), their licence (GPL-3.0-only) and how to build the 512 by 512 store image are in [docs/branding/app-icon](../branding/app-icon/README.md).
-- Reviewer decisions on anti-features (see [fdroid](fdroid.md)).
+- Reviewer decisions on anti-features (see [fdroid](fdroid.md)), the opt-in telemetry included, and whether the listing links to the privacy policy.
+- What the app does below `min_supported_app_version`, which LT stores.
+- The check of the telemetry on the published release: one crash received in the production project, its trace read with the `mapping.txt` of the release, and the same `mapping.txt` in the F-Droid build (gate G3).
+- What PostHog does at the limit of its free quota.
 
 **Acceptance criteria.** The build of the real app is reproducible (gate G3, real app), and the scanner finds nothing on the real APK. The `fdroiddata` recipe builds on the F-Droid server, or each difference is an open point accepted by the owner.
 **Tests required.** All tests and guards; the reproducibility job; the scanner in APK mode.
@@ -374,17 +368,4 @@ The app side is not in this lot: the link on the welcome screen and in Preferenc
 **Known risks.** The JDK and platform of the F-Droid build server are unknown. Reviewers may require `NonFreeNet` or `TetheredNet`.
 
 ## T1 to T6 and the acceptance recipe - Telemetry lots
-The telemetry lots are designed in the [telemetry documents](../telemetry/README.md) (lot N of those documents is T N). Each lot still needs its own specification folder in `docs/specs/` before it starts (`ROAD-1`). The placement, gates and criteria below come from the roadmap.
-
-| Lot | Needs | Criterion added |
-|---|---|---|
-| T1 | L0 | Masking bricks tested on a corpus; nothing specific to VNDBA in `:core:*` (`ARCH-DEP-3`) |
-| T2 (consent) | LA, L1, L6, LL | Welcome screen in `:feature:welcome`; cached remote values or local defaults apply while nothing is consented (`PROD-7`) |
-| T3 | T1, T2, L2 | The PostHog upload works through its own client under OkHttp 5.5.1 (gate G4) |
-| T4 | T3 | No request after `reload()` returns with a refused consent (`TEL-I2`) |
-| T5 | T3 | One flag per property, defaults for every property (`TEL-7`); every value cached in DataStore and kept after a refusal (`TEL-16`) |
-| T6 (delivery and trace deobfuscation) | T1 to T5, before L16 | Scanner on the APK, obfuscation on, traces readable with the release `mapping.txt` |
-| Recipe | T1 to T6, before L16 | Invariants `TEL-I1` to `TEL-I13` |
-
-**Gates.** G4 (T3).
-**Known risks.** The upload through the PostHog client under OkHttp 5.5.1 was not verified; fallback: pin OkHttp 4.12.1 and record a new decision record. The support of PostHog for trace deobfuscation is not verified.
+Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The first design is in the [telemetry documents](../telemetry/README.md).
