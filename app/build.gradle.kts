@@ -51,6 +51,7 @@ dependencies {
     implementation(projects.feature.settings)
     implementation(projects.feature.preferences)
     implementation(projects.feature.login)
+    implementation(projects.feature.welcome)
     implementation(projects.domain.designsystem)
     implementation(projects.domain.vnlist)
     implementation(projects.domain.telemetry)

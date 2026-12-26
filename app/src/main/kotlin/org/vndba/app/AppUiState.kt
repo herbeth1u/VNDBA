@@ -3,10 +3,13 @@ package org.vndba.app
 import org.vndba.data.preferences.model.ThemeMode
 import org.vndba.data.preferences.model.UserPreferences
 
-/** What the whole app shows. T2 adds `Welcome` (the full-screen first-run consent). */
+/** What the whole app shows. */
 enum class AppScreen {
     /** The startup snapshot is not read yet: the splash stays and nothing is drawn. */
     Loading,
+
+    /** The first screen, shown while no choice on the crash reports is stored. */
+    Welcome,
 
     /** The four destinations of the shell. */
     Main,

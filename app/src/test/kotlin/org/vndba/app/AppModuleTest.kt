@@ -46,6 +46,7 @@ import org.vndba.feature.preferences.PreferencesViewModel
 import org.vndba.feature.search.SearchViewModel
 import org.vndba.feature.settings.SettingsViewModel
 import org.vndba.feature.vnlist.VnListViewModel
+import org.vndba.feature.welcome.WelcomeViewModel
 import java.nio.file.Files
 import java.time.Clock
 import kotlin.reflect.KClass
@@ -187,6 +188,7 @@ class AppModuleTest {
         koin.get<SettingsViewModel>()
         koin.get<LoginViewModel>()
         koin.get<PreferencesViewModel>()
+        koin.get<WelcomeViewModel>()
         // The telemetry.
         koin.get<UpdateTrackingWithConsentUseCase>()
         koin.get<TelemetrySettings>()
@@ -219,6 +221,7 @@ class AppModuleTest {
             koin.get<VnListViewModel>()
             koin.get<PreferencesRepository>()
             koin.get<PreferencesViewModel>()
+            koin.get<WelcomeViewModel>()
             koin.get<AppViewModel>()
 
             // The real cipher: a Keystore call would throw, because the JVM has no Android Keystore.

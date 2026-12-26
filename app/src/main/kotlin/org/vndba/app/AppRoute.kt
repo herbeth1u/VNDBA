@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import org.vndba.domain.designsystem.theme.VndbaTheme
+import org.vndba.feature.welcome.WelcomeRoute
 
 /**
  * The root of the UI (ADR 0020). It gets the same [AppViewModel] as `MainActivity` (the Activity is the
@@ -24,9 +25,21 @@ fun AppRoute(modifier: Modifier = Modifier) {
     VndbaTheme(darkTheme = darkTheme, dynamicColor = uiState.theme.dynamicColors) {
         when (uiState.screen) {
             // The splash still covers the window: nothing is drawn, so no frame is replaced by the first emission.
-            AppScreen.Loading -> Unit
+            AppScreen.Loading -> {
+                Unit
+            }
 
-            AppScreen.Main -> AppShell(modifier = modifier)
+            AppScreen.Welcome -> {
+                WelcomeRoute(
+                    iconBackground = R.drawable.ic_launcher_background,
+                    iconForeground = R.drawable.ic_launcher_foreground,
+                    modifier = modifier,
+                )
+            }
+
+            AppScreen.Main -> {
+                AppShell(modifier = modifier)
+            }
         }
     }
 }
