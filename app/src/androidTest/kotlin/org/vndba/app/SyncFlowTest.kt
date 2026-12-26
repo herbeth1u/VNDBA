@@ -42,11 +42,14 @@ class SyncFlowTest {
     @get:Rule(order = 0)
     internal val session = SessionTestRule()
 
-    /** Order 1, for the same reason as in [LoginFlowTest]. */
-    @get:Rule(order = 1)
+    /** Orders 2 and 3, for the same reasons as in [LoginFlowTest]. */
+    @get:Rule(order = 2)
+    internal val consent = ConsentTestRule()
+
+    @get:Rule(order = 3)
     val launchEffects = LaunchEffectsRule(MainActivity::class.java)
 
-    @get:Rule(order = 2)
+    @get:Rule(order = 4)
     val compose = createAndroidComposeRule<MainActivity>(ComposeUiTestConfig(effectContext = launchEffects.effectContext))
 
     @MinSdkTest
