@@ -591,4 +591,26 @@ class ArchitectureRulesViolationsTest {
             )
         assertEquals(emptyList<String>(), ArchitectureRules.forbiddenStreams(good, setOf("$feature/A.kt")))
     }
+
+    // Test 23
+    @Test
+    fun aPostHogImportElsewhereFails() {
+        val bad =
+            sample(
+                "$app/A.kt" to "package org.vndba.app\nimport com.posthog.PostHog\nclass A",
+                "$core/B.kt" to "package org.vndba.core.logging\nimport com.posthog.internal.PostHogContext\nclass B",
+            )
+        assertViolations(ArchitectureRules.postHogImportsOutsideItsModule(bad), 2, "TEL-2")
+    }
+
+    @Test
+    fun aPostHogImportInItsModulePasses() {
+        val good =
+            sample(
+                "core/logging-posthog/src/main/kotlin/A.kt" to
+                    "package org.vndba.core.logging.posthog\nimport com.posthog.PostHog\nclass A",
+                "$app/B.kt" to "package org.vndba.app\nimport org.vndba.core.logging.posthog.postHogModule\nclass B",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.postHogImportsOutsideItsModule(good))
+    }
 }

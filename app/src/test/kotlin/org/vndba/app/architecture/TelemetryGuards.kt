@@ -13,4 +13,30 @@ object TelemetryGuards {
         postHogHosts
             .filterNot { host -> Regex("""(?<![\w.-])${Regex.escape(host)}(?![\w-]|\.\w)""").containsMatchIn(page) }
             .map { "site/privacy/index.html does not name the host '$it' (LT-I15)" }
+
+    /**
+     * LT-I13, DEPS-8: the version [catalog] has the version that the tests of the module were written against, and never
+     * the Android artifact. The comments are ignored: the release notes are in the repository `posthog-android`.
+     */
+    fun catalogViolations(catalog: String): List<String> {
+        val lines = catalog.lines().map { it.substringBefore('#').trim() }
+        return listOfNotNull(
+            "gradle/libs.versions.toml has no line posthog = \"7.4.4\": replay the tests of :core:logging-posthog (LT-I13)"
+                .takeUnless { "posthog = \"7.4.4\"" in lines },
+            "gradle/libs.versions.toml names posthog-android (DEPS-8)".takeIf { lines.any { "posthog-android" in it } },
+        )
+    }
+
+    /** The traces are read with `mapping.txt`, so R8 always obfuscates. [rules] is the text of a `.pro` file. */
+    fun obfuscationViolations(rules: String): List<String> =
+        rules
+            .lines()
+            .filter { "-dontobfuscate" in it.substringBefore('#') }
+            .map { "a rule of R8 switches the obfuscation off: '${it.trim()}'" }
+
+    /** LT-I14: the property that replaces the token is given on a command line, never in the committed [properties]. */
+    fun propertyViolations(properties: String): List<String> =
+        listOfNotNull(
+            "gradle.properties holds vndba.posthogToken (LT-I14)".takeIf { "vndba.posthogToken" in properties },
+        )
 }

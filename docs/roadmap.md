@@ -68,7 +68,7 @@ Defined in [quality gates](architecture/quality-gates.md); repeated here with th
 | G1 | The F-Droid scanner finds nothing on the full stack | Before the rewrite | - | Passed |
 | G2 | A local `fdroid build` works; platform 37.2 is downloadable | L0 | Older Compose BOM; `sudo:` lines in the recipe for the JDK | Passed on the skeleton (2026-12-15); the build server's JDK and platform stay Open until L16 |
 | G3 | Reproducible build on the skeleton, then on the real app | L0, then L16 | Track down the source of the difference | Skeleton: Passed (2026-12-15); real app: Open |
-| G4 | The PostHog event upload works under OkHttp 5.5.1 | LT | Pin OkHttp 4.12.1 | Open |
+| G4 | The PostHog event upload works under OkHttp 5.5.1 | LT | Pin OkHttp 4.12.1 | Passed (2026-12-26, LT step 4, on a local server) |
 | G5 | Every guard fails on a faulty sample | L0 | Fix the rule | Open |
 | G6 | `@Preview` renders in Android Studio | L1 | A dedicated test module | Design system: Passed (2026-12-15, L1 pull request 2: every preview of `:domain:designsystem` rendered in Android Studio, light and dark); Shell: Passed (2026-12-15, L1 pull request 3: the previews of the four feature modules rendered in Android Studio, light and dark); Fast scroller: Passed (2026-12-16, L1 pull request 5: `FastScrollerPreview` and `ThumbAndBubblePreview` rendered in Android Studio, light and dark) |
 | G7 | Results of the design-verification spikes | Done | - | Passed |

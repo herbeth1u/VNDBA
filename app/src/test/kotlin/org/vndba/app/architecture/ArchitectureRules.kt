@@ -452,6 +452,16 @@ object ArchitectureRules {
             }
         }
 
+    // Test 23 (TEL-2, LT-I13): one module knows PostHog.
+    private const val POSTHOG_MODULE_PACKAGE = "org.vndba.core.logging.posthog"
+
+    fun postHogImportsOutsideItsModule(scope: KoScope): List<String> =
+        productionFiles(scope).filter { it.packagee?.name != POSTHOG_MODULE_PACKAGE }.flatMap { file ->
+            file.imports.map { it.name }.filter { it == "com.posthog" || it.startsWith("com.posthog.") }.map {
+                "${file.path}: only :core:logging-posthog imports '$it' (TEL-2)"
+            }
+        }
+
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
 
