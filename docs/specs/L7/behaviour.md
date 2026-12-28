@@ -372,19 +372,12 @@ The key of the memory cache keeps the two versions apart. `Modifier.blur` is not
 
 ### The floating panel
 Sizes:
-- The header: the background is `LocalAccentColors.current.container`, the text and the icon are `LocalAccentColors.current.content` (table below). Top corners of 12 dp, padding 12 dp by 4 dp, `heightIn(min = 64.dp)`. The chevron `AppIcon.ExpandMore`, 24 dp, points down when the panel is expanded and up when it is collapsed (rotation of 180 degrees, animated with `animateFloatAsState`). 8 dp after it, the title in `bodyLarge` bold.
+- The header: the background is `primary`, the text and the icon are `onPrimary`, in every theme. Top corners of 12 dp, padding 12 dp by 4 dp, `heightIn(min = 64.dp)`. The chevron `AppIcon.ExpandMore`, 24 dp, points down when the panel is expanded and up when it is collapsed (rotation of 180 degrees, animated with `animateFloatAsState`). 8 dp after it, the title in `bodyLarge` bold.
 - The summary: the count in `bodyLarge` and the active filters in `bodySmall`, aligned to the end. In a stacked header, it goes under the title, at the start, with the count in `bodySmall`.
 - The content: `surfaceContainer`, padding 12 dp, gaps of 6 dp, with a vertical scroll. Its height is the smaller of its own height, 60 % of the height of the pane, and `maxHeight` minus the header, never below 0.
 - `bottomInset` is a `surfaceContainer` area below the content that does not move.
 
-The colours of the header, chosen by `accentColors`:
-
-| Theme | Background | Text and icon |
-|---|---|---|
-| The dynamic colours are on, from API 31 | `primary` of the scheme of the system | `onPrimary` of the same scheme |
-| Every other case, light and dark | `#2979FF` | white |
-
-`onPrimary` is light or dark as `primary` needs it, so nothing computes a contrast. White on `#2979FF` has a contrast of 4.0, below the 4.5 of the other text: the owner accepted this exception (Q4). The preference "Dynamic colours" changes the header at once, as it changes the theme.
+`primary` and `onPrimary` have a contrast of at least 4.5 in both static schemes (`ColorSchemesTest`). The images still show the first choice, `#2979FF` with white text (errata E7). The preference "Dynamic colours" changes the header at once, as it changes the theme.
 
 The position is an `AnchoredDraggableState`, with `Expanded` at 0 and `Collapsed` at the height of the content, updated with `updateAnchors` in `onSizeChanged`. The settled value is saved with `rememberSaveable`, by a `LaunchedEffect` that collects `snapshotFlow { draggable.settledValue }`, and the state is created from the saved value. Before the first anchors, the offset is `NaN` and counts as 0.
 

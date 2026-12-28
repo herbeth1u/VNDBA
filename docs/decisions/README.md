@@ -66,4 +66,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0030](0030-shared-instrumented-test-helpers.md) | The generic helpers of the instrumented tests live in `:core:uitesting` | Accepted. Completes 0028 | 2026-12-24 |
 | [0031](0031-preferences-image-levels-and-theme-at-startup.md) | Two image levels, the preferences read behind the splash, and the theme given to the system | Accepted. Amends 0006. Amended by 0032 | 2026-12-25 |
 | [0032](0032-telemetry-in-one-lot.md) | Telemetry in one lot: one volume limit, one test build, and a VNDB client that connects at its first use | Accepted. Amends 0014, 0015, 0020, 0022, 0027 and 0031 | 2026-12-26 |
-| [0033](0033-my-vn-list-selection-panel-and-covers.md) | The selection of My VN list lives in its own file, and the list is drawn behind its field | Accepted. Amends 0024 and 0027 | 2026-12-28 |
+| [0033](0033-my-vn-list-selection-panel-and-covers.md) | The selection of My VN list lives in its own file, and the list is drawn behind its field | Accepted. Amends 0024 and 0027. Amended 2026-12-29 (the colours of the header of the panel) | 2026-12-28 |

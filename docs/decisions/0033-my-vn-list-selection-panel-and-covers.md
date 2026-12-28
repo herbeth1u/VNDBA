@@ -1,7 +1,7 @@
 # ADR 0033: The selection of My VN list lives in its own file, and the list is drawn behind its field
 
 Purpose: record how My VN list is sorted, filtered and shown, where the choice of the user is stored, how a cover is loaded and blurred, and which components the later lots reuse.
-Status: Accepted. Amends [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) and [0027](0027-list-synchronisation-by-a-full-read.md)
+Status: Accepted. Amends [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) and [0027](0027-list-synchronisation-by-a-full-read.md). Amended 2026-12-29 (the colours of the header of the panel)
 Date: 2026-12-28
 
 ## Context
@@ -33,7 +33,7 @@ Status: Decided by the project owner on 2026-12-28 (Q1 to Q18 of the [specificat
 - The vote badge has three colours, the same in both themes: red below 4, amber from 4 to 6.9, green from 7 (Q13).
 
 **The panel "Advanced filters".**
-- Its header shows the count and the number of active filters. It is `#2979FF` with white text in both themes (Q4). With the dynamic colours it is `primary` with `onPrimary` (Q15).
+- Its header shows the count and the number of active filters. It is `primary` with `onPrimary` in every theme (owner, 2026-12-29, review of the pull request 219). The first choice was `#2979FF` with white text when the dynamic colours are off (Q4, Q15).
 - It opens and closes by a tap on its header or a swipe on it. It also closes by a swipe down in its content, when the content was at its top at the start of the gesture (Q12).
 
 **The tests** (Q11). Four instrumented Compose tests and one new journey go beyond the JVM. No Robolectric.
@@ -61,7 +61,7 @@ The full list is in the [references of lot L7](../specs/L7/references.md#rejecte
 | `LoadingBar` under a title bar while the list loads | Rejected by the owner (Q17): the content moved when the cards arrived |
 | `enterAlwaysScrollBehavior` of Material 3 | It is made for a `TopAppBar`, whose height it changes, while here the list keeps its padding |
 | A bottom sheet of Material 3 for the panel | It is modal or owns the whole scaffold, and it collapses in the gesture that reaches the top, against Q12 |
-| `primaryContainer` for the header with the dynamic colours, or `primary` in every theme | Rejected by the owner (Q15, Q4): the first is less distinct from the content, and the static dark scheme has a pale `primary` |
+| `primaryContainer` for the header with the dynamic colours | Rejected by the owner (Q15): it is less distinct from the content |
 | `Modifier.blur`, or a blur computed on the pixels | The first does nothing below API 31. The second is more code for the same result |
 | The sort and the filters in `:data:preferences` | They belong to one screen, and `:data:preferences` would depend on the types of `:data:vnlist` |
 | The sort and the filters in the database | The logout erases the tables, and the sort must stay |
@@ -78,7 +78,6 @@ The full list is in the [references of lot L7](../specs/L7/references.md#rejecte
 - A change of "Reset filters at startup" applies at the next process.
 - When the file cannot be written, a logout stops before the session is cleared, and the user can repeat it.
 - The covers stay in the disk cache after a logout: `SEC-6` does not name the images.
-- White on `#2979FF` has a contrast of 4.0, below the 4.5 of the other text. The owner accepts this exception (Q4).
 - The text of some coloured chips has a contrast below 4.5 on its own background. It also names the label, so the colour never carries the meaning alone. Lot L16 owns the contrast (`UI-10`).
 - Documents changed with this record: [filters and sorting](../api/filters-and-sorting.md), [field sets](../api/field-sets.md), [sync](../api/sync.md), [data layer](../architecture/data-layer.md), [modules](../architecture/modules.md), [dependencies](../architecture/dependencies.md), [navigation and adaptive](../architecture/navigation-and-adaptive.md), [state and ViewModels](../architecture/state-and-viewmodels.md), [navigation and screens](../product/navigation-and-screens.md), [scope](../product/scope.md), [UI principles](../product/ui-principles.md), [UI reference](../product/ui-reference/README.md), [preferences](../product/preferences.md), [lots](../process/lots.md).
 

@@ -70,7 +70,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.vndba.domain.designsystem.R
 import org.vndba.domain.designsystem.icons.AppIcon
-import org.vndba.domain.designsystem.theme.LocalAccentColors
 import kotlin.math.roundToInt
 
 /** Below this width of the panel, multiplied by the font scale, the summary goes under the title. */
@@ -198,16 +197,16 @@ private fun PanelHeader(
     summary: @Composable (isStacked: Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val accent = LocalAccentColors.current
+    val scheme = MaterialTheme.colorScheme
     val position = stringResource(if (state.isExpanded) R.string.ds_panel_expanded else R.string.ds_panel_collapsed)
-    CompositionLocalProvider(LocalContentColor provides accent.content) {
+    CompositionLocalProvider(LocalContentColor provides scheme.onPrimary) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .onSizeChanged { state.headerHeightPx = it.height }
                     .clip(HeaderShape)
-                    .background(accent.container)
+                    .background(scheme.primary)
                     .anchoredDraggable(state.draggable, Orientation.Vertical)
                     .clickable(role = Role.Button) { scope.launch { state.toggle() } }
                     .semantics { stateDescription = position }

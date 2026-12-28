@@ -39,7 +39,7 @@ The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light a
 ## Colour tokens
 The light and dark schemes are constants in `:domain:designsystem` (`ColorSchemes.kt`), derived from the seed `#2979FF` with the Material 3 tonal palette rules: the seed is hue 268.5, chroma 70.1, tone 53.4 in HCT; primary uses the seed hue and chroma, secondary chroma 16, tertiary hue + 60 and chroma 24, neutral chroma 4, neutral variant chroma 8; tones are those of the Material 3 baseline scheme. The error roles are the published Material baseline values. The values were computed once with a throwaway program that is not part of the repository, which round-trips the seed to `#2979FF`. A JVM test checks a contrast of at least 4.5 to 1 for every text pair of both schemes. Dynamic colours (API 31 and above) come from the system and are not constants. Status: Measured (contrast); Decided (token values approved by the owner from the preview screenshots, 2026-12-15).
 
-Exception: the header of a floating panel is `#2979FF` with white text in both themes, a contrast of 4.0. With the dynamic colours it is `primary` with `onPrimary` (owner, 2026-12-28).
+The header of a floating panel is `primary` with `onPrimary` in every theme (owner, 2026-12-29).
 
 ## Icon set
 The icon set is closed: `AppIcon` in `:domain:designsystem` lists it, and each entry is a vector drawable of that module, in the style of Material Symbols (Apache-2.0). Entries: My VN list, Search, Explore, Settings, Back, Clear, Close, Error, Offline, Info, Visibility, VisibilityOff, and Filter, ExpandMore and Sort (owner, 2026-12-28). There is no icon library. A new icon is added to the enum and needs the owner's agreement. Status: Decided (owner, 2026-12-15).
