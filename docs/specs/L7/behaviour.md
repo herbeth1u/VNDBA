@@ -10,6 +10,7 @@ The destination, its key and its entry do not change (`VnListKey`, `vnListEntrie
 |---|---|
 | ![List, dark](images/list-dark.png) | ![List, light](images/list-light.png) |
 | ![Scrolled, dark](images/scrolled-dark.png) | ![Scrolled, light](images/scrolled-light.png) |
+| ![Field half out](images/scrolled-half-dark.png) | |
 | ![Panel, dark](images/panel-dark.png) | ![Panel, light](images/panel-light.png) |
 | ![End of the panel, dark](images/panel-end-dark.png) | ![End of the panel, light](images/panel-end-light.png) |
 | ![Panel, dynamic colours, dark](images/panel-dynamic-dark.png) | ![Panel, dynamic colours, light](images/panel-dynamic-light.png) |
@@ -24,7 +25,7 @@ The destination, its key and its entry do not change (`VnListKey`, `vnListEntrie
 The images come from a prototype. The two images with the dynamic colours use the green wallpaper of the preview tool. The covers are gradients, and the clock and the bottom bar are drawn by the prototype. Where an image and this text differ, the text wins.
 
 From top to bottom, when `status` is `Content`:
-1. The filter field, in place of the title bar: `SearchField(state = query, placeholder = "Filter your VN list…", leadingIcon = AppIcon.Filter)`. It never asks for the focus. The search key of the keyboard clears the focus, which closes the keyboard.
+1. The filter field, in place of the title bar: `SearchField(state = query, placeholder = "Filter your VN list…", leadingIcon = AppIcon.Filter)`. It leaves and comes back with the scroll of the list, see [the field and the scroll](#the-field-and-the-scroll). It never asks for the focus. The search key of the keyboard clears the focus, which closes the keyboard.
 2. The banners, in this order: token rejected, limited access, failure. Then the line of an incomplete list, then the cards, in one `LazyColumn`.
 3. The floating panel "Advanced filters", above the bottom bar below 600 dp, at the bottom of the list pane from 600 dp. It is collapsed at first.
 
@@ -73,6 +74,7 @@ In `feature/vnlist/src/main/res/values/strings.xml`. `vnlist_count` and `vnlist_
 | Sort of the list | Status, ascending | - | the order at the first start | `VnListCriteria.Default` |
 | `COMPACT_LIST_WIDTH` | 310 | dp, multiplied by the font scale | below this width of the list, the compact card | constant, `VnListContent.kt` |
 | `STACKED_HEADER_WIDTH` | 380 | dp, multiplied by the font scale | below this width of the panel, the header is on lines of its own | constant, `FloatingPanel.kt` |
+| `FADE_BELOW_STATUS_BAR` | 16 | dp | the part of the fade under the status bar when the field is out of the screen | constant, `VnListContent.kt` |
 | `PANEL_CONTENT_FRACTION` | 0.6 | part of the height of the pane | the largest height of the content of the panel | constant, `FloatingPanel.kt` |
 | `PANEL_FLING_VELOCITY` | 115 | dp per second | the speed from which a swipe decides alone | constant, `FloatingPanel.kt` |
 | `BLUR_WIDTH_PX`, `BLUR_HEIGHT_PX` | 10, 15 | pixels | the size on which a blurred cover is decoded | constants, `NetworkImage.kt` |
@@ -273,12 +275,14 @@ Scaffold(topBar = Box { statusBarsPadding, padding(horizontal = 12, vertical = 8
 All the heights are measured. None is written as a constant.
 
 ```
-Scaffold(topBar = field in a Box { statusBarsPadding, padding(horizontal = 12, vertical = 8) }) { inner ->
+fieldScroll = remember(listState) { FilterFieldScroll(topItemScroll) }
+Scaffold(topBar = field in a Box { offset { IntOffset(0, fieldScroll.offsetPx) }, statusBarsPadding,
+                                   padding(horizontal = 12, vertical = 8) }) { inner ->
     top = inner.calculateTopPadding() + 8.dp
     BoxWithConstraints(fillMaxSize, consumeWindowInsets(inner), imePadding, clipToBounds) {
         isCompact = maxWidth < 310.dp * fontScale
-        list (in PullToRefreshBox when canRefresh, otherwise in a Box)
-        fade, aligned to the top, height = top, no touch
+        list, with nestedScroll(fieldScroll) (in PullToRefreshBox when canRefresh, otherwise in a Box)
+        fade, aligned to the top, height = max(top + fieldScroll.offsetPx, WindowInsets.statusBars.getTop(density) + 16.dp), no touch
         FastScroller, TopEnd, padding(top = inner.top, bottom = headerHeight + inner.bottom), absent without a card
         FloatingPanel, BottomCenter, maxHeight = this.maxHeight - inner.top, bottomInset = inner.bottom
     }
@@ -287,10 +291,38 @@ Scaffold(topBar = field in a Box { statusBarsPadding, padding(horizontal = 12, v
 - This order is the one of UI-11, except `padding(innerPadding)`: the list is drawn behind the field, so the top is a padding of the content and the bottom is drawn by the panel. With the keyboard, the header of the panel stays just above it, and the user sees the number change.
 - The list: `LazyColumn` with `contentPadding` 12 dp on both sides, `top` above, and `headerHeight + inner.bottom + 8.dp` below, and `Arrangement.spacedBy(8.dp)`. Keys: `rejected`, `limited`, `failure`, `incomplete`, then the id of each card, or `no_result`. The banners lose their own outer padding. `StayAtTopWhenBannersChange` is kept and also follows `showTokenRejected` and `incomplete`.
 - The empty result is one item, `EmptyState` with `AppIcon.Filter`, its title, its message and its action, in a `Box(Modifier.fillParentMaxHeight())`.
-- The fade is always drawn, at the top only and without an animation. It is a vertical gradient of `MaterialTheme.colorScheme.surface`, with the alpha 0.94 at 0, 0.90 at 0.33, 0.6 at 0.7 and 0 at 1. In two panes it covers the list pane only.
+- The fade is always drawn, at the top only. Its height follows the field and has no animation of its own. It has no pointer input, so a tap on a card under it reaches the card: only the field, where it is drawn, takes the touches. Its height is read in the layout phase, so a scroll does not recompose the screen.
+- The gradient of the fade is the same at every height. It is vertical, in `MaterialTheme.colorScheme.surface`, with the alpha 0.94 at 0, 0.90 at 0.33, 0.6 at 0.7 and 0 at 1. In two panes it covers the list pane only.
 - The pull indicator is `PullToRefreshDefaults.Indicator` with `Modifier.align(Alignment.TopCenter).padding(top = inner.top)`.
 - When `selectionKey` changes, the list goes to its top with `requestScrollToItem(0)`, without an animation. The last key is kept with `rememberSaveable`, so a recreated Activity does not move the list.
 - When `isExpanded` becomes true, `LocalFocusManager.current.clearFocus()` closes the keyboard.
+
+### The field and the scroll
+`FilterFieldScroll` holds the position of the field, a UI state that is never saved. The field moves by exactly the distance of the list, in both directions, and stops where the scroll stops: it has no animation and can stay half out.
+```
+travelPx = height of the box of the field, status bar included, minus its 8 dp at the bottom   // onSizeChanged
+shift    = 0                                                   // mutable state, between -travelPx and 0
+topItemScroll() = listState.firstVisibleItemIndex == 0 ? listState.firstVisibleItemScrollOffset : null
+offsetPx = (topItemScroll() is null ? shift : max(shift, -topItemScroll())), at least -travelPx
+
+onPreScroll(available, source):             shift = offsetPx ; return Zero
+onPostScroll(consumed, available, source):  shift = (shift + consumed.y) held between -travelPx and 0 ; return Zero
+show():                                     shift = 0
+```
+The connection consumes nothing and treats a drag and a fling in the same way. `offsetPx` is read in the layout phase.
+
+| Event | Field |
+|---|---|
+| The list scrolls towards its end | leaves by the same distance, until it is out |
+| The list scrolls towards its start, at any place | comes back by the same distance |
+| The list is at its top, however it came there | entirely shown |
+| New sort, filter or text | shown, because the list goes to its top |
+| The thumb of the fast scroller | does not move, except at the top of the list: `scrollToItem` sends no scroll to the connection |
+| The field gets the focus, for example from TalkBack | shown at once: `Modifier.onFocusChanged` calls `show()` |
+| A list too short to scroll | never moves |
+| A recreated Activity | shown |
+
+The scroll changes neither the focus nor the keyboard. The panel, the pull indicator and the fast scroller keep the places of [the layout](#the-layout), computed with the field entirely shown, so they do not move with it.
 
 ### The card
 `isCompact` chooses between two layouts of `VnCard`. Both use `CardShell`, then one `Row` with `IntrinsicSize.Min`, and merge their semantics in one node.

@@ -435,7 +435,23 @@ fun VnListScreen(
     modifier: Modifier = Modifier,
 )
 ```
-New internal files of the same package, one per role: `VnListContent.kt` (`internal @Composable fun VnListContent`, the list, its fade and its panel, and `internal fun LazyListScope.banners`, used by the skeleton too), `VnListSkeleton.kt` (`internal @Composable fun VnListSkeleton`), `AdvancedFilters.kt` (`internal @Composable fun AdvancedFiltersContent`, `internal @Composable fun AdvancedFiltersSummary`), `VnListPresentation.kt` (the pure functions of [behaviour](behaviour.md#the-flows-of-the-viewmodel)). `VnListFeatureModule` also includes `preferencesDataModule`.
+New internal files of the same package, one per role: `VnListContent.kt` (`internal @Composable fun VnListContent`, the list, its fade and its panel, and `internal fun LazyListScope.banners`, used by the skeleton too), `VnListSkeleton.kt` (`internal @Composable fun VnListSkeleton`), `FilterFieldScroll.kt` (below), `AdvancedFilters.kt` (`internal @Composable fun AdvancedFiltersContent`, `internal @Composable fun AdvancedFiltersSummary`), `VnListPresentation.kt` (the pure functions of [behaviour](behaviour.md#the-flows-of-the-viewmodel)). `VnListFeatureModule` also includes `preferencesDataModule`.
+```kotlin
+/**
+ * Moves the filter field with the list: UI state only (`ARCH-STATE-2`). [topItemScroll] gives the distance scrolled in
+ * the first item, or null when that item is out of the screen.
+ */
+@Stable
+internal class FilterFieldScroll(private val topItemScroll: () -> Int?) : NestedScrollConnection {
+    /** The distance that takes the field out of the screen. 0 before the first layout. */
+    var travelPx: Int
+
+    /** The vertical position of the field: 0 when it is shown, `-travelPx` when it is out. */
+    val offsetPx: Int
+
+    fun show()
+}
+```
 
 ### 9. The app
 `VndbaApplication.onCreate` calls `installImageLoader()` after `startKoin`. `app/build.gradle.kts` gets `implementation(projects.core.media)`. `settings.gradle.kts` gets `include(":core:media")` after `include(":core:network")`.
