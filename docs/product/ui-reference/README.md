@@ -29,7 +29,7 @@ There is no screenshot of: the Characters, Releases and Staff tabs, the filters 
 - Cards: cover on the left over the full height; title centred, on one or two lines (one long title is cut with an ellipsis after one line, another wraps on two: the rule is not visible); a line "year • length label (range)", for example "2003 • Medium (10 - 30 hours)"; a thin divider; then centred chips: status, Wishlist or Blacklist, custom labels.
 - The vote is a round badge cut by the bottom-right corner of the card. A VN without a vote has no badge.
 - A blue panel closed at the bottom: chevron, "Advanced filters", and the count at the end, with the number emphasised ("527 visual novels found").
-- Flaw: the card at the top scrolls under the status bar and the search bar, and its title stays readable behind them.
+- Flaw: the card at the top scrolls under the status bar and the search bar, and its title stays readable behind them. In 5.0.0 a fade hides it.
 
 ### 02 - My VN list, text typed in the filter
 ![My VN list with a text filter](images/02-my-vn-list-filter-typed.webp)
@@ -118,7 +118,7 @@ On a card, a status chip is text in its colour over a dimmed tint of the same co
 | Popularity in percent | The field `popularity` is deprecated; the sort by popularity uses `votecount`. The bubble is a question of lot L8 |
 | Anime in the Relations tab | VN relations only |
 | Dark theme only | Light, dark and dynamic schemes |
-| Content readable under the system bars and the search bar | Insets handled on every screen (`UI-1`) |
+| Content readable under the system bars and the search bar | A fade over the list (`UI-1`) |
 | "1 visual novels found" | Android plural resources |
 
 ## The images
@@ -129,5 +129,4 @@ On a card, a status chip is text in its colour over a dimmed tint of the same co
 ## Open points
 | Open point | Lot |
 |---|---|
-| Where the closed "Advanced filters" panel sits relative to the bottom bar, and to the rail and the two panes from 600 dp: 3.x had neither | L7 |
-| The same question for the "Edit your lists" panel | L8 |
+| Where the closed "Edit your lists" panel sits relative to the bottom bar, and to the rail and the two panes from 600 dp: 3.x had neither | L8 |

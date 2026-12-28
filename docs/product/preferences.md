@@ -25,7 +25,7 @@ Every preference has a default. This table describes the defaults; their source 
 | "Spoil me if finished" | on / off (PREF-5) | off | DataStore, `:data:preferences` |
 | "Sexual content" | Safe, Suggestive, Explicit (PREF-4) | Safe | DataStore, `:data:preferences` |
 | "Violent content" | Safe, Violent, Brutal (PREF-4) | Safe | DataStore, `:data:preferences` |
-| "Reset filters at startup" | on / off. Description: "Resets all your filters (but not the sort order) in your VN list every time the app starts." When on, the filters are not persisted. | off | DataStore, `:data:preferences` |
+| "Reset filters at startup" | on / off. Description: "Resets all your filters (but not the sort order) in your VN list every time the app starts." When on, the start of the app erases the filters and keeps the sort. A start is a new process. The text of the filter field is never kept. | off | DataStore, `:data:preferences` |
 | "Send crash reports" | unknown, granted, denied (a switch, on when granted) | unknown (no choice made yet) | DataStore, `:data:preferences` |
 
 Notes:

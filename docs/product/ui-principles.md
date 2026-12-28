@@ -16,7 +16,7 @@ The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light a
 ## Known flaws of the previous UI to avoid
 | Flaw | Rule for 5.0.0 |
 |---|---|
-| A card title scrolled under the status bar and the search bar | Insets are handled on every screen. Content never draws under the system bars without padding. |
+| A card title stayed readable behind the status bar and the search bar | Insets are handled on every screen. A list that scrolls behind a bar fades under it. |
 | "1 visual novels found" | Plural forms use Android plural resources, never string concatenation. |
 | The list filter field took focus at launch and opened the keyboard (observed on API 26) | No automatic focus on any text field at launch. |
 | Anime cards in the Relations tab | The kana API has no anime data. Relations show VN relations only. |
@@ -24,7 +24,7 @@ The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light a
 ## Rules
 | ID | Rule | Status |
 |---|---|---|
-| UI-1 | Edge-to-edge on every screen. Every screen handles the system bar insets itself (an earlier experiment lost taps under the status bar for lack of `statusBarsPadding`). Both system bars are fully transparent, without a scrim, with every navigation mode (owner, 2026-12-25). | Decided |
+| UI-1 | Edge-to-edge on every screen. Every screen handles the system bar insets itself (an earlier experiment lost taps under the status bar for lack of `statusBarsPadding`). Both system bars are fully transparent, without a scrim, with every navigation mode (owner, 2026-12-25). A screen may let its list scroll behind the status bar when it draws a fade over it, as My VN list does (owner, 2026-12-28). | Decided |
 | UI-2 | Two adaptive cases only: width below 600 dp and width of 600 dp or more. There is no "two columns" goal. | Decided |
 | UI-3 | From 600 dp, list-detail with two panes (list pane and detail pane). Cards must stay readable inside the list pane. | Decided |
 | UI-4 | Navigation: bottom bar below 600 dp, navigation rail from 600 dp. | Measured |
@@ -39,8 +39,10 @@ The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light a
 ## Colour tokens
 The light and dark schemes are constants in `:domain:designsystem` (`ColorSchemes.kt`), derived from the seed `#2979FF` with the Material 3 tonal palette rules: the seed is hue 268.5, chroma 70.1, tone 53.4 in HCT; primary uses the seed hue and chroma, secondary chroma 16, tertiary hue + 60 and chroma 24, neutral chroma 4, neutral variant chroma 8; tones are those of the Material 3 baseline scheme. The error roles are the published Material baseline values. The values were computed once with a throwaway program that is not part of the repository, which round-trips the seed to `#2979FF`. A JVM test checks a contrast of at least 4.5 to 1 for every text pair of both schemes. Dynamic colours (API 31 and above) come from the system and are not constants. Status: Measured (contrast); Decided (token values approved by the owner from the preview screenshots, 2026-12-15).
 
+Exception: the header of a floating panel is `#2979FF` with white text in both themes, a contrast of 4.0. With the dynamic colours it is `primary` with `onPrimary` (owner, 2026-12-28).
+
 ## Icon set
-The icon set is closed: `AppIcon` in `:domain:designsystem` lists it, and each entry is a vector drawable of that module, in the style of Material Symbols (Apache-2.0). Entries: My VN list, Search, Explore, Settings, Back, Clear, Close, Error, Offline, Info, Visibility, VisibilityOff. There is no icon library. A new icon is added to the enum and needs the owner's agreement. Status: Decided (owner, 2026-12-15).
+The icon set is closed: `AppIcon` in `:domain:designsystem` lists it, and each entry is a vector drawable of that module, in the style of Material Symbols (Apache-2.0). Entries: My VN list, Search, Explore, Settings, Back, Clear, Close, Error, Offline, Info, Visibility, VisibilityOff, and Filter, ExpandMore and Sort (owner, 2026-12-28). There is no icon library. A new icon is added to the enum and needs the owner's agreement. Status: Decided (owner, 2026-12-15).
 
 ## Fast scroller
 The Compose libraries have no fast scroller. It is built by hand as a shared component of the design system: `FastScroller(state, indexLabels, modifier)` in `:domain:designsystem`, delivered in lot L1 (pull request 5). The measurements are in the [specification of L1](../specs/L1.md#fast-scroller-results). Status: Measured, with one open point (H2).
@@ -56,5 +58,4 @@ The Compose libraries have no fast scroller. It is built by hand as a shared com
 - The app icon artwork and licence: provided by the owner for lot L1 (Open); lot L16 produces the store image.
 - None for the token values: approved by the owner on 2026-12-15 (see "Colour tokens"). The icon vectors are typed from the Material Symbols outlines (Apache-2.0); the owner accepted their provenance on the same date.
 - Shape of the Explore previews: to specify in lot L14.
-- Card design for a list pane of about 520 dp shared between the rail and two panes at a 600 dp window: to measure in lot L1 and L7 (see [navigation and adaptive](../architecture/navigation-and-adaptive.md)).
 - Accessibility: lot L16.
