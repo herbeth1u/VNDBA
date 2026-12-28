@@ -209,23 +209,17 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 
 ## L7 - My VN list
 **Specification.** [docs/specs/L7/](../specs/L7/README.md).
-**Scope.** Cards (cover, title, "year . length", status and label chips, vote badge), the local filter "Filter your VN list...", the floating "Advanced filters" panel (header with the count), 9 sort orders ascending and descending (id, title in two forms, release date, length, popularity as `votecount`, rating, status, vote), filters of status, wishlist, blacklist and vote, custom labels as plain chips, correct plurals, fast scroller, states, pull-to-refresh, adaptive grid (`ARCH-NAV-8`, `ARCH-NAV-9`). The filter field must not take focus automatically: it opened the keyboard at launch on API 26.
+**Scope.** Cards (cover, title, "year . length", status and label chips, vote badge), the local filter "Filter your VN list...", the floating "Advanced filters" panel (header with the count), 9 sort orders ascending and descending (id, title in two forms, release date, length, popularity as `votecount`, rating, status, vote), filters of status, wishlist, blacklist and vote, custom labels as plain chips, correct plurals, fast scroller, states, pull-to-refresh, one column (`ARCH-NAV-8`, `ARCH-NAV-9`). The filter field must not take focus automatically: it opened the keyboard at launch on API 26.
 **UI reference.** Images 01 to 03 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
-**Modules touched.** `:feature:vnlist`, `:data:vnlist`, `:domain:designsystem`.
+**Modules touched.** `:core:media` (new), `:data:vnlist`, `:domain:designsystem`, `:feature:vnlist`, `:app`.
 **Needs.** L5.
 
-**To specify before starting.**
-- Vote chips and the scope of the search.
-- The default sort.
-- The precedence of the status sort when an entry has several of the four status labels.
-- The card design for a list pane of about 360 dp or less, and for 520 dp shared at a 600 dp window.
-- The first-run screens for a user who is not logged in (with lot L4).
-- Where the closed "Advanced filters" panel sits relative to the bottom bar, and to the rail and the two panes from 600 dp.
+**To specify before starting.** Specified in [docs/specs/L7](../specs/L7/README.md).
 
 **Acceptance criteria.** Sorting and filtering are 100 % local. No focus on launch. Plurals are correct ("1 visual novel"). Previews and the adaptive rule hold. Pull-to-refresh forces the refresh of the list data (`UI-6`).
 **Tests required.** ViewModel tests of filters and sorts; list query reactivity; previews. The typing regression test is not rerun (owner decision, 2026-12-16, see [ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1)).
 **Gates.** None.
-**Known risks.** Known flaws of the previous UI: a card title overlapping the status bar, and a plural bug. The Filter field takes focus at launch on API 26 (cause not investigated).
+**Known risks.** The Filter field takes focus at launch on API 26 (cause not investigated).
 
 ## L8 - VN details: core
 **Scope.** Carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download through `CreateDocument`, share through `FileProvider`), Summary (titles, platforms, languages, bubbles, External links), the TTL cache and pull-to-refresh, offline behaviour, and the "Edit your lists" panel in read mode. The sample detail of the debug build and its button "Open sample detail" are deleted, because the real details replace them: both `DebugShell.kt` files of `:app` (`app/src/debug` and `app/src/release`) and their two calls in `AppShell.kt`.
