@@ -5,25 +5,48 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpMethod
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.koin.core.Koin
+import org.koin.core.module.Module
+import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 import org.vndba.core.common.AppDispatchers
+import org.vndba.core.info.AppInfo
+import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.testing.FakeAppInfo
 import org.vndba.core.testing.MutableClock
+import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
 import org.vndba.core.testing.bodyJson
 import org.vndba.core.testing.jsonResponse
+import org.vndba.data.preferences.PreferencesRepository
+import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.vnlist.model.VnListSyncAges
 import org.vndba.data.vnlist.model.VnListSyncState
 import org.vndba.data.vnlist.model.VnListSyncTrigger
 import org.vndba.support.vndbtesting.FakeVndbServer
+import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
@@ -141,10 +164,54 @@ fun pageJson(
 /** The defaults of the remote configuration. */
 internal val DEFAULT_AGES = VnListSyncAges(fresh = 300, fullRead = 86_400)
 
+/** What the definitions of the stored sort and filters ask for, over the file of [directory]. */
+private fun criteriaEdges(
+    directory: File,
+    storeScope: CoroutineScope,
+    userPreferences: MutableStateFlow<UserPreferences>,
+): Module =
+    module {
+        single<AppInfo> { FakeAppInfo(dataStoreDirectory = directory) }
+        single<CoroutineScope>(named(VNLIST_STORE_SCOPE)) { storeScope }
+        single { mockk<PreferencesRepository> { every { preferences } returns userPreferences } }
+    }
+
+/** One life of the app on the files of [directory]. At the end the application and the stores are closed (`TEST-10`). */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal suspend fun <T> TestScope.criteriaLife(
+    directory: File,
+    preferences: MutableStateFlow<UserPreferences> = MutableStateFlow(UserPreferences.Default),
+    reporter: ErrorReporter = RecordingErrorReporter(),
+    block: suspend (Koin) -> T,
+): T {
+    val dispatchers = TestAppDispatchers(UnconfinedTestDispatcher(testScheduler))
+    val storeScope = CoroutineScope(dispatchers.io + SupervisorJob())
+    val application =
+        koinApplication {
+            modules(vnListDataModule)
+            modules(
+                FakeVndbServer(errorReporter = reporter).module,
+                criteriaEdges(directory, storeScope, preferences),
+                module {
+                    single { inMemoryListDatabase() } onClose { it?.close() }
+                    single { get<ListTestDatabase>().vnListDao() }
+                    single<AppDispatchers> { dispatchers }
+                    single<Clock> { MutableClock(SYNC_START) }
+                },
+            )
+        }
+    return try {
+        block(application.koin)
+    } finally {
+        application.close()
+        storeScope.coroutineContext.job.cancelAndJoin()
+    }
+}
+
 /**
  * The Repository that the real [vnListDataModule] builds, over fakes of its edges only: the list that VNDB holds, a
- * database in memory, the clock and the dispatchers (`TEST-13`). The delays of the rate limit are virtual when the
- * dispatcher is a test one. The test closes it, which closes the Koin application (`TEST-10`).
+ * database in memory, a temporary directory, the clock and the dispatchers (`TEST-13`). The delays of the rate limit are
+ * virtual when the dispatcher is a test one. The test closes it, which closes the Koin application (`TEST-10`).
  */
 internal class SyncHarness(
     entries: List<FakeListEntry>,
@@ -155,12 +222,15 @@ internal class SyncHarness(
     private val server = FakeVndbServer(answer = list.handler)
     val clock = MutableClock(SYNC_START)
     val database = inMemoryListDatabase()
+    private val directory = Files.createTempDirectory("vndba-vnlist").toFile()
+    private val storeScope = CoroutineScope(dispatcher + SupervisorJob())
     private val application =
         koinApplication {
             allowOverride(true)
             modules(vnListDataModule)
             modules(
                 server.module,
+                criteriaEdges(directory, storeScope, MutableStateFlow(UserPreferences.Default)),
                 module {
                     single { daoOf(database.vnListDao()) }
                     single<AppDispatchers> { TestAppDispatchers(dispatcher) }
@@ -202,5 +272,7 @@ internal class SyncHarness(
     override fun close() {
         application.close()
         database.close()
+        storeScope.cancel()
+        directory.deleteRecursively()
     }
 }

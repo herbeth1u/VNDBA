@@ -34,6 +34,7 @@ import org.vndba.data.vnlist.ListSyncEntity
 import org.vndba.data.vnlist.UlistEntity
 import org.vndba.data.vnlist.UlistLabelEntity
 import org.vndba.data.vnlist.VnEntity
+import org.vndba.data.vnlist.VnListCriteriaRepository
 import org.vndba.data.vnlist.VnListDao
 import org.vndba.data.vnlist.VnListRow
 import org.vndba.domain.session.LogInUseCase
@@ -180,6 +181,7 @@ class AppModuleTest {
         // Its constructor does not touch the Keystore, which does not exist on the JVM.
         assertTrue(koin.get<Aead>() is AndroidKeystoreAead)
         koin.get<SyncVnListUseCase>()
+        koin.get<VnListCriteriaRepository>()
         koin.get<AppViewModel>()
         // One ViewModel for each destination of the shell.
         koin.get<VnListViewModel>()
@@ -220,6 +222,7 @@ class AppModuleTest {
             koin.get<SettingsViewModel>()
             koin.get<VnListViewModel>()
             koin.get<PreferencesRepository>()
+            koin.get<VnListCriteriaRepository>()
             koin.get<PreferencesViewModel>()
             koin.get<WelcomeViewModel>()
             koin.get<AppViewModel>()
@@ -256,9 +259,10 @@ class AppModuleTest {
     @Test
     fun theAppModuleVerifies() {
         // `verify()` reads the constructors, not the definitions. Some definitions build an argument themselves, and that
-        // argument is deliberately not a Koin type (errata E11 of lot L4): the four DataStores (session, preferences,
-        // telemetry, configuration), which no other class may open, the connector of the VNDB client, and the two lazy
-        // parameters of the PostHog backend. `everythingThatTheAppModuleDeclaresResolves` runs them all.
+        // argument is deliberately not a Koin type (errata E11 of lot L4): the five DataStores (session, preferences,
+        // telemetry, configuration, selection of the list), which no other class may open, the connector of the VNDB
+        // client, and the two lazy parameters of the PostHog backend. `everythingThatTheAppModuleDeclaresResolves` runs
+        // them all.
         appModule.verify(extraTypes = listOf(DataStore::class, vndbClientClass("VndbConnector"), Lazy::class))
     }
 

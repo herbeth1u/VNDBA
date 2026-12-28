@@ -5,7 +5,7 @@ private const val VOTE_MIN = 10
 private const val VOTE_MAX = 100
 
 /** The smallest id of a custom label (`API-PIT-27`). */
-private const val CUSTOM_LABEL_MIN_ID = 10
+internal const val CUSTOM_LABEL_MIN_ID = 10
 
 /** The nine sort orders of My VN list (ADR 0024). */
 enum class VnListSort { Id, TitleRomanized, TitleOriginal, ReleaseDate, Length, Popularity, Rating, Status, Vote }
@@ -60,7 +60,8 @@ sealed interface VoteSelection {
 /**
  * What the screen asks of the list: the filters of the four groups and one sort. The groups combine with AND; inside
  * [votes] and [customLabelIds] the values combine with OR. [status] and [wishlist] hold one value at most.
- * `VnListCriteria()` is "no filter, sorted by id ascending"; the default sort of the screen is decided by lot L7.
+ * `VnListCriteria()` is "no filter, sorted by id ascending"; [Default] is what the screen shows until the user changes
+ * it.
  */
 data class VnListCriteria(
     val sort: VnListSort = VnListSort.Id,
@@ -74,5 +75,13 @@ data class VnListCriteria(
         require(customLabelIds.all { it >= CUSTOM_LABEL_MIN_ID }) {
             "A custom label id is $CUSTOM_LABEL_MIN_ID or more (API-PIT-27)"
         }
+    }
+
+    /** The same sort without any filter. */
+    fun withoutFilters(): VnListCriteria = VnListCriteria(sort = sort, direction = direction)
+
+    companion object {
+        /** The first criteria of My VN list, and the only source of truth of this default: Playing first. */
+        val Default: VnListCriteria = VnListCriteria(sort = VnListSort.Status, direction = SortDirection.Ascending)
     }
 }

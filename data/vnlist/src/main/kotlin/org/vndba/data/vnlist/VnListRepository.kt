@@ -50,6 +50,7 @@ class VnListRepository internal constructor(
     private val local: VnListDatabaseDataSource,
     private val dispatchers: AppDispatchers,
     private val clock: Clock,
+    private val criteriaRepository: VnListCriteriaRepository,
 ) {
     /** Guards [running]. A run never takes it, so a wait for a run inside the lock cannot block that run. */
     private val mutex = Mutex()
@@ -113,8 +114,8 @@ class VnListRepository internal constructor(
     fun observeLabels(): Flow<List<VnLabel>> = local.observeLabels().flowOn(dispatchers.io)
 
     /**
-     * Cancels the run in progress, waits for its end, then erases the five tables and forgets the last failure: used
-     * at logout (`SEC-6`).
+     * Cancels the run in progress, waits for its end, then erases the five tables, forgets the last failure and removes
+     * the filters: used at logout (`SEC-6`).
      */
     suspend fun clearList() =
         withContext(dispatchers.io) {
@@ -123,6 +124,7 @@ class VnListRepository internal constructor(
                 running = null
                 local.clear()
                 status.value = RunStatus()
+                criteriaRepository.clearFilters()
             }
         }
 
