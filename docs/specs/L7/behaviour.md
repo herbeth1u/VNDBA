@@ -58,6 +58,8 @@ In `feature/vnlist/src/main/res/values/strings.xml`. `vnlist_count` is deleted. 
 | `vnlist_no_result_action` | Clear text and filters |
 | `vnlist_length_1` to `vnlist_length_5` | Very short (&lt; 2 hours); Short (2 - 10 hours); Medium (10 - 30 hours); Long (30 - 50 hours); Very long (&gt; 50 hours) |
 | `vnlist_date_length_1` to `vnlist_date_length_5` | `%1$s • ` followed by the text of `vnlist_length_1` to `vnlist_length_5` |
+| `vnlist_length_name_1` to `vnlist_length_name_5` | Very short; Short; Medium; Long; Very long |
+| `vnlist_date_length_name_1` to `vnlist_date_length_name_5` | `%1$s • ` followed by the text of `vnlist_length_name_1` to `vnlist_length_name_5` |
 
 ## Parameters
 | Name | Default | Unit | Meaning | Where configured |
@@ -175,12 +177,13 @@ cardUi(card, names, preferences):
              band only           -> Resource(vnlist_length_<band>)
              date only           -> Plain(date)
              neither             -> null
+    compactInfo = the same four cases, with vnlist_date_length_name_<band> and vnlist_length_name_<band>
     cover  = card.image?.thumbnail
     blur   = card.image != null and preferences.blursImage(card.image.sexual, card.image.violence)
     vote   = card.vote?.let { VnCardVoteUi(voteText(it), it < 40 ? Low : it < 70 ? Medium : High) }
     labels = card.labelIds in ascending order, for each id:
-                 1 to 6              -> its string resource, with its tone
-                 10 and above        -> Plain(names[id]), Neutral ; skipped when names has no such id
+                 1 to 6              -> its string resource, with its tone, isCustom = false
+                 10 and above        -> Plain(names[id]), Neutral, isCustom = true ; skipped when names has no such id
                  0, 7, 8, 9          -> skipped
 ```
 `voteText(raw)` is `raw / 10` when `raw % 10` is 0, otherwise `raw / 10`, a full stop and `raw % 10`: 100 gives "10", 87 gives "8.7". The tones: 1 `Playing`, 2 `Finished`, 3 `Stalled`, 4 `Dropped`, 5 `Wishlist`, 6 `Neutral`. "TBA" is a term of VNDB and is written in the code as a constant.
@@ -270,11 +273,12 @@ Scaffold(topBar = field in a Box { statusBarsPadding, padding(horizontal = 12, v
 | Least height | 128 dp | 84 dp |
 | Padding of the text, gap between its lines | 12 dp, 6 dp | 8 dp, 4 dp |
 | Title, cut with an ellipsis | `titleMedium`, 2 lines, centred | `titleSmall`, 1 line, at the start |
-| Information | `bodySmall`, `onSurfaceVariant`, centred | the same, at the start |
+| Information, `bodySmall`, `onSurfaceVariant` | `info`, centred | `compactInfo`, at the start |
 | Divider, only when there is a chip | yes | no |
-| Chips, in a `FlowRow` | centred, gaps of 6 dp | at the start, gaps of 4 dp |
+| Chips, in a `FlowRow` | every label, centred, gaps of 6 dp | the labels that are not custom, at the start, gaps of 4 dp |
 | Diameter of the vote badge, before the font scale | 40 dp | 34 dp |
 
+- A compact card whose labels are all custom has no chip. The filters and the panel do not change with the width: the custom labels stay in "My labels".
 - A chip: `labelMedium`, one line with an ellipsis, padding 8 dp by 4 dp, corners of 6 dp, text in the colour of the tone, background in the same colour with the alpha 0.16.
 - The vote badge: a circle on the bottom-start corner of the cover, shifted outside the card by 12 % of its diameter to the start and to the bottom, and cut by the shape of the card. No border. Its diameter is multiplied by the font scale, held between 1 and 1.6. The text is `labelMedium`, bold, `#1B1B1F`, centred on the visible part.
 - The background of the cover is `surfaceContainerLow`, so that it stays distinct from the card, which is `surfaceContainerHighest`.

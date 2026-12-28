@@ -58,6 +58,7 @@ The libraries added are `coil-compose` and `coil-network-okhttp` 3.7.0, validate
 | Q11 | Which tests go beyond the JVM? | Four instrumented Compose tests and one new journey. No Robolectric | owner, 2026-12-28 |
 | Q12 | How does the panel open and close? | By a tap on its header, by a swipe on its header, and by a swipe down in its content when the content was at its top at the start of the gesture | owner, 2026-12-28 |
 | Q13 | Which colours for the vote badge? | Three, the same in both themes: red below 4, amber from 4 to 6.9, green from 7 | owner, 2026-12-28 |
+| Q16 | What does the compact card leave out? | The hours of the length, "Medium" and not "Medium (10 - 30 hours)", and the custom labels. The wide card shows both | owner, 2026-12-28 |
 
 ## Reading order
 | Order | File | Read when |

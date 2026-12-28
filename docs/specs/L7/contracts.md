@@ -233,6 +233,8 @@ data class VnCardUi(
     val id: String,
     val title: String,
     val info: UiText?,
+    /** The same information for a compact card: the name of the length without its hours. */
+    val compactInfo: UiText?,
     val coverUrl: String?,
     val isCoverBlurred: Boolean,
     val vote: VnCardVoteUi?,
@@ -241,7 +243,8 @@ data class VnCardUi(
 
 data class VnCardVoteUi(val text: String, val tone: VoteTone)
 
-data class VnCardLabelUi(val id: Int, val text: UiText, val tone: LabelTone)
+/** A compact card does not show a label that [isCustom]. */
+data class VnCardLabelUi(val id: Int, val text: UiText, val tone: LabelTone, val isCustom: Boolean)
 
 enum class VoteTone { Low, Medium, High }
 
