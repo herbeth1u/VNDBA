@@ -28,6 +28,7 @@ Read first: `AGENTS.md`, `docs/architecture/modules.md`, `docs/architecture/depe
 ## Extra for a `:data` module
 - A Repository and a DataSource (`ARCH-MOD-4`). No SQL across modules (`ARCH-DEP-6`).
 - If it uses Room: entities and DAOs only, `room3-runtime` as `api`, no KSP and no Room plugin in the module, junction tables `withoutRowId = true`, a DAO test on its own small database (`ARCH-DATA-3`, `ARCH-DATA-5`, `ARCH-DATA-6`, `ARCH-DEP-7`). Details: `docs/architecture/data-layer.md`.
+- If it uses DataStore: copy the pieces of the section "A DataStore file" of `docs/architecture/data-layer.md`, with the names changed (`ARCH-DATA-17`).
 - Register its entities in the `@Database` of `:app` and its DAOs in Koin (`ARCH-DATA-4`).
 - The API side is in `docs/api/field-sets.md` and `docs/api/filters-and-sorting.md`.
 

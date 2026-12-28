@@ -50,6 +50,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 | `:core` holds generic code only. Nothing specific to VNDB or VNDBA. | `ARCH-DEP-3` | [dependency rules](docs/architecture/dependency-rules.md) |
 | Every `:data` module has a Repository and a DataSource. No SQL across modules. | `ARCH-MOD-4`, `ARCH-DEP-6` | [modules](docs/architecture/modules.md) |
 | Room split: entities and DAOs in `:data`, `@Database`, builder, driver and KSP in `:app`. No shared database module. | `ARCH-DEP-7`, `ARCH-DATA-3`, `ARCH-DATA-4` | [data layer](docs/architecture/data-layer.md) |
+| A DataStore file has one shape: factory, DataSource, named scope, Repository without a scope or a copy in memory. | `ARCH-DATA-17` | [data layer](docs/architecture/data-layer.md#a-datastore-file) |
 | Junction tables are `withoutRowId = true`, with a test. | `ARCH-DATA-6` | [data layer](docs/architecture/data-layer.md) |
 | One JDK, 21, from `gradle/gradle-daemon-jvm.properties`. | `BUILD-3` to `BUILD-5` | [build and toolchain](docs/architecture/build-and-toolchain.md) |
 | One source of truth, unidirectional data flow. `mutableStateOf` for pure UI state only. | `ARCH-STATE-1`, `ARCH-STATE-2` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
