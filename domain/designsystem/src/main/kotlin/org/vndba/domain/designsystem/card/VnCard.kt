@@ -185,9 +185,7 @@ private fun BoxScope.VoteBadge(
                 .align(Alignment.BottomStart)
                 .offset(x = -shift, y = shift)
                 .size(diameter)
-                .background(vote.tone.color(), CircleShape)
-                // The text is centred on the part that the card does not cut.
-                .padding(start = shift, bottom = shift),
+                .background(vote.tone.color(), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(

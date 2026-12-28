@@ -337,7 +337,7 @@ The scroll changes neither the focus nor the keyboard. The panel, the pull indic
 
 - A compact card whose labels are all custom has no chip. The filters and the panel do not change with the width: the custom labels stay in "My labels".
 - A chip: `labelMedium`, one line with an ellipsis, padding 8 dp by 4 dp, corners of 6 dp, text in the colour of the tone, background in the same colour with the alpha 0.16.
-- The vote badge: a circle on the bottom-start corner of the cover, shifted outside the card by 12 % of its diameter to the start and to the bottom, and cut by the shape of the card. No border. Its diameter is multiplied by the font scale, held between 1 and 1.6. The text is `labelMedium`, bold, `#1B1B1F`, centred on the visible part.
+- The vote badge: a circle on the bottom-start corner of the cover, shifted outside the card by 12 % of its diameter to the start and to the bottom, and cut by the shape of the card. No border. Its diameter is multiplied by the font scale, held between 1 and 1.6. The text is `labelMedium`, bold, `#1B1B1F`, centred on the whole circle, as on the images.
 - The background of the cover is `surfaceContainerLow`, so that it stays distinct from the card, which is `surfaceContainerHighest`.
 - The card has no action. Deferred to L8, see [README](README.md#open-points).
 
