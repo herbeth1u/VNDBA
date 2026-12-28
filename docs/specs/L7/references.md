@@ -64,6 +64,7 @@ The gestures and the blur on API 31 and above; the time to prepare 3,000 cards, 
 ## Rejected options
 - A card with the text over the cover (design A): rejected by the owner (Q1).
 - A vote badge with a border, or that overlaps the text: rejected by the owner (Q1).
+- The hours of the length and the custom labels on the compact card: rejected by the owner in the review (Q16), the line and the chips took too much of a narrow card.
 - A title bar above the field: rejected by the owner (Q2), it takes 64 dp from the list.
 - Cards that stop under the field: rejected by the owner (Q3).
 - A bottom sheet of Material 3 for the panel: rejected. It is modal or it owns the whole scaffold, and its nested scroll collapses the sheet in the gesture that reaches the top, against Q12.

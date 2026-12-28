@@ -65,9 +65,9 @@ In `VnListViewModelTest`, `VnListRepository` is mocked over `MutableStateFlow`s 
 | `VnListViewModelTest.theBlurFollowsTheTwoLevels` | the same | A cover with the score 1.0 is blurred with the defaults and not after both levels are raised. A card without an image has a null cover and no blur | `PREF-3` |
 | `VnListViewModelTest.aChangeOfTheSelectionReadsNothingAgain` | the same | After a text, a sort and a filter, `observeCards` and `observeLabels` were called once, `SyncVnListUseCase` never | `L7-I1` |
 | `VnListViewModelTest.aRefreshDoesNotPrepareTheTextsAgain` (changed) | the same | `cards` is the same instance before and during a refresh | `ARCH-STATE-21` |
-| `VnListPresentationTest.theInformationOfACard` | `feature/vnlist/src/test/kotlin/org/vndba/feature/vnlist/VnListPresentationTest.kt` | The table date (year only, month, day, TBA, unrecognised, null) by band (null, 1 to 5): the resource and its argument, or null | `UI-8` |
+| `VnListPresentationTest.theInformationOfACard` | `feature/vnlist/src/test/kotlin/org/vndba/feature/vnlist/VnListPresentationTest.kt` | The table date (year only, month, day, TBA, unrecognised, null) by band (null, 1 to 5): the resource and its argument, or null, for `info` and for `compactInfo` | `UI-8`, Q16 |
 | `VnListPresentationTest.theVoteAndItsColour` | the same | 10 "1" Low, 39 "3.9" Low, 40 "4" Medium, 69 "6.9" Medium, 70 "7" High, 100 "10" High | Q13 |
-| `VnListPresentationTest.theChipsOfACard` | the same | The labels 12, 7, 2, 0, 5 give 2, 5, 12, with their tones; an id without a name is skipped | Q4 |
+| `VnListPresentationTest.theChipsOfACard` | the same | The labels 12, 7, 2, 0, 5 give 2, 5, 12, with their tones; only 12 is custom; the label 6 is not custom although its tone is `Neutral`; an id without a name is skipped | Q4, Q16 |
 | `VnListPresentationTest.theLabelsOfTheFastScroller` | the same | One label per sort, with and without the value; two banners add two labels equal to the first | `UI-5` |
 | `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `VnListCriteriaRepository` resolves in the two graph tests. `fakeDao.observeCards()` and `observeLabels()` return `emptyFlow()`. The comment of `theAppModuleVerifies` says five DataStores | `QUAL-2`, `PROD-7` |
 | `VnListFlowTest.theTextThenThePanelFilterTheList` (`@MinSdkTest`) | `app/src/androidTest/kotlin/org/vndba/app/VnListFlowTest.kt` | See below | `L7-I2` |
@@ -126,6 +126,7 @@ The other journeys:
 | An image without a score | blurred with every level except the last ones, as in lot L6 | `VnListViewModelTest.theBlurFollowsTheTwoLevels` |
 | An entry without an image | the background of the cover, and the badge if there is a vote | `VnListViewModelTest.theBlurFollowsTheTwoLevels` |
 | An entry without a date and a length | no line of information | `VnListPresentationTest.theInformationOfACard` |
+| A compact card whose labels are all custom | no chip, the least height of the card | none: accepted, the preview `VnCardCompactCustomPreview` shows it |
 | A title that is longer than two lines | an ellipsis | none: accepted, the preview `VnCardLongTitlePreview` shows it |
 | Logout, then a login with another account | no filter, the same sort | `VnListCriteriaRepositoryTest.clearListRemovesTheFilters` |
 | The file of the sort is damaged | the default, reported once, and the next choice is saved | none: accepted, the same factory is tested by `PreferencesRepositoryTest.aCorruptedFileGivesTheDefaultsAndIsReportedOnce` |
