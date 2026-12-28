@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions") // The filter, the keys and one comparator per kind of order: small pure functions.
+
 package org.vndba.data.vnlist.model
 
 import org.vndba.support.vndbmodel.Released
@@ -21,8 +23,8 @@ private const val MONTH_FACTOR = 100L
 
 /**
  * Keeps the cards that match [criteria], then sorts them by `criteria.sort` and `criteria.direction`. The result is a
- * new list: the receiver and its cards do not change. The ties go to the id ascending, and a null key is last in both
- * directions (ADR 0024).
+ * new list: the receiver and its cards do not change. The ties go to the id ascending, except those of the status,
+ * which go to the entry changed last, then to the id (ADR 0033). A null key is last in both directions (ADR 0024).
  */
 fun List<VnListCard>.applyCriteria(criteria: VnListCriteria): List<VnListCard> =
     filter { it.matches(criteria) }.sortedWith(criteria.comparator())
@@ -83,7 +85,7 @@ private fun VnListCriteria.comparator(): Comparator<VnListCard> {
         VnListSort.Length -> lengthOrder(ascending)
         VnListSort.Popularity -> orderBy(ascending) { it.votecount }
         VnListSort.Rating -> orderBy(ascending) { it.rating }
-        VnListSort.Status -> orderBy(ascending) { it.statusKey }
+        VnListSort.Status -> statusOrder(ascending)
         VnListSort.Vote -> orderBy(ascending) { it.vote }
     }
 }
@@ -122,4 +124,12 @@ private fun lengthOrder(ascending: Boolean): Comparator<VnListCard> =
         val byBand = compareNullable(ascending, a.lengthBand, b.lengthBand)
         val byMinutes = if (byBand == 0) compareNullable(ascending, a.lengthMinutes, b.lengthMinutes) else byBand
         byMinutes.takeIf { it != 0 } ?: idAscending(a, b)
+    }
+
+/** The status first, then the entry changed last, whatever the direction, then the id (ADR 0033). */
+private fun statusOrder(ascending: Boolean): Comparator<VnListCard> =
+    Comparator { a, b ->
+        val byStatus = compareNullable(ascending, a.statusKey, b.statusKey)
+        val byChange = if (byStatus == 0) b.lastmod.compareTo(a.lastmod) else byStatus
+        byChange.takeIf { it != 0 } ?: idAscending(a, b)
     }
