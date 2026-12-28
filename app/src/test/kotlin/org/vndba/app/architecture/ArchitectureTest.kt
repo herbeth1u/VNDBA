@@ -218,4 +218,11 @@ class ArchitectureTest {
         )
         assertNone(ArchitectureRules.postHogImportsOutsideItsModule(scope))
     }
+
+    // Test 24 (UI-12)
+    @Test
+    fun coloursComeFromTheTokens() {
+        assertFound("colour primitive", ArchitectureRules.colorPrimitivesOf(scope).size)
+        assertNone(ArchitectureRules.colorsOutsideTheTokens(scope))
+    }
 }

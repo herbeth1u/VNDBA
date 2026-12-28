@@ -74,6 +74,7 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 21 | A unit test or a contract test does not call the constructor of a class that Koin creates | `TEST-13` |
 | 22 | The production code uses no `Channel` and no `LiveData`, and a `SharedFlow` only in a file that the owner has validated | `ARCH-STATE-8` |
 | 23 | `com.posthog` is imported only by `:core:logging-posthog` | `TEL-2` |
+| 24 | A colour literal is only in `ColorPrimitives.kt`, and a primitive is used only by the tokens (`ColorSchemes.kt`, `ExtendedColors.kt`) | `UI-12` |
 
 `WITHOUT ROWID` on pure junction tables is not an architecture test: each `:data` module that owns such a table asserts it in a DAO test on its own test database (`ARCH-DATA-6`, `ARCH-DATA-5`).
 

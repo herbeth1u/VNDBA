@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 
 /** Dynamic colours need Android 12 (API 31). Below it, the scheme derived from the seed is used. */
@@ -25,10 +26,12 @@ fun VndbaTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = colorSchemeFor(darkTheme, dynamicColor),
-        content = content,
-    )
+    CompositionLocalProvider(LocalExtendedColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors) {
+        MaterialTheme(
+            colorScheme = colorSchemeFor(darkTheme, dynamicColor),
+            content = content,
+        )
+    }
 }
 
 /** False below Android 12 (API 31), where [VndbaTheme] ignores `dynamicColor`. */

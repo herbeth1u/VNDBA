@@ -35,6 +35,7 @@ import kotlinx.collections.immutable.ImmutableList
 import org.vndba.core.media.NetworkImage
 import org.vndba.domain.designsystem.components.CardShell
 import org.vndba.domain.designsystem.message.asString
+import org.vndba.domain.designsystem.theme.LocalExtendedColors
 
 internal val LabelChipCorner = 6.dp
 
@@ -177,6 +178,7 @@ private fun BoxScope.VoteBadge(
     vote: VnCardVoteUi,
     baseDiameter: Dp,
 ) {
+    val colors = LocalExtendedColors.current
     val diameter = baseDiameter * LocalDensity.current.fontScale.coerceIn(1f, BADGE_MAX_FONT_SCALE)
     val shift = diameter * BADGE_SHIFT
     Box(
@@ -185,12 +187,12 @@ private fun BoxScope.VoteBadge(
                 .align(Alignment.BottomStart)
                 .offset(x = -shift, y = shift)
                 .size(diameter)
-                .background(vote.tone.color(), CircleShape),
+                .background(vote.tone.color(colors), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = vote.text,
-            color = VoteBadgeTextColor,
+            color = colors.onVote,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             style = MaterialTheme.typography.labelMedium,

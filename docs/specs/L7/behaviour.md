@@ -341,7 +341,7 @@ The scroll changes neither the focus nor the keyboard. The panel, the pull indic
 - The background of the cover is `surfaceContainerLow`, so that it stays distinct from the card, which is `surfaceContainerHighest`.
 - The card has no action. Deferred to L8, see [README](README.md#open-points).
 
-The colours of `LabelTone.color()`. The dark column applies when `MaterialTheme.colorScheme.surface.luminance()` is below 0.5, so that the theme chosen in the app decides.
+The colours of `LabelTone.color()`. They are the tokens of `ExtendedColors`, which `VndbaTheme` provides for its `darkTheme`, so that the theme chosen in the app decides.
 
 | Tone | Dark | Light |
 |---|---|---|
@@ -351,7 +351,7 @@ The colours of `LabelTone.color()`. The dark column applies when `MaterialTheme.
 | `Dropped` | `#FF8A65` | `#B3261E` |
 | `Neutral` | `onSurfaceVariant` | `onSurfaceVariant` |
 
-The badge has the same colours in both themes: `Low` `#FF6B5E`, `Medium` `#FFC400`, `High` `#4CD97B`.
+The badge has the same colours in both themes, also tokens of `ExtendedColors`: `Low` `#FF6B5E`, `Medium` `#FFC400`, `High` `#4CD97B`.
 
 The owner validated these colours on the images. The text of a coloured chip has a contrast between 3.8 and 5.8 on its own background ([P7](references.md#p7-the-contrast-of-the-coloured-chips-h13)): the text also names the label, so the colour never carries the meaning alone. Lot L16 owns the contrast (`UI-10`).
 
