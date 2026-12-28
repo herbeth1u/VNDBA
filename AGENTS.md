@@ -17,6 +17,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | Which features exist and their status, non-goals | [docs/product/scope.md](docs/product/scope.md) |
 | Screens, navigation destinations, product rules per screen | [docs/product/navigation-and-screens.md](docs/product/navigation-and-screens.md) |
 | UI ideas, flaws to avoid, adaptive and edge-to-edge rules | [docs/product/ui-principles.md](docs/product/ui-principles.md) |
+| What the previous UI looked like (screenshots per screen and per lot) | [docs/product/ui-reference/README.md](docs/product/ui-reference/README.md) |
 | Preferences, remote config, defaults, startup rule | [docs/product/preferences.md](docs/product/preferences.md) |
 | VNDB and project vocabulary | [docs/product/glossary.md](docs/product/glossary.md) |
 | Layers and data flow | [docs/architecture/overview.md](docs/architecture/overview.md) |

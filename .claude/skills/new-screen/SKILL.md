@@ -5,7 +5,7 @@ description: Use when adding a screen or a destination to VNDBA (Route, Screen, 
 
 # New screen
 
-Read first: `AGENTS.md`, `docs/architecture/state-and-viewmodels.md`, `docs/architecture/navigation-and-adaptive.md`, `docs/product/ui-principles.md`, and the entry of the screen in `docs/product/navigation-and-screens.md`.
+Read first: `AGENTS.md`, `docs/architecture/state-and-viewmodels.md`, `docs/architecture/navigation-and-adaptive.md`, `docs/product/ui-principles.md`, and the entry of the screen in `docs/product/navigation-and-screens.md`. The screenshots of the previous UI are in `docs/product/ui-reference/README.md`: inspiration only, the specification of the lot wins.
 Check that the lot that owns the screen is specified (`docs/process/lots.md`). If a question of that lot is open, stop.
 
 ## Files to create in the feature module

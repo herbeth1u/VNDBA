@@ -17,6 +17,7 @@ Conventions used in all documents:
 | [product/scope.md](product/scope.md) | Features of 5.0.0 with status, rankings and statistics, non-goals |
 | [product/navigation-and-screens.md](product/navigation-and-screens.md) | Destinations, screen inventory, product rules per specified screen |
 | [product/ui-principles.md](product/ui-principles.md) | UI ideas to keep, flaws to avoid, edge-to-edge, adaptive and fast scroller rules |
+| [product/ui-reference/README.md](product/ui-reference/README.md) | The screenshots of the 3.x UI, described screen by screen and by lot, and what 5.0.0 does differently |
 | [product/preferences.md](product/preferences.md) | Preferences, remote-config keys, defaults, startup rule |
 | [product/glossary.md](product/glossary.md) | VNDB and project vocabulary |
 
