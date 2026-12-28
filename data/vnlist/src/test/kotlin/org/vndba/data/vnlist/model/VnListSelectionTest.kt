@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.vndba.support.vndbmodel.VnId
+import java.time.Instant
 
 class VnListSelectionTest {
     private val cards = fixtureCards()
@@ -37,7 +39,7 @@ class VnListSelectionTest {
                 VnListSort.Length to listOf(4),
                 VnListSort.Popularity to listOf(7),
                 VnListSort.Rating to listOf(3),
-                VnListSort.Status to listOf(7, 9, 10),
+                VnListSort.Status to listOf(10, 9, 7),
                 VnListSort.Vote to listOf(2, 7),
             )
         for ((sort, last) in expectedLast) {
@@ -59,6 +61,19 @@ class VnListSelectionTest {
             for (direction in SortDirection.entries) {
                 assertEquals("$sort $direction", tied, order(sort, direction).filter { it in tied })
             }
+        }
+    }
+
+    @Test
+    fun theStatusTiesGoToTheLastChange() {
+        val playing =
+            listOf(1 to 10L, 2 to 30L, 4 to 20L, 3 to 20L).map { (id, lastmod) ->
+                cards.first().copy(id = VnId(id), lastmod = Instant.ofEpochSecond(lastmod), labelIds = listOf(1))
+            }
+
+        for (direction in SortDirection.entries) {
+            val sorted = playing.applyCriteria(VnListCriteria(sort = VnListSort.Status, direction = direction))
+            assertEquals("$direction", listOf(2, 3, 4, 1), sorted.numbers())
         }
     }
 

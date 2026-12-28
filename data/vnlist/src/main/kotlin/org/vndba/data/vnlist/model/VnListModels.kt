@@ -40,8 +40,12 @@ data class VnListCard(
     internal val alternateKey: String? = alttitle.nullIfBlank()?.let(::normaliseKey)
     internal val originalKey: String = alternateKey ?: titleKey
     internal val releasedKey: Long? = releasedSortKey(released)
-    internal val lengthBand: Int? = lengthBand(length, lengthMinutes)
-    internal val statusKey: Int? = labelIds.filter { it in STATUS_LABEL_MIN_ID..STATUS_LABEL_MAX_ID }.minOrNull()
+
+    /** The band 1 to 5 of the length, or null when it is unknown. */
+    val lengthBand: Int? = lengthBand(length, lengthMinutes)
+
+    /** The lowest label id among 1 to 4, or null for an entry without a status. */
+    val statusKey: Int? = labelIds.filter { it in STATUS_LABEL_MIN_ID..STATUS_LABEL_MAX_ID }.minOrNull()
 }
 
 /** A label with the number of entries that carry it, computed from the local rows (ARCH-DATA-12). */

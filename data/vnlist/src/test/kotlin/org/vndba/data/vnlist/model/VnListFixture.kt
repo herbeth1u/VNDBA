@@ -103,7 +103,10 @@ fun kept(filter: Int): Set<Int> =
 private val ASC = SortDirection.Ascending
 private val DESC = SortDirection.Descending
 
-/** The golden order of F0, computed by the independent script of `docs/specs/L3/references.md`. */
+/**
+ * The golden order of F0, computed by the independent script of `docs/specs/L3/references.md`. The two orders of the
+ * status are written by hand from the rule of the ADR 0033: `lastmod` is the id, so the larger id comes first in a status.
+ */
 val GOLDEN: Map<Pair<VnListSort, SortDirection>, List<Int>> =
     mapOf(
         (VnListSort.Id to ASC) to listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
@@ -120,8 +123,8 @@ val GOLDEN: Map<Pair<VnListSort, SortDirection>, List<Int>> =
         (VnListSort.Popularity to DESC) to listOf(5, 2, 6, 9, 1, 4, 10, 8, 3, 7),
         (VnListSort.Rating to ASC) to listOf(4, 8, 6, 2, 9, 10, 1, 7, 5, 3),
         (VnListSort.Rating to DESC) to listOf(5, 7, 1, 2, 9, 10, 6, 8, 4, 3),
-        (VnListSort.Status to ASC) to listOf(2, 8, 1, 4, 5, 6, 3, 7, 9, 10),
-        (VnListSort.Status to DESC) to listOf(3, 6, 1, 4, 5, 2, 8, 7, 9, 10),
+        (VnListSort.Status to ASC) to listOf(8, 2, 5, 4, 1, 6, 3, 10, 9, 7),
+        (VnListSort.Status to DESC) to listOf(3, 6, 5, 4, 1, 8, 2, 10, 9, 7),
         (VnListSort.Vote to ASC) to listOf(10, 6, 3, 9, 4, 8, 1, 5, 2, 7),
         (VnListSort.Vote to DESC) to listOf(5, 1, 8, 4, 3, 9, 6, 10, 2, 7),
     )
