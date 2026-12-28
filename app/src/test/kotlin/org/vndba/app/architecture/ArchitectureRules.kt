@@ -462,6 +462,44 @@ object ArchitectureRules {
             }
         }
 
+    // Test 24 (UI-12): colour literals only in the primitives, primitives only in the tokens. Kotlin only.
+    private const val THEME_PACKAGE = "org.vndba.domain.designsystem.theme"
+    private const val COLOR_PRIMITIVES_FILE = "/theme/ColorPrimitives.kt"
+    private val colorTokenFiles = listOf("/theme/ColorSchemes.kt", "/theme/ExtendedColors.kt")
+
+    /** A colour written on the spot. `Transparent` and `Unspecified` are the absence of a colour, so they are allowed. */
+    private val colorLiteral =
+        Regex("""\bColor\s*\(|\bColor\.(?!(?:Transparent|TRANSPARENT|Unspecified)\b)\w+|\bcolorResource\s*\(""")
+
+    private fun KoFileDeclaration.isThemeFile(ending: String) = packagee?.name == THEME_PACKAGE && path.replace('\\', '/').endsWith(ending)
+
+    fun colorPrimitivesOf(scope: KoScope): Set<String> =
+        productionFiles(scope)
+            .filter { it.isThemeFile(COLOR_PRIMITIVES_FILE) }
+            .flatMap { file -> file.properties().map { it.name } }
+            .toSet()
+
+    fun colorsOutsideTheTokens(scope: KoScope): List<String> {
+        val primitives = colorPrimitivesOf(scope)
+        return productionFiles(scope).filterNot { it.isThemeFile(COLOR_PRIMITIVES_FILE) }.flatMap { file ->
+            val code = file.code()
+            val literals =
+                colorLiteral.findAll(code).map { "${file.path}: '${it.value}' is a direct colour, use a token (UI-12)" }.toList()
+            // A primitive is visible in its package, or through an import. Konsist names a wildcard import by its package.
+            val imports = file.imports.map { it.name }
+            val visible =
+                when {
+                    colorTokenFiles.any { file.isThemeFile(it) } -> emptySet()
+                    file.packagee?.name == THEME_PACKAGE || THEME_PACKAGE in imports -> primitives
+                    else -> primitives.filter { "$THEME_PACKAGE.$it" in imports }
+                }
+            literals +
+                visible.filter { Regex("\\b$it\\b").containsMatchIn(code) }.map {
+                    "${file.path}: the primitive '$it' is used outside the tokens (UI-12)"
+                }
+        }
+    }
+
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
 

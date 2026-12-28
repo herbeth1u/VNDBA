@@ -1,6 +1,6 @@
 # Lot L7 - Errata
 Purpose: record every correction made to this specification during the lot (SPEC-8).
-Status: draft, last reviewed 2026-12-28
+Status: draft, last reviewed 2026-12-29
 
 ## Errata
 | ID | What | Why | Proof | Lots impacted |
@@ -12,3 +12,4 @@ Status: draft, last reviewed 2026-12-28
 | E5 | Step 4 also changes the guard of `ARCH-STATE-12` (`ComposeStabilityRules.kt`, its test, `docs/architecture/quality-gates.md`): for `ImmutableList<X>` without a prefix, it resolves `X` in the class report; before: it looked for `ImmutableList` there and always failed. | The guard refused `ImmutableList<VnCardLabelUi>`, although the class report lists `VnCardLabelUi` as `stable`. A list of an unstable class still fails. | The output of `checkComposeStability`. Owner, 2026-12-28. | Every lot with such a parameter. |
 | E6 | The text of the vote badge is centred on the whole circle; before: "centred on the visible part". | The text of [behaviour](behaviour.md#the-card) contradicted the images. The images are the reference here. | Owner, 2026-12-29, review of the pull request 219. | L7 only. |
 | E7 | The header of the panel is `primary` with `onPrimary` in every theme, so `AccentColors.kt` and its test do not exist and `Theme.kt` does not provide an accent; before: `#2979FF` with white text when the dynamic colours are off (Q4, Q15). The images are not made again. | The same behaviour with and without the dynamic colours, and a contrast of at least 4.5 instead of 4.0. | Owner, 2026-12-29, review of the pull request 219. [ADR 0033](../../decisions/0033-my-vn-list-selection-panel-and-covers.md) and `ui-principles.md` are corrected. | L7, and L8 for its panel. |
+| E8 | Step 4 also creates `ColorPrimitives.kt` and `ExtendedColors.kt`, changes `ColorSchemes.kt` and `Theme.kt`, and adds architecture test 24; before: `VnCardColors.kt` held the colours of the labels and of the votes, and chose the dark ones with the luminance of `surface`. The values do not change. [Behaviour](behaviour.md) is corrected. | The new rule `UI-12`: a colour goes from a primitive to a token, and the code uses tokens only. | Owner, 2026-12-29, review of the pull request 219. [ADR 0034](../../decisions/0034-colour-primitives-and-tokens.md). | Every lot with a UI. |

@@ -4,15 +4,17 @@ import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.domain.designsystem.theme.DarkColors
+import org.vndba.domain.designsystem.theme.DarkExtendedColors
 import org.vndba.domain.designsystem.theme.LightColors
+import org.vndba.domain.designsystem.theme.LightExtendedColors
 import org.vndba.domain.designsystem.theme.contrast
 
 class VnCardColorsTest {
     @Test
     fun everyLabelKeepsItsContrast() {
-        listOf(true to DarkColors, false to LightColors).forEach { (isDark, scheme) ->
+        listOf(DarkExtendedColors to DarkColors, LightExtendedColors to LightColors).forEach { (colors, scheme) ->
             LabelTone.entries.forEach { tone ->
-                val color = tone.color(isDark, scheme.onSurfaceVariant)
+                val color = tone.color(colors, scheme.onSurfaceVariant)
                 val chips =
                     mapOf(
                         "card" to color.copy(alpha = LABEL_CHIP_ALPHA).compositeOver(scheme.surfaceContainerHighest),
@@ -20,13 +22,13 @@ class VnCardColorsTest {
                     )
                 chips.forEach { (place, background) ->
                     val value = contrast(color, background)
-                    assertTrue("$tone, dark $isDark, $place: $value", value >= MIN_LABEL_CONTRAST)
+                    assertTrue("$tone, dark ${colors == DarkExtendedColors}, $place: $value", value >= MIN_LABEL_CONTRAST)
                 }
             }
-        }
-        VoteTone.entries.forEach { tone ->
-            val value = contrast(VoteBadgeTextColor, tone.color())
-            assertTrue("badge $tone: $value", value >= MIN_TEXT_CONTRAST)
+            VoteTone.entries.forEach { tone ->
+                val value = contrast(colors.onVote, tone.color(colors))
+                assertTrue("badge $tone: $value", value >= MIN_TEXT_CONTRAST)
+            }
         }
     }
 

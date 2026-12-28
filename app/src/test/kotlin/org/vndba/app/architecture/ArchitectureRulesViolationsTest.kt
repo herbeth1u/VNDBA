@@ -613,4 +613,47 @@ class ArchitectureRulesViolationsTest {
             )
         assertEquals(emptyList<String>(), ArchitectureRules.postHogImportsOutsideItsModule(good))
     }
+
+    // Test 24
+    private val theme = "domain/designsystem/src/main/kotlin/theme"
+    private val themePackage = "org.vndba.domain.designsystem.theme"
+    private val primitives = "$theme/ColorPrimitives.kt" to "package $themePackage\ninternal val red500 = Color(0xFFFF0000)"
+
+    @Test
+    fun aDirectColourFails() {
+        for (color in listOf("Color(0xFFFF0000)", "Color(red = 1f, green = 0f, blue = 0f)", "Color.Red", "Color.parseColor(\"#F00\")", "colorResource(R.color.a)")) {
+            val bad = sample(primitives, "$feature/A.kt" to "package org.vndba.feature.lists\nval a = $color")
+            assertViolations(ArchitectureRules.colorsOutsideTheTokens(bad), 1, "UI-12")
+        }
+        val token = sample(primitives, "$theme/ColorSchemes.kt" to "package $themePackage\nval primary = Color(0xFFFF0000)")
+        assertViolations(ArchitectureRules.colorsOutsideTheTokens(token), 1, "UI-12")
+    }
+
+    @Test
+    fun aPrimitiveOutsideTheTokensFails() {
+        val bad =
+            sample(
+                primitives,
+                "$theme/Theme.kt" to "package $themePackage\nval a = red500",
+                "domain/designsystem/src/main/kotlin/A.kt" to
+                    "package org.vndba.domain.designsystem.card\nimport $themePackage.red500\nval a = red500",
+                "domain/designsystem/src/main/kotlin/B.kt" to
+                    "package org.vndba.domain.designsystem.panel\nimport $themePackage.*\nval a = red500",
+            )
+        assertViolations(ArchitectureRules.colorsOutsideTheTokens(bad), 3, "'red500'")
+    }
+
+    @Test
+    fun tokensAndTheAbsenceOfAColourPass() {
+        val good =
+            sample(
+                primitives,
+                "$theme/ColorSchemes.kt" to "package $themePackage\nval LightColors = lightColorScheme(primary = red500)",
+                "$theme/ExtendedColors.kt" to "package $themePackage\nval labelDropped = red500",
+                "$feature/A.kt" to
+                    "package org.vndba.feature.lists\n// Not Color.Red\nval a = MaterialTheme.colorScheme.primary\n" +
+                    "val b = listOf(Color.Transparent, Color.Unspecified)\nval red500 = 1",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.colorsOutsideTheTokens(good))
+    }
 }
