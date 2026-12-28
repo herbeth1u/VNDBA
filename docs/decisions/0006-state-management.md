@@ -78,7 +78,6 @@ Zero failures in 200 trials bounds each failure rate under about 1.5 % at 95 % c
 
 ## Open points
 - The typing regression test: passed in lot L1. Owner decision (2026-12-16): the pattern is assumed to keep working, so the test is not rerun in the lots that add a text field (L7, L11). The ViewModel tests of the pattern (the text is updated synchronously and does not change `uiState`) are the non-regression check. If a text field ever shows corrupted text, the test of lot L1 is rerun from the history of pull request 160 and this record is reopened.
-- The pattern of a text value that derives filtered or searched data (debounce, source of the filtered list): lot L7.
 
 ## Amendments
 ### 2026-12-15, lot L1 (owner)

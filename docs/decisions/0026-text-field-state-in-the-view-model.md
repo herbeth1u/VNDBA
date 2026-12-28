@@ -64,4 +64,3 @@ Not verified: a physical phone, a real software keyboard (`input text` injects k
 ## Open points
 - A physical phone, a real software keyboard and a screen reader on a masked field: lot L16.
 - Filling and saving the token with a real password manager is not observed yet. The ViewModel clears the text after a login, before the screen closes, so the offer to save may not appear. To check at the latest in lot L16.
-- The pattern of a text that derives filtered or searched data (debounce, source of the filtered list): lot L7.
