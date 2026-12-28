@@ -61,6 +61,37 @@ class ComposeStabilityRulesTest {
         assertTrue(violation, "items: List<String>" in violation && "ARCH-STATE-12" in violation)
     }
 
+    /** Measured on the design system: no prefix when the class of the elements is declared in another file. */
+    private fun checkItems(type: String, declared: Set<String> = emptySet()): ComposeStabilityRules.Result =
+        check(
+            composables = composables.replace("stable onToggleSort", "items: $type\n  stable onToggleSort"),
+            declared = declared,
+        )
+
+    @Test
+    fun anImmutableListOfAStableClassOfTheModulePasses() {
+        for (type in listOf("ImmutableList<VnListKey>", "ImmutableList<VnListKey>?", "ImmutableList<ImmutableList<VnListKey?>>")) {
+            val result = checkItems(type)
+            assertEquals(type, emptyList<String>(), result.violations)
+            assertEquals(type, emptyList<String>(), result.incomplete)
+        }
+    }
+
+    @Test
+    fun anImmutableListOfAnElementThatIsNotStableFails() {
+        for (type in listOf("ImmutableList<VnListViewModel>", "ImmutableList<List<String>>", "ImmutableList<Unknown>")) {
+            val violation = checkItems(type).violations.single()
+            assertTrue(violation, "items: $type" in violation && "ARCH-STATE-12" in violation)
+        }
+    }
+
+    @Test
+    fun anImmutableListOfAClassThatTheIncrementalReportLacksIsIncomplete() {
+        val result = checkItems("ImmutableList<VnListRow>", declared = setOf("VnListRow"))
+        assertEquals(emptyList<String>(), result.violations)
+        assertEquals(1, result.incomplete.size)
+    }
+
     private val valueReturningComposable =
         """
         restartable skippable scheme("[androidx.compose.ui.UiComposable]") fun org.vndba.domain.designsystem.asString(

@@ -6,6 +6,8 @@
  *   does not: `List<String>` has no prefix, and neither has a class declared in another file of the same module;
  * - so a line without prefix is resolved against the `*-classes.txt` report of the same module: it passes only when
  *   that report lists the class as `stable`. `List` is not listed there, so it fails;
+ * - `ImmutableList<X>` has no prefix either when `X` has none. The list is as stable as its elements, so `X` is
+ *   resolved in its place;
  * - the reports are incremental: after an incremental compile the class report lacks the classes of the files that
  *   were not recompiled. A type declared in the module's own sources but absent from the report is therefore
  *   `incomplete`, not a violation: the task turns it into a failure in strict mode (continuous integration).
@@ -93,7 +95,7 @@ object ComposeStabilityRules {
             "stable" -> null
             "unstable" -> Finding("$function: parameter '$parameter' is unstable (ARCH-STATE-12)")
             else -> {
-                val simple = type.substringBefore('<').removeSuffix("?").trim()
+                val simple = resolvedType(type)
                 val stability = classes.entries.firstOrNull { it.key.substringAfterLast('.') == simple }?.value
                 when {
                     stability == "stable" -> null
@@ -103,5 +105,12 @@ object ComposeStabilityRules {
                 }
             }
         }
+    }
+
+    /** The simple name of the type that decides: the elements of an `ImmutableList`, or the type itself. */
+    private tailrec fun resolvedType(type: String): String {
+        val simple = type.substringBefore('<').removeSuffix("?").trim()
+        if (simple != "ImmutableList") return simple
+        return resolvedType(type.substringAfter('<').substringBeforeLast('>'))
     }
 }
