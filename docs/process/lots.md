@@ -209,6 +209,7 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 
 ## L7 - My VN list
 **Scope.** Cards (cover, title, "year . length", status and label chips, vote badge), the local filter "Filter your VN list...", the floating "Advanced filters" panel (header with the count), 9 sort orders ascending and descending (id, title in two forms, release date, length, popularity as `votecount`, rating, status, vote), filters of status, wishlist, blacklist and vote, custom labels as plain chips, correct plurals, fast scroller, states, pull-to-refresh, adaptive grid (`ARCH-NAV-8`, `ARCH-NAV-9`). The filter field must not take focus automatically: it opened the keyboard at launch on API 26.
+**UI reference.** Images 01 to 03 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:vnlist`, `:data:vnlist`, `:domain:designsystem`.
 **Needs.** L5.
 
@@ -218,6 +219,7 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 - The precedence of the status sort when an entry has several of the four status labels.
 - The card design for a list pane of about 360 dp or less, and for 520 dp shared at a 600 dp window.
 - The first-run screens for a user who is not logged in (with lot L4).
+- Where the closed "Advanced filters" panel sits relative to the bottom bar, and to the rail and the two panes from 600 dp.
 
 **Acceptance criteria.** Sorting and filtering are 100 % local. No focus on launch. Plurals are correct ("1 visual novel"). Previews and the adaptive rule hold. Pull-to-refresh forces the refresh of the list data (`UI-6`).
 **Tests required.** ViewModel tests of filters and sorts; list query reactivity; previews. The typing regression test is not rerun (owner decision, 2026-12-16, see [ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1)).
@@ -226,12 +228,14 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 
 ## L8 - VN details: core
 **Scope.** Carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download through `CreateDocument`, share through `FileProvider`), Summary (titles, platforms, languages, bubbles, External links), the TTL cache and pull-to-refresh, offline behaviour, and the "Edit your lists" panel in read mode.
+**UI reference.** Images 04, 05, 10 and 11 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:designsystem`.
 **Needs.** L7.
 
 **To specify before starting.**
 - The "popularity %" bubble, since the `popularity` field is deprecated.
 - The cache budget.
+- Where the closed "Edit your lists" panel sits relative to the bottom bar, and to the rail and the two panes from 600 dp.
 - The navigation key and its `parametersOf` (`ARCH-STATE-10`, [ADR 0007](../decisions/0007-viewmodel-creation-with-koin-and-parametersof.md)).
 
 **Acceptance criteria.** One request for the details of a VN (`API-CLI-8`). Details are cached for 24 hours and revalidated when the page opens ([client rules](../api/client-rules.md)). Pull-to-refresh. Offline shows the cached copy (`API-CLI-11`). No storage permission (`SEC-11`).
@@ -259,6 +263,7 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 
 ## L9 - VN details: tabs
 **Scope.** Tags (Genres, Popular, Content, Technical, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Staff.
+**UI reference.** Images 06 to 08 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:descriptionparser`.
 **Needs.** L8, LP.
 
@@ -276,6 +281,7 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 
 ## L10 - List editing
 **Scope.** The "Edit your lists" panel with notes, status, wishlist, vote (integer or decimal) and labels. `PATCH` and `DELETE`, online only. Virtual labels 0 and 7 cannot be edited. See [list editing](../api/list-editing.md).
+**UI reference.** Images 05 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:vndetails`, `:data:vnlist`.
 **Needs.** L9.
 
@@ -293,6 +299,7 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 
 ## L11 - Search
 **Scope.** `["search","=",q]` sorted by `searchrank`, filters, and the states "No labels" and "Not in your list" (composed in memory with `:data:vnlist`, `ARCH-DEP-6`).
+**UI reference.** Images 09 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:search`, a search `:data` module, `:data:vnlist` (read).
 **Needs.** L1, L2.
 

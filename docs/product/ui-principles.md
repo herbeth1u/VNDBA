@@ -3,7 +3,7 @@
 Purpose: record the UI ideas kept from the previous UI, the flaws to avoid, and the cross-cutting UI rules of 5.0.0.
 Status: draft for 5.0.0, last reviewed 2026-12-16
 
-The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light and a dynamic scheme, see the [overview](overview.md)) is inspiration and a behaviour reference, not a pixel specification. Do not copy it strictly when something better exists; keep the general ideas.
+The 3.x UI (dark theme, edge-to-edge, accent `#2979FF`; 5.0.0 also has a light and a dynamic scheme, see the [overview](overview.md)) is inspiration and a behaviour reference, not a pixel specification. Do not copy it strictly when something better exists; keep the general ideas. Its screenshots, described screen by screen, are in the [UI reference](ui-reference/README.md).
 
 ## Ideas to keep
 - A content-first look with the blue accent `#2979FF`. The dark scheme is the 3.x look; the light scheme and the dynamic colours (API 31 and above) are new, and the default follows the system setting ([overview](overview.md)).

@@ -44,6 +44,8 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |
 | First run without login | What a user who is not logged in sees | Business rules yes; the My VN list message yes ([L4 specification](../specs/L4/behaviour.md#states)); the banner of a limited session yes ([L5 specification](../specs/L5/behaviour.md#the-my-vn-list-screen)); the banner of an expired session above the list no | L4, L5 and L7 |
 
+The screenshots of the previous UI for My VN list, VN details and Search are in the [UI reference](ui-reference/README.md).
+
 ## Not logged in (first run)
 Status: Decided (business rules from the project owner).
 - The app never forces authentication at first start. The user can discover the app, with non-blocking visual messages that tell them what they can do more by creating an account.
