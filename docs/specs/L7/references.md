@@ -18,6 +18,8 @@ Status: draft, last reviewed 2026-12-28
 | H11 | A test can drop one Koin definition and keep the DataStore | Another instance of the first, the same instance of the second | Confirmed (P6). Measured |
 | H12 | A cleared `ViewModelStore`, then `recreate()`, gives new ViewModels | The text of the Login field is lost, while it survives `recreate()` alone | Confirmed (P6). Measured |
 | H13 | The label colours of the images reach a contrast of 4.5 on their chips | The computed ratio | False for six of the ten cases on a card (P7). The owner validated the colours on the images; Open for lot L16 |
+| H14 | The field can follow the scroll and come back at any place of the list, without consuming the scroll | The field and the list move by the same distance | Confirmed on API 26 (P9). Measured |
+| H15 | A tap under the fade reaches the card | The card receives the click, also beside the field | Confirmed on API 26 (P9). Measured |
 
 ## Prototypes and measurements
 The prototype was a Git worktree outside the project, on `v5` at `cd65ccdf`. It is not committed. The images were rendered with `android preview render`, with `VndbaTheme(dynamicColor = false)`. The tests ran on an emulator with API 26 (emulator, indicative).
@@ -61,8 +63,11 @@ The text of the badge has 6.15 on red, 10.75 on amber and 9.42 on green. White o
 ### P8. The header with the dynamic colours
 The panel was rendered with `VndbaTheme(dynamicColor = true)`, API 35 and the green wallpaper of the preview tool, in the light and the dark theme: `primary` with `onPrimary` and `primaryContainer` with `onPrimaryContainer`. The owner chose the first pair (Q15).
 
+### P9. The field, the scroll and the fade (H14, H15)
+`ProtoFieldTest`, 4 tests, 0 failed, one run: the field moves by the distance of the list; it comes back at once after a long scroll; a jump to the top shows it, and the next scroll moves it again; a card under the fade and beside the field takes the tap. Three fades were rendered with the field out of the screen: one that shrinks, one that keeps its height, none. The owner chose the first (Q14).
+
 ### Not measured
-The gestures and the blur on API 31 and above; the time to prepare 3,000 cards, which is M1 to M4 of [tests](tests.md#measurements); TalkBack.
+The gestures, the field that follows the scroll and the blur on API 31 and above; the time to prepare 3,000 cards, which is M1 to M4 of [tests](tests.md#measurements); TalkBack.
 
 ## Rejected options
 - A card with the text over the cover (design A): rejected by the owner (Q1).
@@ -71,6 +76,9 @@ The gestures and the blur on API 31 and above; the time to prepare 3,000 cards, 
 - A title bar above the field: rejected by the owner (Q2), it takes 64 dp from the list.
 - `LoadingBar` under a title bar while the list loads: rejected by the owner in the review (Q17), the title bar disappeared and the content moved when the cards arrived.
 - Cards that stop under the field: rejected by the owner (Q3).
+- A field that is always visible: replaced by the owner in the review (Q18), it takes 72 dp from the list.
+- A fade that keeps its height, or no fade, when the field is out: rejected by the owner (Q14). The first darkens a card that nothing covers, the second lets the titles mix with the clock.
+- `enterAlwaysScrollBehavior` of Material 3: not retained. It is made for a `TopAppBar`, whose height it changes, while here the list keeps its padding.
 - A bottom sheet of Material 3 for the panel: rejected. It is modal or it owns the whole scaffold, and its nested scroll collapses the sheet in the gesture that reaches the top, against Q12.
 - `primaryContainer` for the header with the dynamic colours: rejected by the owner (Q15), it is less distinct from the content of the panel.
 - `primary` in every theme: rejected, the static dark scheme has a pale `primary`, and the owner asked for the exact blue of 3.x (Q4).
