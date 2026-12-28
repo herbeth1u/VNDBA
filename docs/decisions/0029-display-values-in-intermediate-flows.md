@@ -1,7 +1,7 @@
 # ADR 0029: Display values are prepared in intermediate flows, and a UI state is built once
 
 Purpose: record where a ViewModel prepares the texts of its `uiState`, and why it never completes a UI state with `copy`.
-Status: Accepted
+Status: Accepted. Amended 2026-12-29 (data logic, see Decision)
 Date: 2026-12-24
 
 ## Context
@@ -12,6 +12,7 @@ Date: 2026-12-24
 Status: Decided by the project owner on 2026-12-24, in the review of the pull request 195.
 - No complex formatting inside the `combine` that builds `uiState`: an intermediate flow prepares it (`ARCH-STATE-21`).
 - A ViewModel never calls `copy` on a UI state: it likely means that an intermediate flow is missing (`ARCH-STATE-22`).
+- Amended by the owner on 2026-12-29, in the review of the pull request 219: `ARCH-STATE-11` also forbids data logic in a composable (filtering, sorting, mapping or converting a collection). The contract of the compact card made it filter its labels.
 
 ## Alternatives considered
 | Alternative | Why it was not retained |
