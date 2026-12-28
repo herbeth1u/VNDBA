@@ -52,7 +52,7 @@ Versions were resolved from Maven metadata on 2026-12-13. Licences are those of 
 | `kotlinx-serialization-json` and plugin | 1.13.0 and 2.5.0 | Apache-2.0 | JSON | In the catalog since lot L1 pull request 3, for the `@Serializable` navigation keys. Already in this table, so no new proposal |
 | `kotlinx-coroutines` (`core`, `test`) | 1.11.0 | Apache-2.0 | Coroutines | |
 | `kotlinx-collections-immutable` | 0.5.2 | Apache-2.0 | Stable collections for UiState | |
-| Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.7.0 | Apache-2.0 | Images | |
+| Coil 3 (`coil-compose`, `coil-network-okhttp`) | 3.7.0 | Apache-2.0 | Images | `:core:media` only, lot L7 |
 | Room 3 (`room3-runtime`, `room3-compiler`, plugin `androidx.room3`) | 3.0.3 | Apache-2.0 | Local database | |
 | `room3-testing` | 3.0.3 (the version of `room3`, resolved on Google Maven on 2026-12-21, `DEPS-6`) | Apache-2.0 | `MigrationTestHelper`, to test the migrations of the real database after 5.0.0 | Allowed, and not in the catalog: nothing is tested with it before 5.0.0, and no test of a fake database is written (owner, review of the pull request 178, 2026-12-21). The first lot that ships a `Migration` adds it to the catalog, in test scope only (nothing in the APK), and chooses the module that can run it: `MigrationTestHelper` does not run in a JVM test of `:app` (measured, ADR 0024). A hand-written implementation is not possible, because the helper reads the exported schema files. The owner validated this proposal by merging the specification of lot L3 (`DEPS-5`) |
 | `androidx.sqlite:sqlite-bundled` | 2.7.1 | Apache-2.0 (POM) | SQLite driver | Provides four `libsqliteJni.so`; the compiled SQLite source licence was not read |

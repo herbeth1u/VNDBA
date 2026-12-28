@@ -57,7 +57,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 
 Note on statistics: the data module for `/stats` is `:data:stats` (decision `ARCH-MOD-5`); the feature module is `:feature:statistics`.
 
-Note on the VNDB client (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)): `:data:session` also holds the remote `/authinfo` call, and `:data:vnlist` gains the remote part of `/ulist` and `/ulist_labels`. Each data module keeps its field sets and DTOs `internal` in its `remote` package, its models in `model`, and returns models only. `:data:vncards` replaces the indicative `:data:rankings`.
+Note on the VNDB client (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)): `:data:session` also holds the remote `/authinfo` call, and `:data:vnlist` gains the remote part of `/ulist` and `/ulist_labels`. Each data module keeps its field sets and DTOs `internal` in its `remote` package, its models in `model`, and returns models only. `:data:vncards` replaces the indicative `:data:rankings`. `:data:vnlist` depends on `:data:preferences`, `:core:info` and `:core:logging` since lot L7, for its file of the sort and the filters.
 
 ## What each root contains
 | Root | Contains | Does not contain |

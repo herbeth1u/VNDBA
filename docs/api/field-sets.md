@@ -41,7 +41,6 @@ vn.released,vn.length,vn.length_minutes,vn.length_votes,vn.rating,vn.votecount
 - The top-level `id` of an entry is the VN id. The measurement also selected `vn.id`, which is not needed; the sizes below include it.
 - Request body of a page: `{"fields": "<LIST_CARD>", "results": 100, "page": N, "sort": "id"}`. The `user` member is optional when authenticated.
 - Measured: 61.1 KB per page, median 89 ms (86 to 95 ms), first page 252 ms. The full list of 527 entries is 6 pages, 331 KB, 780 ms in total.
-- Which of these values the local card keeps is a lot L3 and L7 question.
 
 ### Other `/ulist` sets
 | Set | Fields | Measured |
@@ -122,7 +121,6 @@ Offline column: what the app does without a network. The lifetimes are Decided (
 `id,tags.id,tags.rating,tags.spoiler,tags.lie` for up to 100 VNs per request (an `or` of ids): 292 KB per 100 VNs (54 tags per VN on average, 195 at most), 294 ms (1x). 6 requests and about 1.5 MB for 527 VNs. This is only a measurement for a cut candidate; nothing is decided.
 
 ## Open points
-- Which values the local list card keeps: lots L3 and L7.
 - Whether the summary keeps `popularity`: lot L8.
 - Which fields the Characters, Releases and Staff tabs show: lot L9.
 - Search filters and their request members: lot L11.

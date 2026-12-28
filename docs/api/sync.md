@@ -62,4 +62,3 @@ Sizes are uncompressed. The full read alone is 6 requests, 339 KB and 1,331 ms; 
 
 ## Open points
 - Whether the sustained client rate of `API-CLI-2` lets the first synchronisation go faster than one request every 1.5 seconds (the bucket capacity): lot L2.
-- The first-run screens for a user who is not logged in: lots L4 and L7.

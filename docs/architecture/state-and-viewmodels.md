@@ -33,7 +33,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-24
 ```kotlin
 class VnListViewModel(private val repository: VnListRepository) : ViewModel() {
     // Text field: public, read directly by the Route, edited by the field itself (ARCH-STATE-3, ARCH-STATE-4).
-    // Its text may also feed the combine below with snapshotFlow, to derive data only (specified in lot L7).
+    // Its text may also feed the combine below with snapshotFlow, to derive data only.
     val query: StateFlow<TextFieldState> = MutableStateFlow(TextFieldState()).asStateFlow()
 
     private val sortDescending = MutableStateFlow(false)
@@ -88,7 +88,7 @@ MessageEffect(uiState.message, snackbarHostState, onMessageShown)
 `MessageEffect` shows `message.text` in the snackbar and calls `onMessageShown()` when the snackbar is gone. The ViewModel never has a `Context`: it produces the message, and the resource is looked up in the UI. Arguments of a `UiText` are strings that the ViewModel or a use case already formatted (`ARCH-STATE-11`, `UI-8`). A ViewModel test asserts the kind of message, for example `assertEquals(VnListMessageUiState.RefreshFailed, state.message)`.
 
 ## Text fields (mandatory pattern)
-The `TextFieldState` lives in its own public `StateFlow` in the ViewModel. The Route reads it with `collectAsStateWithLifecycle()` and passes it to the Screen, which gives it to the field as `state`. The field edits it: there is no `onQueryChange`. It is not a property of any `UiState`, and the field never reads its text from `uiState`. The flow never emits a second value, because the `TextFieldState` in it is what changes, so data derived from the text (for example a filtered list) comes from `snapshotFlow { query.value.text.toString() }`, which may be an input of the `combine` of `uiState`; the extra asynchronous hop is accepted for derived data and never for the text of the field. The pattern for such data (debounce, source of the filtered list) is specified in lot L7. A `TextFieldState` is edited on the main thread only, and a field that must not change during an operation is disabled.
+The `TextFieldState` lives in its own public `StateFlow` in the ViewModel. The Route reads it with `collectAsStateWithLifecycle()` and passes it to the Screen, which gives it to the field as `state`. The field edits it: there is no `onQueryChange`. It is not a property of any `UiState`, and the field never reads its text from `uiState`. The flow never emits a second value, because the `TextFieldState` in it is what changes, so data derived from the text (for example a filtered list) comes from `snapshotFlow { query.value.text.toString() }`, which may be an input of the `combine` of `uiState`; the extra asynchronous hop is accepted for derived data and never for the text of the field. For a filter in memory there is no debounce, and the text is combined with the list that is already sorted (ADR 0033). A `TextFieldState` is edited on the main thread only, and a field that must not change during an operation is disabled.
 Why: in an earlier spike, a text field bound to a `uiState` produced through `combine` and `stateIn` corrupted the typed text once ("nnovel 2ovel 2") on the first typing while the CPU of the emulator was saturated, and about ten runs on a quiet emulator were clean. That is one corruption in about eleven runs, not a rate. The pattern avoids the asynchronous hop for the text shown in the field.
 Status: decided and measured on the emulator with the typing regression test (fast typing through `adb`, at rest and under CPU load, on the direct field and on the variant whose text also feeds the `combine` of `uiState`). It passed with a `String` in lot L1 ([ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1)) and again with a `TextFieldState` in lot L4 ([ADR 0026](../decisions/0026-text-field-state-in-the-view-model.md#evidence-summary)). It is not verified on a physical phone or with a real software keyboard.
 
@@ -115,5 +115,4 @@ Status: decided and measured on the emulator with the typing regression test (fa
 
 ## Open points
 - The typing regression test passed on the emulator (lots L1 and L4). Not verified on a physical phone or with a real software keyboard: lot L16.
-- The pattern of a text value that derives filtered or searched data (debounce, source of the filtered list): lot L7.
 - Whether a Konsist rule must check that a `*Route` with a key parameter really passes it: not needed while `parametersOf` is used.
