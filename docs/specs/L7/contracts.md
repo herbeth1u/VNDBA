@@ -412,7 +412,7 @@ New internal files of the same package, one per role: `VnListContent.kt` (`inter
 ### 9. The app
 `VndbaApplication.onCreate` calls `installImageLoader()` after `startKoin`. `app/build.gradle.kts` gets `implementation(projects.core.media)`. `settings.gradle.kts` gets `include(":core:media")` after `include(":core:network")`.
 
-In `app/src/debug/kotlin/org/vndba/app/debug/DebugShell.kt`, the padding of the button of `DebugShellOverlay` becomes `padding(end = 16.dp, bottom = 88.dp)`: at 16 dp it covers the number in the header of the panel, on every debug build.
+In `app/src/debug/kotlin/org/vndba/app/debug/DebugShell.kt`, the padding of the button of `DebugShellOverlay` becomes `padding(end = 16.dp, bottom = 88.dp)`: at 16 dp it covers the number in the header of the panel, on every debug build. Lot L8 deletes this button, see [README](README.md#open-points).
 
 ### 10. The shared code of the instrumented tests of `:app`
 In `app/src/androidTest/kotlin/org/vndba/app`:
