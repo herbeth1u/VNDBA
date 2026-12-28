@@ -201,9 +201,10 @@ cardUi(card, names, preferences):
     blur   = card.image != null and preferences.blursImage(card.image.sexual, card.image.violence)
     vote   = card.vote?.let { VnCardVoteUi(voteText(it), it < 40 ? Low : it < 70 ? Medium : High) }
     labels = card.labelIds in ascending order, for each id:
-                 1 to 6              -> its string resource, with its tone, isCustom = false
-                 10 and above        -> Plain(names[id]), Neutral, isCustom = true ; skipped when names has no such id
+                 1 to 6              -> its string resource, with its tone
+                 10 and above        -> Plain(names[id]), Neutral ; skipped when names has no such id
                  0, 7, 8, 9          -> skipped
+    compactLabels = labels whose id is 1 to 6
 ```
 `voteText(raw)` is `raw / 10` when `raw % 10` is 0, otherwise `raw / 10`, a full stop and `raw % 10`: 100 gives "10", 87 gives "8.7". The tones: 1 `Playing`, 2 `Finished`, 3 `Stalled`, 4 `Dropped`, 5 `Wishlist`, 6 `Neutral`. "TBA" is a term of VNDB and is written in the code as a constant.
 
