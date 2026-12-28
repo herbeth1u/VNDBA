@@ -14,6 +14,8 @@ The destination, its key and its entry do not change (`VnListKey`, `vnListEntrie
 | ![End of the panel, dark](images/panel-end-dark.png) | ![End of the panel, light](images/panel-end-light.png) |
 | ![Panel, dynamic colours, dark](images/panel-dynamic-dark.png) | ![Panel, dynamic colours, light](images/panel-dynamic-light.png) |
 | ![No result](images/no-result-dark.png) | ![Expired session](images/expired-dark.png) |
+| ![Loading, dark](images/loading-dark.png) | ![Loading, light](images/loading-light.png) |
+| ![First synchronisation](images/first-sync-dark.png) | |
 
 | List pane of 298 dp | List, 320 x 640 dp, font scale 2 | Panel, 320 x 640 dp, font scale 2 |
 |---|---|---|
@@ -26,7 +28,9 @@ From top to bottom, when `status` is `Content`:
 2. The banners, in this order: token rejected, limited access, failure. Then the line of an incomplete list, then the cards, in one `LazyColumn`.
 3. The floating panel "Advanced filters", above the bottom bar below 600 dp, at the bottom of the list pane from 600 dp. It is collapsed at first.
 
-For every other status, the title bar `AppTopBar(stringResource(R.string.vnlist_title))` is shown in place of the field, without a panel, and the screen of lots L4 and L5 does not change.
+When `status` is `Loading` or `FirstSync`, the screen shows [the loading](#the-loading): neither a title bar nor a panel.
+
+For the four other statuses, the title bar `AppTopBar(stringResource(R.string.vnlist_title))` is shown in place of the field, without a panel, and the screen of lots L4 and L5 does not change.
 
 ### The banners above the list
 | Banner | Shown when | Title and message | Tone, icon | Action |
@@ -40,11 +44,12 @@ With the first banner, the two others are never shown and the pull gesture is ab
 The number and the age of the list that lot L5 showed (`ListSummary`) disappear. The time of the last synchronisation stays in one place, the message of the failure banner, where it says how old the list is. An incomplete list shows `vnlist_downloading_rest` or `vnlist_incomplete` on one line of its own, `bodySmall`, centred, `onSurfaceVariant`.
 
 ### The strings
-In `feature/vnlist/src/main/res/values/strings.xml`. `vnlist_count` is deleted. In the information of a card, every space is `\u00A0`, except the one before the opening bracket, so that a line breaks only there.
+In `feature/vnlist/src/main/res/values/strings.xml`. `vnlist_count` and `vnlist_first_sync_message` are deleted. In the information of a card, every space is `\u00A0`, except the one before the opening bracket, so that a line breaks only there.
 
 | Name | English text |
 |---|---|
 | `vnlist_filter_placeholder` | Filter your VN list… |
+| `vnlist_loading` | Loading your VN list |
 | `vnlist_panel_title` | Advanced filters |
 | `vnlist_found` (plurals) | one: `%1$s visual novel found`; other: `%1$s visual novels found` |
 | `vnlist_active_filters` (plurals) | one: `%1$s active filter`; other: `%1$s active filters` |
@@ -80,12 +85,12 @@ None is a remote key (SPEC-16). The sizes and the colours follow the images that
 ## States
 | State | Behaviour |
 |---|---|
-| Loading | `LoadingBar` under the title bar until the session, the cards, the labels, the preferences and the sort are read. The field and the panel are absent |
+| Loading | Shimmer, because the shape of the content is known (`UI-9`): the status `Loading` lasts until the session, the cards, the labels, the preferences and the sort are read. A refresh of a list that is shown keeps the pull indicator, and the list stays |
 | Empty | An empty VNDB list keeps the state of lot L5. A list without a match shows the empty result inside the list, under the banners, with the field and the panel |
 | Error | The failure banner of lot L5. A cover that cannot be loaded leaves its background, without a message and without a report |
 | Offline | The list, the sort, the filters and the text work. The covers already loaded come from the disk cache of Coil, the others leave their background |
 | Read-only | No difference: the lot writes nothing to VNDB. Without `listread`, the banner of lot L5 |
-| First run | Without a session, the message of lot L4. After the login, the state `FirstSync` of lot L5 until the first entries are saved, then the list with the line "Downloading the rest of your list." |
+| First run | Without a session, the message of lot L4. After the login, the status `FirstSync` of lot L5, with the same shimmer and the line "Downloading your list", until the first entries are saved, then the list with the line "Downloading the rest of your list." |
 
 ## Data and API
 - No endpoint, no field set and no table change. The covers are read from the host of `image.thumbnail`, `t.vndb.org`, without a token and with the default `User-Agent` of OkHttp. The card uses the thumbnail (256 x 384 pixels for `v4`), never the full image.
@@ -241,6 +246,28 @@ suspend clearFilters() = withContext(dispatchers.io) { load() ; update { it.with
 - A failed save throws in `storeScope`: the handler reports it once, the choice stays applied until the end of the process, and no message is shown.
 - A read that fails is not reported, like the reads of the other files ([data layer](../../architecture/data-layer.md)). A corrupted file is replaced by an empty one and reported once.
 - "Reset filters at startup" switched off during a session does not write the filters of the moment: they are written at the next change of the panel.
+
+### The loading
+`VnListSkeleton` draws the statuses `Loading` and `FirstSync`. Its parts have the place and the size of those of the list, so that nothing moves when the cards arrive.
+```
+Scaffold(topBar = Box { statusBarsPadding, padding(horizontal = 12, vertical = 8) } with
+             ShimmerBox(fillMaxWidth, height = max(56.dp, 24.sp.toDp() + 32.dp), shape = CircleShape)) { inner ->
+    LazyColumn(contentPadding = 12 on both sides, inner.top + 8 above, inner.bottom + 8 below ; gaps of 8 dp):
+        FirstSync only: the banners, then vnlist_first_sync_title (bodySmall, centred, onSurfaceVariant)
+        12 times VnCardPlaceholder(isCompact)
+}
+```
+
+| | `Loading` | `FirstSync` |
+|---|---|---|
+| Scroll | none, `userScrollEnabled = false` | yes |
+| Pull gesture | none | that of lot L5, with the indicator of [the layout](#the-layout) |
+| TalkBack | the list has the content description `vnlist_loading` | reads the banners and `vnlist_first_sync_title` |
+
+- `isCompact` comes from the same rule as for the cards. The height of the field is the one of `SearchField` at every font scale.
+- The list has its own `rememberLazyListState()`, so the saved position of the cards is not lost behind the placeholders.
+- `VnCardPlaceholder` is a `CardShell` with the least height and the cover width of `VnCard`: a `ShimmerBox` on the cover, with `RectangleShape`, then three blocks with the padding of `VnCard` and gaps of 8 dp. The title: 80 % of the width by 20 dp, 16 dp when compact. The information: 50 % by 14 dp. The chip: 72 dp by 20 dp, corners of 6 dp. They are centred, or at the start when compact. It is hidden from accessibility with `clearAndSetSemantics {}`.
+- When the session turns out to be absent, the skeleton is replaced by the message of lot L4. `VnListScreen` waits for nothing before it draws the skeleton.
 
 ### The layout
 All the heights are measured. None is written as a constant.

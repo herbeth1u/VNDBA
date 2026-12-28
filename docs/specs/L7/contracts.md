@@ -262,10 +262,17 @@ fun VnCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 )
+
+/** The place of a [VnCard] while the content loads, with its sizes. File `VnCardPlaceholder.kt`. */
+@Composable
+fun VnCardPlaceholder(
+    isCompact: Boolean,
+    modifier: Modifier = Modifier,
+)
 ```
 Guarantees:
 1. `VnCard` formats nothing and reads no preference.
-2. Lot L8 gives `onClick`; lot L11 uses the same card for its results. The values of the layout are in [behaviour](behaviour.md#the-card).
+2. Lot L8 gives `onClick`; lot L11 uses the same card and the same placeholder for its results. The values of the layout are in [behaviour](behaviour.md#the-card).
 
 ### 7. The floating panel: `:domain:designsystem`
 The accent of the theme comes first. Package `org.vndba.domain.designsystem.theme`, new file `AccentColors.kt`:
@@ -428,7 +435,7 @@ fun VnListScreen(
     modifier: Modifier = Modifier,
 )
 ```
-New internal files of the same package, one per role: `VnListContent.kt` (`internal @Composable fun VnListContent`, the list, its fade and its panel), `AdvancedFilters.kt` (`internal @Composable fun AdvancedFiltersContent`, `internal @Composable fun AdvancedFiltersSummary`), `VnListPresentation.kt` (the pure functions of [behaviour](behaviour.md#the-flows-of-the-viewmodel)). `VnListFeatureModule` also includes `preferencesDataModule`.
+New internal files of the same package, one per role: `VnListContent.kt` (`internal @Composable fun VnListContent`, the list, its fade and its panel, and `internal fun LazyListScope.banners`, used by the skeleton too), `VnListSkeleton.kt` (`internal @Composable fun VnListSkeleton`), `AdvancedFilters.kt` (`internal @Composable fun AdvancedFiltersContent`, `internal @Composable fun AdvancedFiltersSummary`), `VnListPresentation.kt` (the pure functions of [behaviour](behaviour.md#the-flows-of-the-viewmodel)). `VnListFeatureModule` also includes `preferencesDataModule`.
 
 ### 9. The app
 `VndbaApplication.onCreate` calls `installImageLoader()` after `startKoin`. `app/build.gradle.kts` gets `implementation(projects.core.media)`. `settings.gradle.kts` gets `include(":core:media")` after `include(":core:network")`.

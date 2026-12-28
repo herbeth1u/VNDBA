@@ -117,6 +117,7 @@ The other journeys:
 |---|---|---|
 | An empty VNDB list | the state `Empty` of lot L5, with the title bar and without a panel | `VnListViewModelTest.everyStatusOfAConnectedSession` |
 | One entry | "1 visual novel found", no thumb | `VnListViewModelTest.theCountIsTheNumberOfCards` |
+| A login while the list is empty | the shimmer stays at the same place, and the line "Downloading your list" appears above it | none: accepted, the previews `VnListScreenLoading` and `VnListScreenFirstSync` show both |
 | No match | "0 visual novels found", the empty result and its button | `VnListViewModelTest.theCountIsTheNumberOfCards` |
 | An entry with the labels Playing and Finished | sorted as Playing, both chips on its card, kept by either filter | `VnListSelectionTest.derivedKeysOfTheFixture` |
 | Two entries of the same status changed in the same second | the smaller id first, in both directions | `VnListSelectionTest.theStatusTiesGoToTheLastChange` |
@@ -146,7 +147,7 @@ Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with 
 6. The previews of [steps](steps.md#steps), step 5, render without a cut control, and match the images of this folder: same order, same texts, same colours.
 7. At 700 x 900 dp and at 840 x 900 dp on API 37.2, the panel stays inside the list pane and the detail pane does not change.
 8. With the airplane mode on and the list synchronised, the sort, the filters and the text work, and the covers already seen are shown.
-9. `git grep -n -E "vnlist_count|ListSummary" -- "*.kt" "*.xml"` finds nothing.
+9. `git grep -n -E "vnlist_count|vnlist_first_sync_message|ListSummary" -- "*.kt" "*.xml"` finds nothing.
 10. `git grep -n "coil3" -- "*.kt"` finds lines in `core/media` only.
 11. M1 to M4 are in the pull request, with the unit and "emulator, indicative".
 

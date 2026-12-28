@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-28
 ## Identification
 - Needs: L5, merged. It also builds on L1, L3, L4, L6 and LT, all merged. Base: `v5`.
 - Consumes: the list and its pure functions, the synchronisation state, the session, the preferences and the design system. The table is in [contracts](contracts.md#consumes).
-- Exposes: `NetworkImage`, `VnCard`, `FloatingPanel`, `VnListCriteriaRepository`, `voteChip`, three icons and `ListCriteriaTestRule`. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `NetworkImage`, `VnCard`, `VnCardPlaceholder`, `FloatingPanel`, `VnListCriteriaRepository`, `voteChip`, three icons and `ListCriteriaTestRule`. The signatures are in [contracts](contracts.md#exposes).
 - Risk: medium. The gestures of the panel share the finger with the scroll of its content: a prototype proves them, and an instrumented test replays them.
 
 ## Scope
@@ -14,7 +14,7 @@ In, in order:
 2. The module `:core:media`: Coil, its own HTTP client, and the image that can be blurred (step 2).
 3. The order of the status sort, the vote chips, and the stored sort and filters (step 3).
 4. The card of a visual novel, the floating panel and its accent, three icons, the icon of the field (step 4).
-5. The screen: the filter field, the cards under a fade, the panel "Advanced filters", the fast scroller, the empty result, the banner of an expired session (step 5).
+5. The screen: the loading in the shape of the cards, the filter field, the cards under a fade, the panel "Advanced filters", the fast scroller, the empty result, the banner of an expired session (step 5).
 6. Four instrumented tests, six journeys, the replay of the measurements of lot L3, the closing (steps 6 and 7).
 
 Out:
@@ -60,6 +60,7 @@ The libraries added are `coil-compose` and `coil-network-okhttp` 3.7.0, validate
 | Q13 | Which colours for the vote badge? | Three, the same in both themes: red below 4, amber from 4 to 6.9, green from 7 | owner, 2026-12-28 |
 | Q15 | Which colours has the header with the dynamic colours? | `primary` for the background, `onPrimary` for the text and the icon. The blue of 3.x stays when the dynamic colours are off or unavailable | owner, 2026-12-28 |
 | Q16 | What does the compact card leave out? | The hours of the length, "Medium" and not "Medium (10 - 30 hours)", and the custom labels. The wide card shows both | owner, 2026-12-28 |
+| Q17 | What does the screen show while it loads? | A shimmer in the shape of the field and of the cards, at their place, for the first reading and for the first synchronisation. No linear bar | owner, 2026-12-28 |
 
 ## Reading order
 | Order | File | Read when |
