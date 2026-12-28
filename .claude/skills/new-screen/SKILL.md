@@ -18,7 +18,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - Split the screen in a `Route` and a `Screen` (`ARCH-STATE-9`).
 - The `Route` gets the ViewModel from Koin, collects the state and passes state and callbacks down. A navigation key is passed with `parametersOf` (`ARCH-STATE-10`, `ARCH-STATE-14`).
 - The `Screen` has no ViewModel parameter, a `Scaffold`, and no Koin import. A ViewModel is never a composable parameter (`ARCH-STATE-10`).
-- No formatting of numbers, dates, plurals or strings in composables (`ARCH-STATE-11`, `UI-8`).
+- No formatting of numbers, dates, plurals or strings, and no filtering, sorting or mapping of data, in composables: the ViewModel prepares one value per variant (`ARCH-STATE-11`, `UI-8`).
 
 ## State
 - One source of truth and a unidirectional flow (`ARCH-STATE-1`). `mutableStateOf` only for 100 % UI state (`ARCH-STATE-2`).
