@@ -76,7 +76,7 @@ The libraries added are `coil-compose` and `coil-network-okhttp` 3.7.0, validate
 | 7 | [errata.md](errata.md) | before correcting a document, and at the end of the lot |
 
 ## Known risks
-- The gestures behave differently on a recent version of Android: the prototype ran on API 26 only. `VnListFlowTest.theTextThenThePanelFilterTheList` runs on both CI versions; if it fails on one, the pull request 6 waits for the correction.
+- The gestures behave differently between the versions of Android: the prototype ran on API 37.2 and on API 26, not on the versions between them. `VnListFlowTest.theTextThenThePanelFilterTheList` runs on both CI versions; if it fails on one, the pull request 6 waits for the correction.
 - Another Back handler becomes the last one added, and Back leaves the app with the panel expanded: the same test fails.
 - A list of 3,000 entries is slow to prepare on an old device: M1 to M4 say it, and the owner decides.
 - The host of the images answers with a redirect one day: the client follows none, the covers stay empty, and the app keeps working. The remedy is a parameter of `createOkHttpClient`.
