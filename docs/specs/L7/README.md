@@ -82,4 +82,5 @@ Stop and ask the owner if: a module or a library outside the table above is need
 
 ## Open points
 - Deferred to L8: what does a tap on a card open? Until then: `VnListContent` gives no `onClick`, so the card is not clickable and has no ripple.
+- Deferred to L8: when does the button of the debug build that opens a sample detail disappear? With the first real details, in lot L8, whose scope in [lots](../../process/lots.md#l8---vn-details-core) names the files to delete. Until then: the button stays, 88 dp above the bottom.
 - Deferred to L16: how does a hardware keyboard move between the list and the panel, and do the coloured chips need a higher contrast? Until then: the default focus order of Compose, and the colours of [behaviour](behaviour.md#the-card).
