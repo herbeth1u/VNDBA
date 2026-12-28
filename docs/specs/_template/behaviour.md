@@ -15,7 +15,7 @@ Status: <draft | validated by the owner>, last reviewed <YYYY-MM-DD>
 ## States
 | State | Behaviour |
 |---|---|
-| Loading | <behaviour, or Not applicable: reason> |
+| Loading | <shimmer or `LoadingBar`, with the reason (SPEC-19), then the behaviour, or Not applicable: reason> |
 | Empty | <behaviour, or Not applicable: reason> |
 | Error | <behaviour, or Not applicable: reason> |
 | Offline | <behaviour, or Not applicable: reason> |
