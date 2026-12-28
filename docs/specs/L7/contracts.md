@@ -124,76 +124,139 @@ fun voteChip(number: Int): VoteSelection.Range
 ```
 
 ### 4. The stored sort and filters of `:data:vnlist`
-Package `org.vndba.data.vnlist`, file `data/vnlist/src/main/kotlin/org/vndba/data/vnlist/VnListCriteriaRepository.kt`:
-```kotlin
-/**
- * The sort and the filters of My VN list, for the whole process. The memory is the source of truth: a change applies
- * at once, and the file follows. A file that cannot be read or written never fails a caller.
- */
-class VnListCriteriaRepository internal constructor(
-    private val local: VnListDataStoreDataSource,
-    private val preferencesRepository: PreferencesRepository,
-    private val storeScope: CoroutineScope,
-    private val dispatchers: AppDispatchers,
-) {
-    /** The current criteria, then every change. The first collection of the process reads the file. */
-    val criteria: Flow<VnListCriteria>
+The file follows the only pattern of the project for a DataStore ([data layer](../../architecture/data-layer.md#a-datastore-file), `ARCH-DATA-17`): `:data:preferences` with other names. The one addition is the reset of the filters at the start of a process.
 
-    /** Applies [transform] at once, and saves the result. Without effect before [criteria] has emitted once. */
-    fun update(transform: (VnListCriteria) -> VnListCriteria)
-
-    /** Removes every filter and keeps the sort: used when the list is erased. Never throws an `IOException`. */
-    suspend fun clearFilters()
-}
-```
-Package `org.vndba.data.vnlist.datastore`, files `VnListDataStoreFactory.kt`, `VnListCriteriaMapping.kt` and `VnListDataStoreDataSource.kt`:
+Package `org.vndba.data.vnlist.datastore`, file `VnListDataStoreFactory.kt`:
 ```kotlin
 internal const val VNLIST_FILE_NAME: String = "vnlist.preferences_pb"
 
-/** The same function as `createPreferencesDataStore` of `:data:preferences`, for the file [VNLIST_FILE_NAME]. */
+/**
+ * Builds the DataStore of the sort and the filters of My VN list. It does no disk access until the first read or write
+ * (`PROD-7`). A corrupted file is replaced by empty preferences after [onCorruption] ran.
+ */
 internal fun createVnListDataStore(
     directory: File,
     scope: CoroutineScope,
     onCorruption: (CorruptionException) -> Unit,
-): DataStore<Preferences>
-
+): DataStore<Preferences> =
+    PreferenceDataStoreFactory.create(
+        corruptionHandler =
+            ReplaceFileCorruptionHandler {
+                onCorruption(it)
+                emptyPreferences()
+            },
+        scope = scope,
+        produceFile = {
+            directory.mkdirs()
+            File(directory, VNLIST_FILE_NAME)
+        },
+    )
+```
+File `VnListCriteriaMapping.kt`:
+```kotlin
 internal fun Preferences.toVnListCriteria(): VnListCriteria
 
 /** Removes the six keys, then writes the keys of [criteria]. */
 internal fun MutablePreferences.write(criteria: VnListCriteria)
-
+```
+File `VnListDataStoreDataSource.kt`:
+```kotlin
 /** The only class that reads or writes the file of the sort and the filters (`ARCH-MOD-12`). */
 internal class VnListDataStoreDataSource(
     private val store: DataStore<Preferences>,
 ) {
-    /** The stored criteria, or the default when the file is absent or cannot be read. */
-    suspend fun read(): VnListCriteria
+    /**
+     * The stored criteria. When the file cannot be read, the default is emitted and the flow ends: the next collection
+     * reads the file again. This failure is not reported, like those of the other files.
+     */
+    val criteria: Flow<VnListCriteria> =
+        store.data
+            .catch { failure ->
+                if (failure !is IOException) throw failure
+                emit(emptyPreferences())
+            }.map { it.toVnListCriteria() }
+            .distinctUntilChanged()
 
-    /** Writes the whole criteria in one `edit`. Throws an `IOException` when the file cannot be written. */
-    suspend fun save(criteria: VnListCriteria)
+    /** Replaces the stored criteria in one `edit`. Throws an `IOException` when the file cannot be written. */
+    suspend fun update(transform: (VnListCriteria) -> VnListCriteria) {
+        store.edit { it.write(transform(it.toVnListCriteria())) }
+    }
 }
 ```
-`VnListDataModule.kt`:
+Package `org.vndba.data.vnlist`, file `VnListCriteriaRepository.kt`. The body of `resetOnce` is in [behaviour](behaviour.md#the-stored-sort-and-filters):
+```kotlin
+/**
+ * The sort and the filters of My VN list. The file is the source of truth. The first use in a process removes the
+ * filters when "Reset filters at startup" is on.
+ */
+class VnListCriteriaRepository internal constructor(
+    private val local: VnListDataStoreDataSource,
+    private val preferencesRepository: PreferencesRepository,
+) {
+    private val mutex = Mutex()
+
+    /** Guarded by [mutex]. */
+    private var isStarted = false
+
+    /** The stored criteria, or the default. It always emits, and a file that cannot be read never makes it fail. */
+    val criteria: Flow<VnListCriteria> =
+        flow {
+            resetOnce()
+            emitAll(local.criteria)
+        }
+
+    /** Stores the result of [transform]. Throws an `IOException` when the file cannot be written. */
+    suspend fun update(transform: (VnListCriteria) -> VnListCriteria) {
+        resetOnce()
+        local.update(transform)
+    }
+
+    /** Removes every filter and keeps the sort: used when the list is erased. Throws like [update]. */
+    suspend fun clearFilters() = local.update { it.withoutFilters() }
+}
+```
+File `VnListDataModule.kt`:
 ```kotlin
 /** The qualifier of the scope in which the DataStore of the sort and the filters lives. A test replaces it. */
 internal const val VNLIST_STORE_SCOPE: String = "vnlist-store"
 
-/** Alone in its module, so that an instrumented test can drop the memory and read the file again. */
+/** Alone in its module, so that an instrumented test can start it again without a second DataStore on the file. */
 val vnListCriteriaModule: Module =
     module {
+        singleOf(::VnListCriteriaRepository)
+    }
+
+/**
+ * The Koin module of `:data:vnlist` (ARCH-MOD-9). The DAO, `AppDispatchers`, `AppInfo`, `ErrorReporter` and the `Clock`
+ * are provided by `:app`. Nothing here makes a request or reads the disk when it is created (`PROD-7`).
+ */
+val vnListDataModule =
+    module {
+        includes(vndbClientModule, preferencesDataModule, vnListCriteriaModule)
+        single<CoroutineScope>(named(VNLIST_STORE_SCOPE)) {
+            val dispatchers = get<AppDispatchers>()
+            val handler =
+                errorReportingExceptionHandler(get<ErrorReporter>(), CoroutineScope(SupervisorJob() + dispatchers.io))
+            CoroutineScope(SupervisorJob() + dispatchers.io + handler)
+        }
+        // The DataStore is not a definition of its own: only the DataSource may touch the file (ARCH-MOD-12).
         single {
-            VnListCriteriaRepository(
-                local = get(),
-                preferencesRepository = get(),
-                storeScope = get(named(VNLIST_STORE_SCOPE)),
-                dispatchers = get(),
+            val errorReporter = get<ErrorReporter>()
+            val scope = get<CoroutineScope>(named(VNLIST_STORE_SCOPE))
+            VnListDataStoreDataSource(
+                createVnListDataStore(
+                    directory = get<AppInfo>().dataStoreDirectory,
+                    scope = scope,
+                    onCorruption = { scope.launch { errorReporter.capture(it) } },
+                ),
             )
         }
+        singleOf(::VnListDatabaseDataSource)
+        singleOf(::VnListRemoteDataSource)
+        singleOf(::VnListRepository)
     }
 ```
-`vnListDataModule` becomes `includes(vndbClientModule, preferencesDataModule, vnListCriteriaModule)`, keeps its three definitions, and gets the scope `VNLIST_STORE_SCOPE` and the single `VnListDataStoreDataSource`, written as in `preferencesDataModule` with `createVnListDataStore`.
-
-`VnListRepository` gets a last constructor parameter `private val criteriaRepository: VnListCriteriaRepository`, and `clearList` calls `criteriaRepository.clearFilters()` after `status.value = RunStatus()`, inside the lock. Its KDoc says "erases the five tables, forgets the last failure and removes the filters".
+`VnListRepository` gets a last constructor parameter `private val criteriaRepository: VnListCriteriaRepository`, and `clearList` calls `criteriaRepository.clearFilters()` after `status.value = RunStatus()`, inside the lock. A failure propagates, like one of `local.clear()`: the logout stops before the session is cleared, and the user can repeat it. Its KDoc says "erases the five tables, forgets the last failure and removes the filters".
 
 `data/vnlist/build.gradle.kts` gets `implementation(projects.data.preferences)`, `implementation(projects.core.info)`, `implementation(projects.core.logging)` and `implementation(libs.androidx.datastore.preferences)`. An edge already declared is not repeated.
 
@@ -468,14 +531,14 @@ In `app/src/androidTest/kotlin/org/vndba/app`:
 internal class ListCriteriaTestRule : ExternalResource() {
     val repository: VnListCriteriaRepository get() = GlobalContext.get().get()
 
-    /** Drops the memory of the sort and the filters, as the end of the process does. The file stays. */
-    fun forgetMemory() {
+    /** Gives a new Repository on the same file: its first use is the start of a process again. */
+    fun restartRepository() {
         unloadKoinModules(vnListCriteriaModule)
         loadKoinModules(vnListCriteriaModule)
     }
 }
 ```
-`before` and `after` run, in `runBlocking`, `repository.criteria.first()`, then `repository.update { VnListCriteria.Default }`.
+`before` and `after` call `repository.update { VnListCriteria.Default }` in `runBlocking`.
 
 `FakeVndb.Entry` becomes `Entry(id, lastmod, isPrivate = false, title: String = "VN $id", labels: List<Int> = emptyList(), vote: Int? = null)`. `toJson` writes the three values, `labels` as an array of objects with `id` and `label`, `vote` only when it is not null. `FakeVndb.labels()` returns the ids 0 to 7 with the names of `API-PIT-26` and one custom label, 10, "Favourites". The new property `var isTokenRejected: Boolean`, false after `reset()`, makes every request answer 401.
 
@@ -484,10 +547,10 @@ internal class ListCriteriaTestRule : ExternalResource() {
 |---|---|---|
 | L7-I1 | A change of the sort, of a filter or of the text reaches the cards without a request to VNDB and without a second read of the database | `VnListViewModelTest.aChangeOfTheSelectionReadsNothingAgain` in [tests](tests.md#test-list) |
 | L7-I2 | The number of the header is the number of cards of the list | `VnListViewModelTest.theCountIsTheNumberOfCards` in [tests](tests.md#test-list) |
-| L7-I3 | The sort is kept at every start. The filters are kept only when "Reset filters at startup" is off | `VnListCriteriaRepositoryTest.theFiltersFollowThePreferenceAtTheStart` in [tests](tests.md#test-list) |
+| L7-I3 | The sort is kept at every start. The filters are erased at the start of a process when "Reset filters at startup" is on, and at no other moment of its life | `VnListCriteriaRepositoryTest.theFiltersFollowThePreferenceAtTheStart` in [tests](tests.md#test-list) |
 | L7-I4 | The typed text is never written to the disk | `VnListCriteriaRepositoryTest.theFileHoldsTheSixKeysOnly` in [tests](tests.md#test-list) |
 | L7-I5 | No filter stays after the list is erased | `VnListCriteriaRepositoryTest.clearListRemovesTheFilters` in [tests](tests.md#test-list) |
-| L7-I6 | A file that cannot be read or written never stops the list or the panel | `VnListCriteriaRepositoryTest.aFailedWriteKeepsTheChoice` in [tests](tests.md#test-list) |
+| L7-I6 | A file that cannot be read or written never stops the list or the panel: the choice that is shown is the stored one, or the default | `VnListCriteriaRepositoryTest.aFailedWriteKeepsTheStoredChoice` in [tests](tests.md#test-list) |
 | L7-I7 | Two entries of the same status are ordered by the last change first, in both directions | `VnListSelectionTest.theStatusTiesGoToTheLastChange` in [tests](tests.md#test-list) |
 | L7-I8 | A cover above the chosen levels is only decoded on 10 x 15 pixels | `ImageRequestTest.aBlurredImageIsDecodedOnTenByFifteenPixels` in [tests](tests.md#test-list) |
 | L7-I9 | An expired session never hides a local list | `VnListViewModelTest.anExpiredSessionKeepsTheList` in [tests](tests.md#test-list) |

@@ -22,6 +22,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-23
 | ARCH-DATA-14 | Images use Coil with its own OkHttp client (built by the factory of `:core:network`) and its default cache behaviour. | Decided; Measured |
 | ARCH-DATA-15 | No read query uses `SELECT *`: every `@Query` lists the columns that its use case needs, for performance and predictability. | Decided |
 | ARCH-DATA-16 | Each source converts its own format and nothing else. The RemoteDataSource converts the response to a DTO. The Repository converts the DTO to a business model. The DatabaseDataSource converts the business model to its database model (entity, row or record) and back. The Repository is the only orchestrator of the sources: a DataSource never calls another DataSource, a DatabaseDataSource imports no DTO, and a RemoteDataSource imports no entity, row or record. | Decided |
+| ARCH-DATA-17 | A DataStore file is built in one way only: the factory, the DataSource, the Repository and the Koin definitions of [A DataStore file](#a-datastore-file). The file is the only source of truth, and the Repository has neither a scope nor a copy of the values in memory. A deviation needs a decision record. | Decided (owner, 2026-12-28, review of the pull request 215) |
 
 ## Why the bundled SQLite driver
 Measured: on an API 26 emulator (indicative) the framework SQLite is 3.18.2. It has no UPSERT, no `NULLS LAST` and no FTS5 (FTS4 and recursive CTE work). An API 36.1 emulator has 3.50.4 with no FTS5 either. The bundled driver is 3.50.1 everywhere.
@@ -91,6 +92,76 @@ Facts:
 | `:data:telemetry` | The anonymous identifier, in the DataStore file `telemetry.preferences_pb`, not encrypted: the key `anonymous_id`, a random UUID (lot LT) | [LT](../specs/LT/behaviour.md#the-stored-identifier). An `IOException` of a read is not reported, because the report reads these files |
 A Repository returns models, never a DTO: the DTOs and field sets of the remote part are `internal` in the `remote` package of their module ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)).
 Status: Decided ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md)).
+
+## A DataStore file
+Status: Decided (owner, 2026-12-28, review of the pull request 215). `:data:preferences` is the reference, and a new file is a copy of it, with the names changed. `:data:config` has the same shape. Two existing modules have the same factory, scope and definitions, with a difference that stays: `:data:telemetry` reads its one value with a `suspend` function, because nothing observes it; `:data:session` encrypts its file ([ADR 0025](../decisions/0025-session-token-storage-and-logout.md)), lets a failed read go to its caller, and its Repository receives the dispatchers, because it also calls the network. In the table, `X` is the name of the module in its class names, for example `VnList`.
+
+| Piece | Where | Rule |
+|---|---|---|
+| `X_FILE_NAME` and `createXDataStore(directory, scope, onCorruption)` | `datastore/XDataStoreFactory.kt`, `internal` | `PreferenceDataStoreFactory.create` with the three parameters below. No disk access before the first read or write (`PROD-7`) |
+| `XDataStoreDataSource(store)` | `datastore/`, `internal` | The only class that touches the file (`ARCH-MOD-12`). It exposes one `Flow` of the model and `suspend` functions that write, each in one `edit` |
+| `XRepository` | the root of the module | Its constructor receives the DataSource, and other Repositories when a rule needs them. For the file it needs neither a scope nor a dispatcher: it launches nothing and keeps no copy of the values |
+| `X_STORE_SCOPE` and the definitions | `XDataModule.kt` | The scope is a named definition, which a test replaces. The DataStore is not a definition |
+
+```kotlin
+internal fun createXDataStore(
+    directory: File,
+    scope: CoroutineScope,
+    onCorruption: (CorruptionException) -> Unit,
+): DataStore<Preferences> =
+    PreferenceDataStoreFactory.create(
+        corruptionHandler =
+            ReplaceFileCorruptionHandler {
+                onCorruption(it)
+                emptyPreferences()
+            },
+        scope = scope,
+        produceFile = {
+            directory.mkdirs()
+            File(directory, X_FILE_NAME)
+        },
+    )
+
+internal class XDataStoreDataSource(
+    private val store: DataStore<Preferences>,
+) {
+    val values: Flow<X> =
+        store.data
+            .catch { failure ->
+                if (failure !is IOException) throw failure
+                emit(emptyPreferences())
+            }.map { it.toX() }
+            .distinctUntilChanged()
+}
+
+val xDataModule: Module =
+    module {
+        single<CoroutineScope>(named(X_STORE_SCOPE)) {
+            val dispatchers = get<AppDispatchers>()
+            val handler =
+                errorReportingExceptionHandler(get<ErrorReporter>(), CoroutineScope(SupervisorJob() + dispatchers.io))
+            CoroutineScope(SupervisorJob() + dispatchers.io + handler)
+        }
+        single {
+            val errorReporter = get<ErrorReporter>()
+            val scope = get<CoroutineScope>(named(X_STORE_SCOPE))
+            XDataStoreDataSource(
+                createXDataStore(
+                    directory = get<AppInfo>().dataStoreDirectory,
+                    scope = scope,
+                    onCorruption = { scope.launch { errorReporter.capture(it) } },
+                ),
+            )
+        }
+        singleOf(::XRepository)
+    }
+```
+- The dispatcher: DataStore reads and writes in the scope that it is given, which is on `AppDispatchers.io`. The Repository changes no dispatcher.
+- Source of truth: the file. DataStore already keeps the last value in memory, so a `MutableStateFlow` beside it would be a second source (`ARCH-STATE-1`).
+- Reads: an `IOException` gives the default values and is not reported, because the report itself reads such files. A corrupted file is replaced by an empty one and reported once.
+- Writes: an `IOException` goes to the caller. The value that is shown does not change, because it comes from the file.
+- Writes from a ViewModel: `viewModelScope.launch(exceptionHandler)`, a `Mutex` asked on the main dispatcher, then `withContext(NonCancellable + dispatchers.io)`, as in `PreferencesViewModel.onChange`. Fast taps keep their order, and a write that has started ends ([ADR 0031](../decisions/0031-preferences-image-levels-and-theme-at-startup.md)).
+- Tests: one life of the app per block on a temporary directory, as `preferencesLife` of `:data:preferences` does (`TEST-10`).
 
 ## Synchronisation
 Status: Measured (sizes and timings, indicative: PC to API, 527-entry list), Decided (ADR 0027).

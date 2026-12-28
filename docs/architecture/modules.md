@@ -72,6 +72,7 @@ Note on the VNDB client (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two
 ## What every `:data` module must have
 - A DataSource that talks to one source (network, database or DataStore) and a Repository that exposes it.
 - If it persists data in Room: its own entities and DAOs, tested on a small test database of its own (see [data layer](data-layer.md)). It does not know in which database they are assembled.
+- If it persists data in a DataStore file: the factory, the DataSource and the Koin definitions of [A DataStore file](data-layer.md#a-datastore-file), without a deviation (`ARCH-DATA-17`).
 - Its Koin module, including the modules it depends on.
 
 ## When to create a `:support` module

@@ -37,7 +37,7 @@ The libraries added are `coil-compose` and `coil-network-okhttp` 3.7.0, validate
 
 ## Rules applied
 - Product and UI: `PROD-2`, `PROD-3`, `PROD-5`, `PROD-7`, `PREF-1`, `PREF-3`, `UI-1`, `UI-2`, `UI-3`, `UI-5`, `UI-6`, `UI-8`, `UI-9`, `UI-11`. Step 1 amends `UI-1`. Owners: [overview](../../product/overview.md), [preferences](../../product/preferences.md), [UI principles](../../product/ui-principles.md).
-- Modules and data: `ARCH-DEP-1`, `ARCH-DEP-3`, `ARCH-MOD-4`, `ARCH-MOD-9`, `ARCH-MOD-12`, `ARCH-DATA-8`, `ARCH-DATA-14`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md), [data layer](../../architecture/data-layer.md).
+- Modules and data: `ARCH-DEP-1`, `ARCH-DEP-3`, `ARCH-MOD-4`, `ARCH-MOD-9`, `ARCH-MOD-12`, `ARCH-DATA-8`, `ARCH-DATA-14`, `ARCH-DATA-17`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md), [data layer](../../architecture/data-layer.md).
 - State: `ARCH-STATE-2` to `ARCH-STATE-7`, `ARCH-STATE-9`, `ARCH-STATE-10`, `ARCH-STATE-12`, `ARCH-STATE-17`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21`, `ARCH-STATE-22`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - Navigation, libraries and security: `ARCH-NAV-8`, `ARCH-NAV-10`, `DEPS-1`, `DEPS-3`, `DEPS-7`, `DEPS-9`, `DEPS-10`, `SEC-6`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [dependencies](../../architecture/dependencies.md), [security and privacy](../../architecture/security-and-privacy.md).
 - Tests: `TEST-3`, `TEST-8`, `TEST-10`, `TEST-11`, `TEST-12`, `TEST-13`, `QUAL-2`, `QUAL-6`, `QUAL-10`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md).

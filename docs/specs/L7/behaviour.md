@@ -162,7 +162,18 @@ content(session, syncState, shown):
 ```
 A label id that VNDB no longer returns is ignored: it is not counted and not shown, and it stays in the file until the filters change or are cleared.
 
-`onPanelAction` calls `criteriaRepository.update` with one of these functions. Nothing is launched by the ViewModel.
+`onPanelAction` stores the result of one of the functions below. It writes as `PreferencesViewModel.onChange` does:
+```
+onPanelAction(action) = store { it.after(action) }
+
+private val writes = Mutex()
+private fun store(transform) {
+    viewModelScope.launch(exceptionHandler) {                       // the main dispatcher asks for the lock
+        writes.withLock { withContext(NonCancellable + dispatchers.io) { criteriaRepository.update(transform) } }
+    }
+}
+```
+The lock is asked on the main dispatcher, so fast taps are stored in their order (an exception to `ARCH-STATE-18`, [ADR 0031](../../decisions/0031-preferences-image-levels-and-theme-at-startup.md)). A write that has started ends, even when the screen is closed. A failure goes to `exceptionHandler`, which reports it once: the panel keeps showing the stored choice, and no message is shown.
 
 | Action | New criteria |
 |---|---|
@@ -173,7 +184,7 @@ A label id that VNDB no longer returns is ignored: it is not counted and not sho
 | `ToggleLabel(id)` | the id is added to `customLabelIds`, or removed |
 | `ClearFilters` | `withoutFilters()` |
 
-`onClearTextAndFilters` calls `query.value.clearText()`, then `criteriaRepository.update { it.withoutFilters() }`.
+`onClearTextAndFilters` calls `query.value.clearText()`, then `store { it.withoutFilters() }`.
 
 ### The text of a card
 ```
@@ -215,39 +226,24 @@ One label per item, in the order of the list. The items above the cards (the ban
 - The active filters are counted in the criteria after the unknown labels are ignored: 1 for the status, 1 for the wishlist, 1 for each value of `votes`, 1 for each custom label. The sort and the text are not counted. At 0, `activeFilters` is null, its line is absent and so is "Clear all".
 
 ### The stored sort and filters
-`storeScope` is `SupervisorJob() + dispatchers.io + handler`, the handler being `errorReportingExceptionHandler` as in `preferencesDataModule`. It lives as long as the process.
+The file is the source of truth, read and written as [data layer](../../architecture/data-layer.md#a-datastore-file) says: the DataStore lives in the scope `VNLIST_STORE_SCOPE`, on `dispatchers.io` and with the reporting handler, and the Repository launches nothing. A tap changes the file, then the file changes the panel and the cards.
 
 ```
-memory = MutableStateFlow<VnListCriteria?>(null) ; loadLock = Mutex() ; saveLock = Mutex()
-
-criteria = flow { load() ; emitAll(memory.filterNotNull()) }.flowOn(dispatchers.io)
-
-suspend load() = loadLock.withLock {
-    if (memory.value != null) return
-    stored = local.read()                                   // IOException -> VnListCriteria.Default, not reported
-    reset  = preferencesRepository.preferences.first().resetFiltersAtStartup
-    memory.value = if (reset) stored.withoutFilters() else stored
-    if (memory.value != stored) storeScope.launch { saveLatest() }
+private suspend resetOnce() = mutex.withLock {
+    if (isStarted) return
+    if (preferencesRepository.preferences.first().resetFiltersAtStartup) {
+        try { local.update { it.withoutFilters() } }
+        catch (IOException) { return }                  // the filters stay, and the next use tries again
+    }
+    isStarted = true
 }
-
-update(transform):
-    if (memory.value == null) return
-    memory.update { it?.let(transform) }
-    storeScope.launch { saveLatest() }
-
-suspend saveLatest() = saveLock.withLock {
-    current = memory.value ?: return
-    reset   = preferencesRepository.preferences.first().resetFiltersAtStartup
-    local.save(if (reset) current.withoutFilters() else current)
-}
-
-suspend clearFilters() = withContext(dispatchers.io) { load() ; update { it.withoutFilters() } }
 ```
-- Two fast changes give two saves, each of the latest value, so the file ends with the last choice.
-- "Startup" is the start of the process. A recreated Activity, a change of destination and a return from the background keep the filters.
-- A failed save throws in `storeScope`: the handler reports it once, the choice stays applied until the end of the process, and no message is shown.
-- A read that fails is not reported, like the reads of the other files ([data layer](../../architecture/data-layer.md)). A corrupted file is replaced by an empty one and reported once.
-- "Reset filters at startup" switched off during a session does not write the filters of the moment: they are written at the next change of the panel.
+- "Startup" is the start of the process, that is the first use of the Repository in it. A recreated Activity, a change of destination and a return from the background keep the filters.
+- The filters are always written. With "Reset filters at startup" on, they are in the file until the next start erases them.
+- `resetOnce` runs before every read and every write, so a filter chosen in this process is never erased by the start.
+- The preference is read once per process: a change of it applies at the next start.
+- A failure of the reset is not reported there: the first choice of the user meets the same failure, and that one is reported.
+- A read that fails gives the default and is not reported. A corrupted file is replaced by an empty one and reported once.
 
 ### The loading
 `VnListSkeleton` draws the statuses `Loading` and `FirstSync`. Its parts have the place and the size of those of the list, so that nothing moves when the cards arrive.

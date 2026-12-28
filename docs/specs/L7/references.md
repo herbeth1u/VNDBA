@@ -15,7 +15,7 @@ Status: draft, last reviewed 2026-12-28
 | H8 | The client of `:core:network` works in the loader of Coil 3.7.0 | The real thumbnail is decoded, sharp and blurred | Confirmed on API 26 (P6): 256 x 384 and 10 x 15 pixels. Measured |
 | H9 | The screen is usable at the font scale 2 on 320 x 640 dp | No control is cut or covered | False at first (P5): three defects, corrected in the text. Measured |
 | H10 | A `BackHandler` composed when the panel expands acts before the one of `AppShell` | Back collapses, and the next Back finishes the Activity | Confirmed on API 26 (P6). Measured |
-| H11 | A test can drop one Koin definition and keep the DataStore | Another instance of the first, the same instance of the second | Confirmed (P6). Measured |
+| H11 | A test can replace one Koin definition and keep the DataStore | Another instance of the first, the same instance of the second | Confirmed (P6). Measured |
 | H12 | A cleared `ViewModelStore`, then `recreate()`, gives new ViewModels | The text of the Login field is lost, while it survives `recreate()` alone | Confirmed (P6). Measured |
 | H13 | The label colours of the images reach a contrast of 4.5 on their chips | The computed ratio | False for six of the ten cases on a card (P7). The owner validated the colours on the images; Open for lot L16 |
 | H14 | The field can follow the scroll and come back at any place of the list, without consuming the scroll | The field and the list move by the same distance | Confirmed on API 26 (P9). Measured |
@@ -86,6 +86,8 @@ The gestures, the field that follows the scroll and the blur on API 31 and above
 - A blur computed on the pixels: rejected, more code for the same result as P4.
 - The sort and the filters in `:data:preferences`: rejected. They belong to one screen, their types are those of `:data:vnlist`, and `:data:preferences` would depend on it.
 - The sort and the filters in the database: rejected. The logout erases the tables, and the sort must stay.
+- A copy of the sort and the filters in the memory of the Repository, with its own scope for the writes: written first, then rejected in the review. It was a second source of truth beside the file, and a shape that no other DataStore of the project has.
+- Filters that are never written while the reset is on: rejected with it. Erasing them at the start gives the user the same result.
 - A debounce on the text: rejected. The filter runs on cards already in memory, and M3 checks its time.
 - FTS5 for the text: rejected. It would need a table and a query, for a list that is already in memory (ADR 0024).
 - Two chips, one per title: rejected, "Language of titles" already says which title the user reads.
