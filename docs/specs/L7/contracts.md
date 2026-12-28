@@ -302,12 +302,13 @@ data class VnCardUi(
     val isCoverBlurred: Boolean,
     val vote: VnCardVoteUi?,
     val labels: ImmutableList<VnCardLabelUi>,
+    /** The labels of a compact card: [labels] without the custom ones. */
+    val compactLabels: ImmutableList<VnCardLabelUi>,
 )
 
 data class VnCardVoteUi(val text: String, val tone: VoteTone)
 
-/** A compact card does not show a label that [isCustom]. */
-data class VnCardLabelUi(val id: Int, val text: UiText, val tone: LabelTone, val isCustom: Boolean)
+data class VnCardLabelUi(val id: Int, val text: UiText, val tone: LabelTone)
 
 enum class VoteTone { Low, Medium, High }
 
