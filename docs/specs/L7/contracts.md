@@ -339,23 +339,6 @@ Guarantees:
 2. Lot L8 gives `onClick`; lot L11 uses the same card and the same placeholder for its results. The values of the layout are in [behaviour](behaviour.md#the-card).
 
 ### 7. The floating panel: `:domain:designsystem`
-The accent of the theme comes first. Package `org.vndba.domain.designsystem.theme`, new file `AccentColors.kt`:
-```kotlin
-/** The strong accent of the app, and the colour of what is written on it. */
-@Immutable
-internal data class AccentColors(val container: Color, val content: Color)
-
-/** The seed `#2979FF` with white: the accent of the two static schemes. */
-internal val SeedAccentColors: AccentColors = AccentColors(container = Color(0xFF2979FF), content = Color.White)
-
-/** `primary` and `onPrimary` of [scheme] when it is dynamic, otherwise [SeedAccentColors]. */
-internal fun accentColors(scheme: ColorScheme, isDynamic: Boolean): AccentColors
-
-/** Given by [VndbaTheme]. The default is for a composition without the theme. */
-internal val LocalAccentColors: ProvidableCompositionLocal<AccentColors> = staticCompositionLocalOf { SeedAccentColors }
-```
-In `Theme.kt`, `VndbaTheme` keeps its signature. It computes `val isDynamic = dynamicColor && areDynamicColorsAvailable()` and `val scheme = colorSchemeFor(darkTheme, isDynamic)`, whose second parameter is renamed `isDynamic` and which no longer reads the version of Android, then wraps `MaterialTheme` in `CompositionLocalProvider(LocalAccentColors provides accentColors(scheme, isDynamic))`.
-
 Package `org.vndba.domain.designsystem.panel`, file `FloatingPanel.kt`:
 ```kotlin
 internal enum class FloatingPanelValue { Expanded, Collapsed }
