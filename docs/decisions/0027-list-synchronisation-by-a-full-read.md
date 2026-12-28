@@ -1,7 +1,7 @@
 # ADR 0027: The list is synchronised by an incremental read and a full read by id, which replaces the deletion sweep
 
 Purpose: record how the VNDB list is mirrored into the local database, when, what the user sees of it, and how a logout stops the operations in progress.
-Status: Accepted. Amends [0011](0011-offline-first-one-way-sync.md) and [0025](0025-session-token-storage-and-logout.md). Amended by [0032](0032-telemetry-in-one-lot.md)
+Status: Accepted. Amends [0011](0011-offline-first-one-way-sync.md) and [0025](0025-session-token-storage-and-logout.md). Amended by [0032](0032-telemetry-in-one-lot.md). Amended by [0033](0033-my-vn-list-selection-panel-and-covers.md)
 Date: 2026-12-23
 
 ## Context
@@ -85,7 +85,6 @@ The prototype was a throwaway script on 2026-12-23: read-only, one run, PC to AP
 - Not tested live: a list that changes during a read, a token without `listread`, a list above 527 entries, and two entries that share a `lastmod` (the 527 values were distinct). The JVM tests that lot L5 plans cover them against a fake VNDB, except the size.
 
 ## Open points
-- What does the banner of an expired session show above the list? Lot L7.
 - What does a run do with an entry whose edit is being sent, and what happens to an edit that a logout cancels after it was sent? Lot L10.
 - Which remote keys and bounds do the two ages of the synchronisation get? Telemetry lot T5.
 - Are the banners and the pull gesture accessible, and is a new failure announced? Lot L16.

@@ -1,7 +1,7 @@
 # ADR 0024: The list is sorted and filtered in memory, and the details are cached as gzip blobs of database records
 
 Purpose: record how My VN list is read, sorted and filtered, how the details of a VN are cached, and the rules of the data layer that lot L3 fixes.
-Status: Accepted. Amends [0004](0004-room-3-with-the-bundled-sqlite-driver.md)
+Status: Accepted. Amends [0004](0004-room-3-with-the-bundled-sqlite-driver.md). Amended by [0033](0033-my-vn-list-selection-panel-and-covers.md)
 Date: 2026-12-21
 
 ## Context
@@ -89,7 +89,6 @@ Every figure was taken on a JVM on the development PC (bundled SQLite 3.50.x), o
 - Not measured on an emulator: the replay is deferred to lots L7 (M1 to M4) and L8 (M5).
 
 ## Open points
-- The default sort of My VN list, which title sort a screen uses, the precedence of the status sort when an entry has more than one of the labels 1 to 4, the mapping of the vote chips to ranges of the raw vote, the scope of the text search and the count shown for the virtual labels 0 and 7: lot L7.
 - Whether logout also clears the details cache: lot L4.
 - Where the tags of the VNs of the list are stored: lot L15.
 - A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16. Which module runs it (`MigrationTestHelper` does not run in a JVM test of `:app`) is decided then.

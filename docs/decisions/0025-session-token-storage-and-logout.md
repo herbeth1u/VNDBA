@@ -91,5 +91,4 @@ The prototypes were throwaway code on 2026-12-21 and 2026-12-22, with a made-up 
 
 ## Open points
 - What does the synchronisation do for a token without `listread`, and does the first synchronisation call `/authinfo` again to refresh the stored permissions? Lot L5.
-- What does the banner above the list show when the session is expired or has no `listread`? Lot L7.
 - How do the editing controls use the stored `listwrite` permission? Lot L10.

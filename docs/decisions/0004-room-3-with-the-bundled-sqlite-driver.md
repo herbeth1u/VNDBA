@@ -42,5 +42,4 @@ Measured on emulators (emulator, indicative), with a 3,000-entry synchronisation
 
 ## Open points
 - The licence of the SQLite source compiled in the bundled library: not read.
-- FTS5: which text is indexed and the design of its tables: lots L3 and L7.
 - Behaviour of Java 21 APIs that would need desugaring on API 26: not tested.
