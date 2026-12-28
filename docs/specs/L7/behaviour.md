@@ -12,13 +12,14 @@ The destination, its key and its entry do not change (`VnListKey`, `vnListEntrie
 | ![Scrolled, dark](images/scrolled-dark.png) | ![Scrolled, light](images/scrolled-light.png) |
 | ![Panel, dark](images/panel-dark.png) | ![Panel, light](images/panel-light.png) |
 | ![End of the panel, dark](images/panel-end-dark.png) | ![End of the panel, light](images/panel-end-light.png) |
+| ![Panel, dynamic colours, dark](images/panel-dynamic-dark.png) | ![Panel, dynamic colours, light](images/panel-dynamic-light.png) |
 | ![No result](images/no-result-dark.png) | ![Expired session](images/expired-dark.png) |
 
 | List pane of 298 dp | List, 320 x 640 dp, font scale 2 | Panel, 320 x 640 dp, font scale 2 |
 |---|---|---|
 | ![Narrow list](images/narrow-dark.png) | ![List at font scale 2](images/list-font-scale-2.png) | ![Panel at font scale 2](images/panel-font-scale-2.png) |
 
-The images come from a prototype. The covers are gradients, and the clock and the bottom bar are drawn by the prototype. Where an image and this text differ, the text wins.
+The images come from a prototype. The two images with the dynamic colours use the green wallpaper of the preview tool. The covers are gradients, and the clock and the bottom bar are drawn by the prototype. Where an image and this text differ, the text wins.
 
 From top to bottom, when `status` is `Content`:
 1. The filter field, in place of the title bar: `SearchField(state = query, placeholder = "Filter your VN list…", leadingIcon = AppIcon.Filter)`. It never asks for the focus. The search key of the keyboard clears the focus, which closes the keyboard.
@@ -315,10 +316,19 @@ The key of the memory cache keeps the two versions apart. `Modifier.blur` is not
 
 ### The floating panel
 Sizes:
-- The header: `#2979FF`, white text and icon, top corners of 12 dp, padding 12 dp by 4 dp, `heightIn(min = 64.dp)`. The chevron `AppIcon.ExpandMore`, 24 dp, points down when the panel is expanded and up when it is collapsed (rotation of 180 degrees, animated with `animateFloatAsState`). 8 dp after it, the title in `bodyLarge` bold. The contrast of white on this blue is 4.0, below the 4.5 of the other text: the owner accepted this exception (Q4).
+- The header: the background is `LocalAccentColors.current.container`, the text and the icon are `LocalAccentColors.current.content` (table below). Top corners of 12 dp, padding 12 dp by 4 dp, `heightIn(min = 64.dp)`. The chevron `AppIcon.ExpandMore`, 24 dp, points down when the panel is expanded and up when it is collapsed (rotation of 180 degrees, animated with `animateFloatAsState`). 8 dp after it, the title in `bodyLarge` bold.
 - The summary: the count in `bodyLarge` and the active filters in `bodySmall`, aligned to the end. In a stacked header, it goes under the title, at the start, with the count in `bodySmall`.
 - The content: `surfaceContainer`, padding 12 dp, gaps of 6 dp, with a vertical scroll. Its height is the smaller of its own height, 60 % of the height of the pane, and `maxHeight` minus the header, never below 0.
 - `bottomInset` is a `surfaceContainer` area below the content that does not move.
+
+The colours of the header, chosen by `accentColors`:
+
+| Theme | Background | Text and icon |
+|---|---|---|
+| The dynamic colours are on, from API 31 | `primary` of the scheme of the system | `onPrimary` of the same scheme |
+| Every other case, light and dark | `#2979FF` | white |
+
+`onPrimary` is light or dark as `primary` needs it, so nothing computes a contrast. White on `#2979FF` has a contrast of 4.0, below the 4.5 of the other text: the owner accepted this exception (Q4). The preference "Dynamic colours" changes the header at once, as it changes the theme.
 
 The position is an `AnchoredDraggableState`, with `Expanded` at 0 and `Collapsed` at the height of the content, updated with `updateAnchors` in `onSizeChanged`. The settled value is saved with `rememberSaveable`, by a `LaunchedEffect` that collects `snapshotFlow { draggable.settledValue }`, and the state is created from the saved value. Before the first anchors, the offset is `NaN` and counts as 0.
 
