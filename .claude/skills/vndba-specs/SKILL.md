@@ -17,7 +17,7 @@ Goal: a folder `docs/specs/<lot-id>/` that two developers can implement without 
 - List everything that an implementer would have to choose: behaviour, thresholds, states, names, paths, signatures, order, tests and test levels. Each item comes from one of three sources: a document of the repository (cite it); an architect decision for names, paths and signatures, taken from `docs/architecture/modules.md` and the existing code, and written as final; a decision of the owner.
 - Decisions of the owner: one question at a time (AskUserQuestion, 2 to 4 options, the recommended one first), numbered Q1, Q2 and so on. Ask every blocking question before writing. The answer is final and goes to "Questions answered" with its date. It is reopened only for a contradiction.
 - What depends on a later lot, or can only be read at compilation, takes one of the two forms of `SPEC-11`.
-- Complex or uncertain choice: hypotheses, throwaway prototype outside the repository, measurements, then an opinion with figures (`SPEC-4`, `TEST-8`). Check a hypothesis taken from literature with a web search and real sources. The evidence goes to `references.md`, the final decision to the other files.
+- Complex or uncertain choice: hypotheses, throwaway prototype outside the repository, measurements, then an opinion with figures (`SPEC-4`, `TEST-8`), on the latest stable Android version (`TEST-14`). Check a hypothesis taken from literature with a web search and real sources. The evidence goes to `references.md`, the final decision to the other files.
 
 ## 3. Plan the test levels (`SPEC-15`)
 Do this before writing `tests.md`, for every lot. "Tests required" in `docs/process/lots.md` is a minimum, not the plan.

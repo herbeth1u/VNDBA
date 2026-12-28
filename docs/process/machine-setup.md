@@ -1,7 +1,7 @@
 # Developer machine setup
 
 Purpose: list what a developer machine needs to build and test VNDBA: JDK 21, Android Studio Gradle settings, an emulator, a Linux environment with fdroidserver, the `VNDB_TOKEN` variable and shell pitfalls.
-Status: draft for 5.0.0, last reviewed 2026-12-14
+Status: draft for 5.0.0, last reviewed 2026-12-28
 
 The developer machine can run Windows, macOS or Linux. Nothing here depends on one operating system unless the section says so. Build and test commands exist only after lot L0.
 
@@ -19,7 +19,7 @@ The developer machine can run Windows, macOS or Linux. Nothing here depends on o
 3. Android Studio shows the Daemon JVM criteria "Java 21" in Settings, Build Tools, Gradle.
 4. `.idea/gradle.xml` has no `gradleJvm` entry that points to another JDK.
 5. The Android SDK has platform 37.2 and build-tools that include `dexdump`.
-6. An Android Virtual Device (AVD) exists and boots.
+6. An Android Virtual Device (AVD) with the latest stable Android version (API 37.2) exists and boots. A second one with API 26 serves the questions about the `minSdk` (`TEST-14`, [testing](testing.md#rules)).
 7. A Linux environment (native Linux, or WSL2 on Windows) has `fdroidserver` 2.4.6 in a virtual environment.
 8. `VNDB_TOKEN` is set in the user environment.
 9. `gh` is installed and authenticated for pull requests (otherwise push the branch and give the compare URL).
@@ -40,7 +40,7 @@ The developer machine can run Windows, macOS or Linux. Nothing here depends on o
 - Studio is the host of Claude Agent and of the `mcp__ide-tools__studio_*` tools (shell, file, search, logcat, screenshots, adb input, Compose previews). Gradle and the `android` CLI run through the shell.
 
 ## Emulator
-- Any AVD works. The project does not require a specific device. Measurements in these documents were taken on an x86_64 google_apis image with API 36.1.
+- The default AVD has the latest stable Android version (`TEST-14`, [testing](testing.md#emulator-tests)). The project does not require a specific device model.
 - Boot headless, in the background: `emulator -avd <avd-name> -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect`. Wait for `sys.boot_completed=1`. Cold boot took 94 seconds (one run, software GPU, emulator, indicative).
 - Stop with `adb emu kill`.
 - Use the `adb` that is on `PATH`.

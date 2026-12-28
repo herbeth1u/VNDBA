@@ -1,7 +1,7 @@
 # Writing specifications
 
 Purpose: explain how a lot specification is written so that two implementers reach the same result, how a complex question is answered before it is specified, and how the specification is stored and checked.
-Status: draft for 5.0.0, last reviewed 2026-12-26
+Status: draft for 5.0.0, last reviewed 2026-12-28
 
 ## Rules
 | ID | Rule | Status |
@@ -49,7 +49,7 @@ The folders L2, L3 and L4 were published before this rule and are exempt. If a l
 ## Hypotheses, prototype, measure, opinion
 Use this method when the answer depends on a measurement or on a behaviour that has not been observed (for example the fast scroller, the sync algorithms, blobs against normalised tables, the recommendation idea).
 1. Hypotheses: write each one as a sentence that can be false, with the figure or behaviour that would confirm it.
-2. Prototype: build the smallest throwaway code on a local branch. It is not merged. No secret, no write to VNDB.
+2. Prototype: build the smallest throwaway code on a local branch. It is not merged. No secret, no write to VNDB. On a device, it runs on the Android version of `TEST-14`.
 3. Measure: warm-up, at least 5 runs, median and p95, cold or warm stated, the device named. "Emulator, indicative" on an emulator ([testing](testing.md)).
 4. Opinion: state a recommendation with its evidence and what was not verified. The owner decides. A decision is recorded as a decision record ([decisions](../decisions/README.md)).
 A prototype that contradicts a hypothesis is a result, not a failure. It is written down in `references.md`. What the owner decides from it goes to "Questions answered" and, in its final form, into the five other reading files: the implementer never reads a hypothesis to learn what to build.

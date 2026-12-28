@@ -1,7 +1,7 @@
 # Testing
 
 Purpose: define the test pyramid of the project, which tests run when, the Koin and Robolectric policies, emulator tests, journeys, and the rules for measurements.
-Status: draft for 5.0.0, last reviewed 2026-12-23
+Status: draft for 5.0.0, last reviewed 2026-12-28
 
 The test stack and the checks are defined in [quality gates](../architecture/quality-gates.md). This document says how they are used. Build and test commands do not exist until lot L0 delivers them; commands written below as "Gradle task" are names to confirm in L0.
 
@@ -21,6 +21,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 | TEST-10 | A test that builds a Koin application from a top-level `val ... : Module` closes it after the test, and closes the first before it builds a second: the `Module` is one shared object and its `single` instances live until the application is closed (see [Koin tests](#koin-tests)). | Decided |
 | TEST-12 | A test of a class that depends on a Repository or a use case of another module mocks that dependency with `declareMock` of `koin-test`, called in a `@Before` function, and gets the class under test from Koin (see [Koin tests](#koin-tests)). mockk creates the mocks. No fake can be written there, because those classes are final and have an `internal` constructor. Everything else stays a fake: `ErrorReporter`, `AppInfo`, `AppDispatchers`, an `Aead`, a DataStore on a temporary file. One exception: the static functions of a library that needs the Android platform (`AndroidKeystore` of Tink) are mocked with `mockkStatic` in a `@Before` function and restored with `unmockkStatic` in an `@After` function. | Decided |
 | TEST-13 | A unit test never calls the constructor of a class that a Koin module of the project defines (a Repository, a DataSource, a use case, a ViewModel). It loads the real Koin module, replaces only the edges with fakes, or with the mocks of `TEST-12`, and gets the class under test from Koin (see [Koin tests](#koin-tests)). A fake is a definition of a test module, and Koin builds what depends on it: a `VndbApi` comes from Koin over a `MockEngine`. Only what no Koin module defines is built by hand, such as a model or a fake. A contract test follows the rule too, over the real network (`liveVndbModule`). The architecture test 21 enforces it. Two classes of `:app` are built by hand in their own test, because their definition calls the constructor itself: `AppErrorReporter` and `AndroidKeystoreAead`. The shared fakes: [Shared test code](#shared-test-code). | Decided (owner, reviews of the pull requests 193 and 194) |
+| TEST-14 | A prototype, a journey, a local instrumented test or a check by hand runs on the latest stable Android version by default, the one of the CI job `instrumented-tests` (API 37.2, `QUAL-10`). API 26 is used only in addition, for a question about the `minSdk`, and another version only for a question about that version. The report names the API level. | Decided (owner, 2026-12-28) |
 
 ## Test pyramid
 From the base up. The base is large and fast; the top is small and slow.
@@ -176,7 +177,7 @@ Three modules hold the shared test code: two for the unit tests ([ADR 0028](../d
 - A Robolectric test runs on the Android version of the CI job `instrumented-tests` (owner, 2026-12-25). There is none today. If the Robolectric version of the project does not support that Android version, ask the owner.
 
 ## Emulator tests
-- Any AVD works. Measurements in these documents were taken on an x86_64 google_apis image with API 36.1. It is not running by default.
+- Use an AVD with the latest stable Android version (`TEST-14`): list the AVDs and their API level, choose one by its version and not by its name, then check `adb -s emulator-5554 shell getprop ro.build.version.sdk_full`. Any device model works. The measurements taken before lot LE used an x86_64 google_apis image with API 36.1. No emulator is running by default.
 - Boot command, run in the background: `emulator -avd <avd-name> -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect`. Wait for `sys.boot_completed=1`. A cold boot took 94 seconds (one run, software GPU, emulator, indicative). Stop it with `adb emu kill`.
 - Use the `adb` found on `PATH`. `android screen capture -o` fails for paths inside the repository: write under a temporary folder outside it and copy.
 - A plain Activity targeting SDK 37 is edge-to-edge. Verify UI by screenshot, not only by the layout dump.
