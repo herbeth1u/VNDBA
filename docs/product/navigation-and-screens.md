@@ -21,7 +21,7 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 
 | Screen | Purpose | Specified? | Lot |
 |---|---|---|---|
-| My VN list | The user's list as cards, local filter field | Partly: panel and filters yes; card content, vote chips, search scope, default sort no | L7 |
+| My VN list | The user's list as cards, local filter field | Yes ([L7 specification](../specs/L7/behaviour.md)) | L7 |
 | Advanced filters panel | Sort and filter the list | Yes (see below) | L7 |
 | VN details: header and carousel | Cover then screenshots, gallery entry point | Partly (carousel and gallery decided) | L8 |
 | Full-screen gallery | Zoom, pan, back, download, share | Partly (behaviour decided, layout open) | L8 |
@@ -42,7 +42,7 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Login | Token entry, permissions, logout, warnings | Yes ([L4 specification](../specs/L4/behaviour.md)) | L4 |
 | Welcome | Shown while the telemetry consent is unknown: presents the app, explains the consent, Accept and Decline | Yes ([LT specification](../specs/LT/behaviour.md#the-welcome-screen)) | LT |
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |
-| First run without login | What a user who is not logged in sees | Business rules yes; the My VN list message yes ([L4 specification](../specs/L4/behaviour.md#states)); the banner of a limited session yes ([L5 specification](../specs/L5/behaviour.md#the-my-vn-list-screen)); the banner of an expired session above the list no | L4, L5 and L7 |
+| First run without login | What a user who is not logged in sees | Yes: the business rules; the My VN list message ([L4 specification](../specs/L4/behaviour.md#states)); the banner of a limited session ([L5 specification](../specs/L5/behaviour.md#the-my-vn-list-screen)); the banner of an expired session above the list ([L7 specification](../specs/L7/behaviour.md#the-banners-above-the-list)) | L4, L5 and L7 |
 
 The screenshots of the previous UI for My VN list, VN details and Search are in the [UI reference](ui-reference/README.md).
 
@@ -51,7 +51,7 @@ Status: Decided (business rules from the project owner).
 - The app never forces authentication at first start. The user can discover the app, with non-blocking visual messages that tell them what they can do more by creating an account.
 - Those prompts are watermark-style messages with a login button. For example, My VN list shows such a watermark inviting the user to log in, with a button, when nobody is logged in.
 - All other public, read-only content that does not need a VNDB token (for example Search, VN details, Rankings, Statistics) is accessible without being logged in.
-- The message of My VN list and its button are specified by lot L4; the banner of a limited session is specified by lot L5, and the banner of an expired session above the list by lot L7.
+- The message of My VN list and its button are specified by lot L4; the banner of a limited session is specified by lot L5, and the banner of an expired session above the list by lot L7 ([L7 specification](../specs/L7/behaviour.md#the-banners-above-the-list)).
 
 ## Welcome screen
 Status: Decided (existence, own feature module `:feature:welcome`, equal Accept and Decline buttons, texts and visuals).
@@ -64,12 +64,12 @@ Status: Decided (product rules from the project owner).
 - The panel floats over the list. When closed, its header stays visible above the whole screen and shows the label "Advanced filters" and the number of VNs found by the current filters.
 - The count text must be grammatically correct for one VN ("1 visual novel found"). The previous UI showed "1 visual novels found": that is a bug to avoid.
 - Sort: ascending or descending, with at least these keys: ID, title, release date, length, popularity, rating, status, vote.
-- In the previous UI the panel opened as a bottom sheet over the list with a "Reverse order" switch, single-choice chips for the sort key, a "Clear all filters" button, and chip groups. This is an inspiration, not a layout to copy.
-- Filters: by status (Playing, Finished, Stalled, Dropped), by wishlist or blacklist presence, by vote (round chips). Custom labels appear as simple chips. There are four groups: Status and Wishlist hold one value at a time, the votes and the custom labels combine their values with OR, and the groups combine with AND.
+- In the previous UI the panel opened as a bottom sheet over the list with a "Reverse order" switch, single-choice chips for the sort key, a "Clear all filters" button, and chip groups. This is an inspiration, not a layout to copy. In 5.0.0 the panel is opened and closed by a tap on its header, by a swipe on it, and by a swipe down in its content when that content is at its top.
+- Filters: by status (Playing, Finished, Stalled, Dropped), by wishlist or blacklist presence, by vote (rectangular chips). Custom labels appear as simple chips. There are four groups: Status and Wishlist hold one value at a time, the votes and the custom labels combine their values with OR, and the groups combine with AND.
 - Sorting and filtering are 100 % local, in memory. See [data layer](../architecture/data-layer.md) for the nine sort orders.
 - The text field "Filter your VN list..." must not take focus at launch and must not open the keyboard. In an earlier build the field took focus at launch on API 26 and the keyboard covered the bottom bar (cause not investigated).
-- Card content in the previous UI: cover on the left, centred title, a line "year . length label (range)", a divider, then chips (status in a colour per status, Wishlist, user labels), and a round vote badge at the bottom-right (colour from low to high vote, none when the VN is not voted). The cover, title and chips content for 5.0.0 is to specify at lot L7.
-- Title text must never scroll under the status bar or the search bar.
+- Card content in the previous UI: cover on the left, centred title, a line "year . length label (range)", a divider, then chips (status in a colour per status, Wishlist, user labels), and a round vote badge at the bottom-right (colour from low to high vote, none when the VN is not voted). The card of 5.0.0 is in the [L7 specification](../specs/L7/behaviour.md#the-card).
+- The cards scroll behind the filter field and the status bar, under a fade in the colour of the background. The field leaves with the scroll and comes back as soon as the list scrolls the other way; the fade shrinks with it (owner, 2026-12-28).
 
 ## VN details: Tags tab
 Status: Decided (product rules from the project owner), including the computation rules of the last paragraph.
@@ -101,8 +101,6 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 ## Open points
 | Open point | Lot |
 |---|---|
-| Card content, vote chips, search scope and default sort of My VN list | L7 |
-| The banner of an expired session above the list (lot L5 specifies the banner of a limited session) | L7 |
 | Summary tab content details; popularity bubble (the `popularity` field is deprecated); cache budget | L8 |
 | Characters, Releases and Staff tabs | L9 |
 | Spoiler filter order, tag overlap, tags of category `ero` | L9 |
