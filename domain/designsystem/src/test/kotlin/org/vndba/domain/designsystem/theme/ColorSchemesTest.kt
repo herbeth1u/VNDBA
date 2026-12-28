@@ -7,16 +7,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** The contrast of two opaque colours (WCAG 2). */
+internal fun contrast(
+    a: Color,
+    b: Color,
+): Float {
+    val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
+    return (light + 0.05f) / (dark + 0.05f)
+}
+
 /** The contrast of every text pair of the static schemes (WCAG 2, level AA for normal text: 4.5 to 1). */
 class ColorSchemesTest {
-    private fun contrast(
-        a: Color,
-        b: Color,
-    ): Float {
-        val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
-        return (light + 0.05f) / (dark + 0.05f)
-    }
-
     private fun textPairs(scheme: ColorScheme): Map<String, Pair<Color, Color>> =
         mapOf(
             "onPrimary on primary" to (scheme.onPrimary to scheme.primary),

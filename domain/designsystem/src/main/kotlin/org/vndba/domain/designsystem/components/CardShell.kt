@@ -12,7 +12,7 @@ import org.vndba.domain.designsystem.preview.PreviewSurface
 
 /**
  * The container of a card: shape, colour and elevation of the theme, and an optional click. It has no content design:
- * the card of a visual novel belongs to lot L7.
+ * the card of a visual novel is `VnCard`.
  */
 @Composable
 fun CardShell(
