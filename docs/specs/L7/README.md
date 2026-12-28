@@ -13,7 +13,7 @@ In, in order:
 1. ADR 0033 and the amended documents (step 1).
 2. The module `:core:media`: Coil, its own HTTP client, and the image that can be blurred (step 2).
 3. The order of the status sort, the vote chips, and the stored sort and filters (step 3).
-4. The card of a visual novel, the floating panel, three icons, the icon of the field (step 4).
+4. The card of a visual novel, the floating panel and its accent, three icons, the icon of the field (step 4).
 5. The screen: the filter field, the cards under a fade, the panel "Advanced filters", the fast scroller, the empty result, the banner of an expired session (step 5).
 6. Four instrumented tests, six journeys, the replay of the measurements of lot L3, the closing (steps 6 and 7).
 
@@ -48,7 +48,7 @@ The libraries added are `coil-compose` and `coil-network-okhttp` 3.7.0, validate
 | Q1 | Which card? | The cover at the start, a centred title and its chips; a compact card in a narrow list. The vote badge is cut by the bottom-start corner of the card and has no border. The threshold is left to the architect: 310 dp of list width | owner, 2026-12-28 |
 | Q2 | What is at the top of the screen? | The filter field alone, always visible, in place of the title bar, with a filter icon and not a search icon. The screen stays edge-to-edge | owner, 2026-12-28 |
 | Q3 | How do the cards pass behind the field? | They scroll behind the field and the status bar, under a fade at the top only, always drawn. The rule "Title text must never scroll under the status bar or the search bar" is deleted | owner, 2026-12-28 |
-| Q4 | What does the panel look like? | The images `panel` and `panel-end`: header in the blue of 3.x, `#2979FF`, with white text in both themes; the number of active filters under the count; icons on "Sort by" and "Filter by"; built-in labels in their colours; rectangular vote chips | owner, 2026-12-28 |
+| Q4 | What does the panel look like? | The images `panel` and `panel-end`: header in the blue of 3.x, `#2979FF`, with white text in both themes, unless the dynamic colours apply (Q15); the number of active filters under the count; icons on "Sort by" and "Filter by"; built-in labels in their colours; rectangular vote chips | owner, 2026-12-28 |
 | Q5 | Which votes does a chip select? | Those with the same first number: 8 is 8.0 to 8.9, 10 is 10 only. The chips combine with OR | owner, 2026-12-28 |
 | Q6 | What does the text search? | The two titles. Not the notes | owner, 2026-12-28 |
 | Q7 | What is the default sort? | Status, Playing first | owner, 2026-12-28 |
@@ -58,6 +58,7 @@ The libraries added are `coil-compose` and `coil-network-okhttp` 3.7.0, validate
 | Q11 | Which tests go beyond the JVM? | Four instrumented Compose tests and one new journey. No Robolectric | owner, 2026-12-28 |
 | Q12 | How does the panel open and close? | By a tap on its header, by a swipe on its header, and by a swipe down in its content when the content was at its top at the start of the gesture | owner, 2026-12-28 |
 | Q13 | Which colours for the vote badge? | Three, the same in both themes: red below 4, amber from 4 to 6.9, green from 7 | owner, 2026-12-28 |
+| Q15 | Which colours has the header with the dynamic colours? | `primary` for the background, `onPrimary` for the text and the icon. The blue of 3.x stays when the dynamic colours are off or unavailable | owner, 2026-12-28 |
 | Q16 | What does the compact card leave out? | The hours of the length, "Medium" and not "Medium (10 - 30 hours)", and the custom labels. The wide card shows both | owner, 2026-12-28 |
 
 ## Reading order

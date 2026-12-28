@@ -58,6 +58,9 @@ Computed with the WCAG formula. "Card" is the text on the colour at 0.16 over `s
 
 The text of the badge has 6.15 on red, 10.75 on amber and 9.42 on green. White on `#2979FF` has 3.98.
 
+### P8. The header with the dynamic colours
+The panel was rendered with `VndbaTheme(dynamicColor = true)`, API 35 and the green wallpaper of the preview tool, in the light and the dark theme: `primary` with `onPrimary` and `primaryContainer` with `onPrimaryContainer`. The owner chose the first pair (Q15).
+
 ### Not measured
 The gestures and the blur on API 31 and above; the time to prepare 3,000 cards, which is M1 to M4 of [tests](tests.md#measurements); TalkBack.
 
@@ -68,6 +71,8 @@ The gestures and the blur on API 31 and above; the time to prepare 3,000 cards, 
 - A title bar above the field: rejected by the owner (Q2), it takes 64 dp from the list.
 - Cards that stop under the field: rejected by the owner (Q3).
 - A bottom sheet of Material 3 for the panel: rejected. It is modal or it owns the whole scaffold, and its nested scroll collapses the sheet in the gesture that reaches the top, against Q12.
+- `primaryContainer` for the header with the dynamic colours: rejected by the owner (Q15), it is less distinct from the content of the panel.
+- `primary` in every theme: rejected, the static dark scheme has a pale `primary`, and the owner asked for the exact blue of 3.x (Q4).
 - `Modifier.blur`: rejected (H5).
 - A blur computed on the pixels: rejected, more code for the same result as P4.
 - The sort and the filters in `:data:preferences`: rejected. They belong to one screen, their types are those of `:data:vnlist`, and `:data:preferences` would depend on it.

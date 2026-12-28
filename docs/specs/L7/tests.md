@@ -53,6 +53,7 @@ In `VnListViewModelTest`, `VnListRepository` is mocked over `MutableStateFlow`s 
 | `ImageRequestTest.aBlurredImageIsDecodedOnTenByFifteenPixels` | `core/media/src/test/kotlin/org/vndba/core/media/ImageRequestTest.kt` | With a relaxed mock of `Context`: the size is 10 x 15, the scale `FILL`, the precision `EXACT`, the memory key ends with `#blurred` | `L7-I8` |
 | `ImageRequestTest.aSharpImageKeepsTheDefaults` | the same | No memory key is set, so the two versions never share one | `L7-I8` |
 | `VnCardColorsTest.everyLabelKeepsItsContrast` | `domain/designsystem/src/test/kotlin/org/vndba/domain/designsystem/card/VnCardColorsTest.kt` | Each colour of a tone has a contrast of at least 3.8 in both schemes, on the chip of a card (the colour at 0.16 over `surfaceContainerHighest`) and on a selected chip of the panel (at 0.24 over `surfaceContainer`), computed with the function of `ColorSchemesTest`. The badge text has at least 4.5 on its three colours | `UI-10` |
+| `AccentColorsTest.theSchemeGivesTheAccentOnlyWhenItIsDynamic` | `domain/designsystem/src/test/kotlin/org/vndba/domain/designsystem/theme/AccentColorsTest.kt` | With `LightColors`, then `DarkColors`: `isDynamic` true gives `primary` and `onPrimary`, false gives `#2979FF` and white | Q15 |
 | `VnListViewModelTest.everyStatusOfAConnectedSession` (changed) | `feature/vnlist/src/test/kotlin/org/vndba/feature/vnlist/VnListViewModelTest.kt` | The statuses of lot L5, with the number of cards in place of the number of entries. `panel` is not null exactly for `Content` | `L5-I20` |
 | `VnListViewModelTest.anExpiredSessionKeepsTheList` | the same | `Expired` with 3 cards: `Content`, the rejected banner, no other banner, `canRefresh` false. With 0 card: `TokenRejected` | `L7-I9` |
 | `VnListViewModelTest.anIncompleteListSaysSo` | the same | Without `lastSyncedAt`: "Downloading the rest of your list." during a synchronisation, the incomplete text otherwise. With it: null | `L7-I11`, `L5-I20` |
@@ -132,6 +133,7 @@ The other journeys:
 | The file of the sort is damaged | the default, reported once, and the next choice is saved | none: accepted, the same factory is tested by `PreferencesRepositoryTest.aCorruptedFileGivesTheDefaultsAndIsReportedOnce` |
 | Android ends the process in the background, then the user returns | a new process: the text is empty, and the filters are gone when the reset is on | `VnListFlowTest.theSortAndTheFiltersSurviveARestart` |
 | The font scale 2 on 320 x 640 dp | the compact card, a stacked header, the panel under the field | the images, and the criterion 6 |
+| The dynamic colours on a version of Android below API 31 | the header is `#2979FF`, whatever the preference | none: accepted, `isDynamic` holds the same check as the scheme of lot L1 |
 | A landscape window of 360 dp high | the content of the panel is at most 60 % of the pane, and never covers the field | the criterion 6 |
 
 ## Acceptance criteria
