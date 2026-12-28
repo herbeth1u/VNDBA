@@ -64,6 +64,7 @@ dependencies {
     implementation(projects.core.common)
     // `HttpLogSink` is bound in `AppModule` (it is read in debug builds only); `NetworkException` is used by tests.
     implementation(projects.core.network)
+    implementation(projects.core.media)
     implementation(projects.core.info)
     implementation(projects.core.logging)
     implementation(projects.core.loggingPosthog)
