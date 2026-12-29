@@ -3,7 +3,7 @@
 Purpose: record how screen state is held and updated, and why a text field has its own synchronous `StateFlow`.
 Status: Accepted
 Date: 2026-12-14
-Amended: 2026-12-15 (see "Amendments"), and by [ADR 0026](0026-text-field-state-in-the-view-model.md) on 2026-12-22: `TextFieldState` is now the only way to hold the state of a text field (`ARCH-STATE-3`, `ARCH-STATE-4`), and by [ADR 0031](0031-preferences-image-levels-and-theme-at-startup.md) on 2026-12-25: `ARCH-STATE-8` covers every use of `Channel`, `LiveData` and `SharedFlow`
+Amended: 2026-12-15 (see "Amendments"), and by [ADR 0026](0026-text-field-state-in-the-view-model.md) on 2026-12-22: `TextFieldState` is now the only way to hold the state of a text field (`ARCH-STATE-3`, `ARCH-STATE-4`), and by [ADR 0031](0031-preferences-image-levels-and-theme-at-startup.md) on 2026-12-25: `ARCH-STATE-8` covers every use of `Channel`, `LiveData` and `SharedFlow`. Amended by the owner on 2026-12-29 (review of the pull request 220): `@Immutable` across modules (`ARCH-STATE-12`)
 
 ## Context
 - Screens must have one source of truth and a predictable flow of data, with state that survives configuration changes and that previews and tests can build without a ViewModel.
@@ -19,7 +19,7 @@ Status: Decided.
 - In a ViewModel: one private `MutableStateFlow` per individually updated datum, updated with `flow.update { value }`, never `update { it.copy(...) }` (`ARCH-STATE-5`). One `uiState: StateFlow<XxxUiState>` built with `combine` (up to 5 flows) or the typed `combineMore` (6 to 8 flows), then `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialValue)` (`ARCH-STATE-6`).
 - A `UiState` is an immutable data class or enum named `*UiState`, with `ImmutableList`, `ImmutableMap` or `ImmutableSet` for collections (`ARCH-STATE-7`). A one-shot message is a nullable field of the `uiState` plus `onMessageShown()` (`ARCH-STATE-8`).
 - Route and Screen split, with a `@Preview` built from plain values (`ARCH-STATE-9`, `ARCH-STATE-13`). Formatting logic is outside composables (`ARCH-STATE-11`).
-- Compose stability is strict: every composable parameter must be reported `stable` (`ARCH-STATE-12`).
+- Compose stability is strict: every composable parameter must be reported `stable` (`ARCH-STATE-12`). `@Immutable` is allowed on a class of another module that breaks the stability only because it is in a separate module: the compiler infers such a class at runtime only (owner, 2026-12-29).
 
 Status: Measured (lot L1, pull request 4, 2026-12-16, emulator, indicative).
 - The typing regression test passed on both variants (the direct field, and the field whose text also feeds the `combine` of `uiState`): 200 trials each at rest and under CPU load, zero failure, so each rate is under about 1.5 % at 95 % confidence. The method and the table are in [the section below](#typing-regression-test-lot-l1). Text fields may be used in other lots. Not verified on a physical phone or with a real software keyboard (lot L16).

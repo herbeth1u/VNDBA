@@ -1,7 +1,7 @@
 # State and ViewModels
 
 Purpose: define the state model, the ViewModel pattern, the Route and Screen split, the text field rule and the Compose stability rules.
-Status: draft for 5.0.0, last reviewed 2026-12-24
+Status: draft for 5.0.0, last reviewed 2026-12-29
 
 ## Rules
 | ID | Rule | Status |
@@ -17,7 +17,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-24
 | ARCH-STATE-9 | Every screen is split in a `Route` (gets the ViewModel from Koin, collects the state, passes state and callbacks down) and a `Screen` (no ViewModel, a `Scaffold`, a `@Preview`). | Decided |
 | ARCH-STATE-10 | A ViewModel is never a parameter of a composable. `koinViewModel(...)` appears only in a function named `*Route`. `koinViewModel { parametersOf(key) }` is allowed and is the way to pass a navigation key. One exception, for one call: `MainActivity` gets `AppViewModel` with `by viewModel()` because the splash API reads its keep condition in `onCreate`, outside any composable; the Activity reads `uiState.value` there and does not collect ([ADR 0020](../decisions/0020-startup-reactions-in-the-app-view-model.md)). | Decided (exception: owner, 2026-12-16) |
 | ARCH-STATE-11 | No formatting logic (numbers, dates, plurals, strings assembly) and no data logic (filtering, sorting, mapping or converting a collection) in composables. The ViewModel or a use case prepares display values, one per variant when a layout needs several (for example `labels` and `compactLabels`). A composable only chooses between prepared values. | Decided (data logic: owner, 2026-12-29) |
-| ARCH-STATE-12 | Compose stability is strict: every composable parameter must be reported `stable` by the Compose compiler report. `List` is replaced by `ImmutableList`. | Decided |
+| ARCH-STATE-12 | Compose stability is strict: every composable parameter must be reported `stable` by the Compose compiler report. `List` is replaced by `ImmutableList`. `@Immutable` is allowed on a class of another module that breaks the stability only because it is in a separate module: the class is immutable and is reported `stable` in its own module. It never hides an unstable class. | Decided (`@Immutable`: owner, 2026-12-29, review of the pull request 220) |
 | ARCH-STATE-13 | Each Screen has a `@Preview` built from plain `UiState` values, with no `koinViewModel()` and no Koin import in the Screen part. | Decided |
 | ARCH-STATE-14 | A navigation key is never read from `SavedStateHandle` by assumption: Navigation 3 does not put the key's fields in it. `SavedStateHandle` is used only for UI state that must survive process death. | Measured |
 | ARCH-STATE-15 | The navigation state (the current destination and the back stacks) is 100 % UI state. `mutableStateOf` with `rememberSaveable` stays in `AppNavigator`, which is tested on the JVM. This respects `ARCH-STATE-2`. | Decided (owner, 2026-12-15) |
