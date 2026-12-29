@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.data.session)
     implementation(projects.data.vnlist)
     implementation(projects.data.config)
+    implementation(projects.data.preferences)
     implementation(projects.core.common)
     implementation(projects.core.logging)
 

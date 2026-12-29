@@ -19,12 +19,16 @@ fun VnListRoute(
 ) {
     val viewModel = koinViewModel<VnListViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
     val context = LocalContext.current
     VnListScreen(
         uiState = uiState,
+        query = query,
         onOpenLogin = onOpenLogin,
         onOpenTokens = { context.openCustomTab(uiState.tokenPageUrl) },
         onRefresh = viewModel::onRefresh,
+        onPanelAction = viewModel::onPanelAction,
+        onClearTextAndFilters = viewModel::onClearTextAndFilters,
         modifier = modifier,
     )
 }

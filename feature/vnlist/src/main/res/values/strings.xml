@@ -10,16 +10,12 @@
   <string name="vnlist_empty_title">Your list is empty</string>
   <string name="vnlist_empty_message">Visual novels from your VNDB lists will appear here.</string>
   <string name="vnlist_detail_placeholder_title">Select a visual novel</string>
-  <plurals name="vnlist_count">
-    <item quantity="one">%1$s visual novel</item>
-    <item quantity="other">%1$s visual novels</item>
-  </plurals>
   <string name="vnlist_last_synced">Last synchronised %1$s</string>
   <string name="vnlist_downloading_rest">Downloading the rest of your list.</string>
   <string name="vnlist_incomplete">This list is incomplete. Pull down to download the rest.</string>
   <string name="vnlist_incomplete_short">This list is incomplete.</string>
+  <string name="vnlist_loading">Loading your VN list</string>
   <string name="vnlist_first_sync_title">Downloading your list</string>
-  <string name="vnlist_first_sync_message">Your visual novels will appear here.</string>
   <string name="vnlist_first_sync_failed_message">Your list was not downloaded yet.</string>
   <string name="vnlist_limited_title">Limited access</string>
   <string name="vnlist_limited_message">Your token cannot read your private lists, so only the public part is synchronised. Allow the token to read your list on VNDB, then pull down to refresh.</string>
@@ -29,4 +25,67 @@
   <string name="vnlist_failure_server_title">VNDB has a problem</string>
   <string name="vnlist_failure_unexpected_title">The synchronisation failed</string>
   <string name="vnlist_retry">Retry</string>
+
+  <string name="vnlist_filter_placeholder">Filter your VN list…</string>
+  <string name="vnlist_no_result_title">No visual novel found</string>
+  <string name="vnlist_no_result_message">No visual novel of your list matches the text and the filters.</string>
+  <string name="vnlist_no_result_action">Clear text and filters</string>
+
+  <!-- The panel "Advanced filters". Both forms of vnlist_found start with the number, which is shown in bold. -->
+  <string name="vnlist_panel_title">Advanced filters</string>
+  <plurals name="vnlist_found">
+    <item quantity="one">%1$s visual novel found</item>
+    <item quantity="other">%1$s visual novels found</item>
+  </plurals>
+  <plurals name="vnlist_active_filters">
+    <item quantity="one">%1$s active filter</item>
+    <item quantity="other">%1$s active filters</item>
+  </plurals>
+  <string name="vnlist_sort_by">Sort by</string>
+  <string name="vnlist_filter_by">Filter by</string>
+  <string name="vnlist_clear_all">Clear all</string>
+  <string name="vnlist_sort_id">ID</string>
+  <string name="vnlist_sort_title">Title</string>
+  <string name="vnlist_sort_release_date">Release date</string>
+  <string name="vnlist_sort_length">Length</string>
+  <string name="vnlist_sort_popularity">Popularity</string>
+  <string name="vnlist_sort_rating">Rating</string>
+  <string name="vnlist_sort_status">Status</string>
+  <string name="vnlist_sort_vote">Vote</string>
+  <string name="vnlist_ascending">Ascending</string>
+  <string name="vnlist_descending">Descending</string>
+  <string name="vnlist_group_status">Status</string>
+  <string name="vnlist_group_wishlist">Wishlist</string>
+  <string name="vnlist_group_votes">Votes</string>
+  <string name="vnlist_group_labels">My labels</string>
+  <string name="vnlist_label_playing">Playing</string>
+  <string name="vnlist_label_finished">Finished</string>
+  <string name="vnlist_label_stalled">Stalled</string>
+  <string name="vnlist_label_dropped">Dropped</string>
+  <string name="vnlist_label_wishlist">Wishlist</string>
+  <string name="vnlist_label_blacklist">Blacklist</string>
+  <string name="vnlist_any_vote">Any vote</string>
+  <string name="vnlist_no_vote">No vote</string>
+
+  <!-- The information of a card. The spaces do not break, except the one before the bracket. -->
+  <string name="vnlist_length_1">Very\u00A0short (&lt;\u00A02\u00A0hours)</string>
+  <string name="vnlist_length_2">Short (2\u00A0-\u00A010\u00A0hours)</string>
+  <string name="vnlist_length_3">Medium (10\u00A0-\u00A030\u00A0hours)</string>
+  <string name="vnlist_length_4">Long (30\u00A0-\u00A050\u00A0hours)</string>
+  <string name="vnlist_length_5">Very\u00A0long (&gt;\u00A050\u00A0hours)</string>
+  <string name="vnlist_date_length_1">%1$s\u00A0•\u00A0Very\u00A0short (&lt;\u00A02\u00A0hours)</string>
+  <string name="vnlist_date_length_2">%1$s\u00A0•\u00A0Short (2\u00A0-\u00A010\u00A0hours)</string>
+  <string name="vnlist_date_length_3">%1$s\u00A0•\u00A0Medium (10\u00A0-\u00A030\u00A0hours)</string>
+  <string name="vnlist_date_length_4">%1$s\u00A0•\u00A0Long (30\u00A0-\u00A050\u00A0hours)</string>
+  <string name="vnlist_date_length_5">%1$s\u00A0•\u00A0Very\u00A0long (&gt;\u00A050\u00A0hours)</string>
+  <string name="vnlist_length_name_1">Very\u00A0short</string>
+  <string name="vnlist_length_name_2">Short</string>
+  <string name="vnlist_length_name_3">Medium</string>
+  <string name="vnlist_length_name_4">Long</string>
+  <string name="vnlist_length_name_5">Very\u00A0long</string>
+  <string name="vnlist_date_length_name_1">%1$s\u00A0•\u00A0Very\u00A0short</string>
+  <string name="vnlist_date_length_name_2">%1$s\u00A0•\u00A0Short</string>
+  <string name="vnlist_date_length_name_3">%1$s\u00A0•\u00A0Medium</string>
+  <string name="vnlist_date_length_name_4">%1$s\u00A0•\u00A0Long</string>
+  <string name="vnlist_date_length_name_5">%1$s\u00A0•\u00A0Very\u00A0long</string>
 </resources>
