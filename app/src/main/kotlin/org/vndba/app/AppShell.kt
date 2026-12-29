@@ -9,6 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
 import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
@@ -70,7 +71,7 @@ fun AppShell(modifier: Modifier = Modifier) {
 
     // Two panes from 600 dp (ARCH-NAV-7) and `PopLatest` (ARCH-NAV-6): the default behaviour never pops a detail.
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
-    val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(adaptiveInfo)
+    val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(adaptiveInfo).withoutAutoFocus()
     val listDetailStrategy =
         rememberListDetailSceneStrategy<NavKey>(
             backNavigationBehavior = BackNavigationBehavior.PopLatest,
@@ -116,3 +117,20 @@ fun AppShell(modifier: Modifier = Modifier) {
     val activity = LocalActivity.current
     BackHandler(enabled = state.atBase) { activity?.finish() }
 }
+
+/**
+ * By default, the scaffold gives the focus to the current pane when it appears, so to its first text field: the
+ * keyboard opened by itself after a rotation (`ARCH-NAV-14`). `copy` cannot turn this off, and would turn it on again.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun PaneScaffoldDirective.withoutAutoFocus() =
+    PaneScaffoldDirective(
+        maxHorizontalPartitions = maxHorizontalPartitions,
+        horizontalPartitionSpacerSize = horizontalPartitionSpacerSize,
+        maxVerticalPartitions = maxVerticalPartitions,
+        verticalPartitionSpacerSize = verticalPartitionSpacerSize,
+        defaultPanePreferredWidth = defaultPanePreferredWidth,
+        defaultPanePreferredHeight = defaultPanePreferredHeight,
+        excludedBounds = excludedBounds,
+        shouldAutoFocusCurrentDestination = false,
+    )

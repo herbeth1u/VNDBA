@@ -1,7 +1,7 @@
 # Navigation and adaptive layout
 
 Purpose: define the Navigation 3 setup, the list-detail behaviour, the adaptive thresholds, and the measured traps.
-Status: draft for 5.0.0, last reviewed 2026-12-15
+Status: draft for 5.0.0, last reviewed 2026-12-29
 
 ## Rules
 | ID | Rule | Status |
@@ -19,6 +19,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-15
 | ARCH-NAV-11 | A feature exposes its navigation entries as an extension function of `EntryProviderScope<NavKey>` that takes navigation callbacks. `:app` aggregates the entries and implements the callbacks with the navigator. | Decided |
 | ARCH-NAV-12 | Text screens cap their content width and centre it. | Measured |
 | ARCH-NAV-13 | Process-death restoration relies on `@Serializable` keys and the saved back stack, with no R8 keep rule. `@Serializable` is the `kotlinx.serialization` annotation: `NavKey` is only a marker, and `rememberNavBackStack` saves the keys with their generated serializers (official guide "Save and manage navigation state"). So `:app` and the `:feature` modules may depend on `kotlinx.serialization` for their keys; the Konsist guard `dtoStaysInTheRemotePackage` exempts a file that declares a `NavKey` from the import and annotation check, and keeps forbidding a DTO there (lot L2, errata E12). | Measured |
+| ARCH-NAV-14 | The list-detail scaffold never moves the focus: its directive has `shouldAutoFocusCurrentDestination = false`. | Measured (bug reported by the owner, 2026-12-29) |
 
 ## Setup
 - Libraries (all stable): Navigation 3 1.2.2, `lifecycle-viewmodel-navigation3` 2.11.1, `material3-adaptive-navigation-suite` 1.5.0, `adaptive` 1.3.0, `adaptive-navigation3` 1.3.0, `androidx.window` 1.5.1, `savedstate-compose` 1.5.0. See [dependencies](dependencies.md).
@@ -48,6 +49,7 @@ Measured (emulator API 36, indicative, width simulated with `wm size` and `wm de
 | `PopLatest` at the base | At the base state (`[List]` plus placeholder) the third Back press is absorbed. The press does not reach `NavDisplay`'s `onBack`, so code written in `onBack` never runs there. | Add `BackHandler(enabled = atBase) { finish() }` after `NavDisplay`. |
 | `enableOnBackInvokedCallback="false"` | Every Back sequence needed one extra press. | Keep the flag `true` (`ARCH-NAV-10`). |
 | Soft keyboard on the list filter field | It swallowed the first Back or tap in the measurements. | No auto-focus at launch (see [UI principles](../product/ui-principles.md)). |
+| Default `shouldAutoFocusCurrentDestination` (`true`, adaptive 1.3.0) | When it appears, the scaffold gives the focus to the current pane, so to its first text field: after a rotation of My VN list, the filter field had the focus and the keyboard opened. | Turn it off (`ARCH-NAV-14`) with the full constructor of `PaneScaffoldDirective`: its `copy` has no such parameter and turns it on again. |
 
 Back sequence that works with `PopLatest` and the handler (900 dp): `[List, v1, v11]`, Back goes to v1, Back goes to the placeholder, Back leaves the app.
 Not tested: a real back gesture and its predictive animation, API 26 with the Material scene, `finish()` compared with `moveTaskToBack`.
