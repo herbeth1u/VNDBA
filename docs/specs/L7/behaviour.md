@@ -280,7 +280,7 @@ Scaffold(topBar = field in a Box { offset { IntOffset(0, fieldScroll.offsetPx) }
         list, with nestedScroll(fieldScroll) (in PullToRefreshBox when canRefresh, otherwise in a Box)
         fade, aligned to the top, height = WindowInsets.statusBars.getTop(density), no touch
         FastScroller, TopEnd, padding(top = inner.top, bottom = headerHeight + inner.bottom), absent without a card
-        FloatingPanel, BottomCenter, maxHeight = this.maxHeight - inner.top, bottomInset = inner.bottom
+        FloatingPanel, BottomCenter, maxHeight = this.maxHeight - inner.top - inner.bottom, bottomInset = inner.bottom
     }
 }
 ```

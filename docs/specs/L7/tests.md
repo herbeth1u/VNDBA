@@ -75,6 +75,7 @@ In `VnListViewModelTest`, `VnListRepository` is mocked over `MutableStateFlow`s 
 | `FilterFieldScrollTest.showBringsTheFieldBack` | the same | At -200, `show()` gives 0. With `travelPx` 0, no scroll moves the field | Q18 |
 | `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `VnListCriteriaRepository` resolves in the two graph tests. `fakeDao.observeCards()` and `observeLabels()` return `emptyFlow()`. The comment of `theAppModuleVerifies` says five DataStores | `QUAL-2`, `PROD-7` |
 | `SyncFlowTest.aRotationDoesNotFocusTheFilterField` | `app/src/androidTest/kotlin/org/vndba/app/SyncFlowTest.kt` | After a rotation to landscape, without a touch, the filter field is not focused | `L7-I10`, `ARCH-NAV-14` |
+| `SyncFlowTest.theExpandedPanelStaysBelowTheFieldInLandscape` | the same | In landscape, the header of the expanded panel starts at or below the bottom of the filter field | errata E15 |
 | `VnListFlowTest.theTextThenThePanelFilterTheList` (`@MinSdkTest`) | `app/src/androidTest/kotlin/org/vndba/app/VnListFlowTest.kt` | See below | `L7-I2` |
 | `VnListFlowTest.theSortAndTheFiltersSurviveARestart` (`@MinSdkTest`) | the same | See below | `L7-I3` |
 | `VnListFlowTest.theKeyboardStaysClosedAtLaunch` (`@MinSdkTest`) | the same | See below | `L7-I10` |
@@ -88,7 +89,7 @@ The rules are `SessionTestRule` 0, `PreferencesTestRule` 1, `ConsentTestRule` 2,
 3. `theKeyboardStaysClosedAtLaunch`. Once "30 visual novels found" is shown, the field is not focused (`assertIsNotFocused()`), and `ViewCompat.getRootWindowInsets(decorView).isVisible(WindowInsetsCompat.Type.ime())` is false. After `scenario.recreate()`, the same.
 4. `anExpiredSessionShowsItsBannerAboveTheList`. Once the list is shown, `FakeVndb.isTokenRejected` becomes true and the test calls `pull()`, moved from `SyncFlowTest` to `ComposeSteps.kt`. "Your token was rejected", "Log in again" and "30 visual novels found" are shown together. A second pull does nothing: no indicator appears. A tap on "Log in again" shows the field "VNDB token".
 
-`SyncFlowTest` keeps its five tests and gains `aRotationDoesNotFocusTheFilterField` (errata E13): once the list is shown, the window turns to landscape, and the field is not focused. The other changes:
+`SyncFlowTest` keeps its five tests and gains `aRotationDoesNotFocusTheFilterField` (errata E13): once the list is shown, the window turns to landscape, and the field is not focused. It also gains `theExpandedPanelStaysBelowTheFieldInLandscape` (errata E15): in landscape, a tap on the header expands the panel, and the header does not overlap the field. The other changes:
 - `ListCriteriaTestRule` is added, order 2.
 - "250 visual novels" becomes "250 visual novels found", and the same for 249 and 200.
 - The wait for "Last synchronised" becomes a wait on the Repository: `runBlocking { withTimeout(TIMEOUT_MILLIS) { vnListRepository.syncState.first { !it.isSyncing && it.lastSyncedAt != null } } }`, the Repository coming from `GlobalContext`.
@@ -143,7 +144,7 @@ The other journeys:
 | Android ends the process in the background, then the user returns | a new process: the text is empty, and the filters are gone when the reset is on | `VnListFlowTest.theSortAndTheFiltersSurviveARestart` |
 | The font scale 2 on 320 x 640 dp | the compact card, a stacked header, the panel under the field | the images, and the criterion 6 |
 | The dynamic colours on a version of Android below API 31 | the header is `primary` of the static scheme, whatever the preference | none: accepted, the scheme of lot L1 holds the check |
-| A landscape window of 360 dp high | the content of the panel is at most 60 % of the pane, and never covers the field | the criterion 6 |
+| A landscape window of 360 dp high | the content of the panel is at most 60 % of the pane, and never covers the field | `SyncFlowTest.theExpandedPanelStaysBelowTheFieldInLandscape`, and the criterion 6 |
 
 ## Acceptance criteria
 Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
