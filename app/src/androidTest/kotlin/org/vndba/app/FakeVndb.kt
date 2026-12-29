@@ -24,16 +24,33 @@ internal object FakeVndb : Interceptor {
 
     private val allPermissions = listOf(LIST_READ, "listwrite")
 
+    /** The names of `API-PIT-26`, then one custom label. */
+    private val labelNames =
+        mapOf(
+            0 to "No label",
+            1 to "Playing",
+            2 to "Finished",
+            3 to "Stalled",
+            4 to "Dropped",
+            5 to "Wishlist",
+            6 to "Blacklist",
+            7 to "Voted",
+            10 to "Favourites",
+        )
+
     private val unexpected = CopyOnWriteArrayList<String>()
 
     /** The paths that a test asked for and that this fake does not know. */
     val unexpectedPaths: List<String> get() = unexpected
 
-    /** One entry of the list of the account. */
+    /** One entry of the list of the account. [labels] holds ids, and [vote] is the raw vote, 10 to 100. */
     data class Entry(
         val id: Int,
         val lastmod: Long,
         val isPrivate: Boolean = false,
+        val title: String = "VN $id",
+        val labels: List<Int> = emptyList(),
+        val vote: Int? = null,
     )
 
     @Volatile
@@ -47,6 +64,10 @@ internal object FakeVndb : Interceptor {
     @Volatile
     var isOffline: Boolean = false
 
+    /** Every request answers 401, as when the user deletes the token on VNDB. */
+    @Volatile
+    var isTokenRejected: Boolean = false
+
     /** While it is set and closed, every request waits, so a test can act during a synchronisation. */
     @Volatile
     var gate: CountDownLatch? = null
@@ -56,6 +77,7 @@ internal object FakeVndb : Interceptor {
         entries = emptyList()
         permissions = allPermissions
         isOffline = false
+        isTokenRejected = false
         gate?.countDown()
         gate = null
     }
@@ -78,7 +100,7 @@ internal object FakeVndb : Interceptor {
                 chain.answer(code = 500, message = "Internal Server Error", body = "{}")
             }
 
-            request.header("Authorization") == "Token $TEST_TOKEN" -> {
+            !isTokenRejected && request.header("Authorization") == "Token $TEST_TOKEN" -> {
                 chain.answer(code = 200, message = "OK", body = body().toString())
             }
 
@@ -95,8 +117,7 @@ internal object FakeVndb : Interceptor {
             .put("permissions", JSONArray(permissions))
 
     private fun labels(): JSONObject {
-        val labels = listOf(0 to "No label", 1 to "Playing", 7 to "Voted")
-        val json = labels.map { (id, label) -> JSONObject().put("id", id).put("private", false).put("label", label) }
+        val json = labelNames.map { (id, label) -> JSONObject().put("id", id).put("private", false).put("label", label) }
         return JSONObject().put("labels", JSONArray(json))
     }
 
@@ -125,8 +146,10 @@ internal object FakeVndb : Interceptor {
             .put("id", "v$id")
             .put("added", 1_600_000_000L)
             .put("lastmod", lastmod)
-            .put("labels", JSONArray())
-            .put("vn", JSONObject().put("title", "VN $id"))
+            .put("labels", JSONArray(labels.map { JSONObject().put("id", it).put("label", labelNames[it]) }))
+            .put("vn", JSONObject().put("title", title))
+            // A null value removes the key.
+            .put("vote", vote)
 
     private fun Interceptor.Chain.answer(
         code: Int,
