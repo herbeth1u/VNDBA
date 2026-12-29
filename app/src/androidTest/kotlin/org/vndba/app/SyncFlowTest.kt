@@ -1,6 +1,5 @@
 package org.vndba.app
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -14,14 +13,15 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import org.vndba.core.uitesting.LaunchEffectsRule
 import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.TIMEOUT_MILLIS
@@ -32,6 +32,7 @@ import org.vndba.core.uitesting.waitFor
 import org.vndba.core.uitesting.waitForDisplayed
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
+import org.vndba.data.vnlist.VnListRepository
 import java.util.concurrent.CountDownLatch
 
 /** The synchronisation as My VN list shows it, on the real graph and database with [FakeVndb] in place of the network. */
@@ -45,6 +46,9 @@ class SyncFlowTest {
     /** Orders 2 and 3, for the same reasons as in [LoginFlowTest]. */
     @get:Rule(order = 2)
     internal val consent = ConsentTestRule()
+
+    @get:Rule(order = 2)
+    internal val listCriteria = ListCriteriaTestRule()
 
     @get:Rule(order = 3)
     val launchEffects = LaunchEffectsRule(MainActivity::class.java)
@@ -63,7 +67,7 @@ class SyncFlowTest {
 
         compose.click(hasContentDescription("Navigate back"))
 
-        compose.waitFor(hasText("250 visual novels"))
+        compose.waitFor(hasText("250 visual novels found"))
     }
 
     @Test
@@ -71,9 +75,9 @@ class SyncFlowTest {
         startWithASynchronisedList()
         FakeVndb.entries = FakeVndb.entries.filter { it.id != 125 }
 
-        pull()
+        compose.pull()
 
-        compose.waitFor(hasText("249 visual novels"))
+        compose.waitFor(hasText("249 visual novels found"))
     }
 
     @Test
@@ -81,10 +85,10 @@ class SyncFlowTest {
         startWithASynchronisedList()
         FakeVndb.isOffline = true
 
-        pull()
+        compose.pull()
 
         compose.waitForDisplayed(hasText("No connection"))
-        compose.waitFor(hasText("250 visual novels"))
+        compose.waitFor(hasText("250 visual novels found"))
         // "Retry" is ignored while the refresh of the pull still shows its indicator.
         compose.waitUntilDoesNotExist(refreshIndicator, TIMEOUT_MILLIS)
         FakeVndb.isOffline = false
@@ -97,21 +101,22 @@ class SyncFlowTest {
         FakeVndb.entries = entries(count = 250)
         FakeVndb.permissions = listOf("listwrite")
         saveSession(listRead = false)
-        compose.waitFor(hasText("Last synchronised", substring = true))
+        waitForTheEndOfTheSynchronisation()
         compose.waitForDisplayed(hasText("Limited access"))
         val gate = CountDownLatch(1)
         FakeVndb.gate = gate
         FakeVndb.isOffline = true
-        pull()
+        compose.pull()
         compose.waitFor(refreshIndicator)
-        compose.onNode(list).performTouchInput { swipeUp() }
+        // From the middle: the panel covers the bottom of the list.
+        compose.onNode(list).performTouchInput { swipeUp(startY = centerY) }
         compose.onNode(hasText("Limited access")).assertIsNotDisplayed()
 
         gate.countDown()
         compose.waitUntilDoesNotExist(refreshIndicator, TIMEOUT_MILLIS)
 
         compose.onNode(hasText("No connection")).assertIsNotDisplayed()
-        compose.onNode(hasText("250 visual novels")).assertIsDisplayed()
+        compose.onNode(hasText("250 visual novels found")).assertIsDisplayed()
         compose.onNode(list).performScrollToIndex(0)
         compose.waitForDisplayed(hasText("Limited access"))
         compose.waitForDisplayed(hasText("No connection"))
@@ -125,7 +130,7 @@ class SyncFlowTest {
 
         saveSession(listRead = false)
 
-        compose.waitFor(hasText("200 visual novels"))
+        compose.waitFor(hasText("200 visual novels found"))
         compose.waitForDisplayed(hasText("Limited access"))
         compose.waitForDisplayed(button("Manage tokens on VNDB"))
     }
@@ -134,29 +139,25 @@ class SyncFlowTest {
 
     private val refreshIndicator = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
-    /** "Last synchronised" says that the first synchronisation has ended: the fake can then change. */
     private fun startWithASynchronisedList() {
         FakeVndb.entries = entries(count = 250)
         saveSession(listRead = true)
-        compose.waitFor(hasText("Last synchronised", substring = true))
-        compose.waitFor(hasText("250 visual novels"))
+        waitForTheEndOfTheSynchronisation()
+        compose.waitFor(hasText("250 visual novels found"))
+    }
+
+    /** The fake can then change. The screen shows the time of the last synchronisation only with a failure. */
+    private fun waitForTheEndOfTheSynchronisation() {
+        val vnListRepository = GlobalContext.get().get<VnListRepository>()
+        runBlocking {
+            withTimeout(TIMEOUT_MILLIS) { vnListRepository.syncState.first { !it.isSyncing && it.lastSyncedAt != null } }
+        }
     }
 
     private fun saveSession(listRead: Boolean) =
         runBlocking {
             session.repository.saveSession(TEST_TOKEN, Account("u1", "alice", Permissions(listRead = listRead, listWrite = true)))
         }
-
-    /**
-     * The threshold of Material 3 is 80 dp, and the finger moves twice as far as the indicator. The gesture is on the list:
-     * on a small screen, a banner pushes the count out of sight.
-     */
-    private fun pull() {
-        compose.onNode(list).performTouchInput {
-            val start = topCenter + Offset(0f, 48.dp.toPx())
-            swipe(start, start + Offset(0f, 240.dp.toPx()), durationMillis = 500)
-        }
-    }
 
     /** The first [privateCount] entries are private. */
     private fun entries(
