@@ -35,7 +35,10 @@ internal fun EntryProviderScope<NavKey>.debugEntries(navigator: AppNavigator) {
     }
 }
 
-/** A button over the shell that opens the first sample detail on the current stack. */
+/**
+ * A button over the shell that opens the first sample detail on the current stack. It stays above the header of the panel
+ * of My VN list.
+ */
 @Composable
 internal fun DebugShellOverlay(
     navigator: AppNavigator,
@@ -43,7 +46,7 @@ internal fun DebugShellOverlay(
 ) {
     ExtendedFloatingActionButton(
         onClick = { navigator.navigate(SampleDetailKey(1)) },
-        modifier = modifier.padding(16.dp),
+        modifier = modifier.padding(end = 16.dp, bottom = 88.dp),
     ) {
         Text("Open sample detail")
     }
