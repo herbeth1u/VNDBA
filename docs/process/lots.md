@@ -358,6 +358,7 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 
 **To specify before starting.**
 - Accessibility (TalkBack, content descriptions, font scale, contrast), `UI-10`.
+- How does a hardware keyboard reach a detail that opens beside the list, and move between the list and the panel of the filters? The list-detail scaffold does not move the focus (`ARCH-NAV-14`), so it stays in the list when a detail opens. The answer must not open the on-screen keyboard by itself, after a rotation included.
 - The app icon and the screenshots. The icon originals (1024 px foreground and background), their licence (GPL-3.0-only) and how to build the 512 by 512 store image are in [docs/branding/app-icon](../branding/app-icon/README.md).
 - Reviewer decisions on anti-features (see [fdroid](fdroid.md)), the opt-in telemetry included, and whether the listing links to the privacy policy.
 - What the app does below `min_supported_app_version`, which LT stores.

@@ -70,4 +70,5 @@ Not tested: a real back gesture and its predictive animation, API 26 with the Ma
 | Open point | Where |
 |---|---|
 | Pane widths of the list-detail layout were measured in lot L1 (emulator, indicative, `wm density 160`): at 600 dp the rail is 80 dp, the list pane 248 dp, the gap 24 dp and the detail pane 248 dp; at 700 dp 298 and 298 dp; at 840 dp 360 and 376 dp. The owner judged the 248 dp detail pane fine on a physical phone (2026-12-15). Lot L7 draws a compact card in a list narrower than 310 dp (ADR 0033). | Lots L1 (measured) and L7 |
+| How does a hardware keyboard reach a detail that opens beside the list, and move between the list and the panel of the filters? Since `ARCH-NAV-14`, the focus stays in the list when a detail opens. | Lot L16 |
 | Real gesture and predictive back animation, foldable postures, API 26 with the Material scene, the case `enableOnBackInvokedCallback="false"` with the handler: not verified in lot L1 (emulator API 36 only, three-button Back key). The Back key sequence at 900 dp, the rotation and the process death (`am kill`, API 36) were checked. | Lot L16 |
