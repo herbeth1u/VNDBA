@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -45,6 +44,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -193,9 +193,14 @@ private fun FilterField(
     }
 }
 
-/** Hides the cards behind the status bar, whose height it has, whether the field is shown or not. It takes no touch. */
+/**
+ * Hides the cards behind the status bar, whose height it has, whether the field is shown or not. The height is read in
+ * the layout phase, and the fade takes no touch. Not `windowInsetsTopHeight`: it leaves out the insets that the parent
+ * has consumed, so the fade would have no height.
+ */
 @Composable
 private fun TopFade() {
+    val statusBars = WindowInsets.statusBars
     val surface = MaterialTheme.colorScheme.surface
     val brush =
         remember(surface) {
@@ -210,8 +215,11 @@ private fun TopFade() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(brush),
+                .layout { measurable, constraints ->
+                    val height = statusBars.getTop(this)
+                    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }.background(brush),
     )
 }
 
