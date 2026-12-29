@@ -95,4 +95,4 @@ Measured with throwaway prototypes, which are not in the repository, on emulator
 
 ## Open points
 - What does a tap on a card open? Lot L8.
-- How does a hardware keyboard move between the list and the panel, and do the coloured chips need a higher contrast? Lot L16.
+- How does a hardware keyboard reach a detail that opens beside the list, how does it move between the list and the panel, and do the coloured chips need a higher contrast? Lot L16.
