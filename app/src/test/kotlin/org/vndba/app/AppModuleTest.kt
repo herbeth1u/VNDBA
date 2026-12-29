@@ -64,7 +64,7 @@ class AppModuleTest {
     private fun unsupported(): Nothing = throw UnsupportedOperationException("The fake DAO is never queried")
 
     // The `@Transaction` members have a body and are inherited; only the abstract members are listed. `VnListViewModel`
-    // asks for two flows when it is created, before anything collects them: those two are empty.
+    // asks for its flows when it is created, before anything collects them: those are empty.
     private val fakeDao =
         object : VnListDao {
             override suspend fun upsertVns(vns: List<VnEntity>) = unsupported()
@@ -110,9 +110,9 @@ class AppModuleTest {
                 throughId: Int,
             ): List<Int> = unsupported()
 
-            override fun observeCards(): Flow<List<VnListRow>> = unsupported()
+            override fun observeCards(): Flow<List<VnListRow>> = emptyFlow()
 
-            override fun observeLabels(): Flow<List<LabelRow>> = unsupported()
+            override fun observeLabels(): Flow<List<LabelRow>> = emptyFlow()
         }
 
     private val fakeDetailsDao =
