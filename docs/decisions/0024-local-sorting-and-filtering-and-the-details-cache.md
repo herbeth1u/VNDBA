@@ -1,7 +1,7 @@
 # ADR 0024: The list is sorted and filtered in memory, and the details are cached as gzip blobs of database records
 
 Purpose: record how My VN list is read, sorted and filtered, how the details of a VN are cached, and the rules of the data layer that lot L3 fixes.
-Status: Accepted. Amends [0004](0004-room-3-with-the-bundled-sqlite-driver.md). Amended by [0033](0033-my-vn-list-selection-panel-and-covers.md)
+Status: Accepted. Amends [0004](0004-room-3-with-the-bundled-sqlite-driver.md). Amended by [0033](0033-my-vn-list-selection-panel-and-covers.md). Amended by [0036](0036-details-page-gallery-and-shared-components.md)
 Date: 2026-12-21
 
 ## Context
@@ -21,7 +21,7 @@ Status: Decided by the project owner on 2026-12-21 (questions Q1 to Q12 of lot L
 - A row has a `format` (the layout of the stored bytes) and a `layout_hash` (a hash of the serial descriptor of the records). A row whose format or hash differs from the current one is a miss and is replaced by the next refresh. A corrupt row is a miss, is deleted and is reported once.
 - The ceiling is 100 VNs. The least recently accessed VN is evicted first. Any VN that was visited counts, whether or not it is in the user's list. This amends "only VNs not in the list" of the table of `:data` modules in [data layer](../architecture/data-layer.md).
 - `fetched_at` and `last_accessed_at` are cache bookkeeping, not data of the account, and are allowed by `ARCH-DATA-1`.
-- The Repository exposes `cached*` (read) and `refresh*` (fetch and store). The Time To Live stays with the lot that shows the data.
+- The Repository exposes `cached*` (read) and `refresh*` (fetch and store). The Time To Live stays with the lot that shows the data. Replaced by `observe*` and by `refresh*` with a maximal age ([ADR 0036](0036-details-page-gallery-and-shared-components.md)).
 
 **The list.**
 - Room reads the list with one fixed `@Query` that returns every entry with its label ids. There is no `@RawQuery`, no SQL builder and no derived key column (`ARCH-DATA-8`).
