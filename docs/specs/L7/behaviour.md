@@ -74,7 +74,7 @@ In `feature/vnlist/src/main/res/values/strings.xml`. `vnlist_count` and `vnlist_
 | Sort of the list | Status, ascending | - | the order at the first start | `VnListCriteria.Default` |
 | `COMPACT_LIST_WIDTH` | 310 | dp, multiplied by the font scale | below this width of the list, the compact card | constant, `VnListContent.kt` |
 | `STACKED_HEADER_WIDTH` | 380 | dp, multiplied by the font scale | below this width of the panel, the header is on lines of its own | constant, `FloatingPanel.kt` |
-| `FADE_BELOW_STATUS_BAR` | 16 | dp | the part of the fade under the status bar when the field is out of the screen | constant, `VnListContent.kt` |
+| `FADE_BELOW_STATUS_BAR` | 16 | dp | the part of the fade under the status bar | constant, `VnListContent.kt` |
 | `PANEL_CONTENT_FRACTION` | 0.6 | part of the height of the pane | the largest height of the content of the panel | constant, `FloatingPanel.kt` |
 | `PANEL_FLING_VELOCITY` | 115 | dp per second | the speed from which a swipe decides alone | constant, `FloatingPanel.kt` |
 | `BLUR_WIDTH_PX`, `BLUR_HEIGHT_PX` | 10, 15 | pixels | the size on which a blurred cover is decoded | constants, `NetworkImage.kt` |
@@ -279,7 +279,7 @@ Scaffold(topBar = field in a Box { offset { IntOffset(0, fieldScroll.offsetPx) }
     BoxWithConstraints(fillMaxSize, consumeWindowInsets(inner), imePadding, clipToBounds) {
         isCompact = maxWidth < 310.dp * fontScale
         list, with nestedScroll(fieldScroll) (in PullToRefreshBox when canRefresh, otherwise in a Box)
-        fade, aligned to the top, height = max(top + fieldScroll.offsetPx, WindowInsets.statusBars.getTop(density) + 16.dp), no touch
+        fade, aligned to the top, height = WindowInsets.statusBars.getTop(density) + 16.dp, no touch
         FastScroller, TopEnd, padding(top = inner.top, bottom = headerHeight + inner.bottom), absent without a card
         FloatingPanel, BottomCenter, maxHeight = this.maxHeight - inner.top, bottomInset = inner.bottom
     }
@@ -288,8 +288,8 @@ Scaffold(topBar = field in a Box { offset { IntOffset(0, fieldScroll.offsetPx) }
 - This order is the one of UI-11, except `padding(innerPadding)`: the list is drawn behind the field, so the top is a padding of the content and the bottom is drawn by the panel. With the keyboard, the header of the panel stays just above it, and the user sees the number change.
 - The list: `LazyColumn` with `contentPadding` 12 dp on both sides, `top` above, and `headerHeight + inner.bottom + 8.dp` below, and `Arrangement.spacedBy(8.dp)`. Keys: `rejected`, `limited`, `failure`, `incomplete`, then the id of each card, or `no_result`. Content types (`ARCH-STATE-23`), from the enum `ListContentType`: one for the banners, one for the lines of text, one for the cards, one for the placeholders of the skeleton, one for a message such as the empty result. The banners lose their own outer padding. `StayAtTopWhenBannersChange` is kept and also follows `showTokenRejected` and `incomplete`.
 - The empty result is one item, `EmptyState` with `AppIcon.Filter`, its title, its message and its action, in a `Box(Modifier.fillParentMaxHeight())`.
-- The fade is always drawn, at the top only. Its height follows the field and has no animation of its own. It has no pointer input, so a tap on a card under it reaches the card: only the field, where it is drawn, takes the touches. Its height is read in the layout phase, so a scroll does not recompose the screen.
-- The gradient of the fade is the same at every height. It is vertical, in `MaterialTheme.colorScheme.surface`, with the alpha 0.94 at 0, 0.90 at 0.33, 0.6 at 0.7 and 0 at 1. In two panes it covers the list pane only.
+- The fade is always drawn, at the top only. Its height is the status bar and 16 dp, whether the field is shown or not (errata E10). It has no pointer input, so a tap on a card under it reaches the card: only the field, where it is drawn, takes the touches. Its height is read in the layout phase.
+- The gradient of the fade is vertical, in `MaterialTheme.colorScheme.surface`, with the alpha 0.94 at 0, 0.90 at 0.33, 0.6 at 0.7 and 0 at 1. In two panes it covers the list pane only.
 - The pull indicator is `PullToRefreshDefaults.Indicator` with `Modifier.align(Alignment.TopCenter).padding(top = inner.top)`.
 - When `selectionKey` changes, the list goes to its top with `requestScrollToItem(0)`, without an animation. The last key is kept with `rememberSaveable`, so a recreated Activity does not move the list.
 - When `isExpanded` becomes true, `LocalFocusManager.current.clearFocus()` closes the keyboard.

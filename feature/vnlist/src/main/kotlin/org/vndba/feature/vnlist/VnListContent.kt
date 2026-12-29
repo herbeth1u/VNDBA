@@ -69,7 +69,7 @@ import org.vndba.domain.designsystem.state.StateAction
 /** Below this width of the list, multiplied by the font scale, the cards are compact. */
 private val COMPACT_LIST_WIDTH = 310.dp
 
-/** The part of the fade under the status bar when the field is out of the screen. */
+/** The part of the fade under the status bar. */
 private val FADE_BELOW_STATUS_BAR = 16.dp
 
 /** The space around the field, and between the items of the list. */
@@ -126,7 +126,7 @@ internal fun VnListContent(
                     entries(uiState, isCompact, onClearTextAndFilters)
                 }
             }
-            TopFade(fieldScroll, fullHeight = top + ListGap)
+            TopFade()
             if (uiState.cards.isNotEmpty()) {
                 FastScroller(
                     state = listState,
@@ -197,14 +197,11 @@ private fun FilterField(
 }
 
 /**
- * Hides the cards behind the field and the status bar. It shrinks with the field, down to the status bar and 16 dp. Its
- * height is read in the layout phase, so a scroll does not recompose the screen, and it takes no touch.
+ * Hides the cards behind the status bar, with the same height whether the field is shown or not. The height is read in
+ * the layout phase, and the fade takes no touch.
  */
 @Composable
-private fun TopFade(
-    fieldScroll: FilterFieldScroll,
-    fullHeight: Dp,
-) {
+private fun TopFade() {
     val statusBars = WindowInsets.statusBars
     val surface = MaterialTheme.colorScheme.surface
     val brush =
@@ -221,8 +218,7 @@ private fun TopFade(
             Modifier
                 .fillMaxWidth()
                 .layout { measurable, constraints ->
-                    val lowest = statusBars.getTop(this) + FADE_BELOW_STATUS_BAR.roundToPx()
-                    val height = maxOf(fullHeight.roundToPx() + fieldScroll.offsetPx, lowest)
+                    val height = statusBars.getTop(this) + FADE_BELOW_STATUS_BAR.roundToPx()
                     val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                 }.background(brush),
