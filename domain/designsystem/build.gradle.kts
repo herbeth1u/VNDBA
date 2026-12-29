@@ -9,7 +9,7 @@ android {
 
 dependencies {
     implementation(projects.core.media)
-    implementation(libs.androidx.activity.compose)
+    implementation(projects.core.ui)
     // `UiText` exposes ImmutableList in its public API.
     api(libs.kotlinx.collections.immutable)
 

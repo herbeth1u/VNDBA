@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import org.vndba.core.ui.panel.rememberFloatingPanelState
 import org.vndba.data.vnlist.model.SortDirection
 import org.vndba.data.vnlist.model.VnListStatus
 import org.vndba.data.vnlist.model.WishlistGroup
@@ -34,7 +35,6 @@ import org.vndba.domain.designsystem.components.AppTopBar
 import org.vndba.domain.designsystem.icons.AppIcon
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.message.asString
-import org.vndba.domain.designsystem.panel.rememberFloatingPanelState
 import org.vndba.domain.designsystem.state.EmptyState
 import org.vndba.domain.designsystem.state.ErrorState
 import org.vndba.domain.designsystem.state.OfflineState

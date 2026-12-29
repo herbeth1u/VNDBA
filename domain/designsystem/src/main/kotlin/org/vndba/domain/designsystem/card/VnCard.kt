@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import org.vndba.core.media.NetworkImage
-import org.vndba.domain.designsystem.components.CardShell
+import org.vndba.core.ui.components.CardShell
 import org.vndba.domain.designsystem.message.asString
 import org.vndba.domain.designsystem.theme.LocalExtendedColors
 

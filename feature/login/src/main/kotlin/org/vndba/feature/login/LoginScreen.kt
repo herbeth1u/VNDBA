@@ -41,9 +41,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import org.vndba.core.ui.components.LoadingBar
 import org.vndba.domain.designsystem.components.AppTopBar
 import org.vndba.domain.designsystem.icons.AppIcon
-import org.vndba.domain.designsystem.loading.LoadingBar
 import org.vndba.domain.designsystem.theme.VndbaTheme
 
 /** Text screens cap their content width (`UI-7`). The cap includes the padding. */

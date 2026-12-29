@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import org.vndba.domain.designsystem.components.CardShell
+import org.vndba.core.ui.components.CardShell
 import org.vndba.domain.designsystem.preview.PreviewSurface
 
 private const val SHIMMER_PERIOD_MILLIS = 1_200

@@ -1,4 +1,4 @@
-package org.vndba.domain.designsystem.scroller
+package org.vndba.core.ui.scroller
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toImmutableList
-import org.vndba.domain.designsystem.preview.PreviewSurface
+import org.vndba.core.ui.preview.PreviewSurface
 
 /**
  * The scroller on a list. The thumb fades in after the first layout, so this static render shows the list and the

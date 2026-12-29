@@ -53,16 +53,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import org.vndba.core.ui.panel.FloatingPanel
+import org.vndba.core.ui.panel.FloatingPanelState
+import org.vndba.core.ui.panel.rememberFloatingPanelState
+import org.vndba.core.ui.scroller.FastScroller
 import org.vndba.domain.designsystem.card.VnCard
 import org.vndba.domain.designsystem.components.SearchField
 import org.vndba.domain.designsystem.components.StatusBanner
 import org.vndba.domain.designsystem.components.StatusBannerTone
 import org.vndba.domain.designsystem.icons.AppIcon
 import org.vndba.domain.designsystem.message.asString
-import org.vndba.domain.designsystem.panel.FloatingPanel
-import org.vndba.domain.designsystem.panel.FloatingPanelState
-import org.vndba.domain.designsystem.panel.rememberFloatingPanelState
-import org.vndba.domain.designsystem.scroller.FastScroller
 import org.vndba.domain.designsystem.state.EmptyState
 import org.vndba.domain.designsystem.state.StateAction
 

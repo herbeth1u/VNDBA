@@ -1,4 +1,4 @@
-package org.vndba.domain.designsystem.scroller
+package org.vndba.core.ui.scroller
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

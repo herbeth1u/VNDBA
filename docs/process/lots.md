@@ -211,7 +211,7 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 **Specification.** [docs/specs/L7/](../specs/L7/README.md).
 **Scope.** Cards (cover, title, "year . length", status and label chips, vote badge), the local filter "Filter your VN list...", the floating "Advanced filters" panel (header with the count), 9 sort orders ascending and descending (id, title in two forms, release date, length, popularity as `votecount`, rating, status, vote), filters of status, wishlist, blacklist and vote, custom labels as plain chips, correct plurals, fast scroller, states, pull-to-refresh, one column (`ARCH-NAV-8`, `ARCH-NAV-9`). The filter field must not take focus automatically: it opened the keyboard at launch on API 26.
 **UI reference.** Images 01 to 03 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
-**Modules touched.** `:core:media` (new), `:data:vnlist`, `:domain:designsystem`, `:feature:vnlist`, `:app`.
+**Modules touched.** `:core:media` (new), `:core:ui` (new), `:data:vnlist`, `:domain:designsystem`, `:feature:vnlist`, `:app`, and the imports of `:feature:login` and `:feature:preferences`.
 **Needs.** L5.
 
 **To specify before starting.** Specified in [docs/specs/L7](../specs/L7/README.md).
