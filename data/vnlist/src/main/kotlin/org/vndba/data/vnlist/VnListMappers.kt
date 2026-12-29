@@ -7,6 +7,7 @@ import org.vndba.data.vnlist.model.UlistEntry
 import org.vndba.data.vnlist.model.UlistLabel
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListCard
+import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
@@ -79,6 +80,9 @@ internal fun VnListRow.toCard(): VnListCard =
         notes = notes,
         labelIds = labelIds.toLabelIds(),
     )
+
+internal fun VnListEntryRow.toModel(): VnListEntry =
+    VnListEntry(vote = vote, notes = notes, labelIds = labelIds.toLabelIds())
 
 /** The image, or null when the five stored values are null. The size is null unless both dimensions are known. */
 private fun VnListRow.image(): VnImage? =

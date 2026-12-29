@@ -188,6 +188,30 @@ class VnListDaoTest {
         }
 
     @Test
+    fun observeEntryFollowsOneEntry() =
+        runTest {
+            save(listOf(2), listOf(UlistLabelEntity(2, 1)))
+            val entry = collecting(dao.observeEntry(1))
+            entry.awaitMatching { it == null }
+
+            dao.saveEntries(
+                vns = listOf(vn(1)),
+                entries = listOf(ulist(1, vote = 87).copy(notes = "A note")),
+                links = listOf(UlistLabelEntity(1, 11), UlistLabelEntity(1, 2)),
+            )
+            val row = entry.awaitMatching { it != null }!!
+            assertEquals(87, row.vote)
+            assertEquals("A note", row.notes)
+            assertEquals(setOf("2", "11"), row.labelIds!!.split(',').toSet())
+
+            dao.insertUlistLabels(listOf(UlistLabelEntity(1, 12)))
+            entry.awaitMatching { it?.labelIds?.split(',')?.toSet() == setOf("2", "11", "12") }
+
+            dao.deleteEntries(listOf(1))
+            entry.awaitMatching { it == null }
+        }
+
+    @Test
     fun deleteEntriesWorksAboveOneChunk() =
         runTest {
             val ids = (1..1_201).toList()

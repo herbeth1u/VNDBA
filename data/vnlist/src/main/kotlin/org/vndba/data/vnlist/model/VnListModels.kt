@@ -49,6 +49,13 @@ data class VnListCard(
     val statusKey: Int? = labelIds.filter { it in STATUS_LABEL_MIN_ID..STATUS_LABEL_MAX_ID }.minOrNull()
 }
 
+/** What the user wrote about one VN of the list. [vote] is raw, from 10 to 100. */
+data class VnListEntry(
+    val vote: Int?,
+    val notes: String?,
+    val labelIds: List<Int>,
+)
+
 /** A label with the number of entries that carry it, computed from the local rows (ARCH-DATA-12). */
 data class VnLabel(
     val id: Int,
