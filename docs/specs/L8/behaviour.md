@@ -115,7 +115,7 @@ Its radius is 8 dp, its horizontal padding 12 dp, its height `panelChipHeight()`
 - The commands and the fade are shown at first. A tap on the image hides them with the status bar, and the next tap shows them again: `AnimatedVisibility(fadeIn(), fadeOut())`. The place of the row does not depend on the visibility of the status bar: its padding is `WindowInsets.statusBarsIgnoringVisibility` united with `WindowInsets.displayCutout`. The state is kept with `rememberSaveable`.
 - System bars: the window comes from `(LocalView.current.parent as DialogWindowProvider).window`. With `WindowCompat.getInsetsController(window, view)`, both bars have light icons (`isAppearanceLightStatusBars` and `isAppearanceLightNavigationBars` false), and `show` or `hide` of `statusBars()` follows the commands.
 - A hidden image is blurred, with a card in its centre: `background` at 0.6, radius 16 dp, 24 dp of margin, 16 dp of padding, gaps of 12 dp, `AppIcon.VisibilityOff`, "This image is hidden by your content preferences." in `bodyMedium`, and the button "Show image". Before a tap on it, the zoom gestures, download and share are off; a tap outside the button still hides and shows the commands. The button reveals this image only, until the gallery closes. The revealed positions are a `rememberSaveable` list of the gallery.
-- Download: `rememberLauncherForActivityResult(CreateDocument("image/jpeg"))` with the `fileName` of the image, then `onSaveImage(url, target)`. The `url` of the image waits in a `rememberSaveable` value while the system screen is open. Without a document, nothing happens. An `ActivityNotFoundException` at the launch shows the message `SaveFailed`: the screen passes an empty `target` to `onSaveImage`, which the exporter refuses.
+- Download: `rememberLauncherForActivityResult(CreateDocument("image/jpeg"))` with the `fileName` of the image, then `onSaveImage(url, target)`. The `url` of the image waits in a `rememberSaveable` value while the system screen is open. Without a document, nothing happens. An `ActivityNotFoundException` at the launch shows the message `SaveFailed`: the screen passes an empty `target` to `onSaveImage`, which `DownloadImageUseCase` refuses.
 - Share: `onShareImage(url, fileName)`, then the [share sheet](#the-share-sheet).
 - Messages: a `SnackbarHost` at the bottom of the gallery, above the navigation bar. While the gallery is closed, the host of the page shows them, above the header of the panel. One `MessageEffect` exists at a time.
 - TalkBack: the image has its description, the state "Zoom 250 %" when it is zoomed, and the actions of the commands. The commands are never hidden while touch exploration is on: `AccessibilityManager.isTouchExplorationEnabled` is read at each tap.
@@ -185,10 +185,9 @@ In `feature/vndetails/src/main/res/values/strings.xml`:
 | `ONE_COLUMN_WIDTH`, `VOTE_ROW_WIDTH`, `EXACT_VOTE_ROW_WIDTH` | 200, 330, 280 | dp, multiplied by the font scale | the three changes of layout | constants, `VnDetailsSummary.kt` and `EntryPanel.kt` |
 | `MIN_SCALE`, `MIDDLE_SCALE`, `MAX_SCALE` | 1, 2.5, 5 | times | the zoom | constants, `ZoomState.kt` |
 | `DOUBLE_TAP_MS` | 250 | ms | the animation of a double tap | constant, `ZoomState.kt` |
-| `SHARED_FILE_AGE_MS` | 86,400,000 | ms | the age from which a shared copy is deleted | constant, `ImageExporter.kt` |
 | `STOP_TIMEOUT_MS`, `REFRESH_INDICATOR_MIN` | 5,000, 500 | ms | the values of My VN list | constants, `VnDetailsViewModel.kt` |
 
-Only the age is a remote key (SPEC-16): it is a load on VNDB that the owner could want to change without a release. The divisor and the bounds of the popularity and of the votes define what a displayed number means, and a remote value would change that meaning without a test. The sizes, the zoom and the durations of animation follow the images and the prototypes that the owner validated. The age of a shared copy only bounds a private cache.
+Only the age is a remote key (SPEC-16): it is a load on VNDB that the owner could want to change without a release. The divisor and the bounds of the popularity and of the votes define what a displayed number means, and a remote value would change that meaning without a test. The sizes, the zoom and the durations of animation follow the images and the prototypes that the owner validated.
 
 ## States
 | State | Behaviour |
@@ -310,7 +309,7 @@ The result of a refresh arrives through `stored` only. A VN that VNDB no longer 
 | `load` | `viewModelScope` | `exceptionHandler + dispatchers.io` | UI state, then `ErrorReporter`; an exception of the `finally` goes to the handler |
 | `onSaveImage`, `onShareImage` | `viewModelScope` | `exceptionHandler + dispatchers.io` | the message, then `ErrorReporter`, which ignores `ImageExportException` |
 | `stored`, `uiState` | `stateIn(viewModelScope + exceptionHandler, WhileSubscribed(STOP_TIMEOUT_MS))` | `flowOn(dispatchers.io)` | the handler |
-| `ImageExporter` | the caller | `withContext(ioDispatcher)` | thrown to the caller |
+| `DownloadImageUseCase`, `ShareImageUseCase` | the caller | `withContext(dispatchers.io)` | thrown to the caller |
 | fling, double tap | `rememberCoroutineScope()` of `zoomGestures` | the main thread, for the animation | none is expected |
 | scroll of the tabs and of the carousel | `rememberCoroutineScope()` of `VnDetailsScreen` | the main thread | none is expected |
 
@@ -409,22 +408,21 @@ With `content` the size of the image at the scale 1, fitted in the container by 
 
 ### The original file of an image
 ```
-save(url, target):  withContext(ioDispatcher)
+DownloadImageUseCase(url, target):  withContext(dispatchers.io)
     exporting {
         val output = contentResolver.openOutputStream(target.toUri(), "wt") ?: throw IOException()
-        output.use { copy(url, it) }
+        output.use { copyOriginalImage(context, url, it) }
     }
     on a failure, also: DocumentsContract.deleteDocument(contentResolver, uri), whose own failure is ignored
 
-share(url, fileName):  withContext(ioDispatcher)
+ShareImageUseCase(url, fileName):  withContext(dispatchers.io)
     exporting {
         directory = File(cacheDir, "shared"); mkdirs()
-        delete the files of directory whose lastModified() is more than SHARED_FILE_AGE_MS before now
-        file = File(directory, fileName); file.outputStream().use { copy(url, it) }
+        file = File(directory, fileName); file.outputStream().use { copyOriginalImage(context, url, it) }
         FileProvider.getUriForFile(context, context.packageName + ".files", file).toString()
     }
 
-copy(url, output):
+copyOriginalImage(context, url, output):
     val loader = SingletonImageLoader.get(context)
     if (loader.copyFromDisk(url, output)) return
     val request = ImageRequest(data = url, size 1 x 1, memoryCachePolicy DISABLED)
@@ -439,8 +437,10 @@ internal suspend fun <T> exporting(block: suspend () -> T): T
 ```
 The file is the one that VNDB serves, byte for byte: nothing is decoded and compressed again. `openSnapshot` holds the entry while it is read.
 
+The app deletes no shared copy. The directory is in `cacheDir`, which Android empties when it needs the space and which the user can empty in the settings. The name of a file comes from the VN and the position of the image, so sharing the same image again replaces its copy.
+
 ### The share sheet
-`onShareImage` calls `imageExporter.share` and puts the address in `sharedImage`. `ShareImageEffect`, in the Route, is a `LaunchedEffect(uiState.sharedImage)`: when the address is not null, it calls `onImageShared()`, which sets it back to null, then `context.startActivity(Intent.createChooser(intent, null))`. The intent is `ACTION_SEND`, the type `image/jpeg`, `EXTRA_STREAM` with the address, `clipData = ClipData.newRawUri(null, uri)` and the flag `FLAG_GRANT_READ_URI_PERMISSION`. It is an action and not a message, so `MessageEffect` does not apply.
+`onShareImage` calls `shareImage`, the `ShareImageUseCase`, and puts the address in `sharedImage`. `ShareImageEffect`, in the Route, is a `LaunchedEffect(uiState.sharedImage)`: when the address is not null, it calls `onImageShared()`, which sets it back to null, then `context.startActivity(Intent.createChooser(intent, null))`. The intent is `ACTION_SEND`, the type `image/jpeg`, `EXTRA_STREAM` with the address, `clipData = ClipData.newRawUri(null, uri)` and the flag `FLAG_GRANT_READ_URI_PERMISSION`. It is an action and not a message, so `MessageEffect` does not apply.
 
 ### The names of the platforms and of the languages
 `Platforms.kt`, a private map from the code to the name and the family. The names are those of the enumeration of VNDB (H7 in [references](references.md#hypotheses)).
