@@ -42,7 +42,7 @@ API 37.2: the commands and the status bar hide and come back, a rotation keeps t
 Read on 2026-12-29 with the public API, without a token. Of 21,872 VNs with a rating, 4,432 have at least 70 and 20,987 at least 50, so the bounds 4 and 7 of the votes leave most VNs yellow.
 
 ### P6. The glass (H13 to H15)
-A third prototype, for the review of the pull request, on `d651314f`. It rendered the page, the gallery and the field in two techniques, and holds the code that [the glass](behaviour.md#the-glass) describes. The images `field*.png` and those listed in [the page](behaviour.md#the-page) come from it. They show fewer platforms and no flag: `summary-whole.png` stays the reference for these lists.
+A third prototype, for the review of the pull request, on `495c4974`. It rendered the page, the gallery and the field in two techniques, and holds the code that [the glass](behaviour.md#the-glass) describes. The images `field*.png` and those listed in [the page](behaviour.md#the-page) come from it. They show fewer platforms and no flag: `summary-whole.png` stays the reference for these lists.
 
 - Tints: the owner saw the back button and the counters at 0.45 and 0.5 in the first images. The specification has 0.55, for the contrast.
 - Redraw, on emulators with API 26 and API 37, one run each: a page of a pager that changes its colour, then a list that scrolls from red to green. The glass followed in both cases, with and without `observeContent`. An earlier prototype of the field had kept an old image on API 26 without this read.
