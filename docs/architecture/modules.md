@@ -30,28 +30,29 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :feature:vnlist  :feature:vndetails  :feature:search  :feature:explore
 :feature:rankings  :feature:statistics  :feature:recommendations
 :feature:settings  :feature:preferences  :feature:login  :feature:welcome
-:domain:designsystem         theme, icons, cards, components of VNDBA, empty/error/loading states, Explore previews
+:domain:designsystem         theme, icons, cards, components of VNDBA, GlassStyle, empty/error/loading states, Explore previews
 :domain:descriptionparser    use case parsing the VNDB BBCode (pure JVM)
 :domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs), AppTelemetrySettings
 :domain:session              LogInUseCase and LogOutUseCase (pure JVM)
 :domain:web                  openCustomTab (Android, without Compose)
 :domain:vnlist               SyncVnListUseCase (pure JVM)
+:domain:vndetails            RefreshVnDetailsUseCase (pure JVM)
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
 :data:vncards                Search and the four rankings (one card set, one DTO)
 :data:vnlist  :data:vndetails  :data:preferences  :data:config  :data:telemetry ...
                              each = Repository + DataSource (+ the Room entities and DAOs it owns)
-:support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models
+:support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models, lengthBand
 :support:vndbclient          VNDB protocol: VndbApi, settings, queries, typed filters, pagination, authentication, reporting, Koin module
 :support:vndbtesting         FakeVndbServer, liveVndbModule, requireToken (test code only)
 :support:...                 other modules on demand, see ARCH-MOD-6
 :core:network                generic HTTP client (Ktor/OkHttp), factory of OkHttpClient, token bucket, retry policy, generic HTTP errors, JSON
-:core:media                  image loading (Coil), with its own OkHttpClient
+:core:media                  image loading (Coil), with its own OkHttpClient, DownloadImageUseCase and ShareImageUseCase
 :core:common                 combineMore, AppDispatchers (injected dispatchers), gzip of a text, hash of the layout of a serializable class, current second of a Clock, text of an Instant, JSON of an untyped value, generic utilities
 :core:info                   AppInfo (isDebug, versions, device, private directories), implemented in :app
 :core:logging                ErrorReporter, ExpectedFailure and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
 :core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
-:core:ui                     generic Compose code: FloatingPanel, FastScroller, LoadingBar, CardShell, withoutAutoFocus (Android)
+:core:ui                     generic Compose code: FloatingPanel, FastScroller, LoadingBar, CardShell, withoutAutoFocus, CollapsingHeaderState, ZoomState, GlassBackdrop, glass (Android)
 :core:testing                fakes and helpers of the unit tests, generic (test code only)
 :core:uitesting              helpers of the instrumented Compose tests and the annotation MinSdkTest, generic (Android, test code only)
 ```
@@ -68,7 +69,7 @@ Note on the VNDB client (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two
 | `:domain:x` | Design system, use cases, parsers | Room, network calls |
 | `:data:x` | `XRepository`, `XDataSource`, the DTOs and field sets of its queries, its Room entities and DAOs, its DataStore | The `@Database` class, anything of another `:data` module's tables, a UI type |
 | `:support:x` | One VNDB-specific concern shared by several `:data` (for example the protocol, the shared identifiers) | A Repository, Room, UI |
-| `:core:x` | Generic network client, utilities, logging, generic Compose components | Any type or package named after VNDB, VNDBA or VN |
+| `:core:x` | Generic network client, utilities, logging, generic Compose components, use cases that another app could use | Any type or package named after VNDB, VNDBA or VN |
 
 ## What every `:data` module must have
 - A DataSource that talks to one source (network, database or DataStore) and a Repository that exposes it.

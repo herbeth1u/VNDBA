@@ -30,7 +30,7 @@ Evidence: see "How to read the evidence" in [overview](overview.md). `Live` is a
 | API-PIT-16 | The `length` filter accepts only `=` and `!=`, and `length_minutes` is not a filter. | Live: `>=` and `<=` give `Invalid operator` | The Search filter for length is a set of category values, not a range |
 | API-PIT-17 | `sort=searchrank` works only when the query has a top-level `search` filter (or an `and` with at most one search). | Live: 400 otherwise | The sort type exists only with a `search` filter |
 | API-PIT-18 | The ordering key of `sort=title` was not verified. | Live: the call returns 200 | Do not rely on the server title order. Sort locally |
-| API-PIT-19 | `popularity` is deprecated: it is accepted, and it orders exactly like `votecount`. The field still returns a number. | VNDB docs (deprecated 2023-07-11, "equivalent to the reverse of votecount"); Live: identical order on `/vn` and `/ulist` | Use `votecount`. The local "Popularity" sort is `votecount` |
+| API-PIT-19 | `popularity` is deprecated: it is accepted, and it orders exactly like `votecount`. The field still returns a number. That number is `min(100, votecount / 150)`: 855 VNs read on 2026-12-29, 0 difference. | VNDB docs (deprecated 2023-07-11, "equivalent to the reverse of votecount"); Live: identical order on `/vn` and `/ulist` | Use `votecount`. The local "Popularity" sort is `votecount` |
 | API-PIT-20 | Chinese is `zh-Hans` and `zh-Hant`, not `zh`. | Live | Use the two codes in language filters and in language display |
 | API-PIT-21 | Filters with the flags `m` or `i` do not follow plain boolean algebra. | VNDB docs | Do not negate a filter by flipping its operator without checking the documentation of that filter |
 

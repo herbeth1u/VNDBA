@@ -123,5 +123,5 @@ Mapping to the six client error types (`Offline`, `Unauthorized`, `RateLimited`,
 - The cache policy of the app is in [data layer](../architecture/data-layer.md) (`ARCH-DATA-14`).
 
 ## Open points
-- Whether the app needs enumerations from `GET /schema` (platform, language and medium names, staff roles, the list of external links): to decide in the lot that displays them (lot L8). The schema is about 17 KB and carries no sort or filter information.
+- Whether the app needs the enumerations of `GET /schema` for the media and the staff roles: lot L9. The names of the platforms and of the languages are in the code since lot L8, and an external link brings its own label.
 - Behaviour on a mobile network and on a phone: not measured.

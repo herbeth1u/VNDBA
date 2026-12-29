@@ -14,7 +14,7 @@ Evidence: see "How to read the evidence" in [overview](overview.md). All sizes a
 | API-FLD-4 | The length shown is `length_minutes ?: length`: the minutes when present, otherwise the 1 to 5 category. | Recommended |
 | API-FLD-5 | A query never selects `vns` or `tags` of related entities (see [client rules](client-rules.md), `API-CLI-7`). | Measured |
 | API-FLD-6 | The image fields `sexual` and `violence` are selected with every image, because the blur of an image needs them (PREF-4, see [preferences](../product/preferences.md)). | Decided (ADR 0031) |
-| API-FLD-7 | `popularity` is not selected by the list sets and rankings: it is deprecated and equals `votecount`. Whether the details summary keeps it is a lot L8 question. | Measured |
+| API-FLD-7 | `popularity` is not selected by the list sets and rankings: it is deprecated and orders like `votecount`. The details summary does not select it either ([ADR 0036](../decisions/0036-details-page-gallery-and-shared-components.md)). | Measured |
 
 ## Notation
 The sets below are written as the dotted names that the measurements used, separated by commas. The API accepts the equivalent brace form (`image{url,dims}`).
@@ -121,7 +121,6 @@ Offline column: what the app does without a network. The lifetimes are Decided (
 `id,tags.id,tags.rating,tags.spoiler,tags.lie` for up to 100 VNs per request (an `or` of ids): 292 KB per 100 VNs (54 tags per VN on average, 195 at most), 294 ms (1x). 6 requests and about 1.5 MB for 527 VNs. This is only a measurement for a cut candidate; nothing is decided.
 
 ## Open points
-- Whether the summary keeps `popularity`: lot L8.
 - Which fields the Characters, Releases and Staff tabs show: lot L9.
 - Search filters and their request members: lot L11.
 - Whether `relation` has values other than the five seen: not verified.
