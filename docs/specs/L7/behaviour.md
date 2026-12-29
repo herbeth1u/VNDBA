@@ -160,7 +160,7 @@ content(session, syncState, shown):
                                             isSyncing ? vnlist_downloading_rest : vnlist_incomplete
     cards, indexLabels, selectionKey and panel are filled only when the status is Content
 ```
-A label id that VNDB no longer returns is ignored: it is not counted and not shown, and it stays in the file until the filters change or are cleared.
+A label id that VNDB no longer returns is ignored: it is not counted and not shown, and it stays in the file until the filters are cleared.
 
 `onPanelAction` stores the result of one of the functions below. It writes as `PreferencesViewModel.onChange` does:
 ```
