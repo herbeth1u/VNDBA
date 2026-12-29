@@ -1,9 +1,14 @@
 package org.vndba.domain.designsystem.card
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import org.vndba.domain.designsystem.message.UiText
 
-/** What a card shows, prepared by a ViewModel (`UI-8`). [id] is the id of VNDB, for example `v4`. */
+/**
+ * What a card shows, prepared by a ViewModel (`UI-8`). [id] is the id of VNDB, for example `v4`. Without `@Immutable`,
+ * these classes are not `stable` in the module that fills them (`ARCH-STATE-12`).
+ */
+@Immutable
 data class VnCardUi(
     val id: String,
     val title: String,
@@ -18,11 +23,13 @@ data class VnCardUi(
     val compactLabels: ImmutableList<VnCardLabelUi>,
 )
 
+@Immutable
 data class VnCardVoteUi(
     val text: String,
     val tone: VoteTone,
 )
 
+@Immutable
 data class VnCardLabelUi(
     val id: Int,
     val text: UiText,
