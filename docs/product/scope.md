@@ -9,7 +9,7 @@ Status vocabulary for this table: `Specified` (product rules written in this rep
 | Feature | Content | Status |
 |---|---|---|
 | My VN list | The user's list as cards, local filter field, "Advanced filters" panel, 9 local sorts, status / wishlist / blacklist / vote filters, custom labels as chips, fast scroller, pull-to-refresh. | Specified by [lot L7](../specs/L7/README.md) |
-| VN details | Collapsing header with a carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download, share), tabs Summary, Tags, Relations, Characters, Releases, Staff, "Edit your lists" panel, cache with pull-to-refresh. | Tags tab, edit panel and caching Specified; core and Summary at lot L8; Characters, Releases, Staff at lot L9 |
+| VN details | Collapsing header with a carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download, share), tabs Summary, Tags, Relations, Characters, Releases, Staff, "Edit your lists" panel, cache with pull-to-refresh. | Core and Summary [specified by lot L8](../specs/L8/README.md); Tags tab Specified; the other tabs at lot L9; the edit of the panel at lot L10 |
 | Search | Search of all VNs (`search` filter, sorted by `searchrank`), filters, result cards with the list state ("No labels", "Not in your list"). | To specify at lot L11 (filters) |
 | Login | Token entry in Settings, validation through `/authinfo`, permissions, read-only mode, logout. | Specified by [lot L4](../specs/L4/README.md) |
 | Welcome and crash reports | The first screen, the consent, the switch in Preferences, the privacy policy page, the crash reports and the remote configuration. | [LT specification](../specs/LT/README.md) |

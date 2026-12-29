@@ -64,6 +64,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 | Navigation: per-stack back stacks, Material list-detail with `PopLatest` and the base `BackHandler`, 600 dp rule. | `ARCH-NAV-1`, `ARCH-NAV-6`, `ARCH-NAV-8` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
 | Every screen is edge-to-edge and handles its insets. | `ARCH-NAV-10`, `UI-1` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
 | No direct colour: a literal is an internal primitive of `:domain:designsystem`, a token uses the primitive, and the code uses the token. | `UI-12` | [UI principles](docs/product/ui-principles.md) |
+| An element that floats over moving content uses the shared glass (`glassSurface`), never its own blur. No glass on the status bar and the panels. | `UI-13` | [UI principles](docs/product/ui-principles.md) |
 | Dependencies and versions only in the version catalog. | `BUILD-6`, `DEPS-3` | [dependencies](docs/architecture/dependencies.md) |
 | Stable library versions only. Experimental APIs are allowed. | `DEPS-1` | [dependencies](docs/architecture/dependencies.md) |
 | F-Droid constraints: free software only, no Google proprietary library, literal `versionCode` and `versionName`, reproducible release build. | `DEPS-2`, `DEPS-8`, `BUILD-7`, `BUILD-9` | [build and toolchain](docs/architecture/build-and-toolchain.md) |

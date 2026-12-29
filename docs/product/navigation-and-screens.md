@@ -23,15 +23,15 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 |---|---|---|---|
 | My VN list | The user's list as cards, local filter field | Yes ([L7 specification](../specs/L7/behaviour.md)) | L7 |
 | Advanced filters panel | Sort and filter the list | Yes (see below) | L7 |
-| VN details: header and carousel | Cover then screenshots, gallery entry point | Partly (carousel and gallery decided) | L8 |
-| Full-screen gallery | Zoom, pan, back, download, share | Partly (behaviour decided, layout open) | L8 |
-| VN details: Summary tab | Titles, platforms, languages, info bubbles, External links | Partly | L8 |
+| VN details: header and carousel | Cover then screenshots, gallery entry point | Yes ([L8 specification](../specs/L8/behaviour.md#the-header)) | L8 |
+| Full-screen gallery | Zoom, pan, back, download, share | Yes ([L8 specification](../specs/L8/behaviour.md#the-gallery)) | L8 |
+| VN details: Summary tab | Titles, information tiles, description, platforms, languages, External links | Yes ([L8 specification](../specs/L8/behaviour.md#the-summary-tab)) | L8 |
 | VN details: Tags tab | Tags by category | Yes (see below) | L9 |
 | VN details: Relations tab | Related VNs (VN relations only) | Partly | L9 |
 | VN details: Characters tab | Characters of the VN | No | L9 |
 | VN details: Releases tab | Releases of the VN | No | L9 |
 | VN details: Staff tab | Staff of the VN | No | L9 |
-| "Edit your lists" panel | Read the entry state (lot L8), edit it (lot L10) | Yes (see below) | L8, L10 |
+| "Edit your lists" panel | Read the entry state (lot L8), edit it (lot L10) | Yes (see below; lot L8: [L8 specification](../specs/L8/behaviour.md#the-panel-edit-your-lists)) | L8, L10 |
 | Search | Search over all VNs, filters | Partly (result cards decided, filters open) | L11 |
 | Rankings | The four rankings | Queries yes; screen no | L12 |
 | Statistics | Seven global counters | No | L13 |
@@ -68,8 +68,8 @@ Status: Decided (product rules from the project owner).
 - Filters: by status (Playing, Finished, Stalled, Dropped), by wishlist or blacklist presence, by vote (rectangular chips). Custom labels appear as simple chips. There are four groups: Status and Wishlist hold one value at a time, the votes and the custom labels combine their values with OR, and the groups combine with AND.
 - Sorting and filtering are 100 % local, in memory. See [data layer](../architecture/data-layer.md) for the nine sort orders.
 - The text field "Filter your VN list..." must not take focus at launch and must not open the keyboard. In an earlier build the field took focus at launch on API 26 and the keyboard covered the bottom bar (cause not investigated).
-- Card content in the previous UI: cover on the left, centred title, a line "year . length label (range)", a divider, then chips (status in a colour per status, Wishlist, user labels), and a round vote badge at the bottom-right (colour from low to high vote, none when the VN is not voted). The card of 5.0.0 is in the [L7 specification](../specs/L7/behaviour.md#the-card).
-- The cards scroll behind the filter field and the status bar, under a fade in the colour of the background that covers the status bar only (owner, 2026-12-29). The field leaves with the scroll and comes back as soon as the list scrolls the other way (owner, 2026-12-28).
+- Card content in the previous UI: cover on the left, centred title, a line "year . length label (range)", a divider, then chips (status in a colour per status, Wishlist, user labels), and a round vote badge at the bottom-right (colour from low to high vote, none when the VN is not voted). The card of 5.0.0 is in the [L7 specification](../specs/L7/behaviour.md#the-card), and its vote in the [L8 specification](../specs/L8/behaviour.md#the-card-of-my-vn-list).
+- The cards scroll behind the filter field and the status bar, under a fade in the colour of the background that covers the status bar only (owner, 2026-12-29). The field is in glass ([ADR 0037](../decisions/0037-shared-glass-for-floating-elements.md)). The field leaves with the scroll and comes back as soon as the list scrolls the other way (owner, 2026-12-28).
 
 ## VN details: Tags tab
 Status: Decided (product rules from the project owner), including the computation rules of the last paragraph.
@@ -82,9 +82,9 @@ Status: Decided (product rules from the project owner), including the computatio
 
 ## VN details: "Edit your lists" panel
 Status: Decided (product rules from the project owner), including the online-only rule.
-- A floating panel. When closed, its header stays visible above all tabs, shows the label "Edit your lists", and shows the current status and the user's vote when present (a round vote bubble).
+- A floating panel. When closed, its header stays visible above all tabs, shows the label "Edit your lists", and shows the current status and the user's vote when present (a tile with the vote and its level).
 - When open it contains: a free-text notes field, the status selection, the wishlist selection, the vote selection, and the labels selection.
-- Vote selection: quick chips for integer votes 1 to 10, plus an inline field for a custom decimal vote (for example 8,7).
+- Vote selection: quick chips for integer votes 1 to 10, and "Exact vote", the vote between a minus and a plus button that change it by 0.1. It always shows the vote, also a whole one: at 8.9, a tap on plus gives 9 and selects the chip 9. It shows "None" only without a vote, and it has no cross that erases the vote. The controls are inactive in lot L8 and active in lot L10 (owner, 2026-12-29). See the [L8 specification](../specs/L8/behaviour.md#the-panel-edit-your-lists).
 - Labels selection: all the user's labels as multi-select chips. The virtual labels 0 and 7 are not editable (see the [glossary](glossary.md)).
 - Editing is online only. When offline or in read-only mode (no `listwrite` permission), the panel is read-only. Bounds of the vote and the notes: to verify at lot L10.
 - Lot L8 delivers the panel in read mode. Lot L10 delivers editing.
@@ -101,7 +101,6 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 ## Open points
 | Open point | Lot |
 |---|---|
-| Summary tab content details; popularity bubble (the `popularity` field is deprecated); cache budget | L8 |
 | Characters, Releases and Staff tabs | L9 |
 | Spoiler filter order, tag overlap, tags of category `ero` | L9 |
 | Search filters | L11 |
