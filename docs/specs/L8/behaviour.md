@@ -227,8 +227,8 @@ TalkBack reads one text for the whole Summary tab, "Loading the visual novel", a
 
 ## Data and API
 - One request: `POST /vn` with the filter `["id","=","v4"]`, one result and the six field sets of `VN_DETAILS` (`API-CLI-8`). It does not change. `popularity` stays out of the field sets.
-- Cache: the table of lot L3, whose `fetchedAt` is compared with the injected `Clock`. The ceiling of 100 VNs does not change.
-- The list: `observeCard`, `observeLabels` and `syncState`, all local. Nothing is written to VNDB.
+- Two sources, never mixed. The public data of the VN come from `VnDetailsRepository`: `observeDetails` gives the stored copy, and `RefreshVnDetailsUseCase` brings it up to date. The entry of the user comes from `VnListRepository`: `observeEntry`, `observeLabels` and `syncState`, all local. Nothing is written to VNDB.
+- Cache: the table of lot L3. The Repository compares the time of the fetch with the injected `Clock`. The ceiling of 100 VNs does not change.
 - The images come from the addresses that VNDB gives, through `:core:media`.
 
 | Failure of `refreshDetails` | Title | Reported |
@@ -236,32 +236,62 @@ TalkBack reads one text for the whole Summary tab, "Loading the visual novel", a
 | `NetworkException.Offline` | `vndetails_offline_title`, `isOffline` true | no |
 | `NetworkException.RateLimited` | `vndetails_rate_limited_title` | no |
 | `NetworkException.Server` | `vndetails_server_title` | no |
+| `VnNotFoundException` | none: the status is `NotFound` | no |
 | any other `Exception` except `CancellationException` | `vndetails_unexpected_title` | given to `ErrorReporter.capture`, which filters (`ARCH-STATE-20`) |
 
 The message is `vndetails_outdated_message` with a copy, `vndetails_offline_message` without a copy when `isOffline`, `vndetails_failed_message` without a copy otherwise.
 
 ## Specification
-### The load
-The private data of the ViewModel, one `MutableStateFlow` each: `details: Cached<VnDetails>?` (null), `isMissing: Boolean` (false), `loading: Boolean` (false), `refreshing: Boolean` (false), `failure: DetailsFailure?` (null), `message: VnDetailsMessageUiState?` (null), `sharedImage: String?` (null). `DetailsFailure` is a private enum: `Offline`, `RateLimited`, `Server`, `Unexpected`.
+### The refresh of the details
+In `VnDetailsRepository`; the two other sections follow the same code with their own section and pages:
 ```
+observeDetails(id) = local.observeDetails(id).flowOn(dispatchers.io)
+
+refreshDetails(id, maxAgeSeconds):  withContext(dispatchers.io)
+    if (isFresh(id, Details, maxAgeSeconds)) return
+    val details = fetchDetails(id) ?: throw VnNotFoundException(id)
+    local.writeDetails(id, details)
+
+isFresh(id, section, maxAgeSeconds):
+    val fetchedAt = try { local.fetchedAt(id, section) }
+        catch (corrupt: CorruptDetailsCacheException) { errorReporter.capture(corrupt); local.discard(id, section); null }
+        ?: return false
+    local.touch(id)
+    return clock.epochSecond() - fetchedAt.epochSecond in 0 until maxAgeSeconds
+```
+In `VnDetailsDatabaseDataSource`, `observeDetails` maps `dao.observeBlob` with the checks and the decoding of the former `readDetails`, gives null for a corrupt body, and ends with `distinctUntilChanged()`: a write to the row of another VN runs the query again, and emits nothing.
+- An age of exactly `maxAgeSeconds` is too old, and so is a negative age, after the clock of the device was moved back. With 0, no age is fresh.
+- `touch` runs for every copy that can be read, also when it is too old: a page opened offline stays among the recent ones. It writes to the table of the accesses only, so it does not run the query of the flow again.
+- A corrupt row is reported once, by the refresh that each opening makes. The flow stays silent about it, and the refresh then asks VNDB.
+
+### The load
+The private data of the ViewModel, one `MutableStateFlow` each: `isMissing: Boolean` (false), `loading: Boolean` (false), `refreshing: Boolean` (false), `failure: DetailsFailure?` (null), `message: VnDetailsMessageUiState?` (null), `sharedImage: String?` (null). `DetailsFailure` is a private enum: `Offline`, `RateLimited`, `Server`, `Unexpected`. The details are not copied in one of them: `stored` is the flow of the Repository.
+```
+private data class StoredDetails(val details: VnDetails?)
+
+/** Null until the database has answered. */
+stored: StateFlow<StoredDetails?> =
+    detailsRepository.observeDetails(key.id).map(::keepLast)
+        .stateIn(viewModelScope + exceptionHandler, WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+/** A logout and the ceiling erase the row of a page that is open: the page keeps what it shows. */
+keepLast(details) = StoredDetails(details ?: stored.value?.details)
+
 init: load(isManual = false)
 onRefresh(): load(isManual = true)
 
 load(isManual):
     if (!loading.compareAndSet(false, true)) return
-    val showsIndicator = isManual && details.value != null
+    val showsIndicator = isManual && stored.value?.details != null
     refreshing.update { showsIndicator }
     viewModelScope.launch(exceptionHandler + dispatchers.io) {
         val indicator = if (showsIndicator) launch { delay(REFRESH_INDICATOR_MIN) } else null
         try {
-            if (isManual || !readCopy()) {
-                failure.update { null }
-                isMissing.update { false }
-                val fresh = detailsRepository.refreshDetails(key.id)
-                details.update { fresh }
-                isMissing.update { fresh == null }
-            }
+            failure.update { null }
+            isMissing.update { false }
+            refreshVnDetails(key.id, force = isManual)
         } catch (e: CancellationException) { throw e }
+        catch (e: VnNotFoundException) { isMissing.update { true } }
         catch (e: Exception) {
             failure.update { failureOf(e) }
             errorReporter.capture(e)
@@ -271,23 +301,15 @@ load(isManual):
             loading.update { false }
         }
     }
-
-/** True when the copy is fresh, so that no request is needed. */
-readCopy():
-    val copy = detailsRepository.cachedDetails(key.id) ?: return false
-    details.update { copy }
-    val maxAge = remoteConfigRepository.config.first().detailsFreshSeconds
-    val age = clock.instant().epochSecond - copy.fetchedAt.epochSecond
-    return age in 0 until maxAge
 ```
-An age of exactly `maxAge` is too old, and so is a negative age, after the clock of the device was moved back. A VN that VNDB no longer returns shows "Visual novel not found" even when a copy exists; the copy stays in the table until the ceiling removes it. A request made without a shown content, by a pull or by "Retry", goes back to the shimmer, so the pull indicator is for a shown content only. `indicator` is a child of the coroutine: when the ViewModel is cleared, it is cancelled and `join` returns.
+The result of a refresh arrives through `stored` only. A VN that VNDB no longer returns shows "Visual novel not found" even when a copy exists; the copy stays in the table until the ceiling removes it. A request made without a shown content, by a pull or by "Retry", goes back to the shimmer, so the pull indicator is for a shown content only. `indicator` is a child of the coroutine: when the ViewModel is cleared, it is cancelled and `join` returns.
 
 ### The coroutines
 | Coroutine | Scope | Context and dispatcher | Failure |
 |---|---|---|---|
 | `load` | `viewModelScope` | `exceptionHandler + dispatchers.io` | UI state, then `ErrorReporter`; an exception of the `finally` goes to the handler |
 | `onSaveImage`, `onShareImage` | `viewModelScope` | `exceptionHandler + dispatchers.io` | the message, then `ErrorReporter`, which ignores `ImageExportException` |
-| `uiState` | `stateIn(viewModelScope + exceptionHandler, WhileSubscribed(STOP_TIMEOUT_MS))` | `flowOn(dispatchers.io)` | the handler |
+| `stored`, `uiState` | `stateIn(viewModelScope + exceptionHandler, WhileSubscribed(STOP_TIMEOUT_MS))` | `flowOn(dispatchers.io)` | the handler |
 | `ImageExporter` | the caller | `withContext(ioDispatcher)` | thrown to the caller |
 | fling, double tap | `rememberCoroutineScope()` of `zoomGestures` | the main thread, for the animation | none is expected |
 | scroll of the tabs and of the carousel | `rememberCoroutineScope()` of `VnDetailsScreen` | the main thread | none is expected |
@@ -297,8 +319,10 @@ An age of exactly `maxAge` is too old, and so is a negative age, after the clock
 ### The flows of the ViewModel
 ```
 display = preferences.distinctUntilChangedBy { Triple(titlesLanguage, sexualLevel, violenceLevel) }
-page    = combine(details, display) { copy, preferences -> copy?.let { pageOf(key.id, it.value, preferences) } }
-panel   = combine(session, observeCard(key.id), observeLabels(), syncState.map { it.lastSyncedAt != null }.distinctUntilChanged(), ::panelOf)
+page    = combine(stored, display) { stored, preferences ->
+              PageState(isRead = stored != null, content = stored?.details?.let { pageOf(key.id, it, preferences) })
+          }
+panel   = combine(session, observeEntry(key.id), observeLabels(), syncState.map { it.lastSyncedAt != null }.distinctUntilChanged(), ::panelOf)
 request = combine(loading, refreshing, failure, isMissing, ::RequestState)
 events  = combine(message, sharedImage, ::EventState)
 uiState = combine(page, panel, request, events) { ... }
@@ -308,8 +332,8 @@ uiState = combine(page, panel, request, events) { ... }
 | `status` | Condition, in this order |
 |---|---|
 | `NotFound` | `isMissing` |
-| `Content` | `page` is not null |
-| `Failed` | `failure` is not null |
+| `Content` | `page.content` is not null |
+| `Failed` | `failure` is not null and `page.isRead`: the error never flashes before a copy that the database is about to give |
 | `Loading` | otherwise |
 
 `isRefreshing` is `refreshing` and `isUpdating` is `loading && !refreshing`; both are false unless the status is `Content`. While the copy is read at the opening, `loading` is true and the status is `Loading`: `isUpdating` starts with the content. `images` and `summary` are empty and null unless the status is `Content`. The initial value is `VnDetailsUiState(VnDetailsStatus.Loading)`.
@@ -355,13 +379,13 @@ plainDescription(raw):
 
 ### The panel of an entry
 ```
-panelOf(session, card, labels, isDownloaded):
+panelOf(session, entry, labels, isDownloaded):
     if (session == NotConnected) return EntryPanelUi(NotLoggedIn, "Not logged in")
-    kind = card != null -> Listed; isDownloaded -> NotListed; else -> NotDownloaded
-    summary = Listed: the text of builtInLabel for the lowest id 1..6 of card.labelIds, or "In your list" without one
-    customLabels = labels with an id >= CUSTOM_LABEL_FIRST_ID, by id, selected when card.labelIds holds the id
-    vote = card?.vote?.let(::voteUi); voteNumber = vote / 10 when vote % 10 == 0
-    notes = card?.notes, null when it is blank
+    kind = entry != null -> Listed; isDownloaded -> NotListed; else -> NotDownloaded
+    summary = Listed: the text of builtInLabel for the lowest id 1..6 of entry.labelIds, or "In your list" without one
+    customLabels = labels with an id >= CUSTOM_LABEL_FIRST_ID, by id, selected when entry.labelIds holds the id
+    vote = entry?.vote?.let(::voteUi); voteNumber = vote / 10 when vote % 10 == 0
+    notes = entry?.notes, null when it is blank
 ```
 An expired session keeps the local list, so it is treated as a connected one. The labels 0, 7, 8 and 9 are not shown.
 

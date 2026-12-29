@@ -8,8 +8,8 @@ Status: draft, last reviewed 2026-12-29
 |---|---|---|
 | Architecture tests | Planned | The existing rules run on `:feature:vndetails` and on the new classes without a change: `ArchitectureTest` (step 2, step 3, step 4 and step 5) |
 | Guards | Planned | `checkModuleGraph` accepts the new edges (step 4 and step 5), `checkComposeStability --strict` the new composables (step 3, step 4 and step 5), the scanner and the reproducible release accept the provider (step 4) |
-| JVM unit tests | Planned | The configuration, the numbers (step 2), the votes, the names, the colours (step 3), the header and the zoom (step 4), the ViewModel, its texts and the description (step 5) |
-| DAO tests on the JVM | Planned | `VnListDaoTest.observeCardFollowsOneEntry` (step 2) |
+| JVM unit tests | Planned | The configuration, the numbers, the refresh of the details and its use case (step 2), the votes, the names, the colours (step 3), the header and the zoom (step 4), the ViewModel, its texts and the description (step 5) |
+| DAO tests on the JVM | Planned | `VnListDaoTest.observeEntryFollowsOneEntry` and `VnDetailsRepositoryCacheTest`, on the test database of the module (step 2) |
 | Koin tests | Planned | `AppModuleTest` resolves `ImageExporter` (step 4) and `VnDetailsViewModel` with its key (step 5) |
 | Contract tests | Not planned | No endpoint, field set or DTO changes, and `VnDetailsContractTest` of lot L2 already reads the same request on the real API. The names of the platforms and of the languages are not covered: risk accepted, an unknown code shows its text |
 | Robolectric tests | Not planned | Owner decision (Q10). The instrumented Compose tests run the same screen on a real Android runtime, in a blocking CI job |
@@ -19,15 +19,21 @@ Status: draft, last reviewed 2026-12-29
 ### Test list
 The conventions are those of [testing](../../process/testing.md): JUnit 4, `runTest(UnconfinedTestDispatcher())`, `MainDispatcherRule` for a ViewModel (`TEST-3`), a collection in `backgroundScope`, `declareMock` for the Repositories of other modules (`TEST-12`), the class under test from Koin (`TEST-13`). No test asserts on elapsed time (`TEST-11`).
 
-In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` with `parametersOf(VnDetailsKey(VnId(17)))`. `VnDetailsRepository`, `VnListRepository`, `SessionRepository`, `PreferencesRepository`, `RemoteConfigRepository` and `ImageExporter` are mocks over `MutableStateFlow`s; `Clock` is `MutableClock` of `:core:testing`, and `ErrorReporter` is `RecordingErrorReporter`. A request that must stay open waits on a `CompletableDeferred`. In every table below, "the same" is the file of the row above.
+In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` with `parametersOf(VnDetailsKey(VnId(17)))`. `VnDetailsRepository`, `VnListRepository`, `SessionRepository`, `PreferencesRepository`, `RemoteConfigRepository` and `ImageExporter` are mocks over `MutableStateFlow`s; `RefreshVnDetailsUseCase` is the real one over them, and `ErrorReporter` is `RecordingErrorReporter`. A request that must stay open waits on a `CompletableDeferred`. In every table below, "the same" is the file of the row above.
 
 | Test | File | Verifies | Cites |
 |---|---|---|---|
 | `ConfigValuesTest.theBoundsOfEachFlag` (changed) | `data/config/src/test/kotlin/org/vndba/data/config/model/ConfigValuesTest.kt` | `detailsFreshSeconds`: 3,599, 0 and -1 are refused, 3,600 and 2,147,483,647 are kept. `Random.values()` gets the member | `SPEC-16` |
 | `ConfigRemoteDataSourceTest.eachFlagIsReadWithItsKeyAndItsType` (changed) | `data/config/src/test/kotlin/org/vndba/data/config/remote/ConfigRemoteDataSourceTest.kt` | The 23 keys, `vndb_details_fresh_seconds` included | `SPEC-16` |
 | `RemoteConfigRepositoryTest.theDefaults` and `aRefreshStoresEachFlagAlone` (changed) | `data/config/src/test/kotlin/org/vndba/data/config/RemoteConfigRepositoryTest.kt` | 86,400 without a file, and the stored value after a refresh | `SPEC-16` |
-| `VnListDaoTest.observeCardFollowsOneEntry` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListDaoTest.kt` | Null for an id that is absent, then the same row as in `observeCards` once it is written, then a new row after a change of its labels, then null after its deletion | `ARCH-DATA-1` |
-| `VnListRepositoryTest.observeCardEmitsOnlyRealChanges` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListRepositoryTest.kt` | A write to another entry gives no new value for this one | `L8-I6` |
+| `VnListDaoTest.observeEntryFollowsOneEntry` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListDaoTest.kt` | Null for an id that is absent, then its vote, its notes and its label ids once it is written, then a new row after a change of its labels, then null after its deletion | `ARCH-DATA-1` |
+| `VnListRepositoryTest.observeEntryEmitsOnlyRealChanges` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListRepositoryTest.kt` | A write to another entry gives no new value for this one | `L8-I6` |
+| `VnDetailsRepositoryCacheTest.theAgeDecidesTheRequest` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsRepositoryCacheTest.kt` | For each of the three sections, with a maximal age of 86,400: age 0 and 86,399, no request; age 86,400, age -1 and no copy, a request. With 3,600, the age 3,600 makes a request. With 0, the age 0 makes one | `L8-I1` |
+| `VnDetailsRepositoryCacheTest.theFlowFollowsTheStoredSection` | the same | For each section: null, then the value after a refresh, then the new value after a second one, then null after `clearDetailsCache()`. A write to another VN and an access give no new value | `ARCH-DATA-1` |
+| `VnDetailsRepositoryCacheTest.anUnknownVnThrowsAndKeepsAnExistingRow` | the same | `refreshDetails` throws `VnNotFoundException`, stores nothing for an unknown id, and the flow still gives the existing copy. It replaces `anUnknownVnStoresNothingAndKeepsAnExistingRow` | `L3-I17` |
+| `VnDetailsRepositoryCacheTest.anOldCopyIsTouchedOffline` | the same | A copy that is too old and a request that fails: the access time is the one of the clock | `API-CLI-11` |
+| `VnDetailsRepositoryCacheTest`, the other tests (changed) | the same | The same cases on `observe*` and `refresh*`. A corrupt row: the flow gives null and reports nothing, then one refresh reports it once, deletes it and makes a request | `L3-I13` to `L3-I18` |
+| `RefreshVnDetailsUseCaseTest.theAgeComesFromTheConfiguration` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/RefreshVnDetailsUseCaseTest.kt` | From `vnDetailsDomainModule`, over mocks of the two Repositories: 86,400 by default, 3,600 when the configuration says so, 0 with `force`. A failure of the Repository is rethrown | `L8-I1`, `SPEC-16` |
 | `LengthBandTest` (moved) | `support/vndbmodel/src/test/kotlin/org/vndba/support/vndbmodel/LengthBandTest.kt` | Unchanged | L3 |
 | `NumbersTest.aNumberIsWrittenInEnglish` | `core/common/src/test/kotlin/org/vndba/core/common/NumbersTest.kt` | 0 "0", 999 "999", 1000 "1,000", 11748 "11,748", with the default locale of the JVM set to French during the test, then restored | `PROD-5` |
 | `VoteUiTest.theVoteAndItsTone` | `domain/designsystem/src/test/kotlin/org/vndba/domain/designsystem/vote/VoteUiTest.kt` | 10 "1" Low 0.1; 39 "3.9" Low; 40 "4" Medium; 69 "6.9" Medium; 70 "7" High; 87 "8.7" High; 100 "10" High 1. It replaces the vote cases of `VnListPresentationTest.theVoteAndItsColour`, which is deleted | Q6 |
@@ -52,8 +58,9 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `VnDetailsPresentationTest.thePopularity` | the same | 0 and null "0%", 1 and 149 "<1%" without a tone, 150 "1%" Medium, 1,424 "9%" Medium, 1,425 "10%" High, 11,748 "78%" High, 15,000 and 20,000 "100%" | Q2 |
 | `VnDetailsPresentationTest.theLinks` | the same | `label`, then `name`, then the host; two equal texts give " 2" on the second; `http` is kept, `ftp` and `javascript` are left out | H12 |
 | `VnDetailsPresentationTest.theImages` | the same | The cover, then the screenshots, without those that have no address; the names `v17-1.jpg` to `v17-3.jpg`; the default ratios for a null size and for a height 0; `isHidden` follows both levels | Q4 |
-| `VnDetailsViewModelTest.theAgeDecidesTheRequest` | `feature/vndetails/src/test/kotlin/org/vndba/feature/vndetails/VnDetailsViewModelTest.kt` | Age 0 and 86,399: no request. Age 86,400, age -1 and no copy: one request. With 3,600 in the configuration, 3,600 makes one | `L8-I1` |
-| `VnDetailsViewModelTest.everyStatus` | the same | `Loading` before the answer, `Content`, `NotFound` for a null answer with and without a copy, `Failed` with the title and the message of each failure. Outside `Content`, `images` is empty and `summary` null | `UI-9` |
+| `VnDetailsViewModelTest.theOpeningAndThePullRefresh` | `feature/vndetails/src/test/kotlin/org/vndba/feature/vndetails/VnDetailsViewModelTest.kt` | The opening calls `refreshDetails` once, with the age of the configuration; `onRefresh()` calls it with 0 | `L8-I1` |
+| `VnDetailsViewModelTest.aClearedCacheKeepsThePage` | the same | `Content`, then null from `observeDetails`: the status and the summary do not change, also after the state was not collected for 6 seconds of virtual time | [behaviour](behaviour.md#the-load) |
+| `VnDetailsViewModelTest.everyStatus` | the same | `Loading` before the answer, `Content`, `NotFound` for a `VnNotFoundException` with and without a copy, `Failed` with the title and the message of each failure, and `Loading` while a failure is known but the database has not answered. Outside `Content`, `images` is empty and `summary` null | `UI-9` |
 | `VnDetailsViewModelTest.aFailureKeepsTheCopy` | the same | An old copy, then each failure: `Content`, the same summary, `vndetails_outdated_message` | `L8-I3` |
 | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` | the same | Three `onRefresh()` during an open request: one call of the Repository. After its end, a new one makes a second call | `L8-I2` |
 | `VnDetailsViewModelTest.theTwoIndicators` | the same | An automatic refresh of an old copy: `isUpdating` alone. "Retry" without a copy: `Loading`, then `Content` with neither. A manual one: `isRefreshing` alone, still true after an immediate answer and false after 500 ms of virtual time | `UI-6` |
@@ -64,7 +71,7 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `VnDetailsViewModelTest.theImageIsSavedAndShared` | the same | The three messages; `sharedImage` holds the address until `onImageShared()`; `onMessageShown()` clears the message | Q8 |
 | `ImageExporterTest.aFailureIsAnExpectedFailure` | `core/media/src/test/kotlin/org/vndba/core/media/ImageExporterTest.kt` | `exporting` turns an `IOException`, a `SecurityException` and an `IllegalArgumentException` into `ImageExportException`, and lets a `CancellationException` and an `IllegalStateException` pass | `ARCH-STATE-20` |
 | `AppNavigatorTest.aCardReplacesTheDetailsOnTop` | `app/src/test/kotlin/org/vndba/app/navigation/AppNavigatorTest.kt` | List, A, then `openDetails(B)`: list, B. `openDetails(B)` again changes nothing. List, A, A2, then B: list, B | `L8-I7`, `ARCH-NAV-5` |
-| `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `ImageExporter` and `VnDetailsViewModel` with `parametersOf(VnDetailsKey(VnId(17)))` resolve without touching the disk. `fakeDao.observeCard` returns `emptyFlow()`. In `theAppModuleVerifies`, `VnDetailsKey::class` joins `extraTypes` | `QUAL-2`, `PROD-7` |
+| `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `ImageExporter` and `VnDetailsViewModel` with `parametersOf(VnDetailsKey(VnId(17)))` resolve without touching the disk. `fakeDao.observeEntry` and `fakeDetailsDao.observeBlob` return `emptyFlow()`. In `theAppModuleVerifies`, `VnDetailsKey::class` joins `extraTypes` | `QUAL-2`, `PROD-7` |
 | `VnDetailsFlowTest.aCardOpensThePageAndBackReturns` (`@MinSdkTest`) | `app/src/androidTest/kotlin/org/vndba/app/VnDetailsFlowTest.kt` | See below | `L8-I1` |
 | `VnDetailsFlowTest.theHeaderFoldsAndThePullRefreshes` (`@MinSdkTest`) | the same | See below | Q9, `UI-6` |
 | `VnDetailsFlowTest.theGalleryZoomsAndGoesBack` (`@MinSdkTest`) | the same | See below | `L8-I9`, `L8-I10` |
@@ -114,15 +121,16 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 | A description made of a spoiler only | "(spoiler)" | `PlainDescriptionTest.aSpoilerIsHidden` |
 | A spoiler that is never closed | everything after it is hidden | `PlainDescriptionTest.aSpoilerIsHidden` |
 | A new platform or language on VNDB | its code is shown | `CatalogTest.anUnknownCodeShowsItsText` |
-| The clock of the device goes back | the copy is asked again | `VnDetailsViewModelTest.theAgeDecidesTheRequest` |
-| A copy of exactly the maximal age | it is asked again | `VnDetailsViewModelTest.theAgeDecidesTheRequest` |
+| The clock of the device goes back | the copy is asked again | `VnDetailsRepositoryCacheTest.theAgeDecidesTheRequest` |
+| A copy of exactly the maximal age | it is asked again | `VnDetailsRepositoryCacheTest.theAgeDecidesTheRequest` |
+| A corrupt copy | it is reported once, deleted and asked again | `VnDetailsRepositoryCacheTest.aCorruptRowIsAMissDeletedAndReportedOnce` |
 | VNDB deleted the VN while a copy exists | "Visual novel not found" | `VnDetailsViewModelTest.everyStatus` |
 | A pull during the automatic refresh | ignored, the bar stays | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` |
 | The page is left during the request | the request is cancelled, nothing is reported | `VnDetailsViewModelTest.onlyAnUnexpectedFailureIsReported` |
 | The same card tapped twice fast | one page | `AppNavigatorTest.aCardReplacesTheDetailsOnTop` |
-| A synchronisation removes the VN while its page is open | the panel says "Not in your list" | `VnListDaoTest.observeCardFollowsOneEntry` |
+| A synchronisation removes the VN while its page is open | the panel says "Not in your list" | `VnListDaoTest.observeEntryFollowsOneEntry` |
 | A refresh gives fewer images while the gallery shows the last one | the gallery and the carousel go to the last image that exists; without an image, the gallery closes | none: accepted, a pager holds its page inside its count, and the gallery is composed only while `images` is not empty |
-| A logout with the page open | the page stays, the panel invites to log in | `VnDetailsFlowTest.thePanelFollowsTheSession` |
+| A logout with the page open | the page stays although its copy is erased, the panel invites to log in | `VnDetailsViewModelTest.aClearedCacheKeepsThePage` and `VnDetailsFlowTest.thePanelFollowsTheSession` |
 | The storage is full, or the document cannot be written | "The image could not be saved", and the empty document is deleted | `ImageExporterTest.aFailureIsAnExpectedFailure`, the deletion being accepted without a test |
 | The user leaves the system screen without a choice | nothing | none: accepted, a null result has one branch |
 | Android ends the process behind the system screen | the gallery is open on the same image, and the image is saved | none: accepted, every value it needs is in `rememberSaveable` |
@@ -152,7 +160,7 @@ The method is the one of lot L3: 30 warm-up runs then 100 measured runs, median 
 
 | Measurement | Method | Threshold | Replayed in step |
 |---|---|---|---|
-| M1, the measurement M5 of lot L3 | `writeCharacters`, then `readCharacters`, of a VN with 80 characters through `VnDetailsDatabaseDataSource`, as defined in [L3](../L3/tests.md#measurements) | p95 of 100 ms for each | 7 |
+| M1, the measurement M5 of lot L3 | `writeCharacters`, then the first value of `observeCharacters`, of a VN with 80 characters through `VnDetailsDatabaseDataSource`, as defined in [L3](../L3/tests.md#measurements) | p95 of 100 ms for each | 7 |
 
 ## Gates
 | Gate | Check | Fallback |
