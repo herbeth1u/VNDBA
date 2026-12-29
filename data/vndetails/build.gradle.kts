@@ -7,9 +7,10 @@ plugins {
 }
 
 dependencies {
-    // `implementation`: `AppDispatchers` and `ErrorReporter` are constructor parameters of an internal class.
+    // `implementation`: `AppDispatchers` is a parameter of an internal constructor.
     implementation(projects.core.common)
-    implementation(projects.core.logging)
+    // `api`: `ExpectedFailure` is a supertype of the public `VnNotFoundException`.
+    api(projects.core.logging)
     // `api`: `VnId`, `Page` and the other shared types are in the public signatures, and a feature reaches them
     // through this line only (ARCH-DEP-10).
     api(projects.support.vndbmodel)

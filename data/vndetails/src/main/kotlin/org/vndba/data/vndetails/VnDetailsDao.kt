@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 @Suppress("TooManyFunctions") // One DAO, one transaction per use case: the queries are the building blocks.
@@ -16,6 +17,16 @@ interface VnDetailsDao {
         vnId: Int,
         section: Int,
     ): VnDetailsBlobEntity?
+
+    /** The same row as [blob]. A cold flow that emits again after every write to the table, also for another VN. */
+    @Query(
+        "SELECT vn_id, section, format, layout_hash, fetched_at, body FROM vn_details_blob " +
+            "WHERE vn_id = :vnId AND section = :section",
+    )
+    fun observeBlob(
+        vnId: Int,
+        section: Int,
+    ): Flow<VnDetailsBlobEntity?>
 
     @Upsert suspend fun upsertBlob(blob: VnDetailsBlobEntity)
 

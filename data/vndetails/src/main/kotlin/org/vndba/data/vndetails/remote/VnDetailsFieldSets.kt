@@ -5,7 +5,7 @@ import org.vndba.support.vndbclient.fieldSetOf
 
 // The field sets of the details of a VN (`API-FLD-1`). None selects the `vns` or `tags` of a related entity
 // (`API-CLI-7`). Each constant lives here because this module makes the query; no set is shared with another module.
-// `VN_SUMMARY` has no `popularity`: whether it keeps it is a question of lot L8.
+// `VN_SUMMARY` does not select `popularity`, which the app computes from `votecount` (`API-FLD-7`, ADR 0036).
 
 internal val VN_SUMMARY: FieldSet =
     fieldSetOf(

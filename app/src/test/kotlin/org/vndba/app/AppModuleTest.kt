@@ -125,6 +125,11 @@ class AppModuleTest {
                 section: Int,
             ): VnDetailsBlobEntity? = unsupported()
 
+            override fun observeBlob(
+                vnId: Int,
+                section: Int,
+            ): Flow<VnDetailsBlobEntity?> = emptyFlow()
+
             override suspend fun upsertBlob(blob: VnDetailsBlobEntity) = unsupported()
 
             override suspend fun upsertAccess(access: VnDetailsAccessEntity) = unsupported()

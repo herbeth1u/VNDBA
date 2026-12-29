@@ -1,11 +1,13 @@
 package org.vndba.data.vndetails.database
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.vndba.data.vndetails.VnDetailsBlobEntity
 import org.vndba.data.vndetails.VnDetailsDao
-import org.vndba.data.vndetails.model.Cached
 import org.vndba.data.vndetails.model.VnCharacter
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnRelease
@@ -36,7 +38,7 @@ internal const val LAYOUT_HASH_LENGTH: Int = 16
  * The database source of this module (ARCH-MOD-4, ARCH-MOD-12). It takes and returns models, converts them to records,
  * JSON text and gzip bytes and back, and never sees a DTO or a JSON tree of the API (ARCH-DATA-16).
  */
-@Suppress("TooManyFunctions") // Three sections, each read and written: the functions are the contract.
+@Suppress("TooManyFunctions") // Three sections, each observed and written: the functions are the contract.
 internal class VnDetailsDatabaseDataSource(
     private val dao: VnDetailsDao,
     private val clock: Clock,
@@ -45,33 +47,47 @@ internal class VnDetailsDatabaseDataSource(
     private val releasesSerializer = ListSerializer(VnReleaseRecord.serializer())
 
     /**
-     * The stored section, or null when there is no row or when its `format` or `layout_hash` differs from the current
-     * ones. Throws [CorruptDetailsCacheException] when a row that matches cannot be read.
+     * The stored section. Null without a row, with another `format` or `layout_hash`, or with a corrupt body. A cold
+     * flow that emits only when the section changes.
      */
-    suspend fun readDetails(id: VnId): Cached<VnDetails>? =
-        read(id, DetailsSection.Details, VnDetailsRecord.serializer()) { it.toModel() }
+    fun observeDetails(id: VnId): Flow<VnDetails?> = observe(id, DetailsSection.Details, ::decodeDetails)
 
-    suspend fun readCharacters(id: VnId): Cached<List<VnCharacter>>? =
-        read(id, DetailsSection.Characters, charactersSerializer) { records -> records.map { it.toModel() } }
+    fun observeCharacters(id: VnId): Flow<List<VnCharacter>?> =
+        observe(id, DetailsSection.Characters, ::decodeCharacters)
 
-    suspend fun readReleases(id: VnId): Cached<List<VnRelease>>? =
-        read(id, DetailsSection.Releases, releasesSerializer) { records -> records.map { it.toModel() } }
+    fun observeReleases(id: VnId): Flow<List<VnRelease>?> = observe(id, DetailsSection.Releases, ::decodeReleases)
 
-    /** Stores the section and returns the time of the write, truncated to the second. */
+    /**
+     * The time of the fetch of a section that can be read, or null when a new fetch is needed. It decodes the body, and
+     * throws [CorruptDetailsCacheException] when a row that matches cannot be read.
+     */
+    suspend fun fetchedAt(
+        id: VnId,
+        section: DetailsSection,
+    ): Instant? {
+        val row = dao.blob(id.number, section.code)?.takeIf { it.isCurrent(section) } ?: return null
+        when (section) {
+            DetailsSection.Details -> decode(id, section, row, ::decodeDetails)
+            DetailsSection.Characters -> decode(id, section, row, ::decodeCharacters)
+            DetailsSection.Releases -> decode(id, section, row, ::decodeReleases)
+        }
+        return Instant.ofEpochSecond(row.fetchedAt)
+    }
+
     suspend fun writeDetails(
         id: VnId,
         details: VnDetails,
-    ): Instant = write(id, DetailsSection.Details, VnDetailsRecord.serializer(), details.toRecord())
+    ) = write(id, DetailsSection.Details, VnDetailsRecord.serializer(), details.toRecord())
 
     suspend fun writeCharacters(
         id: VnId,
         characters: List<VnCharacter>,
-    ): Instant = write(id, DetailsSection.Characters, charactersSerializer, characters.map { it.toRecord() })
+    ) = write(id, DetailsSection.Characters, charactersSerializer, characters.map { it.toRecord() })
 
     suspend fun writeReleases(
         id: VnId,
         releases: List<VnRelease>,
-    ): Instant = write(id, DetailsSection.Releases, releasesSerializer, releases.map { it.toRecord() })
+    ) = write(id, DetailsSection.Releases, releasesSerializer, releases.map { it.toRecord() })
 
     /** Sets the last access of the VN to `clock.millis()`; nothing happens for a VN without a row. */
     suspend fun touch(id: VnId) = dao.touch(id.number, clock.millis())
@@ -83,32 +99,54 @@ internal class VnDetailsDatabaseDataSource(
 
     suspend fun clearAll() = dao.clearAll()
 
-    private suspend fun <R, T> read(
+    private fun decodeDetails(json: String): VnDetails =
+        Json.decodeFromString(VnDetailsRecord.serializer(), json).toModel()
+
+    private fun decodeCharacters(json: String): List<VnCharacter> =
+        Json.decodeFromString(charactersSerializer, json).map { it.toModel() }
+
+    private fun decodeReleases(json: String): List<VnRelease> =
+        Json.decodeFromString(releasesSerializer, json).map { it.toModel() }
+
+    // A write to the row of another VN runs the query again: `distinctUntilChanged` keeps it silent.
+    private fun <T : Any> observe(
         id: VnId,
         section: DetailsSection,
-        serializer: KSerializer<R>,
-        toModel: (R) -> T,
-    ): Cached<T>? {
-        val layoutHash = VnDetailsBlobCodec.layoutHash(section)
-        // A row of another format or layout is a miss, and stays until the next refresh replaces it.
-        return dao
-            .blob(id.number, section.code)
-            ?.takeIf { it.format == DETAILS_BLOB_FORMAT && it.layoutHash == layoutHash }
-            ?.let { Cached(decode(id, section, it, serializer, toModel), Instant.ofEpochSecond(it.fetchedAt)) }
-    }
+        decodeBody: (String) -> T,
+    ): Flow<T?> =
+        dao
+            .observeBlob(id.number, section.code)
+            .map { row -> row?.takeIf { it.isCurrent(section) }?.let { decodeOrNull(id, section, it, decodeBody) } }
+            .distinctUntilChanged()
+
+    /** A row of another format or layout is a miss, and stays until the next refresh replaces it. */
+    private fun VnDetailsBlobEntity.isCurrent(section: DetailsSection): Boolean =
+        format == DETAILS_BLOB_FORMAT && layoutHash == VnDetailsBlobCodec.layoutHash(section)
+
+    /** The refresh that each opening makes reports a corrupt row and deletes it: the flow stays silent about it. */
+    private fun <T : Any> decodeOrNull(
+        id: VnId,
+        section: DetailsSection,
+        row: VnDetailsBlobEntity,
+        decodeBody: (String) -> T,
+    ): T? =
+        try {
+            decode(id, section, row, decodeBody)
+        } catch (_: CorruptDetailsCacheException) {
+            null
+        }
 
     // `SerializationException` and the check of `VnId` are `IllegalArgumentException`s; a gunzip error is an
     // `IOException`. The cause and the body stay out of the exception (`SEC-6`).
     @Suppress("SwallowedException")
-    private fun <R, T> decode(
+    private fun <T> decode(
         id: VnId,
         section: DetailsSection,
         row: VnDetailsBlobEntity,
-        serializer: KSerializer<R>,
-        toModel: (R) -> T,
+        decodeBody: (String) -> T,
     ): T =
         try {
-            toModel(Json.decodeFromString(serializer, VnDetailsBlobCodec.decode(row.body)))
+            decodeBody(VnDetailsBlobCodec.decode(row.body))
         } catch (_: IOException) {
             throw CorruptDetailsCacheException(id, section)
         } catch (_: IllegalArgumentException) {
@@ -120,7 +158,7 @@ internal class VnDetailsDatabaseDataSource(
         section: DetailsSection,
         serializer: KSerializer<R>,
         record: R,
-    ): Instant {
+    ) {
         val now = clock.instant()
         val blob =
             VnDetailsBlobEntity(
@@ -132,6 +170,5 @@ internal class VnDetailsDatabaseDataSource(
                 body = VnDetailsBlobCodec.encode(Json.encodeToString(serializer, record)),
             )
         dao.store(blob, now.toEpochMilli(), DETAILS_CACHE_CEILING)
-        return Instant.ofEpochSecond(now.epochSecond)
     }
 }
