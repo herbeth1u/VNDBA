@@ -80,12 +80,11 @@ The libraries added are `coil-compose` and `coil-network-okhttp` 3.7.0, validate
 - Another Back handler becomes the last one added, and Back leaves the app with the panel expanded: the same test fails.
 - A list of 3,000 entries is slow to prepare on an old device: M1 to M4 say it, and the owner decides.
 - The host of the images answers with a redirect one day: the client follows none, the covers stay empty, and the app keeps working. The remedy is a parameter of `createOkHttpClient`.
-- The instrumented tests fail because the button of the debug build has moved over a control: the failing tap is made at 10 % of the width of its node, as `scrollAndClick` does.
 
 ## Stop conditions
 Stop and ask the owner if: a module or a library outside the table above is needed; the scanner of the release APK reports Coil; a rule of `AGENTS.md` blocks a step; an image and the text differ on something that the text does not decide; the gestures of Q12 cannot be reproduced with the pseudo-code; one of M1 to M4 is above its threshold.
 
 ## Open points
 - Deferred to L8: what does a tap on a card open? Until then: `VnListContent` gives no `onClick`, so the card is not clickable and has no ripple.
-- Deferred to L8: when does the button of the debug build that opens a sample detail disappear? With the first real details, in lot L8, whose scope in [lots](../../process/lots.md#l8---vn-details-core) names the files to delete. Until then: the button stays, 88 dp above the bottom.
+- Deferred to L8: when does the button of the debug build that opens a sample detail disappear? With the first real details, in lot L8, whose scope in [lots](../../process/lots.md#l8---vn-details-core) names the files to delete. Until then: the button is hidden (errata E12).
 - Deferred to L16: how does a hardware keyboard move between the list and the panel, and do the coloured chips need a higher contrast? Until then: the default focus order of Compose, and the colours of [behaviour](behaviour.md#the-card).

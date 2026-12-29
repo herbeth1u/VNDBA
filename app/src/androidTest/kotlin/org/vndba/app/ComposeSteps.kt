@@ -2,23 +2,20 @@ package org.vndba.app
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import org.vndba.core.uitesting.waitFor
 
-/**
- * For a button of a screen that scrolls. It taps the left end: on a small screen the button "Open sample
- * detail" of the debug build covers the centre of a button at the bottom. The generic steps are in `:core:uitesting`.
- */
+/** For a node of a screen that scrolls. The generic steps are in `:core:uitesting`. */
 internal fun ComposeTestRule.scrollAndClick(matcher: SemanticsMatcher) {
     waitFor(matcher)
-    onNode(matcher).performScrollTo().performTouchInput { click(percentOffset(0.1f, 0.5f)) }
+    onNode(matcher).performScrollTo().performClick()
 }
 
 /**
