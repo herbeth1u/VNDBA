@@ -1,10 +1,13 @@
 package org.vndba.app
 
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -120,6 +123,21 @@ class SyncFlowTest {
         compose.onNode(list).performScrollToIndex(0)
         compose.waitForDisplayed(hasText("Limited access"))
         compose.waitForDisplayed(hasText("No connection"))
+    }
+
+    /** Nothing but a tap gives the focus to the field, so the keyboard stays closed. */
+    @Test
+    fun aRotationDoesNotFocusTheFilterField() {
+        startWithASynchronisedList()
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
+
+        compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        }
+        compose.waitFor(hasText("250 visual novels found"))
+
+        compose.onNode(hasSetTextAction()).assertIsNotFocused()
     }
 
     /** The button is not tapped: the browser is outside the app. */

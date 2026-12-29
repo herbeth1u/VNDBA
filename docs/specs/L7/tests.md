@@ -74,6 +74,7 @@ In `VnListViewModelTest`, `VnListRepository` is mocked over `MutableStateFlow`s 
 | `FilterFieldScrollTest.theTopOfTheListShowsTheField` | the same | At -200, `topItemScroll` 0 gives 0, 40 gives -40 and 300 gives -200. After 0, the next scroll of -10 starts from 0 | Q18 |
 | `FilterFieldScrollTest.showBringsTheFieldBack` | the same | At -200, `show()` gives 0. With `travelPx` 0, no scroll moves the field | Q18 |
 | `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `VnListCriteriaRepository` resolves in the two graph tests. `fakeDao.observeCards()` and `observeLabels()` return `emptyFlow()`. The comment of `theAppModuleVerifies` says five DataStores | `QUAL-2`, `PROD-7` |
+| `SyncFlowTest.aRotationDoesNotFocusTheFilterField` | `app/src/androidTest/kotlin/org/vndba/app/SyncFlowTest.kt` | After a rotation to landscape, without a touch, the filter field is not focused | `L7-I10`, `ARCH-NAV-14` |
 | `VnListFlowTest.theTextThenThePanelFilterTheList` (`@MinSdkTest`) | `app/src/androidTest/kotlin/org/vndba/app/VnListFlowTest.kt` | See below | `L7-I2` |
 | `VnListFlowTest.theSortAndTheFiltersSurviveARestart` (`@MinSdkTest`) | the same | See below | `L7-I3` |
 | `VnListFlowTest.theKeyboardStaysClosedAtLaunch` (`@MinSdkTest`) | the same | See below | `L7-I10` |
@@ -87,7 +88,7 @@ The rules are `SessionTestRule` 0, `PreferencesTestRule` 1, `ConsentTestRule` 2,
 3. `theKeyboardStaysClosedAtLaunch`. Once "30 visual novels found" is shown, the field is not focused (`assertIsNotFocused()`), and `ViewCompat.getRootWindowInsets(decorView).isVisible(WindowInsetsCompat.Type.ime())` is false. After `scenario.recreate()`, the same.
 4. `anExpiredSessionShowsItsBannerAboveTheList`. Once the list is shown, `FakeVndb.isTokenRejected` becomes true and the test calls `pull()`, moved from `SyncFlowTest` to `ComposeSteps.kt`. "Your token was rejected", "Log in again" and "30 visual novels found" are shown together. A second pull does nothing: no indicator appears. A tap on "Log in again" shows the field "VNDB token".
 
-`SyncFlowTest` keeps its five tests, with these changes:
+`SyncFlowTest` keeps its five tests and gains `aRotationDoesNotFocusTheFilterField` (errata E13): once the list is shown, the window turns to landscape, and the field is not focused. The other changes:
 - `ListCriteriaTestRule` is added, order 2.
 - "250 visual novels" becomes "250 visual novels found", and the same for 249 and 200.
 - The wait for "Last synchronised" becomes a wait on the Repository: `runBlocking { withTimeout(TIMEOUT_MILLIS) { vnListRepository.syncState.first { !it.isSyncing && it.lastSyncedAt != null } } }`, the Repository coming from `GlobalContext`.
