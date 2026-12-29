@@ -225,14 +225,10 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 **Specification.** [docs/specs/L8/](../specs/L8/README.md).
 **Scope.** Carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download through `CreateDocument`, share through `FileProvider`), Summary (titles, platforms, languages, bubbles, External links), the TTL cache and pull-to-refresh, offline behaviour, and the "Edit your lists" panel in read mode. The sample detail of the debug build and its button "Open sample detail" are deleted, because the real details replace them: both `DebugShell.kt` files of `:app` (`app/src/debug` and `app/src/release`) and their two calls in `AppShell.kt`.
 **UI reference.** Images 04, 05, 10 and 11 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
-**Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:designsystem`.
+**Modules touched.** `:feature:vndetails` (new), `:data:config`, `:data:vnlist`, `:domain:vndetails` (new), `:data:vndetails`, `:support:vndbmodel`, `:domain:designsystem`, `:domain:web`, `:core:common`, `:core:ui`, `:core:media`, `:feature:vnlist`, `:app`.
 **Needs.** L7.
 
-**To specify before starting.**
-- The "popularity %" bubble, since the `popularity` field is deprecated.
-- The cache budget.
-- Where the closed "Edit your lists" panel sits relative to the bottom bar, and to the rail and the two panes from 600 dp.
-- The navigation key and its `parametersOf` (`ARCH-STATE-10`, [ADR 0007](../decisions/0007-viewmodel-creation-with-koin-and-parametersof.md)).
+**To specify before starting.** Specified in [docs/specs/L8](../specs/L8/README.md).
 
 **Acceptance criteria.** One request for the details of a VN (`API-CLI-8`). Details are cached for 24 hours and revalidated when the page opens ([client rules](../api/client-rules.md)). Pull-to-refresh. Offline shows the cached copy (`API-CLI-11`). No storage permission (`SEC-11`).
 **Tests required.** ViewModel tests with a key; cache TTL; previews; offline.
@@ -276,7 +272,7 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 **Known risks.** The `genres` list comes from remote config, with a local default (`PREF-1`).
 
 ## L10 - List editing
-**Scope.** The "Edit your lists" panel with notes, status, wishlist, vote (integer or decimal) and labels. `PATCH` and `DELETE`, online only. Virtual labels 0 and 7 cannot be edited. See [list editing](../api/list-editing.md).
+**Scope.** The "Edit your lists" panel with notes, status, wishlist, vote (integer or decimal) and labels. `PATCH` and `DELETE`, online only. Virtual labels 0 and 7 cannot be edited. See [list editing](../api/list-editing.md). The controls exist since lot L8, inactive, and the rules of "Exact vote" are decided in the [L8 specification](../specs/L8/behaviour.md#the-panel-edit-your-lists).
 **UI reference.** Images 05 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:vndetails`, `:data:vnlist`.
 **Needs.** L9.
@@ -287,6 +283,8 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 - Whether the local update uses the request values or a re-read of the entry.
 - Whether the app enforces the exclusivity of Playing, Finished, Stalled and Dropped as the website does (the API does not).
 - The behaviour listed under "To verify in lot L10" in [list editing](../api/list-editing.md), run on the test account.
+- How a vote is removed: "Exact vote" has no cross.
+- What the minus and plus buttons do without a vote and at the bounds of the vote.
 
 **Acceptance criteria.** Editing is disabled offline and in read-only mode (`API-EDIT-2`). Each integration test restores the original state, deletes only what it created and never empties the account (`SEC-7`, `API-EDIT-4`).
 **Tests required.** Integration tests with `VNDB_TOKEN` on the test account, outside CI; ViewModel tests for disabled states.
