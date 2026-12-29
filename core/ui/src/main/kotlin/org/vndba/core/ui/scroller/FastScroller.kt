@@ -1,4 +1,4 @@
-package org.vndba.domain.designsystem.scroller
+package org.vndba.core.ui.scroller
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -42,7 +42,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.vndba.domain.designsystem.R
+import org.vndba.core.ui.R
 import kotlin.time.Duration.Companion.milliseconds
 
 internal val ThumbTouchSize = 48.dp
@@ -179,7 +179,7 @@ private fun Thumb(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
-    val description = stringResource(R.string.ds_scroll_position)
+    val description = stringResource(R.string.ui_scroll_position)
     val alpha by animateFloatAsState(targetValue = if (shown) 1f else 0f, label = "fastScrollerAlpha")
     Box(
         modifier =

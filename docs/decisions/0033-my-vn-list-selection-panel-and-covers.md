@@ -1,7 +1,7 @@
 # ADR 0033: The selection of My VN list lives in its own file, and the list is drawn behind its field
 
 Purpose: record how My VN list is sorted, filtered and shown, where the choice of the user is stored, how a cover is loaded and blurred, and which components the later lots reuse.
-Status: Accepted. Amends [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) and [0027](0027-list-synchronisation-by-a-full-read.md). Amended 2026-12-29 (the colours of the header of the panel, the height of the fade)
+Status: Accepted. Amends [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) and [0027](0027-list-synchronisation-by-a-full-read.md). Amended 2026-12-29 (the colours of the header of the panel, the height of the fade). Amended by [0035](0035-generic-compose-code-in-core-ui.md)
 Date: 2026-12-28
 
 ## Context
@@ -44,7 +44,7 @@ Status: Decided, by the merge of the specification, for the choices of the archi
 - The typed text is derived with `snapshotFlow`, without a debounce, and combined with the list that is already sorted.
 - `:core:media` is created. It holds the image loader, with its own `OkHttpClient`, and `NetworkImage`. No type of Coil is visible outside it.
 - A blurred cover is decoded on 10 x 15 pixels and enlarged, on every version of Android. It never exists in detail on the screen or in the memory cache.
-- `VnCard` and `FloatingPanel` are in `:domain:designsystem`, because the lots L8 and L11 reuse them.
+- `VnCard` is in `:domain:designsystem` and `FloatingPanel` in `:core:ui`, because the lots L8 and L11 reuse them. The panel was in `:domain:designsystem` until [ADR 0035](0035-generic-compose-code-in-core-ui.md).
 - An expired session never hides a local list: its banner is above the cards, without the other banners and without the pull gesture.
 - The number of entries and the time of the last synchronisation of lot L5 leave the screen. The header of the panel gives the count, and the failure banner says how old the list is.
 

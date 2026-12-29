@@ -18,6 +18,7 @@ dependencies {
     implementation(projects.data.preferences)
     implementation(projects.core.common)
     implementation(projects.core.logging)
+    implementation(projects.core.ui)
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.compose.material3.adaptive.navigation3)

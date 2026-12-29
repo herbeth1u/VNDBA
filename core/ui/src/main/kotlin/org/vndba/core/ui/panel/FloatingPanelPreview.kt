@@ -1,4 +1,4 @@
-package org.vndba.domain.designsystem.panel
+package org.vndba.core.ui.panel
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.vndba.domain.designsystem.preview.PreviewSurface
+import org.vndba.core.ui.preview.PreviewSurface
 
 @Composable
 private fun PreviewPanel(
@@ -42,7 +42,7 @@ private fun PreviewPanel(
 private fun PreviewSummary(isStacked: Boolean) {
     val typography = MaterialTheme.typography
     Column(horizontalAlignment = if (isStacked) Alignment.Start else Alignment.End) {
-        Text(text = "48 visual novels found", style = if (isStacked) typography.bodySmall else typography.bodyLarge)
+        Text(text = "48 items found", style = if (isStacked) typography.bodySmall else typography.bodyLarge)
         Text(text = "4 active filters", style = typography.bodySmall)
     }
 }

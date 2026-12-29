@@ -1,4 +1,4 @@
-package org.vndba.domain.designsystem.loading
+package org.vndba.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import org.vndba.domain.designsystem.preview.PreviewSurface
+import org.vndba.core.ui.preview.PreviewSurface
 
 /**
  * A linear loading bar across the width it is given. It is determinate when [progress] is set (a value from 0 to 1,

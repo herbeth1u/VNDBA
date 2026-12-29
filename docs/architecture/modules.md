@@ -12,7 +12,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-MOD-4 | Every `:data` module contains a Repository and a DataSource. | Decided |
 | ARCH-MOD-5 | `/authinfo` (profile, login, permissions) lives in `:data:session`. `/stats` lives in `:data:stats`. There is no catch-all `:data:vndb` module. | Decided |
 | ARCH-MOD-6 | A `:support` module is created only when two or more `:data` modules need the same VNDB-specific logic. Until then, a simple `:data -> :data` dependency is used. One concern per `:support` module (no catch-all), never a Repository, never Room. A `:support` module depends only on `:core` and other `:support` modules, and only `:data` modules and other `:support` modules may depend on it (`:app`, `:feature` and `:domain` never declare a dependency on one; see `ARCH-DEP-10`). The one exception: a `:data` module exposes `:support:vndbmodel` with `api`, so the modules above it see that vocabulary module transitively and only it ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). | Decided |
-| ARCH-MOD-7 | The design system (theme, components, fast scroller, empty / error / loading states, Explore previews) is `:domain:designsystem`. The BBCode description parser is `:domain:descriptionparser`, pure JVM. | Decided |
+| ARCH-MOD-7 | The design system (theme, icons, cards, components of VNDBA, empty / error / loading states, Explore previews) is `:domain:designsystem`. A Compose component that another app could use is in `:core:ui` ([ADR 0035](../decisions/0035-generic-compose-code-in-core-ui.md)). The BBCode description parser is `:domain:descriptionparser`, pure JVM. | Decided |
 | ARCH-MOD-8 | Features never depend on each other. A feature exposes its navigation entries and receives navigation callbacks. `:app` wires them. | Decided |
 | ARCH-MOD-9 | Koin: one Koin module per Gradle module, built with `module { includes(...) }` for what it needs, ViewModels with `viewModelOf(::X)`. `:app` includes only the top-level modules. No Koin annotations, no `koin-compose-navigation3`. | Decided |
 | ARCH-MOD-10 | Pure JVM modules are preferred. A module is an Android library only when it needs Android APIs. | Decided |
@@ -30,7 +30,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :feature:vnlist  :feature:vndetails  :feature:search  :feature:explore
 :feature:rankings  :feature:statistics  :feature:recommendations
 :feature:settings  :feature:preferences  :feature:login  :feature:welcome
-:domain:designsystem         theme, components, fast scroller, empty/error/loading states, Explore previews
+:domain:designsystem         theme, icons, cards, components of VNDBA, empty/error/loading states, Explore previews
 :domain:descriptionparser    use case parsing the VNDB BBCode (pure JVM)
 :domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs), AppTelemetrySettings
 :domain:session              LogInUseCase and LogOutUseCase (pure JVM)
@@ -51,6 +51,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :core:info                   AppInfo (isDebug, versions, device, private directories), implemented in :app
 :core:logging                ErrorReporter, ExpectedFailure and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
 :core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
+:core:ui                     generic Compose code: FloatingPanel, FastScroller, LoadingBar, CardShell, withoutAutoFocus (Android)
 :core:testing                fakes and helpers of the unit tests, generic (test code only)
 :core:uitesting              helpers of the instrumented Compose tests and the annotation MinSdkTest, generic (Android, test code only)
 ```
@@ -67,7 +68,7 @@ Note on the VNDB client (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two
 | `:domain:x` | Design system, use cases, parsers | Room, network calls |
 | `:data:x` | `XRepository`, `XDataSource`, the DTOs and field sets of its queries, its Room entities and DAOs, its DataStore | The `@Database` class, anything of another `:data` module's tables, a UI type |
 | `:support:x` | One VNDB-specific concern shared by several `:data` (for example the protocol, the shared identifiers) | A Repository, Room, UI |
-| `:core:x` | Generic network client, utilities, logging | Any type or package named after VNDB, VNDBA or VN |
+| `:core:x` | Generic network client, utilities, logging, generic Compose components | Any type or package named after VNDB, VNDBA or VN |
 
 ## What every `:data` module must have
 - A DataSource that talks to one source (network, database or DataStore) and a Repository that exposes it.

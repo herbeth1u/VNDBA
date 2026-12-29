@@ -371,7 +371,7 @@ The key of the memory cache keeps the two versions apart. `Modifier.blur` is not
 
 ### The floating panel
 Sizes:
-- The header: the background is `primary`, the text and the icon are `onPrimary`, in every theme. Top corners of 12 dp, padding 12 dp by 4 dp, `heightIn(min = 64.dp)`. The chevron `AppIcon.ExpandMore`, 24 dp, points down when the panel is expanded and up when it is collapsed (rotation of 180 degrees, animated with `animateFloatAsState`). 8 dp after it, the title in `bodyLarge` bold.
+- The header: the background is `primary`, the text and the icon are `onPrimary`, in every theme. Top corners of 12 dp, padding 12 dp by 4 dp, `heightIn(min = 64.dp)`. The chevron `ui_ic_expand_more`, 24 dp, points down when the panel is expanded and up when it is collapsed (rotation of 180 degrees, animated with `animateFloatAsState`). 8 dp after it, the title in `bodyLarge` bold.
 - The summary: the count in `bodyLarge` and the active filters in `bodySmall`, aligned to the end. In a stacked header, it goes under the title, at the start, with the count in `bodySmall`.
 - The content: `surfaceContainer`, padding 12 dp, gaps of 6 dp, with a vertical scroll. Its height is the smaller of its own height, 60 % of the height of the pane, and `maxHeight` minus the header, never below 0.
 - `bottomInset` is a `surfaceContainer` area below the content that does not move.

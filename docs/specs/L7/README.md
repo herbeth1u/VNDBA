@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-28
 ## Identification
 - Needs: L5, merged. It also builds on L1, L3, L4, L6 and LT, all merged. Base: `v5`.
 - Consumes: the list and its pure functions, the synchronisation state, the session, the preferences and the design system. The table is in [contracts](contracts.md#consumes).
-- Exposes: `NetworkImage`, `VnCard`, `VnCardPlaceholder`, `FloatingPanel`, `VnListCriteriaRepository`, `voteChip`, three icons and `ListCriteriaTestRule`. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `NetworkImage`, `VnCard`, `VnCardPlaceholder`, `FloatingPanel`, `VnListCriteriaRepository`, `voteChip`, two icons, `withoutAutoFocus` and `ListCriteriaTestRule`. The signatures are in [contracts](contracts.md#exposes).
 - Risk: medium. The gestures of the panel share the finger with the scroll of its content: a prototype proves them, and an instrumented test replays them.
 
 ## Scope
@@ -29,9 +29,11 @@ Out:
 |---|---|---|
 | `:core:media` (new, Android) | everything | `:core:network` |
 | `:data:vnlist` | the order, the chips, the stored selection | adds `:data:preferences`, `:core:info`, `:core:logging` |
-| `:domain:designsystem` | the card, the panel, the icons, the field | adds `:core:media` |
-| `:feature:vnlist` | the screen | adds `:data:preferences` |
-| `:app` | the image loader, the debug button, the tests | adds `:core:media` |
+| `:core:ui` (new, Android) | the panel, and the generic code moved to it in step 5 ([errata](errata.md), E14) | none |
+| `:domain:designsystem` | the card, the icons, the field | adds `:core:media` and `:core:ui` |
+| `:feature:vnlist` | the screen | adds `:data:preferences` and `:core:ui` |
+| `:feature:login`, `:feature:preferences` | the import of `LoadingBar` | adds `:core:ui` |
+| `:app` | the image loader, the debug button, the tests | adds `:core:media` and `:core:ui` |
 
 The libraries added are `coil-compose` and `coil-network-okhttp` 3.7.0, validated in [dependencies](../../architecture/dependencies.md). `androidx.datastore.preferences` and `androidx.activity.compose`, already in the catalog, reach one more module each. Any other module or library: stop.
 

@@ -17,6 +17,7 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.logging)
     implementation(projects.core.network)
+    implementation(projects.core.ui)
 
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.kotlinx.coroutines.core)

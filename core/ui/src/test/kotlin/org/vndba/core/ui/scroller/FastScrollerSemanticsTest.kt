@@ -1,4 +1,4 @@
-package org.vndba.domain.designsystem.scroller
+package org.vndba.core.ui.scroller
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties

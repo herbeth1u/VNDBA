@@ -1,4 +1,4 @@
-package org.vndba.domain.designsystem.components
+package org.vndba.core.ui.components
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
@@ -8,11 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import org.vndba.domain.designsystem.preview.PreviewSurface
+import org.vndba.core.ui.preview.PreviewSurface
 
 /**
- * The container of a card: shape, colour and elevation of the theme, and an optional click. It has no content design:
- * the card of a visual novel is `VnCard`.
+ * The container of a card: shape, colour and elevation of the theme, and an optional click. It has no content design.
  */
 @Composable
 fun CardShell(

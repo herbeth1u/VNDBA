@@ -1,4 +1,4 @@
-package org.vndba.domain.designsystem.panel
+package org.vndba.core.ui.panel
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -58,6 +58,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -68,8 +69,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import org.vndba.domain.designsystem.R
-import org.vndba.domain.designsystem.icons.AppIcon
+import org.vndba.core.ui.R
 import kotlin.math.roundToInt
 
 /** Below this width of the panel, multiplied by the font scale, the summary goes under the title. */
@@ -198,7 +198,7 @@ private fun PanelHeader(
 ) {
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
-    val position = stringResource(if (state.isExpanded) R.string.ds_panel_expanded else R.string.ds_panel_collapsed)
+    val position = stringResource(if (state.isExpanded) R.string.ui_panel_expanded else R.string.ui_panel_collapsed)
     CompositionLocalProvider(LocalContentColor provides scheme.onPrimary) {
         Row(
             modifier =
@@ -247,7 +247,7 @@ private fun PanelTitle(
 private fun PanelChevron(isExpanded: Boolean) {
     val rotation by animateFloatAsState(if (isExpanded) 0f else HALF_TURN_DEGREES, label = "panelChevron")
     Icon(
-        painter = AppIcon.ExpandMore.painter(),
+        painter = painterResource(R.drawable.ui_ic_expand_more),
         contentDescription = null,
         modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = rotation },
     )

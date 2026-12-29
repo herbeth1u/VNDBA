@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-28
 ## Consumes
 | Source lot | Contract used | Where it is defined |
 |---|---|---|
-| L1 | `SearchField`, `CardShell`, `StatusBanner`, `EmptyState`, `AppIcon`, `UiText`, `FastScroller` | [ui-principles](../../product/ui-principles.md#fast-scroller) and `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem` |
+| L1 | `SearchField`, `StatusBanner`, `EmptyState`, `AppIcon`, `UiText`; `CardShell` and `FastScroller`, in `:core:ui` since step 5 | [ui-principles](../../product/ui-principles.md#fast-scroller), `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem` and `core/ui/src/main/kotlin/org/vndba/core/ui` |
 | L2 | `createOkHttpClient` | [L2, block 1](../L2/contracts.md#1-generic-http-client-corenetwork) |
 | L3 | `VnListCard`, `VnListCriteria`, `applyCriteria`, `TextFilter`, `filterByText`, `VnListRepository.observeCards`, `observeLabels` | [L3, block 3](../L3/contracts.md#3-models-and-pure-functions-of-datavnlist) and [block 4](../L3/contracts.md#4-datasource-repository-and-koin-module-of-datavnlist) |
 | L4 | `SessionRepository.session`, `clearSession`, `LogOutUseCase`, `LogInUseCase` | [L4, block 4](../L4/contracts.md#4-the-repository-and-the-koin-module-of-datasession) and [block 5](../L4/contracts.md#5-use-cases-of-domainsession) |
@@ -265,12 +265,12 @@ Guarantees:
 2. `VnListCriteriaRepository` is the only writer of `vnlist.preferences_pb`.
 
 ### 5. The icons and the field of `:domain:designsystem`
-`AppIcon` gets three entries, after `VisibilityOff`: `Filter(R.drawable.ds_ic_filter_list)`, `ExpandMore(R.drawable.ds_ic_expand_more)`, `Sort(R.drawable.ds_ic_sort)`. The three drawables are created in `domain/designsystem/src/main/res/drawable`:
+`AppIcon` gets two entries, after `VisibilityOff`: `Filter(R.drawable.ds_ic_filter_list)`, `Sort(R.drawable.ds_ic_sort)`. Their drawables are created in `domain/designsystem/src/main/res/drawable`, and the chevron of the panel, `ui_ic_expand_more.xml`, in `core/ui/src/main/res/drawable`:
 
 | File | `viewportWidth` x `viewportHeight` | `pathData` |
 |---|---|---|
 | `ds_ic_filter_list.xml` | 24 x 24 | `M10,18h4v-2h-4v2zM3,6v2h18V6H3zM6,13h12v-2H6v2z` |
-| `ds_ic_expand_more.xml` | 24 x 24 | `M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z` |
+| `ui_ic_expand_more.xml` | 24 x 24 | `M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z` |
 | `ds_ic_sort.xml` | 24 x 24 | `M3,18h6v-2H3v2zM3,6v2h18V6H3zM3,13h12v-2H3v2z` |
 
 Their other attributes are those of `ds_ic_close.xml`; `ds_ic_sort.xml` also has `android:autoMirrored="true"`.
@@ -341,8 +341,8 @@ Guarantees:
 1. `VnCard` formats nothing and reads no preference.
 2. Lot L8 gives `onClick`; lot L11 uses the same card and the same placeholder for its results. The values of the layout are in [behaviour](behaviour.md#the-card).
 
-### 7. The floating panel: `:domain:designsystem`
-Package `org.vndba.domain.designsystem.panel`, file `FloatingPanel.kt`:
+### 7. The floating panel: `:core:ui`
+Package `org.vndba.core.ui.panel`, file `FloatingPanel.kt`:
 ```kotlin
 internal enum class FloatingPanelValue { Expanded, Collapsed }
 
@@ -383,7 +383,7 @@ fun FloatingPanel(
     content: @Composable ColumnScope.() -> Unit,
 )
 ```
-Two strings are added to the resources of the module: `ds_panel_expanded` "Expanded", `ds_panel_collapsed` "Collapsed". Lot L8 uses the same panel for "Edit your lists". The gestures and the sizes are in [behaviour](behaviour.md#the-floating-panel).
+Two strings are added to the resources of the module: `ui_panel_expanded` "Expanded", `ui_panel_collapsed` "Collapsed". Lot L8 uses the same panel for "Edit your lists". The gestures and the sizes are in [behaviour](behaviour.md#the-floating-panel).
 
 ### 8. My VN list: `:feature:vnlist`
 `feature/vnlist/build.gradle.kts` gets `implementation(projects.data.preferences)`.

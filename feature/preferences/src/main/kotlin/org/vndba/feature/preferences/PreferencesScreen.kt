@@ -25,6 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
+import org.vndba.core.ui.components.LoadingBar
 import org.vndba.data.preferences.model.SexualLevel
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.ThemeMode
@@ -32,7 +33,6 @@ import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
 import org.vndba.domain.designsystem.components.AppTopBar
-import org.vndba.domain.designsystem.loading.LoadingBar
 import org.vndba.domain.designsystem.message.MessageEffect
 import org.vndba.domain.designsystem.theme.VndbaTheme
 
