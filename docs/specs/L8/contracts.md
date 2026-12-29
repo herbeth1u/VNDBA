@@ -1,0 +1,635 @@
+# Lot L8 - Contracts
+Purpose: define exactly what lot L8 consumes and what it exposes, so that the later lots depend on these names and on nothing else.
+Status: draft, last reviewed 2026-12-29
+
+## Consumes
+| Source lot | Contract used | Where it is defined |
+|---|---|---|
+| L1 | `EmptyState`, `ErrorState`, `OfflineState`, `StatusBanner`, `StateAction`, `ShimmerBox`, `AppIcon`, `UiText`, `MessageEffect`; `LoadingBar` in `:core:ui` | `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem` and `core/ui/src/main/kotlin/org/vndba/core/ui` |
+| L2 | `NetworkException`, the models `VnDetails`, `VnSummary`, `Screenshot`, `ExtLink`, `VnId`, `Released` | `core/network/src/main/kotlin/org/vndba/core/network/NetworkException.kt`, `data/vndetails/src/main/kotlin/org/vndba/data/vndetails/model/VnDetailsModels.kt` and `support/vndbmodel/src/main/kotlin/org/vndba/support/vndbmodel` |
+| L3 | `VnDetailsRepository.cachedDetails`, `refreshDetails`, `Cached`, `VnListRepository.observeLabels`, `VnListCard` | [L3, block 4](../L3/contracts.md#4-datasource-repository-and-koin-module-of-datavnlist), `data/vndetails/src/main/kotlin/org/vndba/data/vndetails/VnDetailsRepository.kt` |
+| L4 | `SessionRepository.session`, `LogOutUseCase`, which already clears the details cache | [L4, block 4](../L4/contracts.md#4-the-repository-and-the-koin-module-of-datasession) and [block 5](../L4/contracts.md#5-use-cases-of-domainsession) |
+| L5 | `VnListRepository.syncState` | [L5, block 4](../L5/contracts.md#4-the-repository-of-datavnlist) |
+| L6 | `PreferencesRepository`, `UserPreferences`, `TitlesLanguage`, `blursImage`, `LaunchEffectsRule`, `PreferencesTestRule` | [L6, blocks 1 to 4](../L6/contracts.md#1-the-model-of-datapreferences-new-module) |
+| LT | `RemoteConfigRepository.config`, `ConsentTestRule`, the order of the test rules | [LT, block 8](../LT/contracts.md#8-the-remote-configuration-dataconfig-new-module) and [block 16](../LT/contracts.md#16-the-rules-for-the-instrumented-tests-of-app) |
+| L7 | `NetworkImage`, `VnCard`, `FloatingPanel`, `ListCriteriaTestRule`, `FakeVndb.Entry` | [L7, block 1](../L7/contracts.md#1-the-images-coremedia-new-module), [block 6](../L7/contracts.md#6-the-card-of-a-visual-novel-domaindesignsystem), [block 7](../L7/contracts.md#7-the-floating-panel-coreui) and [block 10](../L7/contracts.md#10-the-shared-code-of-the-instrumented-tests-of-app) |
+
+## Exposes
+### 1. The age of the details: `:data:config`
+The remote key `vndb_details_fresh_seconds`, an integer of at least 3,600, default 86,400. `RemoteConfig` and `ConfigValues` get the member `detailsFreshSeconds` after `listFullReadSeconds` (`Int` and `Int?`):
+```kotlin
+// ConfigKeys.kt
+val DETAILS_FRESH_SECONDS = intPreferencesKey("vndb_details_fresh_seconds")
+
+// ConfigValues.kt
+private const val MIN_DETAILS_FRESH_SECONDS = 3_600
+// in checked()
+detailsFreshSeconds = detailsFreshSeconds?.atLeast(MIN_DETAILS_FRESH_SECONDS),
+// in toRemoteConfig()
+detailsFreshSeconds = detailsFreshSeconds ?: default.detailsFreshSeconds,
+
+// RemoteConfig.Default
+detailsFreshSeconds = 86_400,
+
+// ConfigRemoteDataSource.kt
+detailsFreshSeconds = flags.flag<Int>("vndb_details_fresh_seconds"),
+```
+`ConfigValues.Empty` and the two functions of `ConfigDataStoreDataSource.kt` that read and write the file get the member too. The comments that say 22 keys or 22 values say 23.
+
+### 2. One entry of the list: `:data:vnlist`
+`VnListDao`:
+```kotlin
+/** The row of one entry, or null when the VN is not in the list. */
+@Query(
+    """
+    SELECT v.id AS id, v.title AS title, v.alttitle AS alttitle, v.olang AS olang,
+           v.image_thumbnail AS image_thumbnail, v.image_width AS image_width, v.image_height AS image_height,
+           v.image_sexual AS image_sexual, v.image_violence AS image_violence, v.released AS released,
+           v.length AS length, v.length_minutes AS length_minutes, v.length_votes AS length_votes,
+           v.rating AS rating, v.votecount AS votecount,
+           u.vote AS vote, u.voted AS voted, u.added AS added, u.lastmod AS lastmod, u.notes AS notes,
+           (SELECT group_concat(ul.label_id) FROM ulist_label ul WHERE ul.vn_id = u.vn_id) AS label_ids
+    FROM ulist u JOIN vn v ON v.id = u.vn_id
+    WHERE u.vn_id = :vnId
+    """,
+)
+fun observeCard(vnId: Int): Flow<VnListRow?>
+```
+`VnListDatabaseDataSource` and `VnListRepository`:
+```kotlin
+// VnListDatabaseDataSource, with the mapping of observeCards
+fun observeCard(id: VnId): Flow<VnListCard?>
+
+// VnListRepository
+/** The entry of the VN [id], or null when it is not in the list. A cold flow that emits again after every change. */
+fun observeCard(id: VnId): Flow<VnListCard?> = local.observeCard(id).distinctUntilChanged().flowOn(dispatchers.io)
+```
+Guarantees:
+1. Lot L10 reads the entry that it edits with `observeCard`, and never writes through it.
+
+### 3. The length band: `:support:vndbmodel`
+`lengthBand` moves from `VnListSelection.kt` of `:data:vnlist` to `support/vndbmodel/src/main/kotlin/org/vndba/support/vndbmodel/LengthBand.kt`, with its body and its constants unchanged, and becomes public:
+```kotlin
+fun lengthBand(length: Int?, lengthMinutes: Int?): Int?
+```
+`LengthBandTest` moves with it, to `support/vndbmodel/src/test/kotlin/org/vndba/support/vndbmodel/LengthBandTest.kt`.
+
+### 4. Numbers and links
+`core/common/src/main/kotlin/org/vndba/core/common/Numbers.kt`:
+```kotlin
+/** 11748 gives "11,748". */
+fun formatInteger(number: Int): String = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(number)
+```
+It replaces the private `numberText` of `VnListPresentation.kt`.
+
+`openCustomTab` of `:domain:web` accepts the schemes `https` and `http`. Every other scheme stays ignored. VNDB gives at least one `http` link (H12 in [references](references.md#hypotheses)). Its KDoc says "an `https` or `http` address".
+
+### 5. The images: `:core:media`
+`NetworkImage` gets two parameters after `modifier`; its present callers do not change:
+```kotlin
+@Composable
+fun NetworkImage(
+    url: String?,
+    isBlurred: Boolean,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop,
+    contentDescription: String? = null,
+)
+```
+New file `core/media/src/main/kotlin/org/vndba/core/media/ImageExporter.kt`:
+```kotlin
+/** Gives the original file of an image to the user or to another app. Every function throws [ImageExportException]. */
+interface ImageExporter {
+    /** Writes the original bytes of the image [url] in the document [target], a `content` address. */
+    suspend fun save(url: String, target: String)
+
+    /** Copies the original file of the image [url] under the name [fileName] and returns its `content` address. */
+    suspend fun share(url: String, fileName: String): String
+}
+
+/** The image could not be read or written: no connection, no space left. A normal outcome, so it is not reported. */
+class ImageExportException(cause: Throwable?) : IOException("The image could not be exported", cause), ExpectedFailure
+
+/** [ioDispatcher] runs every read and write. Creating the exporter does no work (`PROD-7`). */
+fun createImageExporter(context: Context, ioDispatcher: CoroutineDispatcher): ImageExporter
+```
+The body is in [behaviour](behaviour.md#the-original-file-of-an-image). `core/media/src/main/AndroidManifest.xml` is created:
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <provider
+      android:name="androidx.core.content.FileProvider"
+      android:authorities="${applicationId}.files"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/media_shared_paths" />
+    </provider>
+  </application>
+</manifest>
+```
+`core/media/src/main/res/xml/media_shared_paths.xml` holds `<paths><cache-path name="shared" path="shared/" /></paths>`. `core/media/build.gradle.kts` gets `implementation(projects.core.logging)`, `implementation(libs.androidx.core.ktx)` and `implementation(libs.kotlinx.coroutines.core)`.
+
+Guarantees:
+1. No type of Coil and no `Uri` is visible outside the module.
+2. The app declares no permission for it (`SEC-11`).
+
+### 6. The generic components: `:core:ui`
+`FloatingPanel` gets the parameter `trailing: @Composable () -> Unit = {}` between `modifier` and `content`. It is drawn at the end of the row of the header, after the title and the summary, also when the header is stacked. My VN list does not give it.
+
+Package `org.vndba.core.ui.header`, file `CollapsingHeaderState.kt`:
+```kotlin
+/**
+ * A header that folds before its content scrolls, and unfolds once the content is at its top: UI state only
+ * (`ARCH-STATE-2`). All distances are in pixels.
+ */
+@Stable
+class CollapsingHeaderState internal constructor(initialFoldedPx: Float) : NestedScrollConnection {
+    /** The distance between the expanded and the collapsed header. Setting it holds [foldedPx] inside `0..rangePx`. */
+    var rangePx: Float
+
+    /** 0 when the header is expanded, [rangePx] when it is collapsed. */
+    val foldedPx: Float
+
+    /** The same, from 0 to 1. 0 when [rangePx] is 0. */
+    val foldedFraction: Float
+}
+
+/** The position survives a recreated Activity and a change of destination. */
+@Composable
+fun rememberCollapsingHeaderState(): CollapsingHeaderState
+```
+Package `org.vndba.core.ui.zoom`, file `ZoomState.kt`:
+```kotlin
+/** The zoom and the place of one image inside its container: UI state only (`ARCH-STATE-2`). */
+@Stable
+class ZoomState internal constructor() {
+    /** From 1 to 5. */
+    val scale: Float
+
+    /** The distance between the centre of the image and the centre of the container, in pixels. */
+    val offset: Offset
+    val isZoomed: Boolean
+
+    /** The width of the image divided by its height. The caller sets it. */
+    var aspectRatio: Float
+}
+
+@Composable
+fun rememberZoomState(): ZoomState
+
+/** The gestures, for the container of the image. [onTap] is called for a tap that is not the start of a double tap. */
+@Composable
+fun Modifier.zoomGestures(state: ZoomState, onTap: () -> Unit): Modifier
+
+/** The scale and the offset, for the image itself. They are read in the draw phase. */
+fun Modifier.zoomed(state: ZoomState): Modifier
+```
+The rules of both are in [the header](behaviour.md#the-collapsing-header) and [the zoom](behaviour.md#the-zoom).
+
+Guarantees:
+1. Lot L9 puts its tabs under the same header without a change of `CollapsingHeaderState`.
+
+### 7. The shared components: `:domain:designsystem`
+`AppIcon` gets four entries, after `Sort`: `Minus(R.drawable.ds_ic_minus)`, `Plus(R.drawable.ds_ic_plus)`, `Download(R.drawable.ds_ic_download)`, `Share(R.drawable.ds_ic_share)`. The other attributes of the drawables are those of `ds_ic_close.xml`.
+
+| File | `viewportWidth` x `viewportHeight` | `pathData` |
+|---|---|---|
+| `ds_ic_minus.xml` | 24 x 24 | `M5,11h14v2H5z` |
+| `ds_ic_plus.xml` | 24 x 24 | `M11,5h2v6h6v2h-6v6h-2v-6H5v-2h6z` |
+| `ds_ic_download.xml` | 960 x 960 | `M480,640L280,440L336,382L440,486L440,160L520,160L520,486L624,382L680,440L480,640ZM240,800Q207,800 183.5,776.5Q160,753 160,720L160,600L240,600L240,720Q240,720 240,720Q240,720 240,720L720,720Q720,720 720,720Q720,720 720,720L720,600L800,600L800,720Q800,753 776.5,776.5Q753,800 720,800L240,800Z` |
+| `ds_ic_share.xml` | 24 x 24 | `M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81 1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.47 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.61 1.31,2.92 2.92,2.92 1.61,0 2.92,-1.31 2.92,-2.92s-1.31,-2.92 -2.92,-2.92z` |
+
+Package `org.vndba.domain.designsystem.vote`, files `VoteUi.kt` and `VoteTile.kt`. `VoteTone` moves here from `VnCardUi.kt`, and `VoteUi` replaces `VnCardVoteUi`:
+```kotlin
+enum class VoteTone { Low, Medium, High }
+
+/** A vote prepared by a ViewModel. [fraction] fills the bar, from 0 to 1. */
+@Immutable
+data class VoteUi(val text: String, val tone: VoteTone, val fraction: Float)
+
+/** [raw] is a vote of VNDB, from 10 to 100. */
+fun voteUi(raw: Int): VoteUi
+
+/** 100 gives "10" and 87 gives "8.7". */
+fun voteText(raw: Int): String
+
+/** Low below 40, Medium from 40 to 69, High from 70. */
+fun voteTone(raw: Int): VoteTone
+
+@Composable
+@ReadOnlyComposable
+fun VoteTone.color(): Color
+
+/** The part of the colour of a tone that fills a tile, and the part that draws the track of a bar. */
+const val TONE_TILE_ALPHA: Float = 0.16f
+const val TONE_TRACK_ALPHA: Float = 0.24f
+
+enum class VoteTileStyle { PanelHeader, Card, CompactCard }
+
+/** The value over its bar. Without a content description: the value is a text. */
+@Composable
+fun VoteTile(vote: VoteUi, style: VoteTileStyle, modifier: Modifier = Modifier)
+
+/** A bar of 80 % of the width. It has no semantics: a text beside it gives the value. */
+@Composable
+fun LevelBar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 4.dp)
+```
+`VnCardUi.vote` becomes `VoteUi?`. `VoteTone.color` uses `labelDropped`, `labelStalled` and `labelPlaying`, so the tokens `voteLow`, `voteMedium`, `voteHigh`, `onVote` and the primitive `red360` are deleted.
+
+Package `org.vndba.domain.designsystem.card`, file `VnLabels.kt`:
+```kotlin
+/** The ids from here are the custom labels of the user (`API-PIT-27`). */
+const val CUSTOM_LABEL_FIRST_ID: Int = 10
+
+/** The label 1 to 6, which is the same for every user (`API-PIT-26`). Null for every other id. */
+fun builtInLabel(id: Int): VnCardLabelUi?
+```
+Its strings are `ds_label_playing`, `ds_label_finished`, `ds_label_stalled`, `ds_label_dropped`, `ds_label_wishlist` and `ds_label_blacklist`, moved from `vnlist_label_*`. The strings `vnlist_length_name_1` to `vnlist_length_name_5` move to `ds_length_name_1` to `ds_length_name_5`, with this function in `card/LengthNames.kt`:
+```kotlin
+/** "Very short" for the band 1 to "Very long" for the band 5. Null for null and for every other number. */
+fun lengthName(band: Int?): UiText?
+```
+Package `org.vndba.domain.designsystem.panel`, file `PanelParts.kt`: the parts of the content of a `FloatingPanel`, moved from `AdvancedFilters.kt` with their bodies unchanged, and one new chip.
+```kotlin
+@Composable
+fun PanelSectionTitle(icon: AppIcon, text: String, end: @Composable () -> Unit = {})
+
+@Composable
+fun PanelGroupTitle(text: String)
+
+@Composable
+fun PanelChipRow(content: @Composable () -> Unit)
+
+/** Formerly `PlainChip` and `LabelChip`. */
+@Composable
+fun FilterPanelChip(text: String, isSelected: Boolean, minTextWidth: Dp = Dp.Unspecified, onClick: () -> Unit)
+
+@Composable
+fun FilterLabelChip(label: VnCardLabelUi, isSelected: Boolean, onClick: () -> Unit)
+
+/** 32 dp, and more when the font is larger. */
+@Composable
+fun panelChipHeight(): Dp
+
+/** A value of an entry of the list. Without [onClick], the chip is inactive: it shows its value and takes no touch. */
+@Composable
+fun ChoiceChip(
+    text: String,
+    isSelected: Boolean,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+)
+```
+`components/TopFade.kt`, moved from `VnListContent.kt`:
+```kotlin
+/**
+ * Hides what scrolls behind the status bar, whose height it has, also while the bar is hidden: it reads
+ * `statusBarsIgnoringVisibility`. [color] is the background of the screen.
+ */
+@Composable
+fun TopFade(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.surface)
+```
+`components/RoundIconButton.kt`:
+```kotlin
+/** A circle of 40 dp in a target of 48 dp, over an image. A disabled button draws its icon at 0.38. */
+@Composable
+fun RoundIconButton(
+    icon: AppIcon,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+)
+```
+Package `org.vndba.domain.designsystem.catalog`, files `Platforms.kt` and `Languages.kt`; the two tables are in [behaviour](behaviour.md#the-names-of-the-platforms-and-of-the-languages):
+```kotlin
+enum class PlatformFamily { Windows, Apple, Android, Sony, Nintendo, Microsoft, Other }
+
+@Immutable
+data class PlatformUi(val code: String, val name: String, val family: PlatformFamily)
+
+/** An unknown [code] gives its text as the name, and the family `Other`. */
+fun platformUi(code: String): PlatformUi
+
+@Composable
+fun PlatformChip(platform: PlatformUi, modifier: Modifier = Modifier)
+
+/** [text] is the flag, two spaces and the name, or the name alone for a language without a flag. */
+@Immutable
+data class LanguageUi(val code: String, val name: String, val text: String)
+
+/** An unknown [code] gives its text as the name, without a flag. */
+fun languageUi(code: String): LanguageUi
+
+/** TalkBack reads the name only. */
+@Composable
+fun LanguageChip(language: LanguageUi, modifier: Modifier = Modifier)
+```
+New primitives in `ColorPrimitives.kt`: `indigo610 = Color(0xFF4A4FB8)`, `indigo200 = Color(0xFFBEC2FF)`, `lime590 = Color(0xFF3F6B00)`, `lime200 = Color(0xFFA5D65A)`. New tokens in `ExtendedColors`:
+
+| Token | Light | Dark |
+|---|---|---|
+| `platformWindows` | `blue600` | `blue270` |
+| `platformApple` | `slate600` | `slate200` |
+| `platformAndroid` | `green600` | `green220` |
+| `platformSony` | `indigo610` | `indigo200` |
+| `platformNintendo` | `coral600` | `coral300` |
+| `platformMicrosoft` | `lime590` | `lime200` |
+| `platformOther` | `blueGrey700` | `blueGrey200` |
+| `galleryBackground` | `black` | `black` |
+| `onGallery` | `white` | `white` |
+| `galleryControl` | `grey830` | `grey830` |
+
+The three gallery tokens are read through `theme/GalleryColors.kt`:
+```kotlin
+/** The colours of the full-screen gallery, the same in both themes. */
+@Immutable
+data class GalleryColors(val background: Color, val content: Color, val control: Color)
+
+@Composable
+@ReadOnlyComposable
+fun galleryColors(): GalleryColors
+```
+Guarantees:
+1. Lot L10 makes a `ChoiceChip` active with `onClick` only.
+2. Lot L9 names the platforms and the languages of a release, and lot L11 those of its filters, with `platformUi` and `languageUi`.
+3. A component of this block formats nothing.
+
+### 8. The details: `:feature:vndetails` (new module)
+`feature/vndetails/build.gradle.kts`:
+```kotlin
+plugins {
+    id("vndba.android.library")
+    id("vndba.compose")
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    namespace = "org.vndba.feature.vndetails"
+}
+
+dependencies {
+    implementation(projects.domain.designsystem)
+    implementation(projects.domain.web)
+    implementation(projects.data.vndetails)
+    implementation(projects.data.vnlist)
+    implementation(projects.data.session)
+    implementation(projects.data.preferences)
+    implementation(projects.data.config)
+    implementation(projects.core.common)
+    implementation(projects.core.logging)
+    implementation(projects.core.media)
+    implementation(projects.core.network)
+    implementation(projects.core.ui)
+
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.compose.material3.adaptive.navigation3)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.koin.core)
+    implementation(libs.koin.core.viewmodel)
+    implementation(libs.koin.compose.viewmodel)
+
+    testImplementation(projects.core.testing)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.koin.test.junit4)
+    testImplementation(libs.mockk)
+}
+```
+Package `org.vndba.feature.vndetails`. `VnDetailsKey.kt`, `VnDetailsEntries.kt` and `VnDetailsFeatureModule.kt`:
+```kotlin
+/** The details of the VN [id] (`ARCH-NAV-1`). */
+@Serializable
+data class VnDetailsKey(val id: VnId) : NavKey
+
+/** The detail pane of the list-detail scene (`ARCH-NAV-6`, `ARCH-NAV-11`). */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+fun EntryProviderScope<NavKey>.vnDetailsEntries(
+    onBack: () -> Unit,
+    onOpenLogin: () -> Unit,
+) {
+    entry<VnDetailsKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+        VnDetailsRoute(key = key, onBack = onBack, onOpenLogin = onOpenLogin)
+    }
+}
+
+/** `ImageExporter` is provided by `:app`. */
+val vnDetailsFeatureModule =
+    module {
+        includes(vnDetailsDataModule, vnListDataModule, sessionDataModule, preferencesDataModule, configDataModule)
+        viewModelOf(::VnDetailsViewModel)
+    }
+```
+`VnDetailsUiState.kt`:
+```kotlin
+enum class VnDetailsStatus { Loading, Failed, NotFound, Content }
+
+enum class VnDetailsTab { Summary, Tags, Relations, Characters, Releases, Staff }
+
+data class VnDetailsUiState(
+    val status: VnDetailsStatus,
+    /** The pull gesture, or "Retry" above a content that is shown. */
+    val isRefreshing: Boolean = false,
+    /** An automatic refresh of a content that is shown. */
+    val isUpdating: Boolean = false,
+    val failure: VnDetailsFailureUi? = null,
+    /** The cover, then the screenshots. Empty when the VN has no image. */
+    val images: ImmutableList<VnDetailsImageUi> = persistentListOf(),
+    /** Not null exactly when [status] is `Content`. */
+    val summary: VnDetailsSummaryUi? = null,
+    /** Null until the session and the list are read. */
+    val panel: EntryPanelUi? = null,
+    val message: VnDetailsMessageUiState? = null,
+    /** The `content` address of an image that waits for the share sheet. */
+    val sharedImage: String? = null,
+)
+
+data class VnDetailsFailureUi(val isOffline: Boolean, val title: UiText, val message: UiText)
+
+/** [aspectRatio] is the width divided by the height. [fileName] is for the saved or shared file. */
+data class VnDetailsImageUi(
+    val url: String,
+    val fileName: String,
+    val description: UiText,
+    val aspectRatio: Float,
+    val isHidden: Boolean,
+)
+
+data class VnDetailsSummaryUi(
+    val title: String,
+    val otherTitles: String?,
+    val aliases: UiText?,
+    val developers: UiText?,
+    /** Four tiles: release date, length, votes, popularity. */
+    val tiles: ImmutableList<InfoTileUi>,
+    val description: String?,
+    val platforms: ImmutableList<PlatformUi>,
+    val languages: ImmutableList<LanguageUi>,
+    val links: ImmutableList<LinkUi>,
+)
+
+data class InfoTileUi(val value: UiText, val label: UiText, val level: InfoLevelUi? = null)
+
+/** Without a [tone], the tile keeps the neutral colours. */
+data class InfoLevelUi(val fraction: Float, val tone: VoteTone?)
+
+data class LinkUi(val text: String, val url: String)
+
+enum class EntryPanelKind { NotLoggedIn, NotDownloaded, NotListed, Listed }
+
+data class EntryPanelUi(
+    val kind: EntryPanelKind,
+    /** The end of the header: the status, or why there is none. */
+    val summary: UiText,
+    val vote: VoteUi? = null,
+    /** 1 to 10 when the vote is a whole number, null otherwise. */
+    val voteNumber: Int? = null,
+    /** The ids 1 to 6 of the entry. */
+    val builtInLabelIds: ImmutableSet<Int> = persistentSetOf(),
+    val customLabels: ImmutableList<EntryLabelUi> = persistentListOf(),
+    val notes: String? = null,
+)
+
+data class EntryLabelUi(val id: Int, val name: String, val isSelected: Boolean)
+
+enum class VnDetailsMessageUiState(@param:StringRes private val textId: Int) : MessageUiState {
+    ImageSaved(R.string.vndetails_image_saved),
+    SaveFailed(R.string.vndetails_save_failed),
+    ShareFailed(R.string.vndetails_share_failed),
+    ;
+
+    override val text: UiText get() = UiText.Resource(textId)
+    override val actionLabel: UiText? get() = null
+}
+```
+`VnDetailsViewModel.kt`:
+```kotlin
+class VnDetailsViewModel(
+    private val key: VnDetailsKey,
+    private val detailsRepository: VnDetailsRepository,
+    vnListRepository: VnListRepository,
+    sessionRepository: SessionRepository,
+    preferencesRepository: PreferencesRepository,
+    private val remoteConfigRepository: RemoteConfigRepository,
+    private val imageExporter: ImageExporter,
+    private val clock: Clock,
+    private val errorReporter: ErrorReporter,
+    private val dispatchers: AppDispatchers,
+) : ViewModel() {
+    val uiState: StateFlow<VnDetailsUiState>
+
+    /** The pull gesture and the "Retry" buttons. Ignored while a request runs. */
+    fun onRefresh()
+
+    /** [target] is the document that the user chose. */
+    fun onSaveImage(url: String, target: String)
+
+    fun onShareImage(url: String, fileName: String)
+
+    /** The share sheet has been asked for. */
+    fun onImageShared()
+
+    fun onMessageShown()
+}
+```
+`VnDetailsRoute.kt` and `VnDetailsScreen.kt`:
+```kotlin
+@Composable
+fun VnDetailsRoute(key: VnDetailsKey, onBack: () -> Unit, onOpenLogin: () -> Unit, modifier: Modifier = Modifier) {
+    val viewModel = koinViewModel<VnDetailsViewModel> { parametersOf(key) }
+    // collects uiState, gives the callbacks, and holds ShareImageEffect
+}
+
+@Composable
+fun VnDetailsScreen(
+    uiState: VnDetailsUiState,
+    onBack: () -> Unit,
+    onOpenLogin: () -> Unit,
+    onOpenLink: (String) -> Unit,
+    onRefresh: () -> Unit,
+    onSaveImage: (url: String, target: String) -> Unit,
+    onShareImage: (url: String, fileName: String) -> Unit,
+    onMessageShown: () -> Unit,
+    modifier: Modifier = Modifier,
+)
+```
+The other files of the package, all `internal`, one per role:
+
+| File | Content |
+|---|---|
+| `VnDetailsPresentation.kt` | the pure functions of [behaviour](behaviour.md#the-flows-of-the-viewmodel) |
+| `PlainDescription.kt` | `fun plainDescription(raw: String): String` |
+| `VnDetailsHeader.kt` | the carousel, its two fades, the counter, the tabs, the back button |
+| `VnDetailsSummary.kt` | the Summary tab |
+| `VnDetailsSkeleton.kt` | the shimmer |
+| `EntryPanel.kt` | the header and the content of "Edit your lists" |
+| `VnDetailsGallery.kt` | the gallery |
+| `ShareImageEffect.kt` | the share sheet |
+
+### 9. The app
+`AppModule.kt`: `appStateModule` gets `single<ImageExporter> { createImageExporter(androidContext(), get<AppDispatchers>().io) }`, and `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.
+
+`AppNavigator`:
+```kotlin
+/**
+ * The tap on the card of a VN (`ARCH-NAV-5`). The details on top of the current stack are removed first: with two
+ * panes, the list is still on the screen beside them. A detail that is already on top is not opened again.
+ */
+fun openDetails(key: VnDetailsKey) {
+    val stack = state.backStacks.getValue(state.topLevelKey)
+    if (stack.last() == key) return
+    while (stack.last() is VnDetailsKey) stack.removeAt(stack.lastIndex)
+    stack.add(key)
+}
+```
+`AppShell.kt`: `vnListEntries` gets `onOpenDetails = { navigator.openDetails(VnDetailsKey(it)) }`; after it, `vnDetailsEntries(onBack = { navigator.goBack() }, onOpenLogin = { navigator.navigateOnce(LoginKey) })`. The calls `debugEntries(navigator)` and `DebugShellOverlay(...)`, their imports and the two files `DebugShell.kt` are deleted.
+
+`:feature:vnlist`: `vnListEntries(onOpenLogin: () -> Unit, onOpenDetails: (VnId) -> Unit)`. `VnListRoute`, `VnListScreen` and `VnListContent` get `onOpenDetails: (String) -> Unit` after `onOpenLogin`, with the id of the card; the entry converts it: `{ id -> VnId.parse(id)?.let(onOpenDetails) }`. `VnListContent` gives `onClick = { onOpenDetails(card.id) }` to `VnCard`.
+
+### 10. The shared code of the instrumented tests of `:app`
+`FakeVndb` answers `POST /vn`, with or without a token, also when `isTokenRejected` is true:
+```kotlin
+/** The details of a VN. Its images are on the host `images.invalid`, which no network resolves (RFC 2606). */
+data class Details(
+    val id: Int,
+    val title: String,
+    val description: String = "A description.",
+    /** The number of screenshots after the cover. */
+    val screenshots: Int = 2,
+    /** The positions of the images that are not safe: 0 is the cover. */
+    val hiddenImages: Set<Int> = emptySet(),
+)
+
+@Volatile
+var details: List<Details> = emptyList()
+
+/** The number of `POST /vn` that were answered or refused since [reset]. */
+val detailsRequests: Int
+```
+The id is the third element of the filter `["id","=","v4"]`; an id without details gives `{"results":[],"more":false}`. The JSON holds `id`, `title`, `description`, `image` (`id`, `url`, `thumbnail`, `dims` 821 x 1200, `thumbnail_dims` 256 x 374, `sexual`, `violence` 0, `votecount` 1), `screenshots` with the same members (`dims` 1024 x 576), `rating` 87.3, `votecount` 11748, `length_minutes` 4694, `released` "2004-04-28", `languages` `["en","ja"]`, `platforms` `["win"]`, and empty arrays for `titles`, `aliases`, `developers`, `tags`, `staff`, `va`, `relations`, `extlinks`, `editions`. `sexual` is 2 for a hidden image, 0 otherwise. `reset()` empties `details` and sets `detailsRequests` to 0.
+
+`SessionTestRule` calls `VnDetailsRepository.clearDetailsCache()` in `before` and in `after`, in `runBlocking`.
+
+## Invariants
+| ID | Invariant (always true) | Tested by |
+|---|---|---|
+| L8-I1 | Opening a page makes at most one request, and none when the copy is younger than `detailsFreshSeconds` | `VnDetailsViewModelTest.theAgeDecidesTheRequest` in [tests](tests.md#test-list) |
+| L8-I2 | Two requests for the details never run together | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` in [tests](tests.md#test-list) |
+| L8-I3 | A failure never hides a copy that is shown | `VnDetailsViewModelTest.aFailureKeepsTheCopy` in [tests](tests.md#test-list) |
+| L8-I4 | A hidden image is never drawn sharp, saved or shared before a tap on "Show image" in the gallery, and is hidden again when the gallery is opened again | `VnDetailsFlowTest.aHiddenImageIsShownOnRequestOnly` in [tests](tests.md#test-list) |
+| L8-I5 | A spoiler passage of a description never reaches the screen | `PlainDescriptionTest.aSpoilerIsHidden` in [tests](tests.md#test-list) |
+| L8-I6 | The page makes no request to VNDB when the entry, the labels or the preferences change | `VnDetailsViewModelTest.aChangeOfTheEntryMakesNoRequest` in [tests](tests.md#test-list) |
+| L8-I7 | In two panes, a tap on a card never leaves two details on top of the stack | `AppNavigatorTest.aCardReplacesTheDetailsOnTop` in [tests](tests.md#test-list) |
+| L8-I8 | The panel never says that a VN is not in the list before the list has been downloaded once | `VnDetailsViewModelTest.everyKindOfPanel` in [tests](tests.md#test-list) |
+| L8-I9 | The merged manifest requests no storage permission | `VnDetailsFlowTest.theGalleryZoomsAndGoesBack` in [tests](tests.md#test-list) |
+| L8-I10 | The zoom stays between 1 and 5, and no movement shows an empty area on a side where the image is larger than its container | `ZoomStateTest.theImageStaysInItsBounds` in [tests](tests.md#test-list) |
