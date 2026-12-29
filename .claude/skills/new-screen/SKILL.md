@@ -39,6 +39,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - Edge-to-edge, with the insets handled by the screen and both system bars transparent (`ARCH-NAV-10`, `UI-1`).
 - A screen with a text field stays above the keyboard with the modifiers of `UI-11`, in the order of that rule. It never corrects the insets itself: `AppShell` does it.
 - A colour is a token of the theme, never a literal or a primitive (`UI-12`). A missing role is a new token of `:domain:designsystem`.
+- An element that floats over content that scrolls or over an image uses the shared glass, and a bar or a panel never does (`UI-13`).
 - Adaptive: two cases only, below 600 dp and from 600 dp (`UI-2`, `ARCH-NAV-8`). Cards must read well in a list pane. Grids size columns from the container (`ARCH-NAV-9`). Text screens cap and centre their width (`UI-7`).
 - Long lists have the fast scroller of `:core:ui` (`UI-5`). Every lazy list considers `key` and `contentType` (`ARCH-STATE-23`).
 
