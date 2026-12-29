@@ -21,7 +21,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | `listread`, `listwrite` | The token permissions to read and to write the user's list. `GET /authinfo` returns the permissions of the token. |
 | Read-only mode | The app state when the token has no `listwrite`: all edits are disabled. |
 | `released` | The release date of a VN. It can be a full date, `YYYY-MM`, `YYYY`, the string `TBA`, or null. |
-| `votecount`, `rating` | The number of votes of a VN and its average rating. `popularity` is deprecated and equals `votecount`. |
+| `votecount`, `rating` | The number of votes of a VN and its average rating. `popularity` is deprecated and orders like `votecount`. |
 | Test account | The VNDB account used for tests. Its token is the `VNDB_TOKEN` environment variable. |
 
 ## Project terms

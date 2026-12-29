@@ -48,6 +48,7 @@ Status: Decided (mechanism, cache and keys).
 | `vndb_token_page_url` | text, an absolute `https` URL on `vndb.org` or one of its subdomains | `https://vndb.org/u/tokens` | The page that creates a VNDB token, opened from Login and My VN list. [LT](../specs/LT/behaviour.md#the-flags) |
 | `vndb_list_fresh_seconds` | integer, at least 60 | 300 | Age from which an automatic synchronisation of the list is due |
 | `vndb_list_full_read_seconds` | integer, at least 3600 | 86400 | Age from which a full read of the list is due |
+| `vndb_details_fresh_seconds` | integer, at least 3600 | 86400 | Age from which the opening of a VN page asks VNDB again |
 | `vndb_bucket_capacity` | integer, at least 1 | 10 | Requests of the burst of the token bucket of the VNDB client (`API-CLI-2`) |
 | `vndb_bucket_refill_ms` | integer, at least 1 | 1600 | Milliseconds to regain one token |
 | `vndb_max_retries` | integer, at least 0 | 3 | Retries after a `429` (`API-CLI-4`) |

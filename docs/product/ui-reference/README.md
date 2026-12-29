@@ -115,7 +115,7 @@ On a card, a status chip is text in its colour over a dimmed tint of the same co
 |---|---|
 | Menu icon in the search bar (navigation drawer) | Four destinations in a bottom bar or a rail (`UI-4`, [navigation and screens](../navigation-and-screens.md)) |
 | Sort by "Priority" | No notion of priority ([ADR 0011](../../decisions/0011-offline-first-one-way-sync.md)). "Wishlist-High", "Wishlist-Medium" and "Wishlist-Low" are ordinary custom labels |
-| Popularity in percent | The field `popularity` is deprecated; the sort by popularity uses `votecount`. The bubble is a question of lot L8 |
+| Popularity in percent, from the field | The same percentage, computed from `votecount` |
 | Anime in the Relations tab | VN relations only |
 | Dark theme only | Light, dark and dynamic schemes |
 | Content readable under the system bars and the search bar | A fade over the list (`UI-1`) |
@@ -125,8 +125,3 @@ On a card, a status chip is text in its colour over a dimmed tint of the same co
 - Source: the owner's own build of version 3, which was never published, on a phone, from 2026-12-06 to 2026-12-09. The list shown is the one of the test account.
 - 1080 by 2400 px, converted from PNG in Display P3 to WebP in sRGB, without metadata. A colour read on an image is therefore an sRGB value.
 - The covers and the game images visible in the screenshots belong to their respective owners. They are not covered by the licence of the repository. Recommended: do not reuse them in the app, in a test or in the store listing.
-
-## Open points
-| Open point | Lot |
-|---|---|
-| Where the closed "Edit your lists" panel sits relative to the bottom bar, and to the rail and the two panes from 600 dp: 3.x had neither | L8 |

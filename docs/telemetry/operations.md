@@ -20,7 +20,7 @@ The settings of both:
 The token of a project (`phc_...`) is public and is not copied into a document. A personal key (`phx_...`) is a secret (`SEC-2`): it is limited to one project and to the scopes that the work needs, it is read from an environment variable, and it is deleted when the work is done.
 
 ## Flags
-The app reads 22 flags. The bounds are explained in [the flags](../specs/LT/behaviour.md#the-flags), and the defaults are defined in `RemoteConfig.Default` of `:data:config` only.
+The app reads 23 flags. The bounds are explained in [the flags](../specs/LT/behaviour.md#the-flags), and the defaults are defined in `RemoteConfig.Default` of `:data:config` only.
 
 | Key | Type of the payload | Bounds | Default |
 |---|---|---|---|
@@ -33,6 +33,7 @@ The app reads 22 flags. The bounds are explained in [the flags](../specs/LT/beha
 | `genres` | list of texts | at least one entry | the 43 names of [preferences](../product/preferences.md#remote-configuration) |
 | `vndb_list_fresh_seconds` | integer | at least 60 | `300` |
 | `vndb_list_full_read_seconds` | integer | at least 3600 | `86400` |
+| `vndb_details_fresh_seconds` | integer | at least 3600 | `86400` |
 | `vndb_bucket_capacity` | integer | at least 1 | `10` |
 | `vndb_bucket_refill_ms` | integer | at least 1 | `1600` |
 | `vndb_max_retries` | integer | at least 0 | `3` |
@@ -50,7 +51,7 @@ The app reads 22 flags. The bounds are explained in [the flags](../specs/LT/beha
 - Each flag has the type "remote configuration", is enabled for 100 % of the users, and its payload is the value, in JSON: a text has its quotes. PostHog refuses a dot in a key.
 - Through the API, a flag is created by `POST /api/projects/<id>/feature_flags/` with `key`, `active: true`, `is_remote_configuration: true` and `filters: { groups: [{ properties: [], rollout_percentage: 100 }], payloads: { "true": "<the value, as a JSON text>" } }`.
 - To go back to a default, delete the flag or give it the default.
-- Deleting the 22 flags changes nothing on a device: such an answer counts as a failure, and the stored values stay.
+- Deleting the 23 flags changes nothing on a device: such an answer counts as a failure, and the stored values stay.
 - A new value is tried in the test project first.
 - A flag is never a secret: anyone can read it with the token of the APK.
 
