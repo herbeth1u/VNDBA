@@ -66,6 +66,7 @@ No library is added. `androidx.core.ktx` and `androidx.activity.compose`, alread
 | Q10 | Which tests go beyond the JVM? | Six instrumented Compose tests and two journeys. No Robolectric | owner, 2026-12-29 |
 | Q11 | How does the page read its data? | The public data from `VnDetailsRepository` as a `Flow`, the entry of the user from `VnListRepository`, and nothing of one in the other. `refreshDetails` compares the age, asks VNDB when needed and returns nothing; a use case reads the remote age. `Cached` is removed | owner, 2026-12-29, review of the pull request 223 |
 | Q12 | Where is the code that saves and shares an image? | In two use cases of `:core:media`, `DownloadImageUseCase` and `ShareImageUseCase`. The app does not purge the shared copies: the cache directory is enough | owner, 2026-12-29, review of the pull request 223 |
+| Q13 | How does "Exact vote" work? | A minus and a plus button of 0.1 around the vote, inactive in this lot and active in lot L10. The value always shows the vote, also a whole one, and "None" only without a vote. No cross: how a vote is removed is decided in lot L10 | owner, 2026-12-29 |
 
 The other points that `docs/process/lots.md` asked to specify: the cache budget stays the one of lot L3, 100 visual novels; the panel is above the bottom bar below 600 dp and in the detail pane from 600 dp; the key is `VnDetailsKey`, given with `parametersOf(key)`.
 
@@ -92,6 +93,6 @@ Stop and ask the owner if: a module or a library outside the table above is need
 
 ## Open points
 - Deferred to L9: what do the five other tabs show, and how is the description formatted? Until then: "Not available yet", and the plain text of [behaviour](behaviour.md#the-plain-description).
-- Deferred to L10: how are the controls of the panel edited? Until then: every control is inactive, and `ChoiceChip` has `onClick = null`.
+- Deferred to L10: how are the controls of the panel edited, how is a vote removed, and what do the minus and plus buttons do without a vote and at the bounds? The rules already decided for "Exact vote" are in [the panel](behaviour.md#the-panel-edit-your-lists). Until then: every control is inactive, and `ChoiceChip` has `onClick = null`.
 - Deferred to L16: do the tones of the votes need a contrast of 4.5, and how does TalkBack read the whole page? Until then: at least 3.8 on their tile, and the descriptions of [behaviour](behaviour.md#behaviour).
 - Confirm at implementation: the pull gesture and the share sheet on API 26. Rule: both behave as on API 37.2. Fallback: the pull request stays a draft and the difference is shown to the owner.
