@@ -3,7 +3,7 @@ Purpose: state what the lot does, with every value, order and bound the implemen
 Status: <draft | validated by the owner>, last reviewed <YYYY-MM-DD>
 
 ## Behaviour
-<Flows and screens, in order. For a screen: destination, fields, exact English labels, actions, content descriptions, and its images from `images/` (SPEC-18). Product facts are linked to their owner document, never copied.>
+<Flows and screens, in order. For a screen: destination, fields, exact English labels, actions, content descriptions, and its images from `images/` (SPEC-18). Product facts are linked to their owner document, never copied. For each element that floats over content: glass or not, with the reason (SPEC-20).>
 
 ## Parameters
 | Name | Default | Unit | Meaning | Where configured |
