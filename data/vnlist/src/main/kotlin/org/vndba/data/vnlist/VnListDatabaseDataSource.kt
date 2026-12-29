@@ -7,6 +7,7 @@ import org.vndba.data.vnlist.model.UlistEntry
 import org.vndba.data.vnlist.model.UlistLabel
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListCard
+import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.support.vndbmodel.VnId
 
 /**
@@ -20,6 +21,9 @@ internal class VnListDatabaseDataSource(
 ) {
     /** Every entry as a card, ordered by id ascending. A cold flow that emits again after every change. */
     fun observeCards(): Flow<List<VnListCard>> = dao.observeCards().map { rows -> rows.map { it.toCard() } }
+
+    /** The entry of the VN [id], or null when it is not in the list. A cold flow that emits again after every write. */
+    fun observeEntry(id: VnId): Flow<VnListEntry?> = dao.observeEntry(id.number).map { it?.toModel() }
 
     /** Every label with its local count, ordered by id ascending. */
     fun observeLabels(): Flow<List<VnLabel>> = dao.observeLabels().map { rows -> rows.map { it.toModel() } }

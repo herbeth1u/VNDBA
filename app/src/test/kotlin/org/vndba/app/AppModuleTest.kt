@@ -36,6 +36,7 @@ import org.vndba.data.vnlist.UlistLabelEntity
 import org.vndba.data.vnlist.VnEntity
 import org.vndba.data.vnlist.VnListCriteriaRepository
 import org.vndba.data.vnlist.VnListDao
+import org.vndba.data.vnlist.VnListEntryRow
 import org.vndba.data.vnlist.VnListRow
 import org.vndba.domain.session.LogInUseCase
 import org.vndba.domain.session.LogOutUseCase
@@ -111,6 +112,8 @@ class AppModuleTest {
             ): List<Int> = unsupported()
 
             override fun observeCards(): Flow<List<VnListRow>> = emptyFlow()
+
+            override fun observeEntry(vnId: Int): Flow<VnListEntryRow?> = emptyFlow()
 
             override fun observeLabels(): Flow<List<LabelRow>> = emptyFlow()
         }

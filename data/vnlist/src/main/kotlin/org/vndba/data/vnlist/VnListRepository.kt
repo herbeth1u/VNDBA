@@ -25,6 +25,7 @@ import org.vndba.data.vnlist.model.ListSyncRecord
 import org.vndba.data.vnlist.model.UlistEntry
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListCard
+import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.data.vnlist.model.VnListSyncAges
 import org.vndba.data.vnlist.model.VnListSyncFailure
 import org.vndba.data.vnlist.model.VnListSyncState
@@ -109,6 +110,10 @@ class VnListRepository internal constructor(
 
     /** Every entry as a card, ordered by id ascending. A cold flow that emits again after every change. */
     fun observeCards(): Flow<List<VnListCard>> = local.observeCards().flowOn(dispatchers.io)
+
+    /** The entry of the VN [id], or null when it is not in the list. A cold flow that emits after every change. */
+    fun observeEntry(id: VnId): Flow<VnListEntry?> =
+        local.observeEntry(id).distinctUntilChanged().flowOn(dispatchers.io)
 
     /** Every label with its local count, ordered by id ascending. The label 0 counts as VNDB does (`API-PIT-23`). */
     fun observeLabels(): Flow<List<VnLabel>> = local.observeLabels().flowOn(dispatchers.io)

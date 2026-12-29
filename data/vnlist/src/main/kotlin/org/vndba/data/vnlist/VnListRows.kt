@@ -27,6 +27,13 @@ data class VnListRow(
     @ColumnInfo(name = "label_ids") val labelIds: String?,
 )
 
+/** What the user wrote about one entry, with its label ids joined by commas. */
+data class VnListEntryRow(
+    val vote: Int?,
+    val notes: String?,
+    @ColumnInfo(name = "label_ids") val labelIds: String?,
+)
+
 data class LabelRow(
     val id: Int,
     @ColumnInfo(name = "is_private") val isPrivate: Boolean,
