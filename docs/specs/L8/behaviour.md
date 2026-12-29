@@ -9,6 +9,8 @@ A tap on a card of My VN list opens `VnDetailsKey`. Below 600 dp, the page cover
 ### The page
 Each image shows the light theme, then the dark theme. The covers are drawings, and the clock and the bottom bar are drawn by the prototype. Where an image and this text differ, the text wins.
 
+The header is shown in glass on `summary`, `collapsed`, `narrow`, `summary-font-scale-2`, `summary-scrolled-font-scale-2`, `summary-dynamic`, `summary-dynamic-red`, `loading` and the two images of the gallery. The other images of the page were rendered before the decision Q14: they are the reference for their content and for the panel, not for the header.
+
 | Page | Whole content, header collapsed |
 |---|---|
 | ![Page](images/summary.png) | ![Whole content](images/summary-whole.png) |
@@ -35,22 +37,24 @@ With the dynamic colours, which are on by default from API 31:
 |---|---|
 | ![Panel with a green wallpaper](images/panel-dynamic.png) | ![Not logged in with a green wallpaper](images/login-dynamic.png) |
 
-The roles of the colour scheme follow the wallpaper: the surfaces, the fades, the tabs, the neutral tiles, the header of the panel, the buttons. The colours of the votes, the popularity, the platforms, the built-in labels and the gallery stay the same: they are tokens of `:domain:designsystem`.
+The roles of the colour scheme follow the wallpaper: the surfaces, the fades, the tint of the glass, the tabs, the neutral tiles, the header of the panel, the buttons. The colours of the votes, the popularity, the platforms, the built-in labels and the gallery stay the same: they are tokens of `:domain:designsystem`.
 
 From back to front:
-1. The tabs, a `HorizontalPager` of six pages in the order of `VnDetailsTab`. The Summary tab is [below](#the-summary-tab). The five others show `EmptyState` with "Not available yet", their own message and `AppIcon.Info`.
-2. The header: the carousel, two fades, the counter and the tab row. It collapses, see [the collapsing header](#the-collapsing-header).
-3. The round back button, fixed: `RoundIconButton(AppIcon.Back, "Navigate back")` with the container `surface` at 0.8. Its target starts 4 dp from the start edge and 4 dp under the status bar. The string is `ds_navigate_back`.
-4. The panel "Edit your lists", at the bottom of the pane. See [the panel](#the-panel-edit-your-lists).
+1. The source of the glass, a `Box` that fills the page, with `glassSource(backdrop)` then the background `surface`. It holds the tabs, a `HorizontalPager` of six pages in the order of `VnDetailsTab`, then the cover over them: the carousel and its bottom fade. The Summary tab is [below](#the-summary-tab). The five others show `EmptyState` with "Not available yet", their own message and `AppIcon.Info`.
+2. `TopFade()`, in `surface`, over the status bar.
+3. The capsule of the tabs, then the counter, both in glass. They move with the header, see [the collapsing header](#the-collapsing-header).
+4. The round back button, fixed, in glass: `RoundIconButton(AppIcon.Back, "Navigate back", backdrop)`. Its target starts 4 dp from the start edge and 4 dp under the status bar. The string is `ds_navigate_back`.
+5. The panel "Edit your lists", at the bottom of the pane, not in glass. See [the panel](#the-panel-edit-your-lists).
+
+The page has one `GlassBackdrop`. Its `observeContent` reads `header.foldedPx`, the value of the `ScrollState` of the current tab, and `currentPage` and `currentPageOffsetFraction` of both pagers.
 
 ![Tab that is not available yet](images/not-available.png)
 
 ### The header
-- Carousel: a `HorizontalPager` over `images`. Each page is `NetworkImage` with `ContentScale.Crop` on the whole header, on `surfaceContainerHigh`. An image that is hidden is blurred, always: the carousel has no button to show it. A tap opens the gallery on this image. Without an image, the header is a plain `surfaceContainerHigh` block, without a counter and without a tap.
-- Top: `TopFade()`, in `surface`.
-- Bottom: a fade of 80 dp in `surface`, under the tab row. Its stops, as the distance from the bottom and the alpha: 80 dp 0; 70 dp 0.10; 55 dp 0.42; 42 dp 0.70; 30 dp 0.87; 15 dp 0.97; 0 dp 1.
-- Tab row: `PrimaryScrollableTabRow`, transparent, without a divider, `edgePadding` 0, 48 dp high, at the bottom of the header. The text of a tab has one line. The selected tab is `primary`, the others `onSurface`. A tap scrolls the pager with an animation, and a horizontal swipe of the content changes the tab too.
-- Counter: "2 / 11" in `labelLarge`, `onSurface`, on `surface` at 0.8, radius 16 dp, padding 12 x 6 dp, 12 dp from the end and 16 dp above the tab row. It is shown when there is at least one image. Its alpha is `1 - foldedFraction`. TalkBack reads "Image 2 of 11".
+- Carousel: a `HorizontalPager` over `images`. Each page is `NetworkImage` with `ContentScale.Crop` on the whole expanded header, on `surfaceContainerHigh`. An image that is hidden is blurred, always: the carousel has no button to show it. A tap opens the gallery on this image. Without an image, the header is a plain `surfaceContainerHigh` block, without a counter and without a tap.
+- Bottom fade: 32 dp at the bottom of the cover, from the image to `surface`, inside the source of the glass. Its stops, from its top to its bottom, as the part of the height and the alpha: 0 0; 0.25 0.16; 0.5 0.5; 0.75 0.84; 1 1.
+- Tabs: a capsule in `glassSurface(backdrop, GlassStyle.Capsule, surface)`, 48 dp high, with 8 dp of margin on both sides and 4 dp between it and the bottom of the header. Its content is clipped to its corners of 24 dp and has 8 dp of horizontal padding. It is a `PrimaryScrollableTabRow`, transparent, without a divider, `edgePadding` 0. The text of a tab has one line. The selected tab is `primary`, the others `onSurface`. A tap scrolls the pager with an animation, and a horizontal swipe of the content changes the tab too.
+- Counter: `GlassCounter`, "2 / 11", 12 dp from the end and 12 dp above the capsule. It is shown when there is at least one image. Its alpha is `1 - foldedFraction`, read in a `graphicsLayer`. TalkBack reads "Image 2 of 11".
 
 ### The Summary tab
 A column that scrolls, 16 dp of padding, 8 dp between the items, at most 640 dp wide and centred (`UI-7`). Its bottom padding also holds the height of the header of the panel. In this order, an item without a value is left out:
@@ -130,7 +134,8 @@ Step 1 copies these rules to the documents that lot L10 reads.
 - It is a Compose `Dialog` over the whole window, also with two panes: `DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)`. It is not a destination. `VnDetailsScreen` holds the position of the opened image in a `rememberSaveable` value of the type `Int?`, so a rotation keeps the gallery open.
 - Background `galleryColors().background`. One image per page of a `HorizontalPager`, `ContentScale.Fit`, centred, with its own `ZoomState` and the `aspectRatio` of the image. The pager takes a swipe only while the image is not zoomed (`userScrollEnabled = !isZoomed`). An image that leaves the screen goes back to the scale 1.
 - On each settled page, the carousel goes to the same page without an animation: after Back, it shows the last image that was seen.
-- Commands, in a row under the status bar with 8 dp of horizontal padding: back at the start; "2 / 11" centred in the space between, `labelLarge`, on the control colour at 0.8, padding 12 x 6 dp, a full radius; download and share at the end. The buttons are `RoundIconButton` with `containerColor = control` at 0.8 and `contentColor = content`. Behind them, `TopFade(color = background)`.
+- Commands, in a row under the status bar with 8 dp of horizontal padding: back at the start; "2 / 11" centred in the space between, a `GlassCounter`; download and share at the end. The buttons are `RoundIconButton`. All are in glass, with `containerColor = control` and `contentColor = content`. Behind them, `TopFade(color = background)`, not in glass.
+- The gallery has its own `GlassBackdrop`, because it has its own window. Its source is the pager with its background. Its `observeContent` reads `currentPage` and `currentPageOffsetFraction` of the pager, and `scale` and `offset` of the `ZoomState` of the current page.
 - The commands and the fade are shown at first. A tap on the image hides them with the status bar, and the next tap shows them again: `AnimatedVisibility(fadeIn(), fadeOut())`. The place of the row does not depend on the visibility of the status bar: its padding is `WindowInsets.statusBarsIgnoringVisibility` united with `WindowInsets.displayCutout`. The state is kept with `rememberSaveable`.
 - System bars: the window comes from `(LocalView.current.parent as DialogWindowProvider).window`. With `WindowCompat.getInsetsController(window, view)`, both bars have light icons (`isAppearanceLightStatusBars` and `isAppearanceLightNavigationBars` false), and `show` or `hide` of `statusBars()` follows the commands.
 - A hidden image is blurred, with a card in its centre: `background` at 0.6, radius 16 dp, 24 dp of margin, 16 dp of padding, gaps of 12 dp, `AppIcon.VisibilityOff`, "This image is hidden by your content preferences." in `bodyMedium`, and the button "Show image". Before a tap on it, the zoom gestures, download and share are off; a tap outside the button still hides and shows the commands. The button reveals this image only, until the gallery closes. The revealed positions are a `rememberSaveable` list of the gallery.
@@ -138,6 +143,19 @@ Step 1 copies these rules to the documents that lot L10 reads.
 - Share: `onShareImage(url, fileName)`, then the [share sheet](#the-share-sheet).
 - Messages: a `SnackbarHost` at the bottom of the gallery, above the navigation bar. While the gallery is closed, the host of the page shows them, above the header of the panel. One `MessageEffect` exists at a time.
 - TalkBack: the image has its description, the state "Zoom 250 %" when it is zoomed, and the actions of the commands. The commands are never hidden while touch exploration is on: `AccessibilityManager.isTouchExplorationEnabled` is read at each tap.
+
+### The field of My VN list
+| At the top of the list | Over the cards |
+|---|---|
+| ![Field](images/field.png) | ![Field over the cards](images/field-cards.png) |
+
+![Field at the font scale 2](images/field-font-scale-2.png)
+
+These images show the cards without their vote.
+
+- The field is `SearchField` with a `backdrop`. In place of its opaque container, it has `glassSurface(backdrop, GlassStyle.Field, surfaceContainerHigh)`, then a border of 0.5 dp in `outlineVariant` at 0.7, with corners of 28 dp. The container colours of the `TextField` are transparent. The placeholder and both icons are in `onSurface`, in place of `onSurfaceVariant`.
+- In `VnListContent`, the backdrop is created beside `listState`, and its `observeContent` reads `firstVisibleItemIndex` and `firstVisibleItemScrollOffset`. The `LazyColumn` gets `glassSource(backdrop)`, then the background `surface`, so that the glass has a background where there is no card.
+- Nothing else changes: the size and the place of the field, the way it leaves and comes back with the scroll, its focus, `TopFade`, the fast scroller, the panel and the placeholder of the loading.
 
 ### The card of My VN list
 | Card | Compact card |
@@ -199,19 +217,22 @@ In `feature/vndetails/src/main/res/values/strings.xml`:
 | Bounds of the popularity | 1, 10 | %, inclusive lower bounds | neutral below 1, yellow from 1 to 9, green from 10 | constants, `VnDetailsPresentation.kt` |
 | Bounds of the votes | 40, 70 | raw vote, inclusive lower bounds | red below 40, yellow from 40 to 69, green from 70 | constants, `VoteUi.kt` |
 | `HEADER_MAX_HEIGHT`, `HEADER_FRACTION` | 368, 0.45 | dp, part of the height of the pane | the expanded header | constants, `VnDetailsHeader.kt` |
-| `COLLAPSED_HEADER_HEIGHT` | 104 | dp, under the status bar | 8 + the back button 40 + 8 + the tab row 48 | constant, `VnDetailsHeader.kt` |
+| `COLLAPSED_HEADER_HEIGHT` | 104 | dp, under the status bar | 8 + the back button 40 + 4 + the capsule 48 + 4 | constant, `VnDetailsHeader.kt` |
+| `CAPSULE_HEIGHT`, `CAPSULE_GAP`, `COVER_FADE_HEIGHT` | 48, 4, 32 | dp | the capsule of the tabs, the gap under it, the fade of the cover | constants, `VnDetailsHeader.kt` |
+| The four styles of the glass | [the glass](#the-glass) | dp and alpha | the shape and the tint of each kind of element | `GlassStyle.kt` |
+| `GLASS_RINGS` | 14 | rings | the smoothness of the bent edge | constant, `Glass.kt` |
 | `DESCRIPTION_LINES` | 6 | lines | the collapsed description | constant, `VnDetailsSummary.kt` |
 | `ONE_COLUMN_WIDTH`, `VOTE_ROW_WIDTH`, `EXACT_VOTE_ROW_WIDTH` | 200, 330, 280 | dp, multiplied by the font scale | the three changes of layout | constants, `VnDetailsSummary.kt` and `EntryPanel.kt` |
 | `MIN_SCALE`, `MIDDLE_SCALE`, `MAX_SCALE` | 1, 2.5, 5 | times | the zoom | constants, `ZoomState.kt` |
 | `DOUBLE_TAP_MS` | 250 | ms | the animation of a double tap | constant, `ZoomState.kt` |
 | `STOP_TIMEOUT_MS`, `REFRESH_INDICATOR_MIN` | 5,000, 500 | ms | the values of My VN list | constants, `VnDetailsViewModel.kt` |
 
-Only the age is a remote key (SPEC-16): it is a load on VNDB that the owner could want to change without a release. The divisor and the bounds of the popularity and of the votes define what a displayed number means, and a remote value would change that meaning without a test. The sizes, the zoom and the durations of animation follow the images and the prototypes that the owner validated.
+Only the age is a remote key (SPEC-16): it is a load on VNDB that the owner could want to change without a release. The divisor and the bounds of the popularity and of the votes define what a displayed number means, and a remote value would change that meaning without a test. The sizes, the glass, the zoom and the durations of animation follow the images and the prototypes that the owner validated.
 
 ## States
 | State | Behaviour |
 |---|---|
-| Loading | Shimmer, because the shape of the page is known (`UI-9`), until a copy or an answer is read: see [the shimmer](#the-shimmer). An automatic refresh of a page that is shown has a `LoadingBar` on the top edge of the tabs, just under the tab row, because content is already shown. A pull keeps its own indicator |
+| Loading | Shimmer, because the shape of the page is known (`UI-9`), until a copy or an answer is read: see [the shimmer](#the-shimmer). An automatic refresh of a page that is shown has a `LoadingBar` just under the header, outside the source of the glass, because content is already shown. A pull keeps its own indicator |
 | Empty | VNDB has no VN with this identifier: `ErrorState` with "Visual novel not found" and its message, without a button. The pull gesture stays. A missing value inside a page follows [the texts](#the-texts-of-the-summary) |
 | Error | Without a copy: `ErrorState` in the Summary tab with the title of the failure, `vndetails_failed_message` and "Retry". With a copy: the page, and a `StatusBanner` at the top of the Summary tab, tone `Error`, `AppIcon.Error`, the title of the failure, "This page may be out of date." and "Retry" |
 | Offline | Without a copy: `OfflineState` with "No connection", its message and "Retry". With a copy: the page and the same banner with `AppIcon.Offline`. The images already loaded come from the disk cache of Coil |
@@ -226,12 +247,12 @@ Only the age is a remote key (SPEC-16): it is a load on VNDB that the owner coul
 |---|---|
 | ![Not found](images/not-found.png) | ![Offline at font scale 2](images/offline-font-scale-2.png) |
 
-The states `Failed` and `NotFound` keep the header, with a plain `surfaceContainerHigh` block and no counter, the tab row and the panel. The state is drawn above the header of the panel: its area has the height of that header as bottom padding, so its text scrolls and is never covered. The other tabs show "Not available yet" in every state.
+The states `Failed` and `NotFound` keep the header, with a plain `surfaceContainerHigh` block and no counter, the capsule of the tabs and the panel. The state is drawn above the header of the panel: its area has the height of that header as bottom padding, so its text scrolls and is never covered. The other tabs show "Not available yet" in every state.
 
 ### The shimmer
 ![Loading](images/loading.png)
 
-The carousel is one `ShimmerBox` of the size of the header, with a square shape, under both fades. The back button, the tab row and the panel are real. In the Summary tab, with 16 dp of padding and gaps of 8 dp:
+The carousel is one `ShimmerBox` of the size of the header, with a square shape, under both fades and behind the glass. The back button, the capsule of the tabs and the panel are real. In the Summary tab, with 16 dp of padding and gaps of 8 dp:
 
 | Block | Number | Size | Radius |
 |---|---|---|---|
@@ -410,11 +431,54 @@ An expired session keeps the local list, so it is treated as a connected one. Th
 ### The collapsing header
 - `collapsed` = the height of the status bar + 104 dp. `expanded` = `max(min(368 dp, 0.45 x height of the pane), collapsed)`. `rangePx` = `expanded - collapsed`. In landscape on a phone the range can be 0: the header is then always collapsed, and the counter stays visible.
 - `onPreScroll` with `available.y < 0`: folds by at most `-available.y` and consumes what it used. `onPostScroll` with `available.y > 0`: unfolds in the same way. Every other call consumes nothing. So the header folds before the content scrolls, and unfolds once the content is at its top.
-- The pager of the tabs has the height `pane - collapsed` and is placed at `expanded - foldedPx`, read in the layout phase. The header is placed at `-foldedPx`; the carousel inside it at `+foldedPx / 2`, so the image moves at half of the speed. The tab row and the bottom fade are at the bottom of the header, so the collapsed header is a strip of the image under the status bar, the back button and the tabs. It shows no title.
-- A vertical drag on the header scrolls the current tab: `Modifier.scrollable(<ScrollState of the current tab>, Orientation.Vertical, reverseDirection = true)`. The horizontal drag stays to the carousel.
+- `header` = `expanded - foldedPx`, the bottom of the header, read in the layout phase. The capsule is placed at `header - 52 dp`, and the bottom of the counter is at `header - 64 dp`.
+- The cover goes from the top of the pane to `header - 24 dp * foldedFraction`, clipped, with its fade at its bottom. The image inside it keeps the height `expanded` and is placed at `-foldedPx / 2`, so it moves at half of the speed. So the collapsed header is a strip of the image that ends in the middle of the capsule. It shows no title.
+- The content passes behind the capsule, blurred. For this, the pager of the tabs is placed at `header - 48 dp`, has the height `pane - collapsed + 48 dp`, and each of its pages, in every state, has 48 dp more of top padding inside its scroll. At rest, the content starts at `header`, as if the pager started there.
+- A vertical drag on the carousel or on the capsule scrolls the current tab: `Modifier.scrollable(<ScrollState of the current tab>, Orientation.Vertical, reverseDirection = true)`. The horizontal drag stays to the carousel.
 - `PullToRefreshBox` is outside `Modifier.nestedScroll(header)`: the pull starts only when the header is expanded and the content at its top. Its indicator is under the status bar.
 - Each tab keeps its own `ScrollState`. A change of tab does not move the header.
 - The position is saved in a `rememberSaveable` value.
+
+### The glass
+The four styles, in `GlassStyle.kt`:
+
+| `GlassStyle` | Radius | Band | Power | Shrink | Alpha of the tint | Colour of the tint |
+|---|---|---|---|---|---|---|
+| `Field` | 28 dp | 16 dp | 24 dp | 4 dp | 0.58 | `surfaceContainerHigh` |
+| `Capsule` | 24 dp | 16 dp | 20 dp | 4 dp | 0.66 | `surface` |
+| `Counter` | 16 dp | 10 dp | 12 dp | 2 dp | 0.55 | `surface`; `galleryControl` in the gallery |
+| `RoundButton` | 20 dp | 12 dp | 12 dp | 2 dp | 0.55 | `surface`; `galleryControl` in the gallery |
+
+`GlassCounter` has its text in `labelLarge`, on one line, with a padding of 12 x 6 dp.
+
+`glassSource` stores its `positionInRoot()` in the backdrop with `onGloballyPositioned`, records its content in `backdrop.layer`, then draws this layer. `glass` stores its own position in the same way, and draws, in `drawWithContent`:
+```
+backdrop.observe.value()                       // the reads make this element draw again when the content moves
+if (size.minDimension <= 0) { drawContent(); return }
+f = lens.shrink in pixels; low = the size divided by f, rounded up
+small, offscreen, size low:  scale(1 / f, from the top left) { translate(backdrop.position - position) { drawLayer(backdrop.layer) } }
+soft, offscreen, size low:   n = 0; for y in -1..1, for x in -1..1:
+                                 n = n + 1; saveLayer(alpha = 1 / n) { translate(1.6 * x, 1.6 * y) { drawLayer(small) } }
+r = min(lens.radius, size.minDimension / 2)
+for i in 0 until 14:
+    ring = glassRing(i, size, band, power)
+    clip to the rounded rectangle at ring.inset from each edge, with the corner max(0, r - ring.inset):
+        scale(ring.scaleX, ring.scaleY, from the centre) { scale(f, from the top left) { drawLayer(soft) } }
+drawRoundRect(tint, corner r)
+drawRoundRect(edge, stroke 1.2 dp, drawn inside the bounds, corner r - 0.6 dp)
+drawContent()
+
+glassRing(i, size, band, power):
+    t = 1 - (i + 0.5) / 14
+    k = if (i == 13) 0 else 1 - sqrt(1 - t * t)
+    inset = band * i / 14
+    scaleX = 1 / max(0.2, 1 - k * power / (size.width / 2)); scaleY = the same with the height
+```
+- `small` and `soft` are two `GraphicsLayer`s of the element, with `CompositingStrategy.Offscreen`. The 1.6 is in pixels of the reduced image. The nine copies with the alpha `1 / n` give their mean: this is the blur.
+- `edge` is a linear gradient of `rim` from the top left to the bottom right: alpha 0.75 at 0, 0.15 at 0.45, 0.15 at 0.6, 0.6 at 1.
+- The glass takes no touch and has no semantics: they are those of its element.
+- A glass element is a sibling drawn after its source, never a descendant of it: the layer would draw itself.
+- What moves the source is read by `observeContent`. On API 26 and 37 the glass also followed a scroll without this read (P6 of [references](references.md#prototypes-and-measurements)), but an earlier prototype kept an old image on API 26, so the read is required.
 
 ### The zoom
 With `content` the size of the image at the scale 1, fitted in the container by `aspectRatio`, and `bound(s) = max(0, (content * s - container) / 2)` on each axis:

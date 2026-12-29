@@ -8,12 +8,12 @@ Status: draft, last reviewed 2026-12-29
 |---|---|---|
 | Architecture tests | Planned | The existing rules run on `:feature:vndetails` and on the new classes without a change: `ArchitectureTest` (step 2, step 3, step 4 and step 5) |
 | Guards | Planned | `checkModuleGraph` accepts the new edges (step 4 and step 5), `checkComposeStability --strict` the new composables (step 3, step 4 and step 5), the scanner and the reproducible release accept the provider (step 4) |
-| JVM unit tests | Planned | The configuration, the numbers, the refresh of the details and its use case (step 2), the votes, the names, the colours (step 3), the header and the zoom (step 4), the ViewModel, its texts and the description (step 5) |
+| JVM unit tests | Planned | The configuration, the numbers, the refresh of the details and its use case (step 2), the rings of the glass, the votes, the names, the colours (step 3), the header and the zoom (step 4), the ViewModel, its texts and the description (step 5) |
 | DAO tests on the JVM | Planned | `VnListDaoTest.observeEntryFollowsOneEntry` and `VnDetailsRepositoryCacheTest`, on the test database of the module (step 2) |
 | Koin tests | Planned | `AppModuleTest` resolves the two image use cases and `VnDetailsViewModel` with its key (step 5) |
 | Contract tests | Not planned | No endpoint, field set or DTO changes, and `VnDetailsContractTest` of lot L2 already reads the same request on the real API. The names of the platforms and of the languages are not covered: risk accepted, an unknown code shows its text |
-| Robolectric tests | Not planned | Owner decision (Q10). The instrumented Compose tests run the same screen on a real Android runtime, in a blocking CI job |
-| Instrumented Compose tests | Planned | The six tests of `VnDetailsFlowTest` (step 6) |
+| Robolectric tests | Not planned | Owner decision (Q10). The instrumented Compose tests run the same screen on a real Android runtime, in a blocking CI job. The look of the glass is compared with the images by the owner: no test compares images |
+| Instrumented Compose tests | Planned | `GlassTest` (step 3), and the six tests of `VnDetailsFlowTest` (step 6). `GlassTest` is added to the six of Q10, because the glass of Q14 came after it |
 | Journeys | Planned | `vndetails_browse` and `vndetails_save_share` (step 6). They cover what the fake server and the tests cannot: real images, the browser, the system screens of saving and sharing |
 
 ### Test list
@@ -41,6 +41,8 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `CatalogTest.everyCodeHasItsName` | `domain/designsystem/src/test/kotlin/org/vndba/domain/designsystem/catalog/CatalogTest.kt` | The 48 platforms with the seven families and the 57 languages of [behaviour](behaviour.md#the-names-of-the-platforms-and-of-the-languages), the expected tables being written in the test | Q3 |
 | `CatalogTest.anUnknownCodeShowsItsText` | the same | `platformUi("abc")` gives "abc" and `Other`; `languageUi("xx")` gives "xx" without a flag; `languageUi("en").text` is the flag of GB, two spaces, "English"; `languageUi("eo").text` is "Esperanto" | Q3 |
 | `VnCardColorsTest.everyLabelKeepsItsContrast` (changed) | `domain/designsystem/src/test/kotlin/org/vndba/domain/designsystem/card/VnCardColorsTest.kt` | In both schemes: the three tones have at least 3.8 on their colour at 0.16 over `surfaceContainerHigh` and over `surface`; the seven platform colours at least 4.5 on their colour at 0.16 over `surface`. The assertion on `onVote` is deleted | `UI-10` |
+| `GlassRingTest.theRingsBendTheEdgeOnly` | `core/ui/src/test/kotlin/org/vndba/core/ui/glass/GlassRingTest.kt` | For the sizes 400 x 56, 80 x 32 and 40 x 40 with the band and the power of each style: the first inset is 0, the insets grow and stay below the band, both scales never grow from one ring to the next, stay between 1 and 5, and the last ring has the scale 1 | `L8-I11` |
+| `GlassTest.theGlassFollowsTheScroll` (`@MinSdkTest`) | `app/src/androidTest/kotlin/org/vndba/app/GlassTest.kt` | See below | `L8-I11` |
 | `ZoomStateTest.theImageStaysInItsBounds` | `core/ui/src/test/kotlin/org/vndba/core/ui/zoom/ZoomStateTest.kt` | Container 1000 x 2000, aspect 2 / 3 and 16 / 9: after 1,000 random calls of `transform` (seed 8), the scale is in 1..5 and each axis of the offset inside its bound; an axis smaller than the container stays at 0 | `L8-I10` |
 | `ZoomStateTest.thePointUnderTheFingersStays` | the same | From 1 to 2 around a point: the content under it does not move, inside the bounds | Q8 |
 | `ZoomStateTest.theDoubleTapHasThreeSteps` | the same | 1 gives 2.5, 2.5 gives 5, 5 gives 1; 1.7 gives 2.5, 2.495 gives 5, 4.995 gives 1 | Q8 |
@@ -83,11 +85,14 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 The rules and their orders are those of `VnListFlowTest`. The list has three entries: 17 "Alpha", with the status Finished, the vote 87 and the note "A note"; 18 "Beta" and 19 "Gamma", with the status Playing and no vote. `FakeVndb.details` holds 17 and 18, with the titles of the list, two screenshots and no hidden image unless said otherwise; 19 has none. The images never load (`images.invalid`), which changes nothing: the gestures and the size of an image come from the page, not from the file. The carousel is the node with the description "Cover", and an image of the gallery the node with this description that has `isDialog()` among its ancestors.
 
 1. `aCardOpensThePageAndBackReturns`. A tap on "Alpha" shows "Released", "2004-04-28", "78h 14m", "8.73" and "78%", and `detailsRequests` is 1. Back shows the list again. A second tap on "Alpha" shows the page, and `detailsRequests` is still 1. After Back, a tap on "Gamma" shows "Visual novel not found".
-2. `theHeaderFoldsAndThePullRefreshes`. The description of 17 has 60 lines, expanded with "Show more". A swipe up on it folds the header: the top of the tab "Summary" is higher than before, and the tab stays displayed. After `performScrollTo()` on the title and a swipe down, the tab is back at its first position within 1 px. A pull from the title makes `detailsRequests` go from 1 to 2.
+2. `theHeaderFoldsAndThePullRefreshes`. The description of 17 has 60 lines, expanded with "Show more". A swipe up on it folds the header: the top of the tab "Summary" is higher than before, and the tab stays displayed. After `performScrollTo()` on the title and a swipe down from it to the bottom of the root, the tab is back at its first position within 1 px. A pull from the title makes `detailsRequests` go from 1 to 2.
 3. `theGalleryZoomsAndGoesBack`. A tap on the carousel shows "1 / 3" and "Save the image". A swipe to the left gives "2 / 3". A double tap gives the state "Zoom 250 %", and a swipe to the left keeps "2 / 3". Right after a fling, `mainClock.autoAdvance` being false since before the gesture, the position of the image changes over the next 100 ms of the clock: this is the inertia. Two more double taps give "Zoom 500 %", then no zoom. A tap hides "Save the image", a second one shows it. Back closes the gallery, "2 / 3" is on the carousel, and the Activity is not finishing. Last, `requestedPermissions` of the package holds none of `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`, `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` and `READ_MEDIA_VISUAL_USER_SELECTED`.
 4. `aHiddenImageIsShownOnRequestOnly`. The image 0 of 17 is hidden. The gallery shows "This image is hidden by your content preferences.", and "Save the image" and "Share the image" are disabled. A double tap gives no zoom. "Show image" removes the text and enables both buttons. The next image has no such text. Back, then a new tap on the cover: the text is there again.
 5. `offlineShowsTheCopyOrSaysSo`. "Alpha" is opened, then Back. `FakeVndb.isOffline` then becomes true. "Beta" shows "This visual novel is not saved on this device. Connect to the internet to load it." and "Retry". Back, then "Alpha" shows its page, and a pull adds "This page may be out of date." over the same title. Once `isOffline` is false, "Retry" removes the banner.
 6. `thePanelFollowsTheSession`. On "Alpha", the header of the panel shows "Finished" and "8.7". A tap expands it: "Finished" is selected and not enabled, "Exact vote: 8.7" and "A note" exist. Back collapses it and keeps the page. The session is then removed with `LogOutUseCase`, from `GlobalContext`: the panel shows "Not logged in", and "Log in to VNDB" opens the screen with the field "VNDB token".
+
+### The test of the glass
+`GlassTest.theGlassFollowsTheScroll` uses `createAndroidComposeRule<MainActivity>()` with the rules of `VnListFlowTest`, then replaces the content of the Activity with `activity.setContent`: a `LazyColumn` with `glassSource`, whose items fill it and are red, then green, and over it a box of 200 x 56 dp in `glass`, with a white tint at 0.5 and `observeContent` on the scroll. The pixel at the centre of the box, read with `captureToImage()`, has more red than green. After a scroll to the second item, it has more green than red. The test proves that the glass follows its content. It does not prove that `observeContent` is needed: both versions of Android followed the scroll without it.
 
 ### The journeys
 Both run on the debug APK. Before them, and outside them, log in with the real token and wait for the end of the first synchronisation; the preferences have their defaults, and the list holds a VN with screenshots and external links.
@@ -95,7 +100,7 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 `app/src/journeysTest/vndetails_browse.journey.xml`, "Browse the details":
 1. Tap the card of a visual novel. Verify that a cover, a title, four tiles and a description are shown, and that the clock and the round back button stay readable on the cover.
 2. Swipe the cover to the left. Verify that another image is shown and that the counter changes.
-3. Scroll the page up slowly. Verify that the cover becomes a strip under the clock, that the tabs stay visible, and that no text passes over them.
+3. Scroll the page up slowly. Verify that the cover becomes a strip under the clock, that the capsule of the tabs stays visible and readable, and that the text of the page passes blurred behind it, never over it.
 4. Verify that at least one platform and one language with a flag are shown. Tap the first external link. Verify that a browser shows a page, then press Back.
 5. Tap "Tags". Verify that "Not available yet" is shown.
 6. Tap "Edit your lists". Verify that the status and the vote of the header are selected in the panel, and that a tap on another status changes nothing.
@@ -139,14 +144,16 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 | A rotation with the gallery open and zoomed | the same image, at the scale 1 | none: accepted, checked on the prototype (P4 of [references](references.md#prototypes-and-measurements)) |
 | A landscape phone, 360 dp high | the header is collapsed from the start and does not move | `CollapsingHeaderStateTest.theRangeHoldsThePosition` |
 | A detail pane of 248 dp | the tiles keep two columns at the font scale 1, the ten votes wrap | the images `narrow` and `narrow-panel` |
+| A cover that is all white or all black | the tabs, the back button and the counter are still seen, with the contrasts of H13 | none: accepted until lot L16, computed in [references](references.md#hypotheses) |
+| A list of My VN list shorter than the screen, or empty | the glass shows the background `surface` | none: accepted, the source draws its own background |
 | The font scale 2 | one column of tiles, no cut control | the images with `font-scale-2` |
 
 ## Acceptance criteria
-Criteria 1, 2, 7 and 8 are commands. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
+Criteria 1, 2, 7, 8 and 12 are commands, and the criterion 13 belongs to the owner. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
 1. `./gradlew spotlessCheck detekt checkModuleGraph` passes, then `./gradlew clean`, then `./gradlew --no-build-cache checkComposeStability --strict test assembleDebug`, as separate invocations ([testing](../../process/testing.md#commands)).
 2. `python3 -I config/specs/lint_specs.py . docs/specs/L8` gives no finding after the lot.
-3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 31 instrumented tests, three runs in a row, on API 37.2. On API 26, the same command with `"-Pandroid.testInstrumentationRunnerArguments.annotation=org.vndba.core.uitesting.MinSdkTest"` at its end passes 17 tests, three runs in a row. The number of tests is read in the report: a run whose installation failed can end with "BUILD SUCCESSFUL" and 0 test.
-4. On the last pull request, the CI job `instrumented-tests` passes with 31 tests run and none skipped, and `instrumented-tests-min-sdk` with 17 tests run. Both durations are reported in the pull request.
+3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 32 instrumented tests, three runs in a row, on API 37.2. On API 26, the same command with `"-Pandroid.testInstrumentationRunnerArguments.annotation=org.vndba.core.uitesting.MinSdkTest"` at its end passes 18 tests, three runs in a row. The number of tests is read in the report: a run whose installation failed can end with "BUILD SUCCESSFUL" and 0 test.
+4. On the last pull request, the CI job `instrumented-tests` passes with 32 tests run and none skipped, and `instrumented-tests-min-sdk` with 18 tests run. Both durations are reported in the pull request.
 5. The two new journeys and `vnlist_browse` pass on API 37.2, and the two new ones on API 26 too. The reports are not committed; the pull request gives the results.
 6. The previews of [steps](steps.md#steps), steps 3 and 5, render without a cut control, and match the images of this folder: same order, same texts, same colours.
 7. `git grep -n -E "DebugShell|debugEntries|VnCardVoteUi|voteLow|onVote|red360|badgeDiameter|vnlist_label_|CUSTOM_LABEL_FIRST_ID" -- "*.kt" "*.xml"` finds nothing.
@@ -154,6 +161,8 @@ Criteria 1, 2, 7 and 8 are commands. The others are replayed on `emulator-5554`,
 9. At 700 x 900 dp and at 840 x 900 dp on API 37.2: the list stays beside the page, a tap on another card replaces the page, one Back closes it, the panel stays inside the detail pane, and the gallery covers the whole window.
 10. With the airplane mode on, a page already opened shows its text and the images already seen.
 11. M1 is in the pull request, with the unit and "emulator, indicative".
+12. `git grep -n -E "RuntimeShader|RenderEffect" -- "*.kt"` finds nothing in `core/ui` and in `domain/designsystem`, and `git grep -n "\.glass(" -- "feature/*.kt"` finds nothing: a feature uses `glassSurface` or a shared component.
+13. The owner has scrolled My VN list before the merge of the pull request 3, and the page before the merge of the pull request 5, on a physical device, and has accepted the fluidity.
 
 ## Measurements
 The method is the one of lot L3: 30 warm-up runs then 100 measured runs, median and p95 in milliseconds, on the emulators API 37.2 and API 26, "emulator, indicative". The code is a throwaway instrumented test that is not committed. A p95 above the threshold does not block the lot: it is reported to the owner in the pull request, before the merge.
