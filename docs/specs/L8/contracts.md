@@ -163,6 +163,44 @@ Guarantees:
 2. The app declares no permission for it (`SEC-11`).
 
 ### 6. The generic components: `:core:ui`
+Package `org.vndba.core.ui.glass`, file `Glass.kt`. It knows no colour, no size and no element of VNDBA:
+```kotlin
+/**
+ * What is behind the glass elements of one window, recorded once and drawn again by each of them. [observe] reads the
+ * states that move this content, for example a scroll.
+ */
+@Stable
+class GlassBackdrop internal constructor(internal val layer: GraphicsLayer, internal val observe: State<() -> Any?>) {
+    internal var position: Offset by mutableStateOf(Offset.Zero)
+}
+
+/** [observeContent] is called in the draw phase of each glass element: it reads the states, and its result is ignored. */
+@Composable
+fun rememberGlassBackdrop(observeContent: () -> Any?): GlassBackdrop
+
+/** On the content that passes behind the glass, before its background. A glass element is never inside this content. */
+fun Modifier.glassSource(backdrop: GlassBackdrop): Modifier
+
+/**
+ * The shape of a glass. [radius] is the corner, [band] the width of the edge that bends the image, [power] the largest
+ * shift of the image in this edge, [shrink] the reduction that blurs: 4 dp blurs more than 2 dp.
+ */
+@Immutable
+data class GlassLens(val radius: Dp, val band: Dp, val power: Dp, val shrink: Dp = 4.dp)
+
+/** Draws the glass under the content of the element: the blurred and bent backdrop, then [tint], then an edge in [rim]. */
+@Composable
+fun Modifier.glass(backdrop: GlassBackdrop, tint: Color, rim: Color, lens: GlassLens): Modifier
+
+/** One of the rings that bend the image: its distance from the edge in pixels, and the scale of the image inside it. */
+internal data class GlassRing(val inset: Float, val scaleX: Float, val scaleY: Float)
+
+internal const val GLASS_RINGS: Int = 14
+
+internal fun glassRing(index: Int, size: Size, band: Float, power: Float): GlassRing
+```
+The drawing is in [the glass](behaviour.md#the-glass). It uses `GraphicsLayer`, clips and scales only, so it is the same from API 26 to the latest one: no `RuntimeShader`, no `RenderEffect`, no version check.
+
 `FloatingPanel` gets the parameter `trailing: @Composable () -> Unit = {}` between `modifier` and `content`. It is drawn at the end of the row of the header, after the title and the summary, also when the header is stacked. My VN list does not give it.
 
 Package `org.vndba.core.ui.header`, file `CollapsingHeaderState.kt`:
@@ -217,6 +255,7 @@ The rules of both are in [the header](behaviour.md#the-collapsing-header) and [t
 
 Guarantees:
 1. Lot L9 puts its tabs under the same header without a change of `CollapsingHeaderState`.
+2. A later glass element needs no change of `Glass.kt`: it takes a style of [block 7](#7-the-shared-components-domaindesignsystem), or adds one there.
 
 ### 7. The shared components: `:domain:designsystem`
 `AppIcon` gets four entries, after `Sort`: `Minus(R.drawable.ds_ic_minus)`, `Plus(R.drawable.ds_ic_plus)`, `Download(R.drawable.ds_ic_download)`, `Share(R.drawable.ds_ic_share)`. The other attributes of the drawables are those of `ds_ic_close.xml`.
@@ -307,6 +346,21 @@ fun ChoiceChip(
     onClick: (() -> Unit)? = null,
 )
 ```
+Package `org.vndba.domain.designsystem.glass`, file `GlassStyle.kt`: the only place that gives a size or a tint to a glass element. The values are in [the glass](behaviour.md#the-glass).
+```kotlin
+enum class GlassStyle(internal val lens: GlassLens, internal val tintAlpha: Float) { Field, Capsule, Counter, RoundButton }
+
+/** Glass of the [style], tinted with [container] at the alpha of the style, with an edge in the token `glassRim`. */
+@Composable
+fun Modifier.glassSurface(backdrop: GlassBackdrop, style: GlassStyle, container: Color): Modifier
+```
+`domain/designsystem/build.gradle.kts`: `implementation(projects.core.ui)` becomes `api(projects.core.ui)`, because `GlassBackdrop` is in the public signatures.
+
+`components/SearchField.kt`: `SearchField` gets a last parameter. Without it, the field is the one of today, and the Search screen does not give it.
+```kotlin
+/** With a [backdrop], the field is in glass over the content that scrolls behind it. */
+backdrop: GlassBackdrop? = null,
+```
 `components/TopFade.kt`, moved from `VnListContent.kt`:
 ```kotlin
 /**
@@ -318,14 +372,28 @@ fun TopFade(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorSch
 ```
 `components/RoundIconButton.kt`:
 ```kotlin
-/** A circle of 40 dp in a target of 48 dp, over an image. A disabled button draws its icon at 0.38. */
+/** A circle of glass of 40 dp in a target of 48 dp, over an image. A disabled button draws its icon at 0.38. */
 @Composable
 fun RoundIconButton(
     icon: AppIcon,
     contentDescription: String,
+    backdrop: GlassBackdrop,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+)
+```
+`components/GlassCounter.kt`:
+```kotlin
+/** "2 / 11" in glass, over an image. TalkBack reads [contentDescription] in place of [text]. */
+@Composable
+fun GlassCounter(
+    text: String,
+    contentDescription: String,
+    backdrop: GlassBackdrop,
+    modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
 )
@@ -368,6 +436,7 @@ New primitives in `ColorPrimitives.kt`: `indigo610 = Color(0xFF4A4FB8)`, `indigo
 | `galleryBackground` | `black` | `black` |
 | `onGallery` | `white` | `white` |
 | `galleryControl` | `grey830` | `grey830` |
+| `glassRim` | `white` | `white` |
 
 The three gallery tokens are read through `theme/GalleryColors.kt`:
 ```kotlin
@@ -383,6 +452,7 @@ Guarantees:
 1. Lot L10 makes a `ChoiceChip` active with `onClick` only.
 2. Lot L9 names the platforms and the languages of a release, and lot L11 those of its filters, with `platformUi` and `languageUi`.
 3. A component of this block formats nothing.
+4. A later lot that puts an element in glass calls `rememberGlassBackdrop`, `glassSource` and `glassSurface` only. A new kind of element adds one entry to `GlassStyle`.
 
 ### 8. The details: `:feature:vndetails` (new module)
 `feature/vndetails/build.gradle.kts`:
@@ -599,7 +669,7 @@ The other files of the package, all `internal`, one per role:
 |---|---|
 | `VnDetailsPresentation.kt` | the pure functions of [behaviour](behaviour.md#the-flows-of-the-viewmodel) |
 | `PlainDescription.kt` | `fun plainDescription(raw: String): String` |
-| `VnDetailsHeader.kt` | the carousel, its two fades, the counter, the tabs, the back button |
+| `VnDetailsHeader.kt` | the carousel, its two fades, the counter, the capsule of the tabs, the back button |
 | `VnDetailsSummary.kt` | the Summary tab |
 | `VnDetailsSkeleton.kt` | the shimmer |
 | `EntryPanel.kt` | the header and the content of "Edit your lists" |
@@ -624,7 +694,7 @@ fun openDetails(key: VnDetailsKey) {
 ```
 `AppShell.kt`: `vnListEntries` gets `onOpenDetails = { navigator.openDetails(VnDetailsKey(it)) }`; after it, `vnDetailsEntries(onBack = { navigator.goBack() }, onOpenLogin = { navigator.navigateOnce(LoginKey) })`. The calls `debugEntries(navigator)` and `DebugShellOverlay(...)`, their imports and the two files `DebugShell.kt` are deleted.
 
-`:feature:vnlist`: `vnListEntries(onOpenLogin: () -> Unit, onOpenDetails: (VnId) -> Unit)`. `VnListRoute`, `VnListScreen` and `VnListContent` get `onOpenDetails: (String) -> Unit` after `onOpenLogin`, with the id of the card; the entry converts it: `{ id -> VnId.parse(id)?.let(onOpenDetails) }`. `VnListContent` gives `onClick = { onOpenDetails(card.id) }` to `VnCard`.
+`:feature:vnlist`: `vnListEntries(onOpenLogin: () -> Unit, onOpenDetails: (VnId) -> Unit)`. `VnListRoute`, `VnListScreen` and `VnListContent` get `onOpenDetails: (String) -> Unit` after `onOpenLogin`, with the id of the card; the entry converts it: `{ id -> VnId.parse(id)?.let(onOpenDetails) }`. `VnListContent` gives `onClick = { onOpenDetails(card.id) }` to `VnCard`. Its field is in glass since step 3, see [the field](behaviour.md#the-field-of-my-vn-list).
 
 ### 10. The shared code of the instrumented tests of `:app`
 `FakeVndb` answers `POST /vn`, with or without a token, also when `isTokenRejected` is true:
@@ -753,3 +823,4 @@ Guarantees:
 | L8-I8 | The panel never says that a VN is not in the list before the list has been downloaded once | `VnDetailsViewModelTest.everyKindOfPanel` in [tests](tests.md#test-list) |
 | L8-I9 | The merged manifest requests no storage permission | `VnDetailsFlowTest.theGalleryZoomsAndGoesBack` in [tests](tests.md#test-list) |
 | L8-I10 | The zoom stays between 1 and 5, and no movement shows an empty area on a side where the image is larger than its container | `ZoomStateTest.theImageStaysInItsBounds` in [tests](tests.md#test-list) |
+| L8-I11 | A glass element always shows what is behind it now, also after a scroll, on every API level | `GlassTest.theGlassFollowsTheScroll` in [tests](tests.md#test-list) |
