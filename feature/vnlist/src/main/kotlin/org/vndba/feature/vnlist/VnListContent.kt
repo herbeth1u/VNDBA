@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -44,7 +45,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -68,9 +68,6 @@ import org.vndba.domain.designsystem.state.StateAction
 
 /** Below this width of the list, multiplied by the font scale, the cards are compact. */
 private val COMPACT_LIST_WIDTH = 310.dp
-
-/** The part of the fade under the status bar. */
-private val FADE_BELOW_STATUS_BAR = 16.dp
 
 /** The space around the field, and between the items of the list. */
 internal val ListSidePadding = 12.dp
@@ -196,13 +193,9 @@ private fun FilterField(
     }
 }
 
-/**
- * Hides the cards behind the status bar, with the same height whether the field is shown or not. The height is read in
- * the layout phase, and the fade takes no touch.
- */
+/** Hides the cards behind the status bar, whose height it has, whether the field is shown or not. It takes no touch. */
 @Composable
 private fun TopFade() {
-    val statusBars = WindowInsets.statusBars
     val surface = MaterialTheme.colorScheme.surface
     val brush =
         remember(surface) {
@@ -217,11 +210,8 @@ private fun TopFade() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .layout { measurable, constraints ->
-                    val height = statusBars.getTop(this) + FADE_BELOW_STATUS_BAR.roundToPx()
-                    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                }.background(brush),
+                .windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(brush),
     )
 }
 

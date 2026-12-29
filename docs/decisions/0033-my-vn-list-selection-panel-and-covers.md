@@ -24,7 +24,7 @@ Status: Decided by the project owner on 2026-12-28 (Q1 to Q18 of the [specificat
 
 **The screen.**
 - The filter field replaces the title bar, with a filter icon (Q2). It leaves by the distance of the scroll, and comes back as soon as the list scrolls the other way, at any place of the list (Q18).
-- The cards scroll behind the field and the status bar, under a fade that is always drawn, at the top only (Q3). Its height is the status bar and 16 dp, whether the field is shown or not (owner, 2026-12-29, review of the pull request 220). The first choice was a fade as high as the field, which shrank with it down to that height (Q14). This replaces the rule that forbade it, and amends `UI-1`.
+- The cards scroll behind the field and the status bar, under a fade that is always drawn, at the top only (Q3). Its height is the one of the status bar, whether the field is shown or not (owner, 2026-12-29, review of the pull request 220 and test on a device). The first choice was a fade as high as the field, which shrank with it down to the status bar and 16 dp (Q14). This replaces the rule that forbade it, and amends `UI-1`.
 - While the list loads, a shimmer has the shape and the place of the field and of the cards (Q17).
 
 **The card.**
@@ -59,6 +59,7 @@ The full list is in the [references of lot L7](../specs/L7/references.md#rejecte
 | A field that is always visible | Rejected by the owner (Q18): it takes 72 dp from the list |
 | A fade that keeps its height, or no fade, when the field is out | Rejected by the owner (Q14): the first darkens a card that nothing covers, the second mixes the titles with the clock |
 | A fade as high as the field while it is shown | Replaced by the owner on 2026-12-29: it is too big |
+| A fade that goes 16 dp or 8 dp under the status bar | Rejected by the owner on 2026-12-29, after a test on a device |
 | `LoadingBar` under a title bar while the list loads | Rejected by the owner (Q17): the content moved when the cards arrived |
 | `enterAlwaysScrollBehavior` of Material 3 | It is made for a `TopAppBar`, whose height it changes, while here the list keeps its padding |
 | A bottom sheet of Material 3 for the panel | It is modal or owns the whole scaffold, and it collapses in the gesture that reaches the top, against Q12 |
