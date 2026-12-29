@@ -25,6 +25,18 @@ Each image shows the light theme, then the dark theme. The covers are drawings, 
 |---|---|
 | ![Font scale 2](images/summary-font-scale-2.png) | ![Font scale 2, scrolled](images/summary-scrolled-font-scale-2.png) |
 
+With the dynamic colours, which are on by default from API 31:
+
+| Page, green wallpaper | Page, red wallpaper |
+|---|---|
+| ![Page with a green wallpaper](images/summary-dynamic.png) | ![Page with a red wallpaper](images/summary-dynamic-red.png) |
+
+| Panel, green wallpaper | Not logged in, green wallpaper |
+|---|---|
+| ![Panel with a green wallpaper](images/panel-dynamic.png) | ![Not logged in with a green wallpaper](images/login-dynamic.png) |
+
+The roles of the colour scheme follow the wallpaper: the surfaces, the fades, the tabs, the neutral tiles, the header of the panel, the buttons. The colours of the votes, the popularity, the platforms, the built-in labels and the gallery stay the same: they are tokens of `:domain:designsystem`.
+
 From back to front:
 1. The tabs, a `HorizontalPager` of six pages in the order of `VnDetailsTab`. The Summary tab is [below](#the-summary-tab). The five others show `EmptyState` with "Not available yet", their own message and `AppIcon.Info`.
 2. The header: the carousel, two fades, the counter and the tab row. It collapses, see [the collapsing header](#the-collapsing-header).

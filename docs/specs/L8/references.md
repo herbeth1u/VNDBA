@@ -24,6 +24,8 @@ The prototype was a Git worktree outside the project, on `v5` at `726b2e9b`. It 
 ### P1. The page, the panel and the card
 Rendered in light and dark: three headers, three fades, three styles of values, three looks of the panel, two invitations to log in, three votes for the header and for `VnCard`, then the whole page at 360 and 411 dp, in a pane of 248 dp, and at the font scale 2. The folder `images` holds the last version.
 
+The four images with the dynamic colours (`*-dynamic*.png`) come from a second prototype, on `495c4974`, written again for the review of the pull request: `VndbaTheme(dynamicColor = true)`, API 36, `Wallpapers.GREEN_DOMINATED_EXAMPLE` and `Wallpapers.RED_DOMINATED_EXAMPLE`. They show the colours; for a size or a position, the other images are the reference.
+
 ### P2. The header (H4)
 Run in the app on API 37.2: the folding, the pull, the rotation, the landscape. On API 26: the folding and the rotation. The pull was not run on API 26.
 
