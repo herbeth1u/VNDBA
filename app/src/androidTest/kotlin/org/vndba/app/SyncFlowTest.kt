@@ -8,10 +8,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToIndex
@@ -21,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -131,13 +134,32 @@ class SyncFlowTest {
         startWithASynchronisedList()
         compose.onNode(hasSetTextAction()).assertIsNotFocused()
 
-        compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
-        compose.waitUntil(TIMEOUT_MILLIS) {
-            compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        }
-        compose.waitFor(hasText("250 visual novels found"))
+        rotateToLandscape()
 
         compose.onNode(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    /** The panel is at its largest height there, and the inset of the navigation bar is added to it. */
+    @Test
+    fun theExpandedPanelStaysBelowTheFieldInLandscape() {
+        startWithASynchronisedList()
+        rotateToLandscape()
+
+        compose.click(panelHeader)
+        compose.waitFor(panelHeader and hasStateDescription("Expanded"))
+        compose.waitForIdle()
+
+        val fieldBottom =
+            compose
+                .onNode(hasSetTextAction())
+                .fetchSemanticsNode()
+                .boundsInRoot.bottom
+        val headerTop =
+            compose
+                .onNode(panelHeader)
+                .fetchSemanticsNode()
+                .boundsInRoot.top
+        assertTrue("The header starts at $headerTop, the field ends at $fieldBottom", headerTop >= fieldBottom)
     }
 
     /** The button is not tapped: the browser is outside the app. */
@@ -155,12 +177,22 @@ class SyncFlowTest {
 
     private val list = hasScrollToIndexAction()
 
+    private val panelHeader = hasText("Advanced filters") and hasClickAction()
+
     private val refreshIndicator = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
 
     private fun startWithASynchronisedList() {
         FakeVndb.entries = entries(count = 250)
         saveSession(listRead = true)
         waitForTheEndOfTheSynchronisation()
+        compose.waitFor(hasText("250 visual novels found"))
+    }
+
+    private fun rotateToLandscape() {
+        compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        compose.waitUntil(TIMEOUT_MILLIS) {
+            compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        }
         compose.waitFor(hasText("250 visual novels found"))
     }
 

@@ -135,7 +135,8 @@ internal fun VnListContent(
                 FloatingPanel(
                     state = panelState,
                     title = stringResource(R.string.vnlist_panel_title),
-                    maxHeight = maxHeight - top,
+                    // The panel adds the bottom inset to this height, and its header must stay below the field.
+                    maxHeight = maxHeight - top - bottom,
                     bottomInset = bottom,
                     summary = { isStacked -> AdvancedFiltersSummary(panel, isStacked) },
                     modifier = Modifier.align(Alignment.BottomCenter),
