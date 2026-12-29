@@ -7,7 +7,7 @@ Status: draft, last reviewed 2026-12-29
 |---|---|---|
 | L1 | `EmptyState`, `ErrorState`, `OfflineState`, `StatusBanner`, `StateAction`, `ShimmerBox`, `AppIcon`, `UiText`, `MessageEffect`; `LoadingBar` in `:core:ui` | `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem` and `core/ui/src/main/kotlin/org/vndba/core/ui` |
 | L2 | `NetworkException`, the models `VnDetails`, `VnSummary`, `Screenshot`, `ExtLink`, `VnId`, `Released` | `core/network/src/main/kotlin/org/vndba/core/network/NetworkException.kt`, `data/vndetails/src/main/kotlin/org/vndba/data/vndetails/model/VnDetailsModels.kt` and `support/vndbmodel/src/main/kotlin/org/vndba/support/vndbmodel` |
-| L3 | `VnDetailsRepository.cachedDetails`, `refreshDetails`, `Cached`, `VnListRepository.observeLabels`, `VnListCard` | [L3, block 4](../L3/contracts.md#4-datasource-repository-and-koin-module-of-datavnlist), `data/vndetails/src/main/kotlin/org/vndba/data/vndetails/VnDetailsRepository.kt` |
+| L3 | `VnDetailsRepository`, whose reads and refreshes change in [block 11](#11-the-details-and-their-refresh-datavndetails-and-domainvndetails-new-module), `VnListRepository.observeLabels` | [L3, block 4](../L3/contracts.md#4-datasource-repository-and-koin-module-of-datavnlist), `data/vndetails/src/main/kotlin/org/vndba/data/vndetails/VnDetailsRepository.kt` |
 | L4 | `SessionRepository.session`, `LogOutUseCase`, which already clears the details cache | [L4, block 4](../L4/contracts.md#4-the-repository-and-the-koin-module-of-datasession) and [block 5](../L4/contracts.md#5-use-cases-of-domainsession) |
 | L5 | `VnListRepository.syncState` | [L5, block 4](../L5/contracts.md#4-the-repository-of-datavnlist) |
 | L6 | `PreferencesRepository`, `UserPreferences`, `TitlesLanguage`, `blursImage`, `LaunchEffectsRule`, `PreferencesTestRule` | [L6, blocks 1 to 4](../L6/contracts.md#1-the-model-of-datapreferences-new-module) |
@@ -37,35 +37,46 @@ detailsFreshSeconds = flags.flag<Int>("vndb_details_fresh_seconds"),
 `ConfigValues.Empty` and the two functions of `ConfigDataStoreDataSource.kt` that read and write the file get the member too. The comments that say 22 keys or 22 values say 23.
 
 ### 2. One entry of the list: `:data:vnlist`
-`VnListDao`:
+The entry holds what the user wrote, and nothing about the VN itself: the public data come from [block 11](#11-the-details-and-their-refresh-datavndetails-and-domainvndetails-new-module). `VnListModels.kt`, `VnListRows.kt` and `VnListDao.kt`:
 ```kotlin
+// VnListModels.kt
+/** What the user wrote about one VN of the list. [vote] is raw, from 10 to 100. */
+data class VnListEntry(
+    val vote: Int?,
+    val notes: String?,
+    val labelIds: List<Int>,
+)
+
+// VnListRows.kt
+data class VnListEntryRow(
+    val vote: Int?,
+    val notes: String?,
+    @ColumnInfo(name = "label_ids") val labelIds: String?,
+)
+
+// VnListDao.kt
 /** The row of one entry, or null when the VN is not in the list. */
 @Query(
     """
-    SELECT v.id AS id, v.title AS title, v.alttitle AS alttitle, v.olang AS olang,
-           v.image_thumbnail AS image_thumbnail, v.image_width AS image_width, v.image_height AS image_height,
-           v.image_sexual AS image_sexual, v.image_violence AS image_violence, v.released AS released,
-           v.length AS length, v.length_minutes AS length_minutes, v.length_votes AS length_votes,
-           v.rating AS rating, v.votecount AS votecount,
-           u.vote AS vote, u.voted AS voted, u.added AS added, u.lastmod AS lastmod, u.notes AS notes,
+    SELECT u.vote AS vote, u.notes AS notes,
            (SELECT group_concat(ul.label_id) FROM ulist_label ul WHERE ul.vn_id = u.vn_id) AS label_ids
-    FROM ulist u JOIN vn v ON v.id = u.vn_id
+    FROM ulist u
     WHERE u.vn_id = :vnId
     """,
 )
-fun observeCard(vnId: Int): Flow<VnListRow?>
+fun observeEntry(vnId: Int): Flow<VnListEntryRow?>
 ```
 `VnListDatabaseDataSource` and `VnListRepository`:
 ```kotlin
-// VnListDatabaseDataSource, with the mapping of observeCards
-fun observeCard(id: VnId): Flow<VnListCard?>
+// VnListDatabaseDataSource. `labelIds` is read with `toLabelIds`, as in `observeCards`
+fun observeEntry(id: VnId): Flow<VnListEntry?>
 
 // VnListRepository
 /** The entry of the VN [id], or null when it is not in the list. A cold flow that emits again after every change. */
-fun observeCard(id: VnId): Flow<VnListCard?> = local.observeCard(id).distinctUntilChanged().flowOn(dispatchers.io)
+fun observeEntry(id: VnId): Flow<VnListEntry?> = local.observeEntry(id).distinctUntilChanged().flowOn(dispatchers.io)
 ```
 Guarantees:
-1. Lot L10 reads the entry that it edits with `observeCard`, and never writes through it.
+1. Lot L10 reads the entry that it edits with `observeEntry`, and never writes through it. It adds to `VnListEntry` the members that it needs.
 
 ### 3. The length band: `:support:vndbmodel`
 `lengthBand` moves from `VnListSelection.kt` of `:data:vnlist` to `support/vndbmodel/src/main/kotlin/org/vndba/support/vndbmodel/LengthBand.kt`, with its body and its constants unchanged, and becomes public:
@@ -375,12 +386,12 @@ android {
 
 dependencies {
     implementation(projects.domain.designsystem)
+    implementation(projects.domain.vndetails)
     implementation(projects.domain.web)
     implementation(projects.data.vndetails)
     implementation(projects.data.vnlist)
     implementation(projects.data.session)
     implementation(projects.data.preferences)
-    implementation(projects.data.config)
     implementation(projects.core.common)
     implementation(projects.core.logging)
     implementation(projects.core.media)
@@ -426,7 +437,7 @@ fun EntryProviderScope<NavKey>.vnDetailsEntries(
 /** `ImageExporter` is provided by `:app`. */
 val vnDetailsFeatureModule =
     module {
-        includes(vnDetailsDataModule, vnListDataModule, sessionDataModule, preferencesDataModule, configDataModule)
+        includes(vnDetailsDomainModule, vnDetailsDataModule, vnListDataModule, sessionDataModule, preferencesDataModule)
         viewModelOf(::VnDetailsViewModel)
     }
 ```
@@ -517,12 +528,11 @@ enum class VnDetailsMessageUiState(@param:StringRes private val textId: Int) : M
 class VnDetailsViewModel(
     private val key: VnDetailsKey,
     private val detailsRepository: VnDetailsRepository,
+    private val refreshVnDetails: RefreshVnDetailsUseCase,
     vnListRepository: VnListRepository,
     sessionRepository: SessionRepository,
     preferencesRepository: PreferencesRepository,
-    private val remoteConfigRepository: RemoteConfigRepository,
     private val imageExporter: ImageExporter,
-    private val clock: Clock,
     private val errorReporter: ErrorReporter,
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
@@ -620,10 +630,100 @@ The id is the third element of the filter `["id","=","v4"]`; an id without detai
 
 `SessionTestRule` calls `VnDetailsRepository.clearDetailsCache()` in `before` and in `after`, in `runBlocking`.
 
+### 11. The details and their refresh: `:data:vndetails` and `:domain:vndetails` (new module)
+`VnDetailsRepository` gets the pattern of `VnListRepository`: a flow to observe the local copy, and one function that brings it up to date and returns nothing. The three sections change together, so that the class has one pattern. Removed: `cachedDetails`, `cachedCharacters`, `cachedReleases`, the three `refresh*` with one parameter, and the class `Cached`. Nothing outside the module and its tests calls them.
+```kotlin
+/** The stored details of the VN [id], or null when there is no copy that can be read. It emits after every change. */
+fun observeDetails(id: VnId): Flow<VnDetails?>
+fun observeCharacters(id: VnId): Flow<List<VnCharacter>?>
+fun observeReleases(id: VnId): Flow<List<VnRelease>?>
+
+/**
+ * Brings the stored details up to date: nothing when the copy is younger than [maxAgeSeconds], otherwise one request,
+ * whose answer is stored. 0 always asks VNDB. A failure is thrown and leaves the copy unchanged.
+ * Throws [VnNotFoundException] when VNDB has no VN with this id; the copy stays.
+ */
+suspend fun refreshDetails(id: VnId, maxAgeSeconds: Long)
+
+/** The same for the other sections, with every page of the answer. VNDB gives an empty list for an unknown VN. */
+suspend fun refreshCharacters(id: VnId, maxAgeSeconds: Long)
+suspend fun refreshReleases(id: VnId, maxAgeSeconds: Long)
+
+// model/VnNotFoundException.kt
+/** VNDB has no VN with this identifier: a normal outcome, so it is not reported. */
+class VnNotFoundException(id: VnId) : Exception("VNDB has no VN $id"), ExpectedFailure
+```
+The constructor of the Repository gets `clock: Clock` after `dispatchers`. `VnDetailsDao` gets `observeBlob`, with the query of `blob`:
+```kotlin
+fun observeBlob(vnId: Int, section: Int): Flow<VnDetailsBlobEntity?>
+```
+`VnDetailsDatabaseDataSource` replaces `readDetails`, `readCharacters` and `readReleases`:
+```kotlin
+/** The stored section. Null without a row, with another `format` or `layout_hash`, or with a corrupt body. */
+fun observeDetails(id: VnId): Flow<VnDetails?>
+fun observeCharacters(id: VnId): Flow<List<VnCharacter>?>
+fun observeReleases(id: VnId): Flow<List<VnRelease>?>
+
+/**
+ * The time of the fetch of a section that can be read, or null when a new fetch is needed. It decodes the body, and
+ * throws [CorruptDetailsCacheException] when a row that matches cannot be read.
+ */
+suspend fun fetchedAt(id: VnId, section: DetailsSection): Instant?
+```
+The three `write*` functions return nothing. The bodies are in [the refresh](behaviour.md#the-refresh-of-the-details).
+
+`:domain:vndetails` is a pure JVM module, `domain/vndetails/build.gradle.kts`:
+```kotlin
+plugins {
+    id("vndba.jvm.library")
+}
+
+dependencies {
+    // `api`: `VnDetailsRepository` is in the public constructor, and `VnId` in the public signature.
+    api(projects.data.vndetails)
+    // `api`: `RemoteConfigRepository` is in the public constructor.
+    api(projects.data.config)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.koin.core)
+
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.koin.test)
+    testImplementation(libs.koin.test.junit4)
+    testImplementation(libs.mockk)
+}
+```
+Package `org.vndba.domain.vndetails`, files `RefreshVnDetailsUseCase.kt` and `VnDetailsDomainModule.kt`:
+```kotlin
+/** Brings the details of a VN up to date, with the age of the remote configuration. */
+class RefreshVnDetailsUseCase(
+    private val vnDetailsRepository: VnDetailsRepository,
+    private val remoteConfigRepository: RemoteConfigRepository,
+) {
+    /** With [force], VNDB is always asked. The failures are those of `VnDetailsRepository.refreshDetails`. */
+    suspend operator fun invoke(id: VnId, force: Boolean) {
+        val maxAgeSeconds = if (force) 0L else remoteConfigRepository.config.first().detailsFreshSeconds.toLong()
+        vnDetailsRepository.refreshDetails(id, maxAgeSeconds)
+    }
+}
+
+val vnDetailsDomainModule: Module =
+    module {
+        includes(vnDetailsDataModule, configDataModule)
+        factoryOf(::RefreshVnDetailsUseCase)
+    }
+```
+`settings.gradle.kts` gets `include(":domain:vndetails")` after the line of `:domain:vnlist`.
+
+No use case merges the details with the entry of the user: the page and the panel are two independent parts of the UI state, and the ViewModel combines them as it does for My VN list.
+
+Guarantees:
+1. Lot L9 shows the characters and the releases with `observeCharacters` and `observeReleases`, and refreshes them with a maximal age. It adds no function to the Repository for that.
+2. Lot L10 edits the entry through `:data:vnlist` only: no edit touches the details.
+
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
-| L8-I1 | Opening a page makes at most one request, and none when the copy is younger than `detailsFreshSeconds` | `VnDetailsViewModelTest.theAgeDecidesTheRequest` in [tests](tests.md#test-list) |
+| L8-I1 | Opening a page makes at most one request, and none when the copy is younger than `detailsFreshSeconds` | `VnDetailsRepositoryCacheTest.theAgeDecidesTheRequest` and `RefreshVnDetailsUseCaseTest.theAgeComesFromTheConfiguration` in [tests](tests.md#test-list) |
 | L8-I2 | Two requests for the details never run together | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` in [tests](tests.md#test-list) |
 | L8-I3 | A failure never hides a copy that is shown | `VnDetailsViewModelTest.aFailureKeepsTheCopy` in [tests](tests.md#test-list) |
 | L8-I4 | A hidden image is never drawn sharp, saved or shared before a tap on "Show image" in the gallery, and is hidden again when the gallery is opened again | `VnDetailsFlowTest.aHiddenImageIsShownOnRequestOnly` in [tests](tests.md#test-list) |

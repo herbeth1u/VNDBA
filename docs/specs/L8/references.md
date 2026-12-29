@@ -54,6 +54,8 @@ TalkBack; the versions from API 27 to API 37.1; two panes on a device; the predi
 - `transformable` of Compose for the zoom: rejected, it gives no velocity at the end of the gesture, so no inertia.
 - `MediaStore` for the download: rejected, `CreateDocument` needs no permission on API 26 (`SEC-11`).
 - The bitmap compressed again as JPEG: rejected, the file of VNDB is already in the cache.
+- One query that gives the entry with the public data of the VN: rejected by the owner (Q11). It mixes two sources, and the details already hold these data.
+- `cached*` and `refresh*` that return a value with its time, as lot L3 built them, with the age compared in the ViewModel: replaced by a flow and a refresh without a result (Q11), the pattern of `VnListRepository`.
 - The names from `GET /schema`: rejected, 17 KB and one more cache for two short lists, and an unknown code shows its text.
 - A `LazyColumn` for Summary: rejected, the content is bounded and its height is needed by the header.
 

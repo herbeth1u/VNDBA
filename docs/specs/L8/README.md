@@ -5,13 +5,13 @@ Status: draft, last reviewed 2026-12-29
 ## Identification
 - Needs: L7, merged. It also builds on L1 to L6 and LT, all merged. Base: `v5`.
 - Consumes: the details and their cache, the list, the session, the preferences, the remote configuration, the card and the floating panel. The table is in [contracts](contracts.md#consumes).
-- Exposes: `VnDetailsKey`, `openDetails`, `observeCard`, `CollapsingHeaderState`, `ZoomState`, `ImageExporter`, and the shared parts of the votes, the panels, the platforms and the languages. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `VnDetailsKey`, `openDetails`, `observeEntry`, `observeDetails`, `RefreshVnDetailsUseCase`, `CollapsingHeaderState`, `ZoomState`, `ImageExporter`, and the shared parts of the votes, the panels, the platforms and the languages. The signatures are in [contracts](contracts.md#exposes).
 - Risk: medium. Three gestures share the finger: the header with the pull, the zoom with the pager of the gallery. A prototype proves them, and instrumented tests replay them.
 
 ## Scope
 In, in order:
 1. ADR 0036 and the amended documents (step 1).
-2. The remote age of the details, the read of one entry, the shared functions on numbers, lengths and links (step 2).
+2. The remote age of the details, their flow and their refresh, the read of one entry, the shared functions on numbers, lengths and links (step 2).
 3. The shared components, and the vote of a card as a tile in the corner of its cover (step 3).
 4. The header that folds, the zoom with inertia, the export of an original image (step 4).
 5. The page: the carousel, the six tabs with Summary filled, the panel "Edit your lists" in read mode, the gallery, the tap on a card, the end of the sample detail (step 5).
@@ -27,10 +27,11 @@ Out:
 ## Modules touched
 | Module | Change | Edges (all checked against `ARCH-DEP-1`) |
 |---|---|---|
-| `:feature:vndetails` (new, Android) | everything | `:domain:designsystem`, `:domain:web`, `:data:vndetails`, `:data:vnlist`, `:data:session`, `:data:preferences`, `:data:config`, `:core:common`, `:core:logging`, `:core:media`, `:core:network`, `:core:ui` |
+| `:feature:vndetails` (new, Android) | everything | `:domain:designsystem`, `:domain:vndetails`, `:domain:web`, `:data:vndetails`, `:data:vnlist`, `:data:session`, `:data:preferences`, `:core:common`, `:core:logging`, `:core:media`, `:core:network`, `:core:ui` |
 | `:data:config` | one key | none |
 | `:data:vnlist` | the read of one entry; `lengthBand` leaves | none |
-| `:data:vndetails` | one comment | none |
+| `:domain:vndetails` (new, JVM) | `RefreshVnDetailsUseCase` | `:data:vndetails`, `:data:config` |
+| `:data:vndetails` | the three sections as flows, the refresh with a maximal age, one comment | none |
 | `:support:vndbmodel` | `lengthBand` | none |
 | `:domain:designsystem` | the shared components, the card, four icons | none |
 | `:domain:web` | the scheme `http` | none |
@@ -45,7 +46,7 @@ No library is added. `androidx.core.ktx` and `androidx.activity.compose`, alread
 ## Rules applied
 - Product and UI: `PROD-2`, `PROD-3`, `PROD-5`, `PROD-7`, `PREF-1`, `PREF-3`, `UI-1`, `UI-2`, `UI-3`, `UI-6`, `UI-7`, `UI-8`, `UI-9`, `UI-12`. Step 1 amends `UI-1`. Owners: [overview](../../product/overview.md), [preferences](../../product/preferences.md), [UI principles](../../product/ui-principles.md).
 - API: `API-CLI-8`, `API-CLI-11`, `API-FLD-7`, `API-PIT-19`, `API-PIT-26`, `API-PIT-27`. Owners: [client rules](../../api/client-rules.md), [field sets](../../api/field-sets.md), [pitfalls](../../api/pitfalls.md).
-- Modules and data: `ARCH-DEP-1`, `ARCH-DEP-3`, `ARCH-DEP-10`, `ARCH-MOD-7`, `ARCH-DATA-1`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md), [data layer](../../architecture/data-layer.md).
+- Modules and data: `ARCH-DEP-1`, `ARCH-DEP-3`, `ARCH-DEP-10`, `ARCH-MOD-7`, `ARCH-MOD-9`, `ARCH-DATA-1`, `ARCH-DATA-16`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md), [data layer](../../architecture/data-layer.md).
 - State: `ARCH-STATE-1`, `ARCH-STATE-2`, `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-8` to `ARCH-STATE-13`, `ARCH-STATE-18` to `ARCH-STATE-22`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - Navigation and security: `ARCH-NAV-1`, `ARCH-NAV-5`, `ARCH-NAV-6`, `ARCH-NAV-8`, `ARCH-NAV-10`, `ARCH-NAV-11`, `SEC-6`, `SEC-11`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [security and privacy](../../architecture/security-and-privacy.md).
 - Tests: `TEST-3`, `TEST-8`, `TEST-11`, `TEST-12`, `TEST-13`, `TEST-14`, `QUAL-2`, `QUAL-10`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md).
@@ -63,6 +64,7 @@ No library is added. `androidx.core.ktx` and `androidx.activity.compose`, alread
 | Q8 | Which gallery? | Round buttons over the image and the shared `TopFade`. A tap hides or shows them. Inertia when a zoomed image is flung; a double tap zooms twice, and the third resets | owner, 2026-12-29 |
 | Q9 | What does the collapsed header show? | A strip of the image, without a title | owner, 2026-12-29 |
 | Q10 | Which tests go beyond the JVM? | Six instrumented Compose tests and two journeys. No Robolectric | owner, 2026-12-29 |
+| Q11 | How does the page read its data? | The public data from `VnDetailsRepository` as a `Flow`, the entry of the user from `VnListRepository`, and nothing of one in the other. `refreshDetails` compares the age, asks VNDB when needed and returns nothing; a use case reads the remote age. `Cached` is removed | owner, 2026-12-29, review of the pull request 223 |
 
 The other points that `docs/process/lots.md` asked to specify: the cache budget stays the one of lot L3, 100 visual novels; the panel is above the bottom bar below 600 dp and in the detail pane from 600 dp; the key is `VnDetailsKey`, given with `parametersOf(key)`.
 
