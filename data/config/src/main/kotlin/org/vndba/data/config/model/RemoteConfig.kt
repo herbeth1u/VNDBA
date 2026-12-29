@@ -12,6 +12,7 @@ data class RemoteConfig(
     val genres: List<String>,
     val listFreshSeconds: Int,
     val listFullReadSeconds: Int,
+    val detailsFreshSeconds: Int,
     val vndbClient: VndbClientConfig,
 ) {
     companion object {
@@ -75,6 +76,7 @@ data class RemoteConfig(
                     ),
                 listFreshSeconds = 300,
                 listFullReadSeconds = 86_400,
+                detailsFreshSeconds = 86_400,
                 vndbClient =
                     VndbClientConfig(
                         bucketCapacity = 10,
