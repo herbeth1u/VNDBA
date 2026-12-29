@@ -292,6 +292,7 @@ Its placeholder becomes `Text(placeholder, maxLines = 1, overflow = TextOverflow
 `domain/designsystem/build.gradle.kts` gets `implementation(projects.core.media)` and `implementation(libs.androidx.activity.compose)`. Package `org.vndba.domain.designsystem.card`, files `VnCardUi.kt`, `VnCardColors.kt` and `VnCard.kt`:
 ```kotlin
 /** What a card shows, prepared by a ViewModel (`UI-8`). [id] is the id of VNDB, for example `v4`. */
+@Immutable
 data class VnCardUi(
     val id: String,
     val title: String,
@@ -306,8 +307,10 @@ data class VnCardUi(
     val compactLabels: ImmutableList<VnCardLabelUi>,
 )
 
+@Immutable
 data class VnCardVoteUi(val text: String, val tone: VoteTone)
 
+@Immutable
 data class VnCardLabelUi(val id: Int, val text: UiText, val tone: LabelTone)
 
 enum class VoteTone { Low, Medium, High }
