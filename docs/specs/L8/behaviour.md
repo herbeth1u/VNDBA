@@ -9,8 +9,6 @@ A tap on a card of My VN list opens `VnDetailsKey`. Below 600 dp, the page cover
 ### The page
 Each image shows the light theme, then the dark theme. The covers are drawings, and the clock and the bottom bar are drawn by the prototype. Where an image and this text differ, the text wins.
 
-The header is shown in glass on `summary`, `collapsed`, `narrow`, `summary-font-scale-2`, `summary-scrolled-font-scale-2`, `summary-dynamic`, `summary-dynamic-red`, `loading` and the two images of the gallery. The other images of the page were rendered before the decision Q14: they are the reference for their content and for the panel, not for the header.
-
 | Page | Whole content, header collapsed |
 |---|---|
 | ![Page](images/summary.png) | ![Whole content](images/summary-whole.png) |

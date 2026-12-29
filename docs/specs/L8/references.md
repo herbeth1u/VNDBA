@@ -25,9 +25,9 @@ Status: draft, last reviewed 2026-12-29
 The prototype was a Git worktree outside the project, on `v5` at `726b2e9b`. It is not committed. The images were rendered with `android preview render`, with `VndbaTheme(dynamicColor = false)` and drawn covers. The instrumented runs were made on emulators, indicative, on API 37.2 first (`TEST-14`), then on API 26.
 
 ### P1. The page, the panel and the card
-Rendered in light and dark: three headers, three fades, three styles of values, three looks of the panel, two invitations to log in, three votes for the header and for `VnCard`, then the whole page at 360 and 411 dp, in a pane of 248 dp, and at the font scale 2. The folder `images` holds the last version.
+Rendered in light and dark: three headers, three fades, three styles of values, three looks of the panel, two invitations to log in, three votes for the header and for `VnCard`, then the whole page at 360 and 411 dp, in a pane of 248 dp, and at the font scale 2. Of these images, the folder `images` keeps those of the card (`cards*.png`). The others were rendered again with the glass (P6).
 
-The four images with the dynamic colours (`*-dynamic*.png`) come from a second prototype, on `495c4974`, written again for the review of the pull request: `VndbaTheme(dynamicColor = true)`, API 36, `Wallpapers.GREEN_DOMINATED_EXAMPLE` and `Wallpapers.RED_DOMINATED_EXAMPLE`. They show the colours; for a size or a position, the other images are the reference.
+The four images with the dynamic colours (`*-dynamic*.png`) use `VndbaTheme(dynamicColor = true)`, API 36, `Wallpapers.GREEN_DOMINATED_EXAMPLE` and `Wallpapers.RED_DOMINATED_EXAMPLE`.
 
 ### P2. The header (H4)
 Run in the app on API 37.2: the folding, the pull, the rotation, the landscape. On API 26: the folding and the rotation. The pull was not run on API 26.
@@ -42,7 +42,7 @@ API 37.2: the commands and the status bar hide and come back, a rotation keeps t
 Read on 2026-12-29 with the public API, without a token. Of 21,872 VNs with a rating, 4,432 have at least 70 and 20,987 at least 50, so the bounds 4 and 7 of the votes leave most VNs yellow.
 
 ### P6. The glass (H13 to H15)
-A third prototype, for the review of the pull request, on `495c4974`. It rendered the page, the gallery and the field in two techniques, and holds the code that [the glass](behaviour.md#the-glass) describes. The images `field*.png` and those listed in [the page](behaviour.md#the-page) come from it. They show fewer platforms and no flag: `summary-whole.png` stays the reference for these lists.
+A third prototype, for the review of the pull request, on `495c4974`. It rendered the page, the gallery and the field in two techniques, and holds the code that [the glass](behaviour.md#the-glass) describes. All the images of the page, of the panel, of the states, of the gallery and of the field come from it.
 
 - Tints: the owner saw the back button and the counters at 0.45 and 0.5 in the first images. The specification has 0.55, for the contrast.
 - Redraw, on emulators with API 26 and API 37, one run each: a page of a pager that changes its colour, then a list that scrolls from red to green. The glass followed in both cases, with and without `observeContent`. An earlier prototype of the field had kept an old image on API 26 without this read.
