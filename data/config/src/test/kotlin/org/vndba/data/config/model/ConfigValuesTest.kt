@@ -36,6 +36,15 @@ class ConfigValuesTest {
         check({ copy(maxErrorsPerProcess = it) }, { it.maxErrorsPerProcess }, 0 to 0, 20 to 20, -1 to null)
         check({ copy(listFreshSeconds = it) }, { it.listFreshSeconds }, 60 to 60, 59 to null)
         check({ copy(listFullReadSeconds = it) }, { it.listFullReadSeconds }, 3_600 to 3_600, 3_599 to null)
+        check(
+            { copy(detailsFreshSeconds = it) },
+            { it.detailsFreshSeconds },
+            3_600 to 3_600,
+            Int.MAX_VALUE to Int.MAX_VALUE,
+            3_599 to null,
+            0 to null,
+            -1 to null,
+        )
     }
 
     private fun checkTheTexts() {
@@ -137,6 +146,7 @@ class ConfigValuesTest {
             assertTrue(message, config.tokenPageUrl.startsWith("https://vndb.org/"))
             assertTrue(message, config.genres.isNotEmpty() && config.genres.none { it.isBlank() })
             assertTrue(message, config.listFreshSeconds >= 60 && config.listFullReadSeconds >= 3_600)
+            assertTrue(message, config.detailsFreshSeconds >= 3_600)
             assertTrue(message, listOf(client.maxRetries, client.maxRetryAfterSeconds, client.maxErrorBodyChars).all { it >= 0 })
             assertTrue(
                 message,
@@ -182,6 +192,7 @@ class ConfigValuesTest {
             genres = list { text() },
             listFreshSeconds = int(),
             listFullReadSeconds = int(),
+            detailsFreshSeconds = int(),
             bucketCapacity = int(),
             bucketRefillMs = int(),
             maxRetries = int(),
