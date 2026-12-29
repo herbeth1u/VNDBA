@@ -2,7 +2,6 @@ package org.vndba.app
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -11,9 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -29,15 +26,12 @@ import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.koin.core.context.GlobalContext
 import org.vndba.core.uitesting.LaunchEffectsRule
 import org.vndba.core.uitesting.MinSdkTest
 import org.vndba.core.uitesting.TIMEOUT_MILLIS
@@ -48,7 +42,6 @@ import org.vndba.core.uitesting.waitFor
 import org.vndba.core.uitesting.waitForDisplayed
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
-import org.vndba.data.vnlist.VnListRepository
 import java.util.concurrent.CountDownLatch
 
 /** The synchronisation as My VN list shows it, on the real graph and database with [FakeVndb] in place of the network. */
@@ -223,10 +216,6 @@ class SyncFlowTest {
 
     private val list = hasScrollToIndexAction()
 
-    private val panelHeader = hasText("Advanced filters") and hasClickAction()
-
-    private val refreshIndicator = hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)
-
     private fun startWithASynchronisedList() {
         FakeVndb.entries = entries(count = 250)
         saveSession(listRead = true)
@@ -252,14 +241,6 @@ class SyncFlowTest {
             compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         }
         compose.waitFor(hasText("250 visual novels found"))
-    }
-
-    /** The fake can then change. The screen shows the time of the last synchronisation only with a failure. */
-    private fun waitForTheEndOfTheSynchronisation() {
-        val vnListRepository = GlobalContext.get().get<VnListRepository>()
-        runBlocking {
-            withTimeout(TIMEOUT_MILLIS) { vnListRepository.syncState.first { !it.isSyncing && it.lastSyncedAt != null } }
-        }
     }
 
     private fun saveSession(listRead: Boolean) =

@@ -151,8 +151,8 @@ The other journeys:
 Criteria 1 and 2 are commands. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
 1. `./gradlew spotlessCheck detekt checkModuleGraph` passes, then `./gradlew clean`, then `./gradlew --no-build-cache checkComposeStability --strict test assembleDebug`, as separate invocations ([testing](../../process/testing.md#commands)).
 2. `python3 -I config/specs/lint_specs.py . docs/specs/L7` gives no finding after the lot.
-3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 22 instrumented tests, three runs in a row, on API 37.2. On API 26, the same command with `"-Pandroid.testInstrumentationRunnerArguments.annotation=org.vndba.core.uitesting.MinSdkTest"` at its end passes 14 tests, three runs in a row.
-4. On the last pull request, the CI job `instrumented-tests` passes with 22 tests run and none skipped, and `instrumented-tests-min-sdk` with 14 tests run. Both durations are reported in the pull request.
+3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 25 instrumented tests, three runs in a row, on API 37.2. On API 26, the same command with `"-Pandroid.testInstrumentationRunnerArguments.annotation=org.vndba.core.uitesting.MinSdkTest"` at its end passes 14 tests, three runs in a row.
+4. On the last pull request, the CI job `instrumented-tests` passes with 25 tests run and none skipped, and `instrumented-tests-min-sdk` with 14 tests run. Both durations are reported in the pull request.
 5. The journey `vnlist_browse` passes on API 37.2 and on API 26 with the debug APK. The five adapted journeys pass on API 37.2. The reports are not committed; the pull request gives the results.
 6. The previews of [steps](steps.md#steps), step 5, render without a cut control, and match the images of this folder: same order, same texts, same colours.
 7. At 700 x 900 dp and at 840 x 900 dp on API 37.2, the panel stays inside the list pane and the detail pane does not change.
