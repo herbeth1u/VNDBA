@@ -8,7 +8,7 @@
         The Welcome screen has already been answered with "Decline".
     </description>
     <actions xml:space="preserve">
-        <action>Verify that the My VN list screen shows "Your token was rejected" and a "Log in again" button</action>
+        <action>Verify that the My VN list screen shows the banner "Your token was rejected" with a "Log in again" button above the cards, and the field "Filter your VN list…" and the panel "Advanced filters" on the same screen</action>
         <action>Tap the "Settings" destination of the navigation bar</action>
         <action>Verify that the row "VNDB account" shows "Token rejected, log in again"</action>
         <action>Tap the "My VN list" destination of the navigation bar</action>

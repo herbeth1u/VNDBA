@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Browse the list">
+    <description>
+        Checks the cards of My VN list with real covers, the filter field that leaves and comes back with the scroll, the
+        fast scroller, the panel "Advanced filters" and the blur of the covers (lot L7, criterion 5).
+        Before the journey, and outside it, log in with the real token and wait for the end of the first
+        synchronisation. The preferences have their defaults. The token is never typed by the journey.
+        The Welcome screen has already been answered with "Decline".
+    </description>
+    <actions xml:space="preserve">
+        <action>Verify that each card has a cover, a title and a chip or a line of information, and that no keyboard is shown</action>
+        <action>Verify that at least one cover is blurred while its title is sharp. The list of the account must hold an image that is not safe; otherwise report this action as not applicable</action>
+        <action>Scroll the list down slowly. Verify that the field "Filter your VN list…" leaves by the top with the cards, that the cards fade out under the status bar and that the clock stays readable. Scroll up a little: verify that the field comes back while the list is not at its top, and that no card hides its text</action>
+        <action>Drag the thumb on the right edge. Verify that a bubble shows the name of a status</action>
+        <action>Tap "Advanced filters", tap "Rating", then "Descending". Verify that the number of visual novels does not change</action>
+        <action>Press Back. Verify that the panel is closed and that the app is still shown</action>
+        <action>Tap "Settings", then the row "Preferences", and move "Sexual content" and "Violent content" to their last value. Return to "My VN list". Verify that no cover is blurred</action>
+        <action>Move both back to "Safe"</action>
+    </actions>
+</journey>
