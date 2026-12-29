@@ -1,4 +1,4 @@
-package org.vndba.data.vnlist.model
+package org.vndba.support.vndbmodel
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

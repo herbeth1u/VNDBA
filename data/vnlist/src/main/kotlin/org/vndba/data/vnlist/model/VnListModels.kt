@@ -4,6 +4,7 @@ import org.vndba.support.vndbmodel.DisplayTitles
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
+import org.vndba.support.vndbmodel.lengthBand
 import org.vndba.support.vndbmodel.nullIfBlank
 import java.time.Instant
 
