@@ -5,7 +5,7 @@ private const val VOTE_MIN = 10
 private const val VOTE_MAX = 100
 
 /** The smallest id of a custom label (`API-PIT-27`). */
-internal const val CUSTOM_LABEL_MIN_ID = 10
+const val CUSTOM_LABEL_MIN_ID = 10
 
 /** The nine sort orders of My VN list (ADR 0024). */
 enum class VnListSort { Id, TitleRomanized, TitleOriginal, ReleaseDate, Length, Popularity, Rating, Status, Vote }
