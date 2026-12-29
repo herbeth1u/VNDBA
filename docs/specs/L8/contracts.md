@@ -75,6 +75,8 @@ fun observeEntry(id: VnId): Flow<VnListEntry?>
 /** The entry of the VN [id], or null when it is not in the list. A cold flow that emits again after every change. */
 fun observeEntry(id: VnId): Flow<VnListEntry?> = local.observeEntry(id).distinctUntilChanged().flowOn(dispatchers.io)
 ```
+`CUSTOM_LABEL_MIN_ID` of `model/VnListCriteria.kt`, the smallest id of a custom label, becomes public. It is the only definition of this rule: the private `CUSTOM_LABEL_FIRST_ID` of `VnListPresentation.kt` is deleted, and `:feature:vnlist` and `:feature:vndetails` use the constant of the data module.
+
 Guarantees:
 1. Lot L10 reads the entry that it edits with `observeEntry`, and never writes through it. It adds to `VnListEntry` the members that it needs.
 
@@ -265,9 +267,6 @@ fun LevelBar(fraction: Float, color: Color, modifier: Modifier = Modifier, heigh
 
 Package `org.vndba.domain.designsystem.card`, file `VnLabels.kt`:
 ```kotlin
-/** The ids from here are the custom labels of the user (`API-PIT-27`). */
-const val CUSTOM_LABEL_FIRST_ID: Int = 10
-
 /** The label 1 to 6, which is the same for every user (`API-PIT-26`). Null for every other id. */
 fun builtInLabel(id: Int): VnCardLabelUi?
 ```

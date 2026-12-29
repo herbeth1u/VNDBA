@@ -149,7 +149,7 @@ Criteria 1, 2, 7 and 8 are commands. The others are replayed on `emulator-5554`,
 4. On the last pull request, the CI job `instrumented-tests` passes with 31 tests run and none skipped, and `instrumented-tests-min-sdk` with 17 tests run. Both durations are reported in the pull request.
 5. The two new journeys and `vnlist_browse` pass on API 37.2, and the two new ones on API 26 too. The reports are not committed; the pull request gives the results.
 6. The previews of [steps](steps.md#steps), steps 3 and 5, render without a cut control, and match the images of this folder: same order, same texts, same colours.
-7. `git grep -n -E "DebugShell|debugEntries|VnCardVoteUi|voteLow|onVote|red360|badgeDiameter|vnlist_label_" -- "*.kt" "*.xml"` finds nothing.
+7. `git grep -n -E "DebugShell|debugEntries|VnCardVoteUi|voteLow|onVote|red360|badgeDiameter|vnlist_label_|CUSTOM_LABEL_FIRST_ID" -- "*.kt" "*.xml"` finds nothing.
 8. `git grep -n "coil3" -- "*.kt"` finds lines in `core/media` only.
 9. At 700 x 900 dp and at 840 x 900 dp on API 37.2: the list stays beside the page, a tap on another card replaces the page, one Back closes it, the panel stays inside the detail pane, and the gallery covers the whole window.
 10. With the airplane mode on, a page already opened shows its text and the images already seen.

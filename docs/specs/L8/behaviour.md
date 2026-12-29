@@ -382,7 +382,7 @@ panelOf(session, entry, labels, isDownloaded):
     if (session == NotConnected) return EntryPanelUi(NotLoggedIn, "Not logged in")
     kind = entry != null -> Listed; isDownloaded -> NotListed; else -> NotDownloaded
     summary = Listed: the text of builtInLabel for the lowest id 1..6 of entry.labelIds, or "In your list" without one
-    customLabels = labels with an id >= CUSTOM_LABEL_FIRST_ID, by id, selected when entry.labelIds holds the id
+    customLabels = labels with an id >= CUSTOM_LABEL_MIN_ID of `:data:vnlist`, by id, selected when entry.labelIds holds the id
     vote = entry?.vote?.let(::voteUi); voteNumber = vote / 10 when vote % 10 == 0
     notes = entry?.notes, null when it is blank
 ```
