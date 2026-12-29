@@ -1,7 +1,7 @@
 # ADR 0033: The selection of My VN list lives in its own file, and the list is drawn behind its field
 
 Purpose: record how My VN list is sorted, filtered and shown, where the choice of the user is stored, how a cover is loaded and blurred, and which components the later lots reuse.
-Status: Accepted. Amends [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) and [0027](0027-list-synchronisation-by-a-full-read.md). Amended 2026-12-29 (the colours of the header of the panel, the height of the fade). Amended by [0035](0035-generic-compose-code-in-core-ui.md)
+Status: Accepted. Amends [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) and [0027](0027-list-synchronisation-by-a-full-read.md). Amended 2026-12-29 (the colours of the header of the panel, the height of the fade). Amended by [0035](0035-generic-compose-code-in-core-ui.md). Amended by [0036](0036-details-page-gallery-and-shared-components.md). Amended by [0037](0037-shared-glass-for-floating-elements.md)
 Date: 2026-12-28
 
 ## Context
@@ -28,9 +28,9 @@ Status: Decided by the project owner on 2026-12-28 (Q1 to Q18 of the [specificat
 - While the list loads, a shimmer has the shape and the place of the field and of the cards (Q17).
 
 **The card.**
-- The cover is at the start, with a centred title and chips. The vote badge is cut by the bottom-start corner of the card and has no border (Q1).
+- The cover is at the start, with a centred title and chips. The vote badge is cut by the bottom-start corner of the card and has no border (Q1). Replaced by a tile in the corner of the cover ([ADR 0036](0036-details-page-gallery-and-shared-components.md)).
 - A list narrower than 310 dp shows a compact card (Q1), without the hours of the length and without the custom labels (Q16).
-- The vote badge has three colours, the same in both themes: red below 4, amber from 4 to 6.9, green from 7 (Q13).
+- The vote badge has three colours, the same in both themes: red below 4, amber from 4 to 6.9, green from 7 (Q13). Replaced by a tile in the corner of the cover ([ADR 0036](0036-details-page-gallery-and-shared-components.md)).
 
 **The panel "Advanced filters".**
 - Its header shows the count and the number of active filters. It is `primary` with `onPrimary` in every theme (owner, 2026-12-29, review of the pull request 219). The first choice was `#2979FF` with white text when the dynamic colours are off (Q4, Q15).
@@ -94,5 +94,4 @@ Measured with throwaway prototypes, which are not in the repository, on emulator
 - Not tested: the versions from API 27 to API 37.1, the predictive animation of Back, TalkBack, and the time to prepare 3,000 cards.
 
 ## Open points
-- What does a tap on a card open? Lot L8.
 - How does a hardware keyboard reach a detail that opens beside the list, how does it move between the list and the panel, and do the coloured chips need a higher contrast? Lot L16.
