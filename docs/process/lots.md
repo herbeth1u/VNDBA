@@ -222,6 +222,7 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 **Known risks.** The Filter field takes focus at launch on API 26 (cause not investigated).
 
 ## L8 - VN details: core
+**Specification.** [docs/specs/L8/](../specs/L8/README.md).
 **Scope.** Carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download through `CreateDocument`, share through `FileProvider`), Summary (titles, platforms, languages, bubbles, External links), the TTL cache and pull-to-refresh, offline behaviour, and the "Edit your lists" panel in read mode. The sample detail of the debug build and its button "Open sample detail" are deleted, because the real details replace them: both `DebugShell.kt` files of `:app` (`app/src/debug` and `app/src/release`) and their two calls in `AppShell.kt`.
 **UI reference.** Images 04, 05, 10 and 11 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:designsystem`.
