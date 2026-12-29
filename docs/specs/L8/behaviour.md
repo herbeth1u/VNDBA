@@ -91,7 +91,7 @@ Content for the three other kinds. Every control is inactive in this lot:
 1. "Status": a `ChoiceChip` per `builtInLabel` 1 to 4, in the colour of the label.
 2. "Wishlist": the same for 5 and 6.
 3. "Vote": ten chips, 1 to 10. The chip of `voteNumber` is selected, in the colour of the vote. When the width of the group is at least 330 dp multiplied by the font scale, they are on one row with `Arrangement.SpaceBetween`; otherwise they wrap with gaps of 6 dp.
-4. "Exact vote", `bodyMedium`, `onSurfaceVariant`, then the button minus, the value and the button plus, with gaps of 4 dp. The label is on the same row and the controls are at its end when the width is at least 280 dp multiplied by the font scale; otherwise it is above them and they are at the start. The visible edge of the outer button is aligned with the edge of the content: the row is moved by 4 dp towards that edge. A button is 40 dp in a target of 48 dp, radius 8 dp, with a border of 1 dp. The value is 96 dp wide, `max(40 dp, panelChipHeight())` high, `labelLarge`, one line. It shows the vote in the look of a selected chip, or "None" in the look of an inactive one.
+4. "Exact vote", `bodyMedium`, `onSurfaceVariant`, then the button minus, the value and the button plus, with gaps of 4 dp. The label is on the same row and the controls are at its end when the width is at least 280 dp multiplied by the font scale; otherwise it is above them and they are at the start. The visible edge of the outer button is aligned with the edge of the content: the row is moved by 4 dp towards that edge. A button is 40 dp in a target of 48 dp, radius 8 dp, with a border of 1 dp. The value is 96 dp wide, `max(40 dp, panelChipHeight())` high, `labelLarge`, one line. It always shows the vote, also a whole one, in the look of a selected chip: "8.7", or "9" for the raw vote 90. It shows "None", in the look of an inactive chip, only without a vote. It has no cross that erases the vote.
 5. "Labels": a chip per custom label in the order of the ids, in `onSurfaceVariant`. Without a custom label, the group is not shown.
 6. "Notes": the text in `bodyMedium`, `onSurface`, in a border of 1 dp of `outlineVariant`, radius 8 dp, padding 12 dp, or "None" in `onSurfaceVariant` at 0.6.
 
@@ -102,6 +102,13 @@ Content for the three other kinds. Every control is inactive in this lot:
 | not selected, with `onClick` (lot L10) | none | the colour at 0.5 | the colour |
 
 Its radius is 8 dp, its horizontal padding 12 dp, its height `panelChipHeight()`, its text `labelLarge` on one line with an ellipsis. For TalkBack a chip is `selectable` with its state and, without `onClick`, disabled. The two buttons are disabled too, with the descriptions "Lower the vote" and "Raise the vote". The value has the description "Exact vote: 8.7".
+
+What lot L10 activates in "Exact vote", decided with this design (Q13):
+- Minus and plus change the vote by 0.1, which is 1 in the raw vote.
+- The value and the ten chips show the same vote. At 8.9, a tap on plus gives 9, and the chip 9 becomes selected. One more tap gives 9.1, and no chip is selected.
+- How a vote is removed is a question of lot L10, and so are the effect of the two buttons without a vote and at the bounds of the vote.
+
+Step 1 copies these rules to the documents that lot L10 reads.
 
 ### The gallery
 ![Gallery: an image, the same zoomed, a screenshot without the commands, a hidden image](images/gallery.png)
