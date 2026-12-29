@@ -72,6 +72,16 @@ Facts:
 - Room invalidates a flow per table name. A table that the query reads and that a write changes must give a new emission. The reactivity test is mandatory: a write to each table that the query reads must re-emit.
 - The 72 states (nine sort orders in both directions, four filter combinations) are a real test on golden orders, written down by an independent oracle.
 - Read performance (JVM, indicative, 2026-12-21): reading 3,000 rows from SQL took a median of 5.544 ms (p95 6.729 ms); building 3,000 cards with their keys 1.379 ms (p95 2.130 ms); the 18 sort states pooled 0.565 ms (p95 0.932 ms). On an emulator (indicative) a page of 50 rows took 4 to 6 ms and reading all 3,000 rows about 20 to 30 ms. These are single-digit milliseconds, so conclusions rely on gaps of four times or more, not 1 to 2 ms.
+- Replay of lot L7 for 3,000 cards (emulator, indicative, 2026-12-29; 100 measured runs after 30 of warm-up, two launches; median / p95 in ms). "Debug" is the debuggable build; "compiled" is the same code, not debuggable, compiled with `cmd package compile -m speed`, without R8:
+
+  | | Threshold (p95) | API 37.2 debug | API 37.2 compiled | API 26 debug | API 26 compiled |
+  |---|---|---|---|---|---|
+  | M1, rows to cards with their keys | 20 | 66 to 68 / 71 to 75 | 30 to 31 / 39 to 40 | 76 to 79 / 86 to 104 | 32 to 34 / 36 to 41 |
+  | M2, `applyCriteria`, 18 sort states pooled | 15 | 2.0 to 2.1 / 4.6 to 4.7 | 0.8 / 2.7 to 3.0 | 1.5 to 1.7 / 2.7 to 3.1 | 1.0 to 1.1 / 2.1 to 2.3 |
+  | M3, `filterByText` | 5 | 0.7 to 0.8 / 1.0 to 1.3 | 0.2 / 0.3 to 0.5 | 0.3 / 0.5 | 0.2 / 0.3 to 0.4 |
+  | M4, first emission of `observeCards()` | 100 | 84 to 87 / 94 to 101 | 41 to 46 / 50 to 66 | 140 to 141 / 152 to 157 | 48 / 56 to 64 |
+
+  M1 is above its threshold in the four cases, and M4 in the debug build only. The keys of the titles and the dates take more than half of M1. The mapping runs on the IO dispatcher, once per change of the tables, never for a keystroke or a change of sort.
 
 ## Migrations
 - The schema JSON is exported. Before 5.0.0: destructive recreations on schema version 1 only. From 5.0.0: every schema change ships a `Migration` with a test; destructive recreation in debug only.
@@ -206,5 +216,6 @@ Nine sort orders, ascending or descending: id, title (romanised), title (origina
 ## Open points
 - Releases lifetime: lot L9.
 - Image id reuse: not verified.
-- The replay of the list measurements on an emulator: lot L7. The replay of the details measurement: lot L8.
+- The replay of the details measurement: lot L8.
+- M1 is above its threshold on the emulator: accept it, change the threshold, or make the keys cheaper? Owner, with the last pull request of lot L7.
 - A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16.
