@@ -8,7 +8,7 @@
         The Welcome screen has already been answered with "Decline".
     </description>
     <actions xml:space="preserve">
-        <action>Verify that the My VN list screen shows a number of visual novels and "Last synchronised" with a time, and no "Log in" button. Wait up to 30 seconds for it</action>
+        <action>Verify that the My VN list screen shows cards, and a number of visual novels found in the header "Advanced filters", and no "Log in" button. Wait up to 30 seconds for it</action>
         <action>Tap the "Settings" destination of the navigation bar</action>
         <action>Verify that the row "VNDB account" shows "Logged in as" followed by a username, without "limited access"</action>
         <action>Tap the row "VNDB account"</action>

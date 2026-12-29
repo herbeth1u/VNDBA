@@ -11,11 +11,11 @@
     </description>
     <actions xml:space="preserve">
         <action>Verify that the My VN list screen shows a number of visual novels and "This list is incomplete. Pull down to download the rest."</action>
-        <action>Verify that a banner "No connection" with the message "This list is incomplete." and a "Retry" button is shown above the number</action>
+        <action>Verify that a banner "No connection" with the message "This list is incomplete." and a "Retry" button is shown above the cards</action>
         <action>Open the system settings and turn the airplane mode off, then wait until the device has a network connection</action>
         <action>Return to the app</action>
-        <action>Pull down from the number of visual novels to refresh the list</action>
-        <action>Verify that the screen shows "Last synchronised" with a time. Wait up to 30 seconds for it</action>
-        <action>Verify that the number of visual novels is not lower than at the start, and that neither "No connection" nor "This list is incomplete" is shown</action>
+        <action>Pull the list down</action>
+        <action>Verify that neither "No connection" nor "This list is incomplete" is shown. Wait up to 30 seconds for it</action>
+        <action>Verify that the number of visual novels is not lower than at the start</action>
     </actions>
 </journey>
