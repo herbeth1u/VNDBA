@@ -76,6 +76,9 @@ private val FADE_BELOW_STATUS_BAR = 16.dp
 internal val ListSidePadding = 12.dp
 internal val ListGap = 8.dp
 
+/** One value per layout of an item, so that an item is reused only for the same layout (`ARCH-STATE-23`). */
+internal enum class ListContentType { Banner, Line, Card, Placeholder, Message }
+
 /**
  * The list with its field, its fade, its fast scroller and its panel. The cards scroll behind the field and the status
  * bar, and the panel floats over their end. [panelState] is a parameter for the previews of an expanded panel.
@@ -120,11 +123,7 @@ internal fun VnListContent(
                     verticalArrangement = Arrangement.spacedBy(ListGap),
                 ) {
                     banners(uiState, onOpenLogin, onOpenTokens, onRefresh)
-                    uiState.incomplete?.let { item(key = "incomplete") { ListLine(it.asString()) } }
-                    items(uiState.cards, key = { it.id }) { card -> VnCard(card, isCompact) }
-                    if (uiState.cards.isEmpty()) {
-                        item(key = "no_result") { NoResult(onClearTextAndFilters, Modifier.fillParentMaxHeight()) }
-                    }
+                    entries(uiState, isCompact, onClearTextAndFilters)
                 }
             }
             TopFade(fieldScroll, fullHeight = top + ListGap)
@@ -147,6 +146,23 @@ internal fun VnListContent(
                     AdvancedFiltersContent(panel, onPanelAction)
                 }
             }
+        }
+    }
+}
+
+/** The line of an incomplete list, then the cards or the empty result. */
+private fun LazyListScope.entries(
+    uiState: VnListUiState,
+    isCompact: Boolean,
+    onClearTextAndFilters: () -> Unit,
+) {
+    uiState.incomplete?.let {
+        item(key = "incomplete", contentType = ListContentType.Line) { ListLine(it.asString()) }
+    }
+    items(uiState.cards, key = { it.id }, contentType = { ListContentType.Card }) { card -> VnCard(card, isCompact) }
+    if (uiState.cards.isEmpty()) {
+        item(key = "no_result", contentType = ListContentType.Message) {
+            NoResult(onClearTextAndFilters, Modifier.fillParentMaxHeight())
         }
     }
 }
@@ -284,7 +300,7 @@ internal fun LazyListScope.banners(
     bannerModifier: Modifier = Modifier,
 ) {
     if (uiState.showTokenRejected) {
-        item(key = "rejected") {
+        item(key = "rejected", contentType = ListContentType.Banner) {
             StatusBanner(
                 title = stringResource(R.string.vnlist_rejected_title),
                 message = stringResource(R.string.vnlist_rejected_message),
@@ -296,7 +312,7 @@ internal fun LazyListScope.banners(
         }
     }
     if (uiState.showLimitedAccess) {
-        item(key = "limited") {
+        item(key = "limited", contentType = ListContentType.Banner) {
             StatusBanner(
                 title = stringResource(R.string.vnlist_limited_title),
                 message = stringResource(R.string.vnlist_limited_message),
@@ -307,7 +323,7 @@ internal fun LazyListScope.banners(
         }
     }
     if (uiState.failure != null && uiState.status != VnListScreenStatus.FirstSyncFailed) {
-        item(key = "failure") {
+        item(key = "failure", contentType = ListContentType.Banner) {
             StatusBanner(
                 title = uiState.failure.title.asString(),
                 message = uiState.failure.message.asString(),
