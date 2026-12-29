@@ -81,7 +81,7 @@ Facts:
   | M3, `filterByText` | 5 | 0.7 to 0.8 / 1.0 to 1.3 | 0.2 / 0.3 to 0.5 | 0.3 / 0.5 | 0.2 / 0.3 to 0.4 |
   | M4, first emission of `observeCards()` | 100 | 84 to 87 / 94 to 101 | 41 to 46 / 50 to 66 | 140 to 141 / 152 to 157 | 48 / 56 to 64 |
 
-  M1 is above its threshold in the four cases, and M4 in the debug build only. The keys of the titles and the dates take more than half of M1. The mapping runs on the IO dispatcher, once per change of the tables, never for a keystroke or a change of sort.
+  M1 is above its threshold in the four cases, and M4 in the debug build only. The keys of the titles and the dates take more than half of M1. The mapping runs on the IO dispatcher, once per change of the tables, never for a keystroke or a change of sort. The owner accepts M1 as it is (2026-12-29): the threshold does not change, and M4, which contains M1, stays below its own in compiled code.
 
 ## Migrations
 - The schema JSON is exported. Before 5.0.0: destructive recreations on schema version 1 only. From 5.0.0: every schema change ships a `Migration` with a test; destructive recreation in debug only.
@@ -217,5 +217,4 @@ Nine sort orders, ascending or descending: id, title (romanised), title (origina
 - Releases lifetime: lot L9.
 - Image id reuse: not verified.
 - The replay of the details measurement: lot L8.
-- M1 is above its threshold on the emulator: accept it, change the threshold, or make the keys cheaper? Owner, with the last pull request of lot L7.
 - A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16.
