@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -36,21 +35,15 @@ internal fun EntryProviderScope<NavKey>.debugEntries(navigator: AppNavigator) {
 }
 
 /**
- * A button over the shell that opens the first sample detail on the current stack. It stays above the header of the panel
- * of My VN list.
+ * Draws nothing: the button that opened the first sample detail is hidden, because it covered the controls of the
+ * screens. Lot L8 deletes this file.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 internal fun DebugShellOverlay(
     navigator: AppNavigator,
     modifier: Modifier = Modifier,
-) {
-    ExtendedFloatingActionButton(
-        onClick = { navigator.navigate(SampleDetailKey(1)) },
-        modifier = modifier.padding(end = 16.dp, bottom = 88.dp),
-    ) {
-        Text("Open sample detail")
-    }
-}
+) = Unit
 
 @Composable
 internal fun SampleDetailScreen(
