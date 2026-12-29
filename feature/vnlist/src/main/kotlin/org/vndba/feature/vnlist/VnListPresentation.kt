@@ -6,9 +6,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
+import org.vndba.core.common.formatInteger
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.blursImage
+import org.vndba.data.vnlist.model.CUSTOM_LABEL_MIN_ID
 import org.vndba.data.vnlist.model.TextFilter
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListCard
@@ -28,16 +30,12 @@ import org.vndba.domain.designsystem.card.VoteTone
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
-import java.text.NumberFormat
 import java.util.Locale
 
 private const val HIGHEST_VOTE = 10
 
 /** The numbers of the vote chips of the panel, in their order. */
 internal val VoteChipNumbers: ImmutableList<Int> = (1..HIGHEST_VOTE).toImmutableList()
-
-/** The ids from here are the custom labels of the user (`API-PIT-27`). */
-private const val CUSTOM_LABEL_FIRST_ID = 10
 
 /** Lower bounds, in raw votes, of the amber and of the green badge. */
 private const val VOTE_MEDIUM_FROM = 40
@@ -145,7 +143,7 @@ internal fun prepareList(
     return PreparedList(
         cards = cards,
         uiById = cards.associate { it.id to cardUi(it, names, preferences) },
-        customLabels = labels.filter { it.id >= CUSTOM_LABEL_FIRST_ID }.sortedBy { it.id },
+        customLabels = labels.filter { it.id >= CUSTOM_LABEL_MIN_ID }.sortedBy { it.id },
         titlesLanguage = preferences.titlesLanguage,
         names = names,
     )
@@ -208,7 +206,7 @@ internal fun cardUi(
         isCoverBlurred = image != null && preferences.blursImage(image.sexual, image.violence),
         vote = card.vote?.let { VnCardVoteUi(voteText(it), voteTone(it)) },
         labels = labels.toImmutableList(),
-        compactLabels = labels.filter { it.id < CUSTOM_LABEL_FIRST_ID }.toImmutableList(),
+        compactLabels = labels.filter { it.id < CUSTOM_LABEL_MIN_ID }.toImmutableList(),
     )
 }
 
@@ -217,7 +215,7 @@ private fun labelUi(
     id: Int,
     names: Map<Int, String>,
 ): VnCardLabelUi? =
-    if (id < CUSTOM_LABEL_FIRST_ID) {
+    if (id < CUSTOM_LABEL_MIN_ID) {
         BuiltInLabels[id]
     } else {
         names[id]?.let { VnCardLabelUi(id, UiText.Plain(it), LabelTone.Neutral) }
@@ -272,7 +270,7 @@ internal fun indexLabel(
         VnListSort.TitleOriginal -> firstCharacter(card.displayTitles.original)
         VnListSort.ReleaseDate -> dateText(card.released)
         VnListSort.Length -> card.lengthBand?.let { LengthIndexLabels[it - 1] }
-        VnListSort.Popularity -> card.votecount?.let(::numberText)
+        VnListSort.Popularity -> card.votecount?.let(::formatInteger)
         VnListSort.Rating -> card.rating?.let { String.format(Locale.ENGLISH, "%.1f", it / RAW_PER_POINT) }
         VnListSort.Status -> card.statusKey?.let(names::get)
         VnListSort.Vote -> card.vote?.let(::voteText)
@@ -293,14 +291,12 @@ internal fun indexLabels(
     return (List(leadingItems) { first } + cardLabels).toImmutableList()
 }
 
-private fun numberText(number: Int): String = NumberFormat.getIntegerInstance(Locale.ENGLISH).format(number)
-
 private fun panelUi(
     criteria: VnListCriteria,
     customLabels: List<VnLabel>,
     count: Int,
 ): VnListPanelUi {
-    val countNumber = numberText(count)
+    val countNumber = formatInteger(count)
     return VnListPanelUi(
         countNumber = countNumber,
         count = UiText.Plural(R.plurals.vnlist_found, quantity = count, args = persistentListOf(countNumber)),
@@ -325,7 +321,7 @@ private fun activeFiltersText(criteria: VnListCriteria): UiText? {
     return if (count == 0) {
         null
     } else {
-        UiText.Plural(R.plurals.vnlist_active_filters, quantity = count, args = persistentListOf(numberText(count)))
+        UiText.Plural(R.plurals.vnlist_active_filters, quantity = count, args = persistentListOf(formatInteger(count)))
     }
 }
 
