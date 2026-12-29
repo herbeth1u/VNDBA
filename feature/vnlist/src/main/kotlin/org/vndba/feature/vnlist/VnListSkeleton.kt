@@ -60,9 +60,13 @@ internal fun VnListSkeleton(
                 ) {
                     if (isFirstSync) {
                         banners(uiState, onOpenLogin, onOpenTokens, onRefresh)
-                        item(key = "first_sync") { ListLine(stringResource(R.string.vnlist_first_sync_title)) }
+                        item(key = "first_sync", contentType = ListContentType.Line) {
+                            ListLine(stringResource(R.string.vnlist_first_sync_title))
+                        }
                     }
-                    items(PLACEHOLDER_COUNT) { VnCardPlaceholder(isCompact) }
+                    items(PLACEHOLDER_COUNT, contentType = { ListContentType.Placeholder }) {
+                        VnCardPlaceholder(isCompact)
+                    }
                 }
             }
         }

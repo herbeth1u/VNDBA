@@ -164,7 +164,7 @@ private fun RefreshableMessage(
     ) {
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
             banners(uiState, onOpenLogin, onOpenTokens, onRefresh, Modifier.padding(BannerPadding))
-            item(key = "body") {
+            item(key = "body", contentType = ListContentType.Message) {
                 Box(modifier = Modifier.fillParentMaxSize()) {
                     if (uiState.status == VnListScreenStatus.FirstSyncFailed) {
                         uiState.failure?.let { FirstSyncFailed(failure = it, onRetry = onRefresh) }
