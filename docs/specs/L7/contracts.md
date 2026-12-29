@@ -368,9 +368,10 @@ fun rememberFloatingPanelState(initiallyExpanded: Boolean = false): FloatingPane
 
 /**
  * A panel that floats at the bottom of its parent, with a header that is always visible. [maxHeight] is the height that
- * the header and the content may use together. [bottomInset] is drawn under the content in its colour. [summary] is the
- * end of the header; its parameter says that the header is stacked. The header gives its text colour through
- * `LocalContentColor`, so [summary] names no colour. Back collapses the panel.
+ * the header and the content may use together, without [bottomInset]. The content scrolls behind [bottomInset] and ends
+ * above it; under a collapsed panel, that area has the colour of the content. [summary] is the end of the header; its
+ * parameter says that the header is stacked. The header gives its text colour through `LocalContentColor`, so [summary]
+ * names no colour. Back collapses the panel.
  */
 @Composable
 fun FloatingPanel(

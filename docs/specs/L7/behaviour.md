@@ -374,11 +374,11 @@ Sizes:
 - The header: the background is `primary`, the text and the icon are `onPrimary`, in every theme. Top corners of 12 dp, padding 12 dp by 4 dp, `heightIn(min = 64.dp)`. The chevron `ui_ic_expand_more`, 24 dp, points down when the panel is expanded and up when it is collapsed (rotation of 180 degrees, animated with `animateFloatAsState`). 8 dp after it, the title in `bodyLarge` bold.
 - The summary: the count in `bodyLarge` and the active filters in `bodySmall`, aligned to the end. In a stacked header, it goes under the title, at the start, with the count in `bodySmall`.
 - The content: `surfaceContainer`, padding 12 dp, gaps of 6 dp, with a vertical scroll. Its height is the smaller of its own height, 60 % of the height of the pane, and `maxHeight` minus the header, never below 0.
-- `bottomInset` is a `surfaceContainer` area below the content that does not move.
+- `bottomInset` is a padding at the end of the scrolled content, and it is added to the two limits above: the content passes behind the navigation bar, and its end stops above it. When the panel collapses, the header stops above `bottomInset` and the content goes `bottomInset` further, so that this area shows only `surfaceContainer`. It takes the touches (errata E16).
 
 `primary` and `onPrimary` have a contrast of at least 4.5 in both static schemes (`ColorSchemesTest`). The images still show the first choice, `#2979FF` with white text (errata E7). The preference "Dynamic colours" changes the header at once, as it changes the theme.
 
-The position is an `AnchoredDraggableState`, with `Expanded` at 0 and `Collapsed` at the height of the content, updated with `updateAnchors` in `onSizeChanged`. The settled value is saved with `rememberSaveable`, by a `LaunchedEffect` that collects `snapshotFlow { draggable.settledValue }`, and the state is created from the saved value. Before the first anchors, the offset is `NaN` and counts as 0.
+The position is an `AnchoredDraggableState`, with `Expanded` at 0 and `Collapsed` at the height of the content without `bottomInset`, updated with `updateAnchors` in `onSizeChanged`. The settled value is saved with `rememberSaveable`, by a `LaunchedEffect` that collects `snapshotFlow { draggable.settledValue }`, and the state is created from the saved value. Before the first anchors, the offset is `NaN` and counts as 0.
 
 | Gesture | Effect |
 |---|---|
@@ -395,6 +395,7 @@ header:  anchoredDraggable(draggable, Orientation.Vertical)
          clickable(role = Button) { scope.launch { draggable.animateTo(other position) } }
          semantics { stateDescription = "Expanded" or "Collapsed" }
 content: onSizeChanged { updateAnchors }
+         offset { bottomInset * offset / collapsed anchor }
          pointerInput(Unit) { awaitEachGesture {
              awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
              connection.startedAtTop = scroll.value == 0 } }

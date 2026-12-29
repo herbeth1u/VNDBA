@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -104,6 +103,14 @@ class FloatingPanelState internal constructor(
     internal val offsetPx: Float
         get() = draggable.offset.takeUnless { it.isNaN() } ?: 0f
 
+    /** The part of the way to the collapsed position that is done: 0 when expanded, 1 when collapsed. */
+    internal val collapsedFraction: Float
+        get() {
+            val collapsedPx = draggable.anchors.positionOf(FloatingPanelValue.Collapsed)
+            return if (collapsedPx > 0f) (offsetPx / collapsedPx).coerceIn(0f, 1f) else 0f
+        }
+
+    /** [heightPx] is the height that the content leaves when the panel collapses: without the bottom inset. */
     internal fun onContentHeightChanged(heightPx: Int) {
         draggable.updateAnchors(
             newAnchors =
@@ -141,9 +148,10 @@ fun rememberFloatingPanelState(initiallyExpanded: Boolean = false): FloatingPane
 
 /**
  * A panel that floats at the bottom of its parent, with a header that is always visible. [maxHeight] is the height that
- * the header and the content may use together. [bottomInset] is drawn under the content in its colour. [summary] is the
- * end of the header; its parameter says that the header is stacked. The header gives its text colour through
- * `LocalContentColor`, so [summary] names no colour. Back collapses the panel.
+ * the header and the content may use together, without [bottomInset]. The content scrolls behind [bottomInset] and ends
+ * above it; under a collapsed panel, that area has the colour of the content. [summary] is the end of the header; its
+ * parameter says that the header is stacked. The header gives its text colour through `LocalContentColor`, so [summary]
+ * names no colour. Back collapses the panel.
  */
 @Suppress("LongParameterList") // The signature is the contract of lot L7.
 @Composable
@@ -163,28 +171,25 @@ fun FloatingPanel(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val isStacked = maxWidth < STACKED_HEADER_WIDTH * LocalDensity.current.fontScale
         val maxContentHeight = this.maxHeight * PANEL_CONTENT_FRACTION
-        Column {
-            Box(modifier = Modifier.clipToBounds()) {
-                // The header is measured first, then the content gets at most the height that is left.
-                Column(
-                    modifier =
-                        Modifier
-                            .heightIn(max = maxHeight.coerceAtLeast(0.dp))
-                            .offset { IntOffset(x = 0, y = state.offsetPx.roundToInt()) },
-                ) {
-                    PanelHeader(state, title, isStacked, summary)
-                    PanelContent(state, Modifier.heightIn(max = maxContentHeight), content)
-                }
-            }
-            Spacer(
+        Box(modifier = Modifier.clipToBounds()) {
+            // The header is measured first, then the content gets at most the height that is left.
+            Column(
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .height(bottomInset)
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                        // It takes the touches, so that a tap on it does not reach what the panel covers.
-                        .pointerInput(Unit) { },
-            )
+                        .heightIn(max = maxHeight.coerceAtLeast(0.dp) + bottomInset)
+                        .offset { IntOffset(x = 0, y = state.offsetPx.roundToInt()) },
+            ) {
+                PanelHeader(state, title, isStacked, summary)
+                Box(
+                    modifier =
+                        Modifier
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            // It takes the touches, so that a tap on the inset does not reach what the panel covers.
+                            .pointerInput(Unit) { },
+                ) {
+                    PanelContent(state, bottomInset, Modifier.heightIn(max = maxContentHeight + bottomInset), content)
+                }
+            }
         }
     }
 }
@@ -256,22 +261,26 @@ private fun PanelChevron(isExpanded: Boolean) {
 @Composable
 private fun PanelContent(
     state: FloatingPanelState,
+    bottomInset: Dp,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scroll = rememberScrollState()
     val flingPx = with(LocalDensity.current) { PANEL_FLING_VELOCITY.toPx() }
+    val insetPx = with(LocalDensity.current) { bottomInset.roundToPx() }
     val connection = remember(state, flingPx) { PanelScrollConnection(state, flingPx) }
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
-                .onSizeChanged { state.onContentHeightChanged(it.height) }
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .onSizeChanged { state.onContentHeightChanged((it.height - insetPx).coerceAtLeast(0)) }
+                // The header stops above the inset: the content goes on, so that none of it stays visible there.
+                .offset { IntOffset(x = 0, y = (insetPx * state.collapsedFraction).roundToInt()) }
                 .watchGestureStart(scroll, connection)
                 .nestedScroll(connection)
                 .verticalScroll(scroll)
-                .padding(12.dp),
+                .padding(12.dp)
+                .padding(bottom = bottomInset),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         content = content,
     )

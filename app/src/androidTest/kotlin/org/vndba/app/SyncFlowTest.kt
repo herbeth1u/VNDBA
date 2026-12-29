@@ -3,26 +3,36 @@ package org.vndba.app
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -162,6 +172,42 @@ class SyncFlowTest {
         assertTrue("The header starts at $headerTop, the field ends at $fieldBottom", headerTop >= fieldBottom)
     }
 
+    /**
+     * The content passes behind the bar, its end stops above it, and a collapsed panel leaves nothing there. In
+     * landscape, because the navigation bar of the app is under the panel in portrait.
+     */
+    @Test
+    fun thePanelScrollsBehindTheNavigationBar() {
+        startWithASynchronisedList()
+        rotateToLandscape()
+        val content = hasScrollAction() and hasAnyDescendant(hasText("Sort by"))
+        val lastVote = hasText("10") and isSelectable()
+
+        compose.click(panelHeader)
+        compose.waitFor(panelHeader and hasStateDescription("Expanded"))
+        compose.waitForIdle()
+
+        val screenBottom =
+            compose
+                .onRoot()
+                .fetchSemanticsNode()
+                .size.height
+                .toFloat()
+        val barTop = screenBottom - navigationBarHeight()
+        assertEquals(screenBottom, bottomOf(content), 1f)
+
+        compose.onNode(content).performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, Float.MAX_VALUE) }
+        compose.waitForIdle()
+        compose.onNode(lastVote).assertIsDisplayed()
+        assertTrue("The content ends at ${bottomOf(lastVote)}, the bar starts at $barTop", bottomOf(lastVote) <= barTop)
+
+        compose.click(panelHeader)
+        compose.waitFor(panelHeader and hasStateDescription("Collapsed"))
+        compose.waitForIdle()
+        compose.onNode(content).assertIsNotDisplayed()
+        assertEquals(barTop, bottomOf(panelHeader), 1f)
+    }
+
     /** The button is not tapped: the browser is outside the app. */
     @Test
     fun aTokenWithoutReadAccessShowsThePublicPart() {
@@ -187,6 +233,18 @@ class SyncFlowTest {
         waitForTheEndOfTheSynchronisation()
         compose.waitFor(hasText("250 visual novels found"))
     }
+
+    private fun bottomOf(matcher: SemanticsMatcher): Float =
+        compose
+            .onNode(matcher)
+            .fetchSemanticsNode()
+            .boundsInRoot.bottom
+
+    private fun navigationBarHeight(): Int =
+        compose.runOnUiThread {
+            val insets = checkNotNull(ViewCompat.getRootWindowInsets(compose.activity.window.decorView))
+            insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+        }
 
     private fun rotateToLandscape() {
         compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
