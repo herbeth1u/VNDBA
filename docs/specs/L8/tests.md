@@ -10,7 +10,7 @@ Status: draft, last reviewed 2026-12-29
 | Guards | Planned | `checkModuleGraph` accepts the new edges (step 4 and step 5), `checkComposeStability --strict` the new composables (step 3, step 4 and step 5), the scanner and the reproducible release accept the provider (step 4) |
 | JVM unit tests | Planned | The configuration, the numbers, the refresh of the details and its use case (step 2), the votes, the names, the colours (step 3), the header and the zoom (step 4), the ViewModel, its texts and the description (step 5) |
 | DAO tests on the JVM | Planned | `VnListDaoTest.observeEntryFollowsOneEntry` and `VnDetailsRepositoryCacheTest`, on the test database of the module (step 2) |
-| Koin tests | Planned | `AppModuleTest` resolves `ImageExporter` (step 4) and `VnDetailsViewModel` with its key (step 5) |
+| Koin tests | Planned | `AppModuleTest` resolves the two image use cases and `VnDetailsViewModel` with its key (step 5) |
 | Contract tests | Not planned | No endpoint, field set or DTO changes, and `VnDetailsContractTest` of lot L2 already reads the same request on the real API. The names of the platforms and of the languages are not covered: risk accepted, an unknown code shows its text |
 | Robolectric tests | Not planned | Owner decision (Q10). The instrumented Compose tests run the same screen on a real Android runtime, in a blocking CI job |
 | Instrumented Compose tests | Planned | The six tests of `VnDetailsFlowTest` (step 6) |
@@ -19,7 +19,7 @@ Status: draft, last reviewed 2026-12-29
 ### Test list
 The conventions are those of [testing](../../process/testing.md): JUnit 4, `runTest(UnconfinedTestDispatcher())`, `MainDispatcherRule` for a ViewModel (`TEST-3`), a collection in `backgroundScope`, `declareMock` for the Repositories of other modules (`TEST-12`), the class under test from Koin (`TEST-13`). No test asserts on elapsed time (`TEST-11`).
 
-In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` with `parametersOf(VnDetailsKey(VnId(17)))`. `VnDetailsRepository`, `VnListRepository`, `SessionRepository`, `PreferencesRepository`, `RemoteConfigRepository` and `ImageExporter` are mocks over `MutableStateFlow`s; `RefreshVnDetailsUseCase` is the real one over them, and `ErrorReporter` is `RecordingErrorReporter`. A request that must stay open waits on a `CompletableDeferred`. In every table below, "the same" is the file of the row above.
+In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` with `parametersOf(VnDetailsKey(VnId(17)))`. `VnDetailsRepository`, `VnListRepository`, `SessionRepository`, `PreferencesRepository`, `RemoteConfigRepository`, `DownloadImageUseCase` and `ShareImageUseCase` are mocks over `MutableStateFlow`s; `RefreshVnDetailsUseCase` is the real one over them, and `ErrorReporter` is `RecordingErrorReporter`. A request that must stay open waits on a `CompletableDeferred`. In every table below, "the same" is the file of the row above.
 
 | Test | File | Verifies | Cites |
 |---|---|---|---|
@@ -69,9 +69,9 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `VnDetailsViewModelTest.theEntryOfThePanel` | the same | The labels 0, 2, 5, 7 and 12 with the vote 87: the summary "Finished", `voteNumber` null, the built-in ids 2 and 5, the custom label 12 selected and 10 not selected. The vote 80 gives 8. Only the label 12: "In your list". Notes with spaces only: null | Q7 |
 | `VnDetailsViewModelTest.aChangeOfTheEntryMakesNoRequest` | the same | A new entry, new labels, a new title language and new image levels change the state, and the Repository keeps one call | `L8-I6` |
 | `VnDetailsViewModelTest.theImageIsSavedAndShared` | the same | The three messages; `sharedImage` holds the address until `onImageShared()`; `onMessageShown()` clears the message | Q8 |
-| `ImageExporterTest.aFailureIsAnExpectedFailure` | `core/media/src/test/kotlin/org/vndba/core/media/ImageExporterTest.kt` | `exporting` turns an `IOException`, a `SecurityException` and an `IllegalArgumentException` into `ImageExportException`, and lets a `CancellationException` and an `IllegalStateException` pass | `ARCH-STATE-20` |
+| `OriginalImageTest.aFailureIsAnExpectedFailure` | `core/media/src/test/kotlin/org/vndba/core/media/OriginalImageTest.kt` | `exporting` turns an `IOException`, a `SecurityException` and an `IllegalArgumentException` into `ImageExportException`, and lets a `CancellationException` and an `IllegalStateException` pass | `ARCH-STATE-20` |
 | `AppNavigatorTest.aCardReplacesTheDetailsOnTop` | `app/src/test/kotlin/org/vndba/app/navigation/AppNavigatorTest.kt` | List, A, then `openDetails(B)`: list, B. `openDetails(B)` again changes nothing. List, A, A2, then B: list, B | `L8-I7`, `ARCH-NAV-5` |
-| `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `ImageExporter` and `VnDetailsViewModel` with `parametersOf(VnDetailsKey(VnId(17)))` resolve without touching the disk. `fakeDao.observeEntry` and `fakeDetailsDao.observeBlob` return `emptyFlow()`. In `theAppModuleVerifies`, `VnDetailsKey::class` joins `extraTypes` | `QUAL-2`, `PROD-7` |
+| `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `DownloadImageUseCase`, `ShareImageUseCase` and `VnDetailsViewModel` with `parametersOf(VnDetailsKey(VnId(17)))` resolve without touching the disk. `fakeDao.observeEntry` and `fakeDetailsDao.observeBlob` return `emptyFlow()`. In `theAppModuleVerifies`, `VnDetailsKey::class` and `Context::class` join `extraTypes` | `QUAL-2`, `PROD-7` |
 | `VnDetailsFlowTest.aCardOpensThePageAndBackReturns` (`@MinSdkTest`) | `app/src/androidTest/kotlin/org/vndba/app/VnDetailsFlowTest.kt` | See below | `L8-I1` |
 | `VnDetailsFlowTest.theHeaderFoldsAndThePullRefreshes` (`@MinSdkTest`) | the same | See below | Q9, `UI-6` |
 | `VnDetailsFlowTest.theGalleryZoomsAndGoesBack` (`@MinSdkTest`) | the same | See below | `L8-I9`, `L8-I10` |
@@ -131,11 +131,11 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 | A synchronisation removes the VN while its page is open | the panel says "Not in your list" | `VnListDaoTest.observeEntryFollowsOneEntry` |
 | A refresh gives fewer images while the gallery shows the last one | the gallery and the carousel go to the last image that exists; without an image, the gallery closes | none: accepted, a pager holds its page inside its count, and the gallery is composed only while `images` is not empty |
 | A logout with the page open | the page stays although its copy is erased, the panel invites to log in | `VnDetailsViewModelTest.aClearedCacheKeepsThePage` and `VnDetailsFlowTest.thePanelFollowsTheSession` |
-| The storage is full, or the document cannot be written | "The image could not be saved", and the empty document is deleted | `ImageExporterTest.aFailureIsAnExpectedFailure`, the deletion being accepted without a test |
+| The storage is full, or the document cannot be written | "The image could not be saved", and the empty document is deleted | `OriginalImageTest.aFailureIsAnExpectedFailure`, the deletion being accepted without a test |
 | The user leaves the system screen without a choice | nothing | none: accepted, a null result has one branch |
 | Android ends the process behind the system screen | the gallery is open on the same image, and the image is saved | none: accepted, every value it needs is in `rememberSaveable` |
 | A device without an app for documents | "The image could not be saved" | none: accepted, every Android device certified for API 26 has one |
-| Two images shared in a row | two files, deleted 24 hours later by the next share | none: accepted, the cache of the app is also cleared by the system |
+| Two images shared in a row | two files, which stay until Android or the user empties the cache of the app | none: accepted, the app deletes nothing |
 | A rotation with the gallery open and zoomed | the same image, at the scale 1 | none: accepted, checked on the prototype (P4 of [references](references.md#prototypes-and-measurements)) |
 | A landscape phone, 360 dp high | the header is collapsed from the start and does not move | `CollapsingHeaderStateTest.theRangeHoldsThePosition` |
 | A detail pane of 248 dp | the tiles keep two columns at the font scale 1, the ten votes wrap | the images `narrow` and `narrow-panel` |

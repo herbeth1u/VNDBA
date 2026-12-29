@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-29
 ## Identification
 - Needs: L7, merged. It also builds on L1 to L6 and LT, all merged. Base: `v5`.
 - Consumes: the details and their cache, the list, the session, the preferences, the remote configuration, the card and the floating panel. The table is in [contracts](contracts.md#consumes).
-- Exposes: `VnDetailsKey`, `openDetails`, `observeEntry`, `observeDetails`, `RefreshVnDetailsUseCase`, `CollapsingHeaderState`, `ZoomState`, `ImageExporter`, and the shared parts of the votes, the panels, the platforms and the languages. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `VnDetailsKey`, `openDetails`, `observeEntry`, `observeDetails`, `RefreshVnDetailsUseCase`, `CollapsingHeaderState`, `ZoomState`, `DownloadImageUseCase`, `ShareImageUseCase`, and the shared parts of the votes, the panels, the platforms and the languages. The signatures are in [contracts](contracts.md#exposes).
 - Risk: medium. Three gestures share the finger: the header with the pull, the zoom with the pager of the gallery. A prototype proves them, and instrumented tests replay them.
 
 ## Scope
@@ -37,7 +37,7 @@ Out:
 | `:domain:web` | the scheme `http` | none |
 | `:core:common` | `formatInteger` | none |
 | `:core:ui` | the header, the zoom, the end of the header of the panel | none |
-| `:core:media` | the export, two parameters of `NetworkImage` | adds `:core:logging` |
+| `:core:media` | the two use cases of the original image, two parameters of `NetworkImage` | adds `:core:common`, `:core:logging` |
 | `:feature:vnlist` | the shared components, the tap on a card | none |
 | `:app` | the navigation, the Koin module, the tests | adds `:feature:vndetails` |
 
@@ -65,6 +65,7 @@ No library is added. `androidx.core.ktx` and `androidx.activity.compose`, alread
 | Q9 | What does the collapsed header show? | A strip of the image, without a title | owner, 2026-12-29 |
 | Q10 | Which tests go beyond the JVM? | Six instrumented Compose tests and two journeys. No Robolectric | owner, 2026-12-29 |
 | Q11 | How does the page read its data? | The public data from `VnDetailsRepository` as a `Flow`, the entry of the user from `VnListRepository`, and nothing of one in the other. `refreshDetails` compares the age, asks VNDB when needed and returns nothing; a use case reads the remote age. `Cached` is removed | owner, 2026-12-29, review of the pull request 223 |
+| Q12 | Where is the code that saves and shares an image? | In two use cases of `:core:media`, `DownloadImageUseCase` and `ShareImageUseCase`. The app does not purge the shared copies: the cache directory is enough | owner, 2026-12-29, review of the pull request 223 |
 
 The other points that `docs/process/lots.md` asked to specify: the cache budget stays the one of lot L3, 100 visual novels; the panel is above the bottom bar below 600 dp and in the detail pane from 600 dp; the key is `VnDetailsKey`, given with `parametersOf(key)`.
 

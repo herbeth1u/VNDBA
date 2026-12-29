@@ -107,24 +107,38 @@ fun NetworkImage(
     contentDescription: String? = null,
 )
 ```
-New file `core/media/src/main/kotlin/org/vndba/core/media/ImageExporter.kt`:
+Two use cases, one file each in `core/media/src/main/kotlin/org/vndba/core/media`: `DownloadImageUseCase.kt`, `ShareImageUseCase.kt`. They know nothing of VNDB, so they stay in `:core` (`ARCH-DEP-3`). What they share is `internal`, in `OriginalImage.kt`:
 ```kotlin
-/** Gives the original file of an image to the user or to another app. Every function throws [ImageExportException]. */
-interface ImageExporter {
-    /** Writes the original bytes of the image [url] in the document [target], a `content` address. */
-    suspend fun save(url: String, target: String)
-
-    /** Copies the original file of the image [url] under the name [fileName] and returns its `content` address. */
-    suspend fun share(url: String, fileName: String): String
+/** Writes the original file of an image in a document that the user chose. */
+class DownloadImageUseCase(private val context: Context, private val dispatchers: AppDispatchers) {
+    /** Writes the bytes of the image [url] in [target], a `content` address. Throws [ImageExportException]. */
+    suspend operator fun invoke(url: String, target: String)
 }
 
+/** Prepares the original file of an image for another app. It does not open the share sheet. */
+class ShareImageUseCase(private val context: Context, private val dispatchers: AppDispatchers) {
+    /** Copies the image [url] under the name [fileName] and returns its `content` address. Throws [ImageExportException]. */
+    suspend operator fun invoke(url: String, fileName: String): String
+}
+
+// OriginalImage.kt
 /** The image could not be read or written: no connection, no space left. A normal outcome, so it is not reported. */
 class ImageExportException(cause: Throwable?) : IOException("The image could not be exported", cause), ExpectedFailure
 
-/** [ioDispatcher] runs every read and write. Creating the exporter does no work (`PROD-7`). */
-fun createImageExporter(context: Context, ioDispatcher: CoroutineDispatcher): ImageExporter
+/** Writes the original bytes of the image [url] in [output], from the disk cache, or after a download into it. */
+internal suspend fun copyOriginalImage(context: Context, url: String, output: OutputStream)
+
+internal suspend fun <T> exporting(block: suspend () -> T): T
+
+// MediaModule.kt
+/** The Koin module of `:core:media` (ARCH-MOD-9). `:app` provides the `Context` and `AppDispatchers`. */
+val mediaModule: Module =
+    module {
+        factoryOf(::DownloadImageUseCase)
+        factoryOf(::ShareImageUseCase)
+    }
 ```
-The body is in [behaviour](behaviour.md#the-original-file-of-an-image). `core/media/src/main/AndroidManifest.xml` is created:
+The bodies are in [behaviour](behaviour.md#the-original-file-of-an-image). `core/media/src/main/AndroidManifest.xml` is created:
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
@@ -140,7 +154,7 @@ The body is in [behaviour](behaviour.md#the-original-file-of-an-image). `core/me
   </application>
 </manifest>
 ```
-`core/media/src/main/res/xml/media_shared_paths.xml` holds `<paths><cache-path name="shared" path="shared/" /></paths>`. `core/media/build.gradle.kts` gets `implementation(projects.core.logging)`, `implementation(libs.androidx.core.ktx)` and `implementation(libs.kotlinx.coroutines.core)`.
+`core/media/src/main/res/xml/media_shared_paths.xml` holds `<paths><cache-path name="shared" path="shared/" /></paths>`. `core/media/build.gradle.kts` gets `api(projects.core.common)` (`AppDispatchers` is in the public constructors), `implementation(projects.core.logging)`, `implementation(libs.androidx.core.ktx)`, `implementation(libs.koin.core)` and `implementation(libs.kotlinx.coroutines.core)`.
 
 Guarantees:
 1. No type of Coil and no `Uri` is visible outside the module.
@@ -434,10 +448,16 @@ fun EntryProviderScope<NavKey>.vnDetailsEntries(
     }
 }
 
-/** `ImageExporter` is provided by `:app`. */
 val vnDetailsFeatureModule =
     module {
-        includes(vnDetailsDomainModule, vnDetailsDataModule, vnListDataModule, sessionDataModule, preferencesDataModule)
+        includes(
+            vnDetailsDomainModule,
+            vnDetailsDataModule,
+            vnListDataModule,
+            sessionDataModule,
+            preferencesDataModule,
+            mediaModule,
+        )
         viewModelOf(::VnDetailsViewModel)
     }
 ```
@@ -532,7 +552,8 @@ class VnDetailsViewModel(
     vnListRepository: VnListRepository,
     sessionRepository: SessionRepository,
     preferencesRepository: PreferencesRepository,
-    private val imageExporter: ImageExporter,
+    private val downloadImage: DownloadImageUseCase,
+    private val shareImage: ShareImageUseCase,
     private val errorReporter: ErrorReporter,
     private val dispatchers: AppDispatchers,
 ) : ViewModel() {
@@ -587,7 +608,7 @@ The other files of the package, all `internal`, one per role:
 | `ShareImageEffect.kt` | the share sheet |
 
 ### 9. The app
-`AppModule.kt`: `appStateModule` gets `single<ImageExporter> { createImageExporter(androidContext(), get<AppDispatchers>().io) }`, and `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.
+`AppModule.kt`: `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.
 
 `AppNavigator`:
 ```kotlin
