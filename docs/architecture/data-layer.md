@@ -193,12 +193,14 @@ Status: Decided.
 
 | Data | Lifetime |
 |---|---|
-| VN details | 24 hours, revalidated when the page opens |
+| VN details | 24 hours, the default of the remote key `vndb_details_fresh_seconds`, revalidated when the page opens |
 | Characters | 24 hours |
 | Releases | 24 to 72 hours, to fix at lot L9 |
 | Rankings | 72 hours |
 | `/stats` | 72 hours |
 | Labels | refreshed at every sync |
+
+`VnDetailsRepository` exposes one flow per section, `observe*`, and `refresh*(id, maxAgeSeconds)`, which returns nothing: it asks VNDB when the copy is missing or too old. A use case of `:domain:vndetails` gives the age ([ADR 0036](../decisions/0036-details-page-gallery-and-shared-components.md)).
 
 Every screen backed by a cache has a targeted pull-to-refresh that forces the refresh of its own data. Offline, the cached copy is shown, and the last ranking page stays available.
 
@@ -211,6 +213,7 @@ Nine sort orders, ascending or descending: id, title (romanised), title (origina
 - Measured: a second load comes from the disk (0 network calls). Coil does not honour `Cache-Control` by default (an entry 310 days old, past `max-age` of 300 days, was still served from disk). The image host answers `304 Not Modified` to conditional requests.
 - Decided: keep the default behaviour. Image URLs contain the image id, so a changed cover has a new URL. Reuse of an image id was never checked; if it exists, the `coil-network-cache-control` artifact is the remedy.
 - `:core:media` holds the loader and `NetworkImage`. A cover above the levels of the user is decoded on 10 x 15 pixels and enlarged, on every version of Android (ADR 0033).
+- The gallery saves and shares the original file, taken from the disk cache, or downloaded into it on a miss (`DownloadImageUseCase` and `ShareImageUseCase` of `:core:media`, [ADR 0036](../decisions/0036-details-page-gallery-and-shared-components.md)). A shared copy lives in `cacheDir/shared`, and only Android or the user deletes it.
 - Memory (emulator, indicative): a three-column grid of 60 thumbnails raised the app's total PSS from 22.3 MB to 29.7 MB on API 26 and from 22.9 MB to 75.6 MB on API 36.1 after scrolling the whole grid. The two figures are not comparable (different Android versions, screens and bitmap handling) and each is a single run.
 
 ## Open points

@@ -108,7 +108,7 @@ Status: Decided ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-th
 | Title (original) | `alttitle`, otherwise `title`, normalised | Which of the two title sorts a screen uses depends on the "Language of titles" preference |
 | Release date | `released`, as a sort key computed in memory (`ARCH-DATA-13`) | Ascending: the dated entries, a partial date after the complete dates of its period, then `TBA`, then the entries without a date. Descending: `TBA`, then the dated entries from the newest, then the entries without a date |
 | Length | A band from 1 to 5, then the known minutes | The band comes from `length_minutes` when known (below 120 minutes: 1; 120 to 599: 2; 600 to 1799: 3; 1800 to 2999: 4; 3000 and above: 5), otherwise from the category `length`. Within a band, the entries with known minutes come before the others, whatever the direction. An entry with no band is last. The thresholds are project constants: the documents of VNDB give no hour ranges |
-| Popularity | `votecount` | `popularity` is deprecated and equal |
+| Popularity | `votecount` | `popularity` is deprecated and orders like `votecount` |
 | Rating | `rating` | |
 | Status | The lowest label id among Playing, Finished, Stalled, Dropped | No server sort exists. An entry with none of the four labels is last. When an entry has more than one of the four labels, the lowest id counts. |
 | Vote | `vote` | Unvoted entries are last in both directions, unlike the server, which puts them first when reversed |
