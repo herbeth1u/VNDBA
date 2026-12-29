@@ -32,6 +32,7 @@ Copy `docs/specs/_template` to `docs/specs/<lot-id>`, then fill `contracts.md`, 
 - Write every name, path, signature, key, label, default value, threshold and order in full. Use pseudo-code for a step with branches, and tables for cases.
 - Before designing a screen, open the images that `docs/product/ui-reference/README.md` names for the lot. They are inspiration, not a layout to copy.
 - Render every screen that the lot creates or changes and add its images (`SPEC-18`). Write the prototype in a Git worktree outside the project, render it with `android preview render`, look at each image, and correct the text when it shows a defect.
+- For every element that floats over content that scrolls or over an image, decide glass or not (`SPEC-20`), and render it with content behind it and without.
 - Look for the edge cases that nobody has seen: zero, maximum, empty, negative, old data, bounds plus and minus one.
 - The decision record and the amended rules are the first step of `steps.md`, not files of the specification pull request.
 - There is no size limit: the specification is as long as it needs to be complete.
