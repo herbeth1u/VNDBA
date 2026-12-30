@@ -41,6 +41,7 @@ import org.vndba.core.uitesting.TIMEOUT_MILLIS
 import org.vndba.core.uitesting.button
 import org.vndba.core.uitesting.click
 import org.vndba.core.uitesting.enterText
+import org.vndba.core.uitesting.pressBack
 import org.vndba.core.uitesting.waitFor
 import org.vndba.core.uitesting.waitForDisplayed
 import org.vndba.data.vnlist.model.SortDirection
