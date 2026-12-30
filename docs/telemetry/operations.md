@@ -57,9 +57,8 @@ The app reads 23 flags. The bounds are explained in [the flags](../specs/LT/beha
 
 ## Build on the test project
 1. Put the token of the test project in the environment variable `POSTHOG_TEST_PROJECT_TOKEN`.
-2. Build, in PowerShell: `./gradlew :app:assembleRelease "-Pvndba.posthogToken=$env:POSTHOG_TEST_PROJECT_TOKEN"`. The CI refuses this property.
-3. Sign the APK with the debug key: `apksigner sign --ks <home>/.android/debug.keystore --ks-pass pass:android --out recipe.apk app/build/outputs/apk/release/app-release-unsigned.apk`.
-4. Install it on the emulator with `adb -s emulator-5554 install recipe.apk`, after uninstalling any other build of the app.
+2. Build, in PowerShell: `./gradlew :app:assembleRelease "-Pvndba.posthogToken=$env:POSTHOG_TEST_PROJECT_TOKEN" "-Pvndba.debugSignedRelease=true"`. The CI refuses both properties. The second signs the APK with the debug key.
+3. Install it on the emulator with `adb -s emulator-5554 install app/build/outputs/apk/release/app-release.apk`, after uninstalling any other build of the app.
 
 This APK is never published (`BUILD-10`). The cases to replay are in [the recipe](../specs/LT/tests.md#the-recipe). Two traps:
 - `am crash` does nothing while the dialog of the previous crash is open. Run `am force-stop` after each crash, and check the line `am_crash` in `adb logcat -b events`.

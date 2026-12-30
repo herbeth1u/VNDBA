@@ -97,6 +97,7 @@ class TelemetryGuardsTest {
     @Test
     fun aCommittedTokenPropertyFails() {
         assertEquals(1, TelemetryGuards.propertyViolations("org.gradle.caching=true\nvndba.posthogToken=phc_x").size)
+        assertEquals(1, TelemetryGuards.propertyViolations("vndba.debugSignedRelease=true").size)
     }
 
     @Test

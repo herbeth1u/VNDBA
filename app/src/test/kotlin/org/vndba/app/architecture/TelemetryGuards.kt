@@ -34,10 +34,15 @@ object TelemetryGuards {
             .filter { "-dontobfuscate" in it.substringBefore('#') }
             .map { "a rule of R8 switches the obfuscation off: '${it.trim()}'" }
 
-    /** LT-I14: the property that replaces the token is given on a command line, never in the committed [properties]. */
+    /**
+     * LT-I14, BUILD-10: the property that replaces the token and the one that signs a release build with the debug key
+     * are for one machine, never in the committed [properties].
+     */
     fun propertyViolations(properties: String): List<String> =
         listOfNotNull(
             "gradle.properties holds vndba.posthogToken (LT-I14)".takeIf { "vndba.posthogToken" in properties },
+            "gradle.properties holds vndba.debugSignedRelease (BUILD-10)"
+                .takeIf { "vndba.debugSignedRelease" in properties },
         )
 
     /** The app says "a crash reporting tool" (owner, Q13 of lot LT). [strings] is the text of a `strings.xml` file. */
