@@ -70,7 +70,7 @@ No library is added. `androidx.core.ktx` and `androidx.activity.compose`, alread
 | Q11 | How does the page read its data? | The public data from `VnDetailsRepository` as a `Flow`, the entry of the user from `VnListRepository`, and nothing of one in the other. `refreshDetails` compares the age, asks VNDB when needed and returns nothing; a use case reads the remote age. `Cached` is removed | owner, 2026-12-29, review of the pull request 223 |
 | Q12 | Where is the code that saves and shares an image? | In two use cases of `:core:media`, `DownloadImageUseCase` and `ShareImageUseCase`. The app does not purge the shared copies: the cache directory is enough | owner, 2026-12-29, review of the pull request 223 |
 | Q13 | How does "Exact vote" work? | A minus and a plus button of 0.1 around the vote, inactive in this lot and active in lot L10. The value always shows the vote, also a whole one, and "None" only without a vote. No cross: how a vote is removed is decided in lot L10 | owner, 2026-12-29 |
-| Q14 | Which elements are in liquid glass, and with which technique? | The search field of My VN list, the tabs as a floating capsule with a fade of 32 dp under it, the back button of the page and of the gallery, the counters and the controls of the gallery. The version that draws the same on every API from 26. The status bar and the panels stay as they are. The logic is shared, and every later specification considers glass | owner, 2026-12-29, review of the pull request 223 |
+| Q14 | Which elements are in liquid glass, and with which technique? | The search field of My VN list, the tabs as a floating capsule with a fade of 32 dp under it, the back button of the page and of the gallery, the counters and the controls of the gallery. The version that draws the same on every API from 26; since 2026-12-30, a shader from API 33 (E30 of [errata](errata.md#errata)). The status bar and the panels stay as they are. The logic is shared, and every later specification considers glass | owner, 2026-12-29, review of the pull request 223 |
 
 The other points that `docs/process/lots.md` asked to specify: the cache budget stays the one of lot L3, 100 visual novels; the panel is above the bottom bar below 600 dp and in the detail pane from 600 dp; the key is `VnDetailsKey`, given with `parametersOf(key)`.
 
@@ -88,14 +88,14 @@ The other points that `docs/process/lots.md` asked to specify: the cache budget 
 ## Known risks
 - The gestures behave differently between the versions of Android: the prototype ran on API 37.2 and on API 26, not on the versions between them. The three tests of the gestures run on both CI versions.
 - An instrumented run whose installation fails ends with "BUILD SUCCESSFUL" and 0 test, as seen on API 26: the criterion 3 reads the number of tests.
-- At each frame, a glass element draws what is behind it nine times reduced and fourteen times enlarged. Its cost was measured on emulators only, without a conclusion (P6 of [references](references.md#prototypes-and-measurements)): the owner scrolls on a device before the merge of the pull requests 3 and 5.
+- At each frame, a glass element blurs what is behind it: with a shader from API 33, and below with nine reduced copies and fourteen enlarged ones. Its cost was measured on emulators only, without a conclusion (P6 of [references](references.md#prototypes-and-measurements)): the owner scrolls on a device before the merge of the pull requests 3 and 5.
 - The glass lets the image through, so the contrast of its text depends on the image: see the open point.
 - The gallery is a `Dialog` with its own window: its system bars are set on that window, not on the one of the Activity. A change of Compose could move the window; `VnDetailsFlowTest.theGalleryZoomsAndGoesBack` does not see the bars, the journey `vndetails_save_share` does.
 - A long description or 57 languages make the page long: the column is not lazy, because its content is bounded by one visual novel.
 - VNDB can change the enumeration of the platforms and of the languages: an unknown code shows its text, and the page keeps working.
 
 ## Stop conditions
-Stop and ask the owner if: a module or a library outside the table above is needed; the scanner of the release APK reports the provider; a rule of `AGENTS.md` blocks a step; an image and the text differ on something that the text does not decide; a gesture cannot be reproduced with the text; the glass needs a version check or a second look for an API level; M1 is above its threshold.
+Stop and ask the owner if: a module or a library outside the table above is needed; the scanner of the release APK reports the provider; a rule of `AGENTS.md` blocks a step; an image and the text differ on something that the text does not decide; a gesture cannot be reproduced with the text; the glass needs a third look for an API level; M1 is above its threshold.
 
 ## Open points
 - Deferred to L9: what do the five other tabs show, and how is the description formatted? Until then: "Not available yet", and the plain text of [behaviour](behaviour.md#the-plain-description).

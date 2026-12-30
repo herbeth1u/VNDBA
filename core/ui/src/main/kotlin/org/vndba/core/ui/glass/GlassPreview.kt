@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.DpSize
@@ -27,14 +28,22 @@ private val PreviewLenses =
     listOf(
         DpSize(280.dp, 56.dp) to GlassLens(radius = 28.dp, band = 16.dp, power = 24.dp),
         DpSize(280.dp, 48.dp) to GlassLens(radius = 24.dp, band = 16.dp, power = 20.dp),
-        DpSize(80.dp, 32.dp) to GlassLens(radius = 16.dp, band = 10.dp, power = 12.dp, shrink = 2.dp),
-        DpSize(40.dp, 40.dp) to GlassLens(radius = 20.dp, band = 12.dp, power = 12.dp, shrink = 2.dp),
+        DpSize(80.dp, 32.dp) to GlassLens(radius = 16.dp, band = 10.dp, power = 12.dp, shrink = 2.dp, blur = 3.dp),
+        DpSize(40.dp, 40.dp) to GlassLens(radius = 20.dp, band = 12.dp, power = 12.dp, shrink = 2.dp, blur = 2.dp),
     )
 
 /** One box per lens over stripes, so that the bend of the edge is seen. */
 @PreviewLightDark
 @Composable
-private fun GlassPreview() {
+private fun GlassPreview() = PreviewOf { backdrop, tint, rim, lens -> glass(backdrop, tint, rim, lens) }
+
+/** The glass of the versions below API 33. */
+@PreviewLightDark
+@Composable
+private fun LayeredGlassPreview() = PreviewOf { backdrop, tint, rim, lens -> layeredGlass(backdrop, tint, rim, lens) }
+
+@Composable
+private fun PreviewOf(glass: @Composable Modifier.(GlassBackdrop, Color, Color, GlassLens) -> Modifier) {
     PreviewSurface {
         val colors = MaterialTheme.colorScheme
         val backdrop = rememberGlassBackdrop { }

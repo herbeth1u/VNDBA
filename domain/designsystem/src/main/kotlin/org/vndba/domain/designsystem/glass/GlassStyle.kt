@@ -14,10 +14,10 @@ enum class GlassStyle(
     internal val lens: GlassLens,
     internal val tintAlpha: Float,
 ) {
-    Field(GlassLens(radius = 28.dp, band = 16.dp, power = 24.dp, shrink = 4.dp), tintAlpha = 0.58f),
-    Capsule(GlassLens(radius = 24.dp, band = 16.dp, power = 20.dp, shrink = 4.dp), tintAlpha = 0.66f),
-    Counter(GlassLens(radius = 16.dp, band = 10.dp, power = 12.dp, shrink = 2.dp), tintAlpha = 0.55f),
-    RoundButton(GlassLens(radius = 20.dp, band = 12.dp, power = 12.dp, shrink = 2.dp), tintAlpha = 0.55f),
+    Field(GlassLens(radius = 28.dp, band = 16.dp, power = 24.dp, shrink = 4.dp, blur = 8.dp), tintAlpha = 0.58f),
+    Capsule(GlassLens(radius = 24.dp, band = 16.dp, power = 20.dp, shrink = 4.dp, blur = 6.dp), tintAlpha = 0.66f),
+    Counter(GlassLens(radius = 16.dp, band = 10.dp, power = 12.dp, shrink = 2.dp, blur = 3.dp), tintAlpha = 0.55f),
+    RoundButton(GlassLens(radius = 20.dp, band = 12.dp, power = 12.dp, shrink = 2.dp, blur = 2.dp), tintAlpha = 0.55f),
 }
 
 /** Glass of the [style], tinted with [container] at the alpha of the style, with an edge in the token `glassRim`. */

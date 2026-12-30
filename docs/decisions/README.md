@@ -70,5 +70,5 @@ The date of an ADR is the day it was recorded in the repository.
 | [0034](0034-colour-primitives-and-tokens.md) | Every colour goes from a primitive to a token, and the code uses tokens only | Accepted. Amended 2026-12-30 (the extended colours are public) | 2026-12-29 |
 | [0035](0035-generic-compose-code-in-core-ui.md) | The generic Compose code lives in `:core:ui` | Accepted. Amends 0033 | 2026-12-29 |
 | [0036](0036-details-page-gallery-and-shared-components.md) | The details page folds under its tabs, and its parts are shared | Accepted. Amends 0024 and 0033 | 2026-12-29 |
-| [0037](0037-shared-glass-for-floating-elements.md) | Floating elements over content share one glass, drawn the same on every API | Accepted. Amends 0033 | 2026-12-29 |
+| [0037](0037-shared-glass-for-floating-elements.md) | Floating elements over content share one glass, drawn by a shader from API 33 | Accepted. Amends 0033. Amended 2026-12-30 (the shader) | 2026-12-29 |
 | [0038](0038-typed-vndb-values-and-one-formatting-module.md) | The values of VNDB are typed in the data layer, and one module turns them into texts | Accepted. Completes 0029 | 2026-12-30 |

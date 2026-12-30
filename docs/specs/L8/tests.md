@@ -100,7 +100,7 @@ The rules and their orders are those of `VnListFlowTest`. The list has three ent
 6. `thePanelFollowsTheSession`. On "Alpha", the header of the panel shows "Finished" and "8.7". A tap expands it: "Finished" is selected and not enabled, "Exact vote: 8.7" and "A note" exist. Back collapses it and keeps the page. The session is then removed with `LogOutUseCase`, from `GlobalContext`: the panel shows "Not logged in", and "Log in to VNDB" opens the screen with the field "VNDB token".
 
 ### The test of the glass
-`GlassTest.theGlassFollowsTheScroll` uses `createAndroidComposeRule<MainActivity>()` with the rules of `VnListFlowTest`, then replaces the content of the Activity with `activity.setContent`: a `LazyColumn` with `glassSource`, whose items fill it and are red, then green, and over it a box of 200 x 56 dp in `glass`, with a white tint at 0.5 and `observeContent` on the scroll. The pixel at the centre of the box, read with `captureToImage()`, has more red than green. After a scroll to the second item, it has more green than red. The test proves that the glass follows its content. It does not prove that `observeContent` is needed: both versions of Android followed the scroll without it.
+`GlassTest.theGlassFollowsTheScroll` uses `createAndroidComposeRule<MainActivity>()` with the rules of `VnListFlowTest`, then replaces the content of the Activity with `activity.setContent`: a `LazyColumn` with `glassSource`, whose items fill it and are red, then green, and over it a box of 200 x 56 dp in `glass`, with a white tint at 0.5 and `observeContent` on the scroll. The pixel at the centre of the box, read with `captureToImage()`, has more red than green. After a scroll to the second item, it has more green than red. The test proves that the glass follows its content. It does not prove that `observeContent` is needed: both versions of Android followed the scroll without it. API 37.2 runs the shader, and API 26 the layers.
 
 ### The journeys
 Both run on the debug APK. Before them, and outside them, log in with the real token and wait for the end of the first synchronisation; the preferences have their defaults, and the list holds a VN with screenshots and external links.
@@ -169,7 +169,7 @@ Criteria 1, 2, 7, 8 and 12 are commands, and the criterion 13 belongs to the own
 9. At 700 x 900 dp and at 840 x 900 dp on API 37.2: the list stays beside the page, a tap on another card stacks its page, one Back returns to the previous page and the next one closes it, the panel stays inside the detail pane, and the gallery covers the whole window.
 10. With the airplane mode on, a page already opened shows its text and the images already seen.
 11. M1 is in the pull request, with the unit and "emulator, indicative".
-12. `git grep -n -E "RuntimeShader|RenderEffect" -- "*.kt"` finds nothing in `core/ui` and in `domain/designsystem`, and `git grep -n "\.glass(" -- "feature/*.kt"` finds nothing: a feature uses `glassSurface` or a shared component.
+12. `git grep -l -E "RuntimeShader|RenderEffect" -- "*.kt"` finds `ShaderGlass.kt` of `core/ui` only, and `git grep -n "\.glass(" -- "feature/*.kt"` finds nothing: a feature uses `glassSurface` or a shared component.
 13. The owner has scrolled My VN list before the merge of the pull request 3, and the page before the merge of the pull request 5, on a physical device, and has accepted the fluidity.
 
 ## Measurements

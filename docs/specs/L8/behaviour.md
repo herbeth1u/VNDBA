@@ -456,16 +456,29 @@ An expired session keeps the local list, so it is treated as a connected one. Th
 ### The glass
 The four styles, in `GlassStyle.kt`:
 
-| `GlassStyle` | Radius | Band | Power | Shrink | Alpha of the tint | Colour of the tint |
-|---|---|---|---|---|---|---|
-| `Field` | 28 dp | 16 dp | 24 dp | 4 dp | 0.58 | `surfaceContainerHigh` |
-| `Capsule` | 24 dp | 16 dp | 20 dp | 4 dp | 0.66 | `surface` |
-| `Counter` | 16 dp | 10 dp | 12 dp | 2 dp | 0.55 | `surface`; `galleryControl` in the gallery |
-| `RoundButton` | 20 dp | 12 dp | 12 dp | 2 dp | 0.55 | `surface`; `galleryControl` in the gallery |
+| `GlassStyle` | Radius | Band | Power | Shrink (layers) | Blur (shader) | Alpha of the tint | Colour of the tint |
+|---|---|---|---|---|---|---|---|
+| `Field` | 28 dp | 16 dp | 24 dp | 4 dp | 8 dp | 0.58 | `surfaceContainerHigh` |
+| `Capsule` | 24 dp | 16 dp | 20 dp | 4 dp | 6 dp | 0.66 | `surface` |
+| `Counter` | 16 dp | 10 dp | 12 dp | 2 dp | 3 dp | 0.55 | `surface`; `galleryControl` in the gallery |
+| `RoundButton` | 20 dp | 12 dp | 12 dp | 2 dp | 2 dp | 0.55 | `surface`; `galleryControl` in the gallery |
 
 `GlassCounter` has its text in `labelLarge`, on one line, with a padding of 12 x 6 dp.
 
-`glassSource` stores its `positionInRoot()` in the backdrop with `onGloballyPositioned`, records its content in `backdrop.layer`, then draws this layer. `glass` stores its own position in the same way, and draws, in `drawWithContent`:
+`glassSource` stores its `positionInRoot()` in the backdrop with `onGloballyPositioned`, records its content in `backdrop.layer`, then draws this layer. `glass` stores its own position in the same way, and has two techniques.
+
+From API 33, the shader. The backdrop is drawn in a layer of the size of the element, whose `RenderEffect` is a blur of `lens.blur` (`CLAMP`), then an AGSL shader. With `d` the distance to the edge, negative inside, and `n` the direction of the nearest edge:
+```
+t = clamp(1 + d / band, 0, 1); shift = -n * (1 - sqrt(1 - t * t)) * power
+colour = the blurred image at c + shift, with 0.88 of the shift for the red and 1.12 for the blue
+tint over the colour
+facing = abs(dot(n, normalize(-0.5, -0.86)))
+light = 0.55 * smoothstep(-1.6 dp, -0.2 dp, d) * (0.25 + 0.75 * facing) + 0.10 * t^3 * facing
+colour + rim * light, cut at the rounded rectangle with an edge of 1.4 px
+```
+The effect is made again when the size, the style or a colour changes, not at each frame.
+
+Below API 33, the layers, in `drawWithContent`:
 ```
 backdrop.observe.value()                       // the reads make this element draw again when the content moves
 if (size.minDimension <= 0) { drawContent(); return }
@@ -489,7 +502,7 @@ glassRing(i, size, band, power):
     scaleX = 1 / max(0.2, 1 - k * power / (size.width / 2)); scaleY = the same with the height
 ```
 - `small` and `soft` are two `GraphicsLayer`s of the element, with `CompositingStrategy.Offscreen`. The 1.6 is in pixels of the reduced image. The nine copies with the alpha `1 / n` give their mean: this is the blur.
-- `edge` is a linear gradient of `rim` from the top left to the bottom right: alpha 0.75 at 0, 0.15 at 0.45, 0.15 at 0.6, 0.6 at 1.
+- In the layers, `edge` is a linear gradient of `rim` from the top left to the bottom right: alpha 0.75 at 0, 0.15 at 0.45, 0.15 at 0.6, 0.6 at 1.
 - The glass takes no touch and has no semantics: they are those of its element.
 - A glass element is a sibling drawn after its source, never a descendant of it: the layer would draw itself.
 - What moves the source is read by `observeContent`. On API 26 and 37 the glass also followed a scroll without this read (P6 of [references](references.md#prototypes-and-measurements)), but an earlier prototype kept an old image on API 26, so the read is required.
