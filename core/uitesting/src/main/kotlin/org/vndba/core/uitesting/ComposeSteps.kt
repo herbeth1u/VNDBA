@@ -1,5 +1,6 @@
 package org.vndba.core.uitesting
 
+import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -12,12 +13,18 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.AnnotatedString
+import androidx.test.platform.app.InstrumentationRegistry
 
 /** Long enough for a cold emulator of the CI. It is a limit, not a measurement (`TEST-11`). */
 const val TIMEOUT_MILLIS: Long = 30_000L
 
 /** A title can have the same text as a button: only the button has a click action. */
 fun button(text: String): SemanticsMatcher = hasText(text) and hasClickAction() and isEnabled()
+
+/** The Back of the system, for the window that has the focus. */
+fun pressBack() {
+    InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+}
 
 fun ComposeTestRule.openTab(label: String) = click(hasContentDescription(label) and hasClickAction())
 

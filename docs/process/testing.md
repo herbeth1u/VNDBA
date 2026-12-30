@@ -137,7 +137,7 @@ Three modules hold the shared test code: two for the unit tests ([ADR 0028](../d
 |---|---|---|
 | A `:data` or `:support` module that sends requests to VNDB | `testImplementation(projects.support.vndbtesting)` | `FakeVndbServer`, `liveVndbModule`, `requireToken`, and all of `:core:testing` |
 | Any other module | `testImplementation(projects.core.testing)` | `MainDispatcherRule`, `RecordingErrorReporter`, `FakeFeatureFlagReader`, `TestAppDispatchers`, `FakeAppInfo`, `CountingDispatcher`, `MutableClock`, `jsonResponse`, `bodyJson`, `fixture` |
-| A module that has instrumented Compose tests | `androidTestImplementation(projects.core.uitesting)` | `TIMEOUT_MILLIS`, `button`, `openTab`, `waitFor`, `waitForDisplayed`, `click`, `enterText`, `LaunchEffectsRule`, and the annotation `MinSdkTest` |
+| A module that has instrumented Compose tests | `androidTestImplementation(projects.core.uitesting)` | `TIMEOUT_MILLIS`, `button`, `openTab`, `waitFor`, `waitForDisplayed`, `click`, `enterText`, `pressBack`, `LaunchEffectsRule`, and the annotation `MinSdkTest` |
 
 - A module whose tests use Koin also declares `testImplementation(libs.koin.test)` and `testImplementation(libs.koin.test.junit4)`. A production configuration that reaches one of the three modules makes `checkModuleGraph` fail.
 - The standard test of a class that calls VNDB. `server.module` is loaded after the real module, because the last definition wins:
