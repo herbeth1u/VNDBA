@@ -15,7 +15,6 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -23,8 +22,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import org.vndba.app.debug.DebugShellOverlay
-import org.vndba.app.debug.debugEntries
 import org.vndba.app.navigation.AppNavigator
 import org.vndba.app.navigation.TopLevelDestinations
 import org.vndba.app.navigation.navigationSuiteLayoutFor
@@ -38,6 +35,8 @@ import org.vndba.feature.preferences.PreferencesKey
 import org.vndba.feature.preferences.preferencesEntries
 import org.vndba.feature.search.searchEntries
 import org.vndba.feature.settings.settingsEntries
+import org.vndba.feature.vndetails.VnDetailsKey
+import org.vndba.feature.vndetails.vnDetailsEntries
 import org.vndba.feature.vnlist.vnListEntries
 
 /**
@@ -54,17 +53,21 @@ fun AppShell(modifier: Modifier = Modifier) {
     // `:app` aggregates the entries; a feature only exposes an extension function (ARCH-NAV-11).
     val entryProvider =
         remember(navigator) {
+            val openLogin = { navigator.navigateOnce(LoginKey) }
             entryProvider<NavKey> {
-                vnListEntries(onOpenLogin = { navigator.navigateOnce(LoginKey) })
+                vnListEntries(
+                    onOpenLogin = openLogin,
+                    onOpenDetails = { navigator.openDetails(VnDetailsKey(it)) },
+                )
+                vnDetailsEntries(onBack = { navigator.goBack() }, onOpenLogin = openLogin)
                 searchEntries()
                 exploreEntries()
                 settingsEntries(
-                    onOpenLogin = { navigator.navigateOnce(LoginKey) },
+                    onOpenLogin = openLogin,
                     onOpenPreferences = { navigator.navigateOnce(PreferencesKey) },
                 )
                 loginEntries(onBack = { navigator.goBack() })
                 preferencesEntries(onBack = { navigator.goBack() })
-                debugEntries(navigator)
             }
         }
     val entries = state.toEntries(entryProvider)
@@ -108,7 +111,6 @@ fun AppShell(modifier: Modifier = Modifier) {
                 onBack = { navigator.goBack() },
                 sceneStrategies = listOf(listDetailStrategy),
             )
-            DebugShellOverlay(navigator = navigator, modifier = Modifier.align(Alignment.BottomEnd))
         }
     }
 

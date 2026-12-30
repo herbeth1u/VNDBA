@@ -10,7 +10,9 @@ import org.vndba.feature.explore.ExploreKey
 import org.vndba.feature.login.LoginKey
 import org.vndba.feature.search.SearchKey
 import org.vndba.feature.settings.SettingsKey
+import org.vndba.feature.vndetails.VnDetailsKey
 import org.vndba.feature.vnlist.VnListKey
+import org.vndba.support.vndbmodel.VnId
 
 /** ARCH-NAV-3 on the JVM: switching, per-stack back, the start destination and the exit. No Android is involved. */
 class AppNavigatorTest {
@@ -121,6 +123,29 @@ class AppNavigatorTest {
         navigator.navigateOnce(VnListKey)
         assertTrue(navigator.goBack())
         assertTrue(navigator.state.atBase)
+    }
+
+    /** `L8-I7`, `ARCH-NAV-5`. */
+    @Test
+    fun aCardReplacesTheDetailsOnTop() {
+        val a = VnDetailsKey(VnId(1))
+        val b = VnDetailsKey(VnId(2))
+        val navigator = navigator()
+        val stack = navigator.state.backStacks.getValue(VnListKey)
+
+        navigator.openDetails(a)
+        assertEquals(listOf(VnListKey, a), stack)
+        navigator.openDetails(b)
+        assertEquals(listOf(VnListKey, b), stack)
+        navigator.openDetails(b)
+        assertEquals(listOf(VnListKey, b), stack)
+
+        // Two details: a relation of the first one was opened.
+        navigator.goBack()
+        navigator.navigate(a)
+        navigator.navigate(VnDetailsKey(VnId(3)))
+        navigator.openDetails(b)
+        assertEquals(listOf(VnListKey, b), stack)
     }
 
     @Test

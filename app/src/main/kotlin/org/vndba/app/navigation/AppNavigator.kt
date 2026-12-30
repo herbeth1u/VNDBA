@@ -2,6 +2,7 @@ package org.vndba.app.navigation
 
 import androidx.compose.runtime.Stable
 import androidx.navigation3.runtime.NavKey
+import org.vndba.feature.vndetails.VnDetailsKey
 
 /**
  * Moves around the [NavigationState] (ARCH-NAV-3). It holds no state of its own, so a JVM test needs no Android.
@@ -28,6 +29,17 @@ class AppNavigator(
      */
     fun navigateOnce(key: NavKey) {
         if (state.backStacks.getValue(state.topLevelKey).last() != key) navigate(key)
+    }
+
+    /**
+     * The tap on the card of a VN (`ARCH-NAV-5`). The details on top of the current stack are removed first: with two
+     * panes, the list is still on the screen beside them. A detail that is already on top is not opened again.
+     */
+    fun openDetails(key: VnDetailsKey) {
+        val stack = state.backStacks.getValue(state.topLevelKey)
+        if (stack.last() == key) return
+        while (stack.last() is VnDetailsKey) stack.removeAt(stack.lastIndex)
+        stack.add(key)
     }
 
     /**

@@ -46,6 +46,7 @@ room3 {
 
 dependencies {
     implementation(projects.feature.vnlist)
+    implementation(projects.feature.vndetails)
     implementation(projects.feature.search)
     implementation(projects.feature.explore)
     implementation(projects.feature.settings)

@@ -15,6 +15,7 @@ import org.vndba.domain.web.openCustomTab
 @Composable
 fun VnListRoute(
     onOpenLogin: () -> Unit,
+    onOpenDetails: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<VnListViewModel>()
@@ -25,6 +26,7 @@ fun VnListRoute(
         uiState = uiState,
         query = query,
         onOpenLogin = onOpenLogin,
+        onOpenDetails = onOpenDetails,
         onOpenTokens = { context.openCustomTab(uiState.tokenPageUrl) },
         onRefresh = viewModel::onRefresh,
         onPanelAction = viewModel::onPanelAction,
