@@ -3,21 +3,33 @@
 package org.vndba.data.vndetails.database
 
 import org.vndba.data.vndetails.model.Birthday
+import org.vndba.data.vndetails.model.BloodType
+import org.vndba.data.vndetails.model.CharacterGender
 import org.vndba.data.vndetails.model.CharacterReleaseRef
+import org.vndba.data.vndetails.model.CharacterRole
+import org.vndba.data.vndetails.model.CharacterSex
 import org.vndba.data.vndetails.model.CharacterTrait
 import org.vndba.data.vndetails.model.CharacterVn
+import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
+import org.vndba.data.vndetails.model.DeveloperType
 import org.vndba.data.vndetails.model.Edition
 import org.vndba.data.vndetails.model.ExtLink
+import org.vndba.data.vndetails.model.Medium
 import org.vndba.data.vndetails.model.Relation
+import org.vndba.data.vndetails.model.RelationType
 import org.vndba.data.vndetails.model.ReleaseLanguage
 import org.vndba.data.vndetails.model.ReleaseMedium
 import org.vndba.data.vndetails.model.ReleaseProducer
+import org.vndba.data.vndetails.model.ReleaseType
 import org.vndba.data.vndetails.model.ReleaseVn
 import org.vndba.data.vndetails.model.Resolution
 import org.vndba.data.vndetails.model.Screenshot
 import org.vndba.data.vndetails.model.ScreenshotRelease
+import org.vndba.data.vndetails.model.Spoiler
 import org.vndba.data.vndetails.model.StaffEntry
+import org.vndba.data.vndetails.model.StaffRole
+import org.vndba.data.vndetails.model.TagCategory
 import org.vndba.data.vndetails.model.VnCharacter
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnRelease
@@ -26,6 +38,7 @@ import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
+import org.vndba.data.vndetails.model.Voicing
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
@@ -100,7 +113,7 @@ internal fun VnSummary.toRecord() =
         released = released.toRaw(),
         languages = languages.map { it.code },
         platforms = platforms.map { it.code },
-        devstatus = devstatus,
+        devstatus = devstatus?.code,
         length = length,
         lengthMinutes = lengthMinutes,
         lengthVotes = lengthVotes,
@@ -123,7 +136,7 @@ internal fun VnSummaryRecord.toModel() =
         released = released.toReleased(),
         languages = languages.map(Language::of),
         platforms = platforms.map(Platform::of),
-        devstatus = devstatus,
+        devstatus = devstatus?.let(DevStatus::of),
         length = length,
         lengthMinutes = lengthMinutes,
         lengthVotes = lengthVotes,
@@ -133,13 +146,14 @@ internal fun VnSummaryRecord.toModel() =
         developers = developers.map { it.toModel() },
     )
 
-internal fun Developer.toRecord() = DeveloperRecord(id, name, original, type)
+internal fun Developer.toRecord() = DeveloperRecord(id, name, original, type?.code)
 
-internal fun DeveloperRecord.toModel() = Developer(id, name, original, type)
+internal fun DeveloperRecord.toModel() = Developer(id, name, original, type?.let(DeveloperType::of))
 
-internal fun VnTag.toRecord() = VnTagRecord(id, name, rating, spoiler, lie, category)
+internal fun VnTag.toRecord() = VnTagRecord(id, name, rating, spoiler?.code, lie, category?.code)
 
-internal fun VnTagRecord.toModel() = VnTag(id, name, rating, spoiler, lie, category)
+internal fun VnTagRecord.toModel() =
+    VnTag(id, name, rating, spoiler?.let(Spoiler::of), lie, category?.let(TagCategory::of))
 
 internal fun Screenshot.toRecord() =
     ScreenshotRecord(
@@ -171,9 +185,10 @@ internal fun ScreenshotRelease.toRecord() = ScreenshotReleaseRecord(id, title)
 
 internal fun ScreenshotReleaseRecord.toModel() = ScreenshotRelease(id, title)
 
-internal fun StaffEntry.toRecord() = StaffEntryRecord(id, aid, eid, name, original, role, note)
+internal fun StaffEntry.toRecord() = StaffEntryRecord(id, aid, eid, name, original, role?.code, note)
 
-internal fun StaffEntryRecord.toModel() = StaffEntry(id, aid, eid, name, original, role, note)
+internal fun StaffEntryRecord.toModel() =
+    StaffEntry(id, aid, eid, name, original, role?.let(StaffRole::of), note)
 
 internal fun VoiceActor.toRecord() = VoiceActorRecord(note, character?.toRecord(), staff?.toRecord())
 
@@ -192,12 +207,12 @@ internal fun Relation.toRecord() =
         id = id.number,
         title = title,
         alttitle = alttitle,
-        relation = relation,
+        relation = relation.code,
         relationOfficial = relationOfficial,
         released = released.toRaw(),
         rating = rating,
         olang = olang?.code,
-        devstatus = devstatus,
+        devstatus = devstatus?.code,
         image = image?.toRecord(),
     )
 
@@ -206,12 +221,12 @@ internal fun RelationRecord.toModel() =
         id = VnId(id),
         title = title,
         alttitle = alttitle,
-        relation = relation,
+        relation = RelationType.of(relation),
         relationOfficial = relationOfficial,
         released = released.toReleased(),
         rating = rating,
         olang = olang?.let(Language::of),
-        devstatus = devstatus,
+        devstatus = devstatus?.let(DevStatus::of),
         image = image?.toModel(),
     )
 
@@ -233,11 +248,11 @@ internal fun VnCharacter.toRecord() =
         aliases = aliases,
         description = description,
         image = image?.toRecord(),
-        sex = sex,
-        gender = gender,
+        sex = sex.map { it?.code },
+        gender = gender.map { it?.code },
         age = age,
         birthday = birthday?.toRecord(),
-        bloodType = bloodType,
+        bloodType = bloodType?.code,
         height = height,
         weight = weight,
         bust = bust,
@@ -256,11 +271,11 @@ internal fun VnCharacterRecord.toModel() =
         aliases = aliases,
         description = description,
         image = image?.toModel(),
-        sex = sex,
-        gender = gender,
+        sex = sex.map { it?.let(CharacterSex::of) },
+        gender = gender.map { it?.let(CharacterGender::of) },
         age = age,
         birthday = birthday?.toModel(),
-        bloodType = bloodType,
+        bloodType = bloodType?.let(BloodType::of),
         height = height,
         weight = weight,
         bust = bust,
@@ -271,13 +286,15 @@ internal fun VnCharacterRecord.toModel() =
         vns = vns.map { it.toModel() },
     )
 
-internal fun CharacterTrait.toRecord() = CharacterTraitRecord(id, name, groupId, groupName, spoiler, lie)
+internal fun CharacterTrait.toRecord() = CharacterTraitRecord(id, name, groupId, groupName, spoiler?.code, lie)
 
-internal fun CharacterTraitRecord.toModel() = CharacterTrait(id, name, groupId, groupName, spoiler, lie)
+internal fun CharacterTraitRecord.toModel() =
+    CharacterTrait(id, name, groupId, groupName, spoiler?.let(Spoiler::of), lie)
 
-internal fun CharacterVn.toRecord() = CharacterVnRecord(id.number, role, spoiler, release?.toRecord())
+internal fun CharacterVn.toRecord() = CharacterVnRecord(id.number, role?.code, spoiler?.code, release?.toRecord())
 
-internal fun CharacterVnRecord.toModel() = CharacterVn(VnId(id), role, spoiler, release?.toModel())
+internal fun CharacterVnRecord.toModel() =
+    CharacterVn(VnId(id), role?.let(CharacterRole::of), spoiler?.let(Spoiler::of), release?.toModel())
 
 internal fun CharacterReleaseRef.toRecord() = CharacterReleaseRefRecord(id)
 
@@ -304,7 +321,7 @@ internal fun VnRelease.toRecord() =
         uncensored = uncensored,
         official = official,
         hasEro = hasEro,
-        voiced = voiced,
+        voiced = voiced?.code,
         resolution = resolution?.toRecord(),
         engine = engine,
         gtin = gtin,
@@ -330,7 +347,7 @@ internal fun VnReleaseRecord.toModel() =
         uncensored = uncensored,
         official = official,
         hasEro = hasEro,
-        voiced = voiced,
+        voiced = voiced?.let(Voicing::of),
         resolution = resolution?.toModel(),
         engine = engine,
         gtin = gtin,
@@ -345,13 +362,13 @@ internal fun ReleaseLanguage.toRecord() = ReleaseLanguageRecord(lang.code, title
 
 internal fun ReleaseLanguageRecord.toModel() = ReleaseLanguage(Language.of(lang), title, latin, mtl, main)
 
-internal fun ReleaseMedium.toRecord() = ReleaseMediumRecord(medium, qty)
+internal fun ReleaseMedium.toRecord() = ReleaseMediumRecord(medium.code, qty)
 
-internal fun ReleaseMediumRecord.toModel() = ReleaseMedium(medium, qty)
+internal fun ReleaseMediumRecord.toModel() = ReleaseMedium(Medium.of(medium), qty)
 
-internal fun ReleaseVn.toRecord() = ReleaseVnRecord(id.number, rtype)
+internal fun ReleaseVn.toRecord() = ReleaseVnRecord(id.number, rtype?.code)
 
-internal fun ReleaseVnRecord.toModel() = ReleaseVn(VnId(id), rtype)
+internal fun ReleaseVnRecord.toModel() = ReleaseVn(VnId(id), rtype?.let(ReleaseType::of))
 
 internal fun ReleaseProducer.toRecord() = ReleaseProducerRecord(id, name, original, developer, publisher)
 

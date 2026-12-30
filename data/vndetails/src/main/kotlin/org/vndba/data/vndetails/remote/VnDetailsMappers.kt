@@ -8,21 +8,33 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.vndba.data.vndetails.model.Birthday
+import org.vndba.data.vndetails.model.BloodType
+import org.vndba.data.vndetails.model.CharacterGender
 import org.vndba.data.vndetails.model.CharacterReleaseRef
+import org.vndba.data.vndetails.model.CharacterRole
+import org.vndba.data.vndetails.model.CharacterSex
 import org.vndba.data.vndetails.model.CharacterTrait
 import org.vndba.data.vndetails.model.CharacterVn
+import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
+import org.vndba.data.vndetails.model.DeveloperType
 import org.vndba.data.vndetails.model.Edition
 import org.vndba.data.vndetails.model.ExtLink
+import org.vndba.data.vndetails.model.Medium
 import org.vndba.data.vndetails.model.Relation
+import org.vndba.data.vndetails.model.RelationType
 import org.vndba.data.vndetails.model.ReleaseLanguage
 import org.vndba.data.vndetails.model.ReleaseMedium
 import org.vndba.data.vndetails.model.ReleaseProducer
+import org.vndba.data.vndetails.model.ReleaseType
 import org.vndba.data.vndetails.model.ReleaseVn
 import org.vndba.data.vndetails.model.Resolution
 import org.vndba.data.vndetails.model.Screenshot
 import org.vndba.data.vndetails.model.ScreenshotRelease
+import org.vndba.data.vndetails.model.Spoiler
 import org.vndba.data.vndetails.model.StaffEntry
+import org.vndba.data.vndetails.model.StaffRole
+import org.vndba.data.vndetails.model.TagCategory
 import org.vndba.data.vndetails.model.VnCharacter
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnRelease
@@ -31,6 +43,7 @@ import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
+import org.vndba.data.vndetails.model.Voicing
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.Released
@@ -66,7 +79,7 @@ internal fun VnSummaryDto.toModel(): VnSummary =
         released = Released.parse(released),
         languages = languages.map(Language::of),
         platforms = platforms.map(Platform::of),
-        devstatus = devstatus,
+        devstatus = devstatus?.let(DevStatus::of),
         length = length,
         lengthMinutes = lengthMinutes,
         lengthVotes = lengthVotes,
@@ -76,10 +89,18 @@ internal fun VnSummaryDto.toModel(): VnSummary =
         developers = developers.map { it.toModel() },
     )
 
-internal fun DeveloperDto.toModel(): Developer = Developer(id = id, name = name, original = original, type = type)
+internal fun DeveloperDto.toModel(): Developer =
+    Developer(id = id, name = name, original = original, type = type?.let(DeveloperType::of))
 
 internal fun TagDto.toModel(): VnTag =
-    VnTag(id = id, name = name, rating = rating, spoiler = spoiler, lie = lie, category = category)
+    VnTag(
+        id = id,
+        name = name,
+        rating = rating,
+        spoiler = spoiler?.let(Spoiler::of),
+        lie = lie,
+        category = category?.let(TagCategory::of),
+    )
 
 internal fun ScreenshotDto.toModel(): Screenshot =
     Screenshot(
@@ -97,7 +118,15 @@ internal fun ScreenshotDto.toModel(): Screenshot =
 internal fun ScreenshotReleaseDto.toModel(): ScreenshotRelease = ScreenshotRelease(id = id, title = title)
 
 internal fun StaffEntryDto.toModel(): StaffEntry =
-    StaffEntry(id = id, aid = aid, eid = eid, name = name, original = original, role = role, note = note)
+    StaffEntry(
+        id = id,
+        aid = aid,
+        eid = eid,
+        name = name,
+        original = original,
+        role = role?.let(StaffRole::of),
+        note = note,
+    )
 
 internal fun VoiceActorDto.toModel(): VoiceActor =
     VoiceActor(note = note, character = character?.toModel(), staff = staff?.toModel())
@@ -113,12 +142,12 @@ internal fun RelationDto.toModel(): Relation =
         id = id,
         title = title,
         alttitle = alttitle.nullIfBlank(),
-        relation = relation,
+        relation = RelationType.of(relation),
         relationOfficial = relationOfficial,
         released = Released.parse(released),
         rating = rating,
         olang = olang?.let(Language::of),
-        devstatus = devstatus,
+        devstatus = devstatus?.let(DevStatus::of),
         image = image?.toModel(),
     )
 
@@ -135,11 +164,11 @@ internal fun CharacterDto.toModel(): VnCharacter =
         aliases = aliases,
         description = description,
         image = image?.toModel(),
-        sex = sex,
-        gender = gender,
+        sex = sex.map { it?.let(CharacterSex::of) },
+        gender = gender.map { it?.let(CharacterGender::of) },
         age = age,
         birthday = birthdayOf(birthday),
-        bloodType = bloodType,
+        bloodType = bloodType?.let(BloodType::of),
         height = height,
         weight = weight,
         bust = bust,
@@ -156,12 +185,17 @@ internal fun CharacterTraitDto.toModel(): CharacterTrait =
         name = name,
         groupId = groupId,
         groupName = groupName,
-        spoiler = spoiler,
+        spoiler = spoiler?.let(Spoiler::of),
         lie = lie,
     )
 
 internal fun CharacterVnDto.toModel(): CharacterVn =
-    CharacterVn(id = id, role = role, spoiler = spoiler, release = release?.toModel())
+    CharacterVn(
+        id = id,
+        role = role?.let(CharacterRole::of),
+        spoiler = spoiler?.let(Spoiler::of),
+        release = release?.toModel(),
+    )
 
 internal fun CharacterReleaseRefDto.toModel(): CharacterReleaseRef = CharacterReleaseRef(id = id)
 
@@ -180,7 +214,7 @@ internal fun ReleaseDto.toModel(): VnRelease =
         uncensored = uncensored,
         official = official,
         hasEro = hasEro,
-        voiced = voiced,
+        voiced = voiced?.let(Voicing::of),
         resolution = resolutionOf(resolution),
         engine = engine,
         gtin = gtin,
@@ -194,9 +228,9 @@ internal fun ReleaseDto.toModel(): VnRelease =
 internal fun ReleaseLanguageDto.toModel(): ReleaseLanguage =
     ReleaseLanguage(lang = Language.of(lang), title = title, latin = latin.nullIfBlank(), mtl = mtl, main = main)
 
-internal fun ReleaseMediumDto.toModel(): ReleaseMedium = ReleaseMedium(medium = medium, qty = qty)
+internal fun ReleaseMediumDto.toModel(): ReleaseMedium = ReleaseMedium(medium = Medium.of(medium), qty = qty)
 
-internal fun ReleaseVnDto.toModel(): ReleaseVn = ReleaseVn(id = id, rtype = rtype)
+internal fun ReleaseVnDto.toModel(): ReleaseVn = ReleaseVn(id = id, rtype = rtype?.let(ReleaseType::of))
 
 internal fun ReleaseProducerDto.toModel(): ReleaseProducer =
     ReleaseProducer(id = id, name = name, original = original, developer = developer, publisher = publisher)

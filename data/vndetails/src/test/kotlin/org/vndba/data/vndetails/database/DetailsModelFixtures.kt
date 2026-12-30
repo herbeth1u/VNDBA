@@ -1,21 +1,33 @@
 package org.vndba.data.vndetails.database
 
 import org.vndba.data.vndetails.model.Birthday
+import org.vndba.data.vndetails.model.BloodType
+import org.vndba.data.vndetails.model.CharacterGender
 import org.vndba.data.vndetails.model.CharacterReleaseRef
+import org.vndba.data.vndetails.model.CharacterRole
+import org.vndba.data.vndetails.model.CharacterSex
 import org.vndba.data.vndetails.model.CharacterTrait
 import org.vndba.data.vndetails.model.CharacterVn
+import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
+import org.vndba.data.vndetails.model.DeveloperType
 import org.vndba.data.vndetails.model.Edition
 import org.vndba.data.vndetails.model.ExtLink
+import org.vndba.data.vndetails.model.Medium
 import org.vndba.data.vndetails.model.Relation
+import org.vndba.data.vndetails.model.RelationType
 import org.vndba.data.vndetails.model.ReleaseLanguage
 import org.vndba.data.vndetails.model.ReleaseMedium
 import org.vndba.data.vndetails.model.ReleaseProducer
+import org.vndba.data.vndetails.model.ReleaseType
 import org.vndba.data.vndetails.model.ReleaseVn
 import org.vndba.data.vndetails.model.Resolution
 import org.vndba.data.vndetails.model.Screenshot
 import org.vndba.data.vndetails.model.ScreenshotRelease
+import org.vndba.data.vndetails.model.Spoiler
 import org.vndba.data.vndetails.model.StaffEntry
+import org.vndba.data.vndetails.model.StaffRole
+import org.vndba.data.vndetails.model.TagCategory
 import org.vndba.data.vndetails.model.VnCharacter
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnRelease
@@ -24,6 +36,7 @@ import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
+import org.vndba.data.vndetails.model.Voicing
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
@@ -74,20 +87,20 @@ private fun fullSummary(released: Released?) =
         released = released,
         languages = listOf(Language.Known.Japanese, Language.Unrecognised("xx")),
         platforms = listOf(Platform.Known.Windows, Platform.Unrecognised("abc")),
-        devstatus = 0,
+        devstatus = DevStatus.Known.Finished,
         length = 5,
         lengthMinutes = 3600,
         lengthVotes = 10,
         rating = 85.5,
         votecount = 100,
         average = 86.25,
-        developers = listOf(Developer("p1", "Key", "キー", "co")),
+        developers = listOf(Developer("p1", "Key", "キー", DeveloperType.Known.Company)),
     )
 
 internal fun fullDetails(released: Released? = Released.FullDate(2004, 6, 25)) =
     VnDetails(
         summary = fullSummary(released),
-        tags = listOf(VnTag("g1", "Drama", 2.5, 1, lie = false, category = "cont")),
+        tags = listOf(VnTag("g1", "Drama", 2.5, Spoiler.Known.Minor, lie = false, category = TagCategory.Unrecognised("zzz"))),
         screenshots =
             listOf(
                 Screenshot(
@@ -102,7 +115,7 @@ internal fun fullDetails(released: Released? = Released.FullDate(2004, 6, 25)) =
                     release = ScreenshotRelease("r1", "Release"),
                 ),
             ),
-        staff = listOf(StaffEntry("s1", 1, 2, "Name", "名前", "scenario", "a note")),
+        staff = listOf(StaffEntry("s1", 1, 2, "Name", "名前", StaffRole.Known.Scenario, "a note")),
         voiceActors =
             listOf(
                 VoiceActor(
@@ -117,12 +130,12 @@ internal fun fullDetails(released: Released? = Released.FullDate(2004, 6, 25)) =
                     id = VnId(7),
                     title = "After Story",
                     alttitle = "アフター",
-                    relation = "seq",
+                    relation = RelationType.Unrecognised("zzz"),
                     relationOfficial = true,
                     released = released,
                     rating = 80.0,
                     olang = Language.Known.Japanese,
-                    devstatus = 0,
+                    devstatus = DevStatus.Known.Finished,
                     image = fullImage(3),
                 ),
             ),
@@ -162,7 +175,7 @@ internal fun nullDetails() =
                 VoiceActor(null, VoiceActorCharacter("c1", null, null, null), VoiceActorStaff("s2", null, null, null)),
                 VoiceActor(null, null, null),
             ),
-        relations = listOf(Relation(VnId(7), "After Story", null, "seq", null, null, null, null, null, null)),
+        relations = listOf(Relation(VnId(7), "After Story", null, RelationType.Known.Sequel, null, null, null, null, null, null)),
         extlinks = listOf(NULL_LINK),
         editions = listOf(Edition(1, null, "Edition", null)),
     )
@@ -187,19 +200,19 @@ internal fun fullCharacter() =
         aliases = listOf("Nagi"),
         description = "A character.",
         image = fullImage(),
-        sex = listOf("f", "f"),
-        gender = listOf("f"),
+        sex = listOf(null, CharacterSex.Known.Female),
+        gender = listOf(CharacterGender.Known.Female),
         age = 17,
         birthday = Birthday(12, 24),
-        bloodType = "a",
+        bloodType = BloodType.Known.A,
         height = 150,
         weight = 45,
         bust = 80,
         waist = 55,
         hips = 82,
         cup = "b",
-        traits = listOf(CharacterTrait("i1", "Shy", "g1", "Personality", 0, lie = false)),
-        vns = listOf(CharacterVn(VnId(4), "main", 0, CharacterReleaseRef("r1"))),
+        traits = listOf(CharacterTrait("i1", "Shy", "g1", "Personality", Spoiler.Known.None, lie = false)),
+        vns = listOf(CharacterVn(VnId(4), CharacterRole.Known.Protagonist, Spoiler.Unrecognised(9), CharacterReleaseRef("r1"))),
     )
 
 internal fun nullCharacter() =
@@ -232,7 +245,7 @@ internal fun fullRelease(released: Released? = Released.FullDate(2004, 6, 25)) =
         alttitle = "クラナド",
         languages = listOf(ReleaseLanguage(Language.Known.Japanese, "クラナド", "Clannad", mtl = false, main = true)),
         platforms = listOf(Platform.Known.Windows, Platform.Unrecognised("abc")),
-        media = listOf(ReleaseMedium("dvd", 2)),
+        media = listOf(ReleaseMedium(Medium.Known.Dvd, 2)),
         released = released,
         minage = 18,
         patch = false,
@@ -240,13 +253,13 @@ internal fun fullRelease(released: Released? = Released.FullDate(2004, 6, 25)) =
         uncensored = true,
         official = true,
         hasEro = true,
-        voiced = 4,
+        voiced = Voicing.Known.FullyVoiced,
         resolution = Resolution(1280, 720),
         engine = "Engine",
         gtin = "4988000000000",
         catalog = "KEY-1",
         notes = "A note.",
-        vns = listOf(ReleaseVn(VnId(4), "complete")),
+        vns = listOf(ReleaseVn(VnId(4), ReleaseType.Known.Complete)),
         producers = listOf(ReleaseProducer("p1", "Key", "キー", developer = true, publisher = true)),
         extlinks = listOf(FULL_LINK),
     )
@@ -258,7 +271,7 @@ internal fun nullRelease() =
         alttitle = null,
         languages = listOf(ReleaseLanguage(Language.Known.Japanese, null, null, null, null)),
         platforms = emptyList(),
-        media = listOf(ReleaseMedium("dvd", null)),
+        media = listOf(ReleaseMedium(Medium.Known.Dvd, null)),
         released = null,
         minage = null,
         patch = null,

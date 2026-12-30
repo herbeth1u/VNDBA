@@ -37,7 +37,7 @@ data class VnSummary(
     val released: Released?,
     val languages: List<Language>,
     val platforms: List<Platform>,
-    val devstatus: Int?,
+    val devstatus: DevStatus?,
     val length: Int?,
     val lengthMinutes: Int?,
     val lengthVotes: Int?,
@@ -56,16 +56,16 @@ data class Developer(
     val id: String,
     val name: String,
     val original: String?,
-    val type: String?,
+    val type: DeveloperType?,
 )
 
 data class VnTag(
     val id: String,
     val name: String,
     val rating: Double?,
-    val spoiler: Int?,
+    val spoiler: Spoiler?,
     val lie: Boolean?,
-    val category: String?,
+    val category: TagCategory?,
 )
 
 data class Screenshot(
@@ -91,7 +91,7 @@ data class StaffEntry(
     val eid: Int?,
     val name: String?,
     val original: String?,
-    val role: String?,
+    val role: StaffRole?,
     val note: String?,
 )
 
@@ -115,17 +115,17 @@ data class VoiceActorStaff(
     val original: String?,
 )
 
-/** A related VN. [relation] is a plain text: a value outside the five known ones is kept (`API-PIT-9`). */
+/** A related VN. A [relation] outside the five known ones is kept (`API-PIT-9`). */
 data class Relation(
     val id: VnId,
     val title: String,
     val alttitle: String?,
-    val relation: String,
+    val relation: RelationType,
     val relationOfficial: Boolean?,
     val released: Released?,
     val rating: Double?,
     val olang: Language?,
-    val devstatus: Int?,
+    val devstatus: DevStatus?,
     val image: VnImage?,
 ) {
     /** The two titles to show (`API-FLD-3`). */
@@ -160,11 +160,11 @@ data class VnCharacter(
     val description: String?,
     val image: VnImage?,
     // An element can be null and its position carries the meaning (`API-PIT-2`): `[null, "b"]` is not `["b"]`.
-    val sex: List<String?>,
-    val gender: List<String?>,
+    val sex: List<CharacterSex?>,
+    val gender: List<CharacterGender?>,
     val age: Int?,
     val birthday: Birthday?,
-    val bloodType: String?,
+    val bloodType: BloodType?,
     val height: Int?,
     val weight: Int?,
     val bust: Int?,
@@ -180,14 +180,14 @@ data class CharacterTrait(
     val name: String,
     val groupId: String?,
     val groupName: String?,
-    val spoiler: Int?,
+    val spoiler: Spoiler?,
     val lie: Boolean?,
 )
 
 data class CharacterVn(
     val id: VnId,
-    val role: String?,
-    val spoiler: Int?,
+    val role: CharacterRole?,
+    val spoiler: Spoiler?,
     val release: CharacterReleaseRef?,
 )
 
@@ -214,7 +214,7 @@ data class VnRelease(
     val uncensored: Boolean?,
     val official: Boolean?,
     val hasEro: Boolean?,
-    val voiced: Int?,
+    val voiced: Voicing?,
     val resolution: Resolution?,
     val engine: String?,
     val gtin: String?,
@@ -234,13 +234,13 @@ data class ReleaseLanguage(
 )
 
 data class ReleaseMedium(
-    val medium: String,
+    val medium: Medium,
     val qty: Int?,
 )
 
 data class ReleaseVn(
     val id: VnId,
-    val rtype: String?,
+    val rtype: ReleaseType?,
 )
 
 data class ReleaseProducer(

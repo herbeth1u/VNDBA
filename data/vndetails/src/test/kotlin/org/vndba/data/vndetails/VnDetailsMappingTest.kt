@@ -15,6 +15,9 @@ import org.junit.Test
 import org.vndba.core.network.NetworkJson
 import org.vndba.core.testing.fixture
 import org.vndba.data.vndetails.model.Birthday
+import org.vndba.data.vndetails.model.CharacterGender
+import org.vndba.data.vndetails.model.CharacterSex
+import org.vndba.data.vndetails.model.RelationType
 import org.vndba.data.vndetails.model.Resolution
 import org.vndba.data.vndetails.remote.CharacterDto
 import org.vndba.data.vndetails.remote.CharacterVnDto
@@ -148,16 +151,16 @@ class VnDetailsMappingTest {
     }
 
     @Test
-    fun relationStaysAString() {
-        assertEquals(listOf("zzz"), edgeDetails().toModel().relations.map { it.relation })
+    fun anUnknownRelationIsKept() {
+        assertEquals(listOf(RelationType.Unrecognised("zzz")), edgeDetails().toModel().relations.map { it.relation })
     }
 
     @Test
     fun sexAndGenderStayLists() {
         val character = CharacterDto(id = "c1", name = "N", sex = listOf("f", "m"), gender = listOf("f")).toModel()
 
-        assertEquals(listOf("f", "m"), character.sex)
-        assertEquals(listOf("f"), character.gender)
+        assertEquals(listOf(CharacterSex.Known.Female, CharacterSex.Known.Male), character.sex)
+        assertEquals(listOf(CharacterGender.Known.Female), character.gender)
     }
 
     @Test
