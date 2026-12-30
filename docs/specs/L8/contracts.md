@@ -864,8 +864,14 @@ The codes of the details, in step 5: `data/vndetails/src/main/kotlin/org/vndba/d
 | `CharacterRole` | `CharacterVn.role` | `Protagonist` `main`, `Main` `primary`, `Side` `side`, `Appears` `appears` | documentation of the API |
 | `Medium` | `ReleaseMedium.medium` | `BluRay` `blr`, `Cartridge` `mrt`, `CassetteTape` `cas`, `Cd` `cd`, `DownloadCard` `dc`, `Dvd` `dvd`, `Floppy` `flp`, `GdRom` `gdr`, `InternetDownload` `in`, `MemoryCard` `mem`, `NintendoOpticalDisc` `nod`, `Umd` `umd`, `Other` `otc` | `GET /schema`, read on 2026-12-30 |
 | `Voicing` | `VnRelease.voiced` | `NotVoiced` 1, `EroScenesOnly` 2, `PartiallyVoiced` 3, `FullyVoiced` 4 | documentation of the API |
+| `ReleaseType` | `ReleaseVn.rtype` | `Trial` `trial`, `Partial` `partial`, `Complete` `complete` | documentation of the API |
+| `DeveloperType` | `Developer.type` | `Company` `co`, `Individual` `in`, `AmateurGroup` `ng` | documentation of the API |
+| `TagCategory` | `VnTag.category` | `Content` `cont`, `Sexual` `ero`, `Technical` `tech` | documentation of the API |
+| `CharacterSex` | `VnCharacter.sex` | `Male` `m`, `Female` `f`, `Both` `b`, `Sexless` `n` | documentation of the API |
+| `CharacterGender` | `VnCharacter.gender` | `Male` `m`, `Female` `f`, `NonBinary` `o`, `Ambiguous` `a` | documentation of the API |
+| `BloodType` | `VnCharacter.bloodType` | `A` `a`, `B` `b`, `Ab` `ab`, `O` `o` | documentation of the API |
 
-`code` is an `Int` for `DevStatus` and `Voicing`, a `String` for the others. A member that can be null stays nullable. The DTOs and the records keep the raw value, so the layout of the cache does not change (`ARCH-DATA-18`).
+`code` is an `Int` for `DevStatus` and `Voicing`, a `String` for the others. A member that can be null stays nullable. `sex` and `gender` become `List<CharacterSex?>` and `List<CharacterGender?>`: a null element stays at its position (`API-PIT-2`). The DTOs and the records keep the raw value, so the layout of the cache does not change (`ARCH-DATA-18`).
 
 No use case merges the details with the entry of the user: the page and the panel are two independent parts of the UI state, and the ViewModel combines them as it does for My VN list.
 
