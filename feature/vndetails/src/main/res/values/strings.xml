@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="vndetails_tab_summary">Summary</string>
+  <string name="vndetails_tab_tags">Tags</string>
+  <string name="vndetails_tab_relations">Relations</string>
+  <string name="vndetails_tab_characters">Characters</string>
+  <string name="vndetails_tab_releases">Releases</string>
+  <string name="vndetails_tab_staff">Staff</string>
+  <string name="vndetails_loading">Loading the visual novel</string>
+  <string name="vndetails_not_available_title">Not available yet</string>
+  <string name="vndetails_not_available_tags">The tags of this visual novel will come in a later version.</string>
+  <string name="vndetails_not_available_relations">The relations of this visual novel will come in a later version.</string>
+  <string name="vndetails_not_available_characters">The characters of this visual novel will come in a later version.</string>
+  <string name="vndetails_not_available_releases">The releases of this visual novel will come in a later version.</string>
+  <string name="vndetails_not_available_staff">The staff of this visual novel will come in a later version.</string>
+
+  <!-- The images. -->
+  <string name="vndetails_counter">%1$s / %2$s</string>
+  <string name="vndetails_counter_description">Image %1$s of %2$s</string>
+  <string name="vndetails_cover">Cover</string>
+  <string name="vndetails_screenshot">Screenshot %1$s</string>
+  <string name="vndetails_open_image">View the image</string>
+  <string name="vndetails_hidden_image">This image is hidden by your content preferences.</string>
+  <string name="vndetails_show_image">Show image</string>
+  <string name="vndetails_download">Save the image</string>
+  <string name="vndetails_share">Share the image</string>
+  <string name="vndetails_zoom">Zoom %1$s %%</string>
+  <string name="vndetails_image_saved">Image saved</string>
+  <string name="vndetails_save_failed">The image could not be saved</string>
+  <string name="vndetails_share_failed">The image could not be shared</string>
+
+  <!-- The Summary tab. -->
+  <string name="vndetails_aliases">Also known as: %1$s</string>
+  <string name="vndetails_developers">Developed by %1$s</string>
+  <string name="vndetails_released">Released</string>
+  <string name="vndetails_in_development">In development</string>
+  <string name="vndetails_cancelled">Cancelled</string>
+  <string name="vndetails_no_release_date">No release date</string>
+  <string name="vndetails_length">Length</string>
+  <string name="vndetails_minutes">%1$sm</string>
+  <string name="vndetails_hours">%1$sh</string>
+  <string name="vndetails_hours_minutes">%1$sh %2$sm</string>
+  <string name="vndetails_unknown">Unknown</string>
+  <string name="vndetails_no_rating">–</string>
+  <plurals name="vndetails_votes">
+    <item quantity="one">%1$s vote</item>
+    <item quantity="other">%1$s votes</item>
+  </plurals>
+  <string name="vndetails_popularity">Popularity</string>
+  <string name="vndetails_percent">%1$s%%</string>
+  <string name="vndetails_percent_below">&lt;%1$s%%</string>
+  <string name="vndetails_description">Description</string>
+  <string name="vndetails_spoiler">(spoiler)</string>
+  <string name="vndetails_show_more">Show more</string>
+  <string name="vndetails_show_less">Show less</string>
+  <string name="vndetails_platforms">Platforms</string>
+  <string name="vndetails_languages">Languages</string>
+  <string name="vndetails_links">External links</string>
+
+  <!-- The failures. -->
+  <string name="vndetails_offline_title">No connection</string>
+  <string name="vndetails_rate_limited_title">VNDB receives too many requests</string>
+  <string name="vndetails_server_title">VNDB has a problem</string>
+  <string name="vndetails_unexpected_title">This page could not be loaded</string>
+  <string name="vndetails_offline_message">This visual novel is not saved on this device. Connect to the internet to load it.</string>
+  <string name="vndetails_failed_message">This visual novel is not saved on this device. Try again later.</string>
+  <string name="vndetails_outdated_message">This page may be out of date.</string>
+  <string name="vndetails_retry">Retry</string>
+  <string name="vndetails_not_found_title">Visual novel not found</string>
+  <string name="vndetails_not_found_message">VNDB has no visual novel with this identifier.</string>
+
+  <!-- The panel "Edit your lists". -->
+  <string name="vndetails_panel_title">Edit your lists</string>
+  <string name="vndetails_panel_not_logged_in">Not logged in</string>
+  <string name="vndetails_panel_not_downloaded">List not downloaded</string>
+  <string name="vndetails_panel_not_listed">Not in your list</string>
+  <string name="vndetails_panel_listed">In your list</string>
+  <string name="vndetails_login_title">Keep track of this visual novel</string>
+  <string name="vndetails_login_message">Log in with your VNDB account to see its status, your vote, your labels and your notes here.</string>
+  <string name="vndetails_login_action">Log in to VNDB</string>
+  <string name="vndetails_group_status">Status</string>
+  <string name="vndetails_group_wishlist">Wishlist</string>
+  <string name="vndetails_group_vote">Vote</string>
+  <string name="vndetails_group_labels">Labels</string>
+  <string name="vndetails_group_notes">Notes</string>
+  <string name="vndetails_exact_vote">Exact vote</string>
+  <string name="vndetails_exact_vote_description">Exact vote: %1$s</string>
+  <string name="vndetails_lower_vote">Lower the vote</string>
+  <string name="vndetails_raise_vote">Raise the vote</string>
+  <string name="vndetails_none">None</string>
+</resources>
