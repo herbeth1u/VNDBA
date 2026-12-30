@@ -37,6 +37,10 @@ enum class AppIcon(
     VisibilityOff(R.drawable.ds_ic_visibility_off),
     Filter(R.drawable.ds_ic_filter_list),
     Sort(R.drawable.ds_ic_sort),
+    Minus(R.drawable.ds_ic_minus),
+    Plus(R.drawable.ds_ic_plus),
+    Download(R.drawable.ds_ic_download),
+    Share(R.drawable.ds_ic_share),
     ;
 
     @Composable
