@@ -187,8 +187,7 @@ internal fun ScreenshotReleaseRecord.toModel() = ScreenshotRelease(id, title)
 
 internal fun StaffEntry.toRecord() = StaffEntryRecord(id, aid, eid, name, original, role?.code, note)
 
-internal fun StaffEntryRecord.toModel() =
-    StaffEntry(id, aid, eid, name, original, role?.let(StaffRole::of), note)
+internal fun StaffEntryRecord.toModel() = StaffEntry(id, aid, eid, name, original, role?.let(StaffRole::of), note)
 
 internal fun VoiceActor.toRecord() = VoiceActorRecord(note, character?.toRecord(), staff?.toRecord())
 
