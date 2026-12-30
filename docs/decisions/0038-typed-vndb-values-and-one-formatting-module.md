@@ -13,7 +13,7 @@ Date: 2026-12-30
 ## Decision
 Status: Decided by the project owner on 2026-12-30 (review of the pull request 226).
 - A `:data` module returns typed values. The labels, the bands of the length, the platforms and the languages are types of `:support:vndbmodel`: `LabelId`, `LengthBand`, `Platform` and `Language`. A value that the app does not know keeps its raw form in the type. The database and the files keep the raw ids and codes (`ARCH-DATA-18`).
-- Step 5 of lot L8 types the development status, the relation, the two roles, the medium, the voicing, the release type, the type of a developer, the category of a tag, and the sex, the gender and the blood type of a character in `:data:vndetails`, their only user. Their texts come with lot L9, except those of the development status, which no lot shows.
+- Step 5 of lot L8 types the development status, the relation, the two roles, the medium, the voicing, the release type, the type of a developer, the category of a tag, the sex, the gender and the blood type of a character, and the spoiler levels in `:data:vndetails`, their only user. The same step shows the development status in the Summary tab. The other texts come with lot L9.
 - `:domain:vnformatting` turns these types into the UI types of the design system. It has no composable, and only a ViewModel, or a function that a ViewModel calls, uses it.
 - `:domain:designsystem` holds UI types and composables. It knows no id and no code of VNDB.
 - The UI layer has its own types. A composable, a preview, a `*UiState` and a `*Ui` class use no type of `:data` or `:support`: the ViewModel converts an enum of `:data` to an enum of the UI (`ARCH-STATE-24`).
@@ -39,5 +39,4 @@ Status: Decided, by the merge of the pull request 226, for the choices of the ar
 - Rules created with this record: `ARCH-DATA-18` in [data layer](../architecture/data-layer.md), `ARCH-STATE-24` in [state and ViewModels](../architecture/state-and-viewmodels.md) and `UI-14` in [UI principles](../product/ui-principles.md). `ARCH-STATE-11`, `ARCH-STATE-13` and `ARCH-MOD-7` are completed.
 
 ## Open points
-- No lot shows the development status (`devstatus`). Does a screen show it, and which one, or is it removed from the request, the models and the cache? To decide by the owner.
-- `:data:vndetails` still returns the spoiler level of a tag, of a trait and of the link between a character and a visual novel as a number from 0 to 2. Is it typed too, and in which lot? To decide by the owner.
+- None.

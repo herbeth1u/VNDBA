@@ -615,7 +615,7 @@ data class VnDetailsSummaryUi(
     val otherTitles: String?,
     val aliases: UiText?,
     val developers: UiText?,
-    /** Four tiles: release date, length, votes, popularity. */
+    /** Four tiles: release date or development status, length, votes, popularity. */
     val tiles: ImmutableList<InfoTileUi>,
     val description: UiText?,
     val platforms: ImmutableList<PlatformUi>,
@@ -870,8 +870,9 @@ The codes of the details, in step 5: `data/vndetails/src/main/kotlin/org/vndba/d
 | `CharacterSex` | `VnCharacter.sex` | `Male` `m`, `Female` `f`, `Both` `b`, `Sexless` `n` | documentation of the API |
 | `CharacterGender` | `VnCharacter.gender` | `Male` `m`, `Female` `f`, `NonBinary` `o`, `Ambiguous` `a` | documentation of the API |
 | `BloodType` | `VnCharacter.bloodType` | `A` `a`, `B` `b`, `Ab` `ab`, `O` `o` | documentation of the API |
+| `Spoiler` | `VnTag.spoiler`, `CharacterTrait.spoiler`, `CharacterVn.spoiler` | `None` 0, `Minor` 1, `Major` 2 | documentation of the API |
 
-`code` is an `Int` for `DevStatus` and `Voicing`, a `String` for the others. A member that can be null stays nullable. `sex` and `gender` become `List<CharacterSex?>` and `List<CharacterGender?>`: a null element stays at its position (`API-PIT-2`). The DTOs and the records keep the raw value, so the layout of the cache does not change (`ARCH-DATA-18`).
+`code` is an `Int` for `DevStatus`, `Voicing` and `Spoiler`, a `String` for the others. A member that can be null stays nullable. `sex` and `gender` become `List<CharacterSex?>` and `List<CharacterGender?>`: a null element stays at its position (`API-PIT-2`). The DTOs and the records keep the raw value, so the layout of the cache does not change (`ARCH-DATA-18`).
 
 No use case merges the details with the entry of the user: the page and the panel are two independent parts of the UI state, and the ViewModel combines them as it does for My VN list.
 
