@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Browse the details">
+    <description>
+        Checks the page of a visual novel with real images: the header that folds, the glass, the tabs, an external link
+        in the browser and the panel "Edit your lists" (lot L8, criterion 5).
+        Before the journey, and outside it, log in with the real token and wait for the end of the first
+        synchronisation. The preferences have their defaults. The token is never typed by the journey.
+        The list of the account must hold a visual novel with screenshots and external links.
+        The Welcome screen has already been answered with "Decline".
+    </description>
+    <actions xml:space="preserve">
+        <action>Tap the card of a visual novel. Verify that a cover, a title, four tiles and a description are shown, and that the clock and the round back button stay readable on the cover</action>
+        <action>Swipe the cover to the left. Verify that another image is shown and that the counter changes</action>
+        <action>Scroll the page up slowly. Verify that the cover becomes a strip under the clock, that the capsule of the tabs stays visible and readable, and that the text of the page passes blurred behind it, never over it</action>
+        <action>Verify that at least one platform and one language with a flag are shown. Tap the first external link. Verify that a browser shows a page, then press Back</action>
+        <action>Tap "Tags". Verify that "Not available yet" is shown</action>
+        <action>Tap "Edit your lists". Verify that the status and the vote of the header are selected in the panel, and that a tap on another status changes nothing</action>
+        <action>Press Back twice. Verify that the list is shown at the same place</action>
+    </actions>
+</journey>
