@@ -86,10 +86,9 @@ Every figure was taken on a JVM on the development PC (bundled SQLite 3.50.x), o
 - `room3-testing` 3.0.3 is on Google Maven and is the latest stable version (`3.1.0-rc01` is the highest version above it and is not stable).
 - The documents of VNDB give no hour range for the length categories 1 to 5.
 - The API returned `"gender":["m",null]` and `"sex":[null,"b"]` for characters of `v487`, and the decode of `CharacterDto` failed.
-- The measurements M1 to M4 were replayed on the emulator by lot L7: [data layer](../architecture/data-layer.md#list-query-and-reactivity). M5 is not measured on an emulator: lot L8.
+- The measurements M1 to M4 were replayed on the emulator by lot L7: [data layer](../architecture/data-layer.md#list-query-and-reactivity). M5 was replayed by lot L8 (emulator, indicative, 2026-12-30): in compiled code, the p95 is at most 21 ms for the write and 46 ms for the read, for a threshold of 100 ms; in the debug build, at most 50 ms and 120 ms ([data layer](../architecture/data-layer.md#cache-lifetimes)).
 
 ## Open points
 - Whether logout also clears the details cache: lot L4.
 - Where the tags of the VNs of the list are stored: lot L15.
 - A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16. Which module runs it (`MigrationTestHelper` does not run in a JVM test of `:app`) is decided then.
-- The replay of the measurement M5 on the emulator: lot L8.

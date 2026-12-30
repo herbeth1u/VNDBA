@@ -205,6 +205,15 @@ Status: Decided.
 
 Every screen backed by a cache has a targeted pull-to-refresh that forces the refresh of its own data. Offline, the cached copy is shown, and the last ranking page stays available.
 
+Replay of the measurement M5 of lot L3 by lot L8, for the section of the characters of a VN with 80 characters, through `VnDetailsDatabaseDataSource` (emulator, indicative, 2026-12-30; 100 measured runs after 30 of warm-up, two launches; median / p95 in ms). "Debug" and "compiled" have the meaning of the [replay of lot L7](#list-query-and-reactivity):
+
+| | Threshold (p95) | API 37.2 debug | API 37.2 compiled | API 26 debug | API 26 compiled |
+|---|---|---|---|---|---|
+| `writeCharacters` | 100 | 39 to 41 / 46 to 50 | 14 to 15 / 16 to 19 | 23 to 25 / 27 to 41 | 16 to 17 / 21 |
+| First value of `observeCharacters` | 100 | 75 / 84 to 94 | 29 to 31 / 32 to 36 | 73 to 79 / 83 to 120 | 38 to 39 / 45 to 46 |
+
+The read is above its threshold in one launch of the debug build on API 26 only. In compiled code, both stay below half of it.
+
 ## Local sort and filter
 Status: Decided. "My VN list" sorts and filters are 100 % local, in memory, on the list that Room reads with one fixed query. The server is used only for Search and the rankings.
 Nine sort orders, ascending or descending: id, title (romanised), title (original), release date, length, popularity (`votecount`), rating, status, vote. Filters: status, wishlist, blacklist, vote, labels. The length order takes the band first (from `length_minutes` when known, otherwise from the category `length`), because `length_minutes` was missing for 61 % of the test list. The rules are in [filters and sorting](../api/filters-and-sorting.md).
@@ -220,5 +229,4 @@ Nine sort orders, ascending or descending: id, title (romanised), title (origina
 ## Open points
 - Releases lifetime: lot L9.
 - Image id reuse: not verified.
-- The replay of the details measurement: lot L8.
 - A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16.
