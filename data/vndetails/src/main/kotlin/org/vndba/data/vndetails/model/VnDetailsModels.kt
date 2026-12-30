@@ -47,9 +47,9 @@ data class VnSummary(
     val developers: List<Developer>,
 ) {
     /** The two titles to show (`API-FLD-3`). */
-    val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
+    val displayTitles: DisplayTitles = DisplayTitles.of(title, alttitle)
 
-    val lengthBand: LengthBand? get() = LengthBand.of(length, lengthMinutes)
+    val lengthBand: LengthBand? = LengthBand.of(length, lengthMinutes)
 }
 
 data class Developer(
@@ -129,7 +129,7 @@ data class Relation(
     val image: VnImage?,
 ) {
     /** The two titles to show (`API-FLD-3`). */
-    val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
+    val displayTitles: DisplayTitles = DisplayTitles.of(title, alttitle)
 }
 
 /** [id] is the text of the identifier that the API gives as a number or as a string, or null. */
