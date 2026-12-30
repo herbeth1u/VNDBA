@@ -25,7 +25,7 @@ data class VnCard(
     val length: Int?,
 ) {
     /** The two titles to show (`API-FLD-3`). */
-    val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
+    val displayTitles: DisplayTitles = DisplayTitles.of(title, alttitle)
 
-    val lengthBand: LengthBand? get() = LengthBand.of(length, lengthMinutes)
+    val lengthBand: LengthBand? = LengthBand.of(length, lengthMinutes)
 }

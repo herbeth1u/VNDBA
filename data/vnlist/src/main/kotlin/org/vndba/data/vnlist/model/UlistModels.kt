@@ -48,5 +48,5 @@ data class UlistVn(
     val votecount: Int?,
 ) {
     /** The two titles to show (`API-FLD-3`). */
-    val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
+    val displayTitles: DisplayTitles = DisplayTitles.of(title, alttitle)
 }

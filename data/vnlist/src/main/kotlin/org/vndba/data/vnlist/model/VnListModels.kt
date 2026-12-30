@@ -33,7 +33,7 @@ data class VnListCard(
     val notes: String?,
     val labels: List<LabelId>,
 ) {
-    val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
+    val displayTitles: DisplayTitles = DisplayTitles.of(title, alttitle)
 
     internal val titleKey: String = normaliseKey(title)
     internal val alternateKey: String? = alttitle.nullIfBlank()?.let(::normaliseKey)
