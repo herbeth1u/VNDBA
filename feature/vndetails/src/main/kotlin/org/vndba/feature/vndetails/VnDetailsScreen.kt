@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -356,6 +357,8 @@ private fun StatePage(
                 .fillMaxSize()
                 .verticalScroll(scroll)
                 .padding(top = CAPSULE_HEIGHT)
+                // The area is shorter than the pane: without this, it is centred in the pane, under the panel.
+                .wrapContentHeight(align = Alignment.Top)
                 .layout { measurable, constraints ->
                     val height = (sizes.height - sizes.covered).toPx() - place.bottomPx
                     val fixed = Constraints.fixed(constraints.maxWidth, height.roundToInt().coerceAtLeast(0))
