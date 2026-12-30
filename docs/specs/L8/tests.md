@@ -173,7 +173,7 @@ Criteria 1, 2, 7, 8 and 12 are commands, and the criterion 13 belongs to the own
 13. The owner has scrolled My VN list before the merge of the pull request 3, and the page before the merge of the pull request 5, on a physical device, and has accepted the fluidity.
 
 ## Measurements
-The method is the one of lot L3: 30 warm-up runs then 100 measured runs, median and p95 in milliseconds, on the emulators API 37.2 and API 26, "emulator, indicative". The code is a throwaway instrumented test that is not committed. A p95 above the threshold does not block the lot: it is reported to the owner in the pull request, before the merge.
+The method is the one of lot L3: 30 warm-up runs then 100 measured runs, median and p95 in milliseconds, on a release build (`TEST-8`), on the emulators API 37.2 and API 26, "emulator, indicative". The code is a throwaway in the main sources of `:app`, which is not committed. A p95 above the threshold does not block the lot: it is reported to the owner in the pull request, before the merge.
 
 | Measurement | Method | Threshold | Replayed in step |
 |---|---|---|---|

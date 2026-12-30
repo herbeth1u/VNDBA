@@ -73,7 +73,7 @@ Facts:
 - Room invalidates a flow per table name. A table that the query reads and that a write changes must give a new emission. The reactivity test is mandatory: a write to each table that the query reads must re-emit.
 - The 72 states (nine sort orders in both directions, four filter combinations) are a real test on golden orders, written down by an independent oracle.
 - Read performance (JVM, indicative, 2026-12-21): reading 3,000 rows from SQL took a median of 5.544 ms (p95 6.729 ms); building 3,000 cards with their keys 1.379 ms (p95 2.130 ms); the 18 sort states pooled 0.565 ms (p95 0.932 ms). On an emulator (indicative) a page of 50 rows took 4 to 6 ms and reading all 3,000 rows about 20 to 30 ms. These are single-digit milliseconds, so conclusions rely on gaps of four times or more, not 1 to 2 ms.
-- Replay of lot L7 for 3,000 cards (emulator, indicative, 2026-12-29; 100 measured runs after 30 of warm-up, two launches; median / p95 in ms). "Debug" is the debuggable build; "compiled" is the same code, not debuggable, compiled with `cmd package compile -m speed`, without R8:
+- Replay of lot L7 for 3,000 cards (emulator, indicative, 2026-12-29; 100 measured runs after 30 of warm-up, two launches; median / p95 in ms). "Debug" is the debuggable build; "compiled" is the same code, not debuggable, compiled with `cmd package compile -m speed`, without R8. These figures are older than the rule of the release build (`TEST-8`): the next replay uses one.
 
   | | Threshold (p95) | API 37.2 debug | API 37.2 compiled | API 26 debug | API 26 compiled |
   |---|---|---|---|---|---|
@@ -205,14 +205,14 @@ Status: Decided.
 
 Every screen backed by a cache has a targeted pull-to-refresh that forces the refresh of its own data. Offline, the cached copy is shown, and the last ranking page stays available.
 
-Replay of the measurement M5 of lot L3 by lot L8, for the section of the characters of a VN with 80 characters, through `VnDetailsDatabaseDataSource` (emulator, indicative, 2026-12-30; 100 measured runs after 30 of warm-up, two launches; median / p95 in ms). "Debug" and "compiled" have the meaning of the [replay of lot L7](#list-query-and-reactivity):
+Replay of the measurement M5 of lot L3 by lot L8, for the section of the characters of a VN with 80 characters, through `VnDetailsDatabaseDataSource` (emulator, indicative, 2026-12-30; release build with R8, as installed; 100 measured runs after 30 of warm-up, three launches; median / p95 in ms):
 
-| | Threshold (p95) | API 37.2 debug | API 37.2 compiled | API 26 debug | API 26 compiled |
-|---|---|---|---|---|---|
-| `writeCharacters` | 100 | 39 to 41 / 46 to 50 | 14 to 15 / 16 to 19 | 23 to 25 / 27 to 41 | 16 to 17 / 21 |
-| First value of `observeCharacters` | 100 | 75 / 84 to 94 | 29 to 31 / 32 to 36 | 73 to 79 / 83 to 120 | 38 to 39 / 45 to 46 |
+| | Threshold (p95) | API 37.2 | API 26 |
+|---|---|---|---|
+| `writeCharacters` | 100 | 12.6 to 12.9 / 19.1 to 22.3 | 14.1 to 15.1 / 16.1 to 18.5 |
+| First value of `observeCharacters` | 100 | 26.2 to 27.6 / 35.8 to 49.9 | 33.2 to 36.3 / 37.2 to 42.5 |
 
-The read is above its threshold in one launch of the debug build on API 26 only. In compiled code, both stay below half of it.
+Both stay at half of the threshold or below.
 
 ## Local sort and filter
 Status: Decided. "My VN list" sorts and filters are 100 % local, in memory, on the list that Room reads with one fixed query. The server is used only for Search and the rankings.

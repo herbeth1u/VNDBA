@@ -20,7 +20,7 @@ Read first: `AGENTS.md`, `docs/roadmap.md`, `docs/process/workflow.md`, and the 
 - Run the tests that concern the change after each step. Use the commands documented in `docs/process/testing.md`; if none is documented yet, say so.
 - Every new architecture decision gets a decision record (`docs/decisions/README.md`).
 - Not decided or not specified means an open point written as a question, never a plausible choice.
-- Measurements carry their unit and "emulator, indicative" when taken on the emulator.
+- Measurements are always taken on a release build (`TEST-8`). They carry their unit and "emulator, indicative" when taken on the emulator.
 - A long command runs in the background, because a tool call over about 2 minutes times out.
 - A change that makes a skill out of date updates it in the same pull request (`.claude/skills/README.md`).
 
