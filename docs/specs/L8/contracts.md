@@ -697,7 +697,7 @@ class VnDetailsViewModel(
 @Composable
 fun VnDetailsRoute(key: VnDetailsKey, onBack: () -> Unit, onOpenLogin: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = koinViewModel<VnDetailsViewModel> { parametersOf(key) }
-    // collects uiState, gives the callbacks, and holds ShareImageEffect
+    // collects uiState, gives the callbacks, and holds ShareImageEffect of :core:ui
 }
 
 @Composable
@@ -724,7 +724,6 @@ The other files of the package, all `internal`, one per role:
 | `VnDetailsSkeleton.kt` | the shimmer |
 | `EntryPanel.kt` | the header and the content of "Edit your lists" |
 | `VnDetailsGallery.kt` | the gallery |
-| `ShareImageEffect.kt` | the share sheet |
 
 ### 9. The app
 `AppModule.kt`: `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.

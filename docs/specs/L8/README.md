@@ -38,7 +38,7 @@ Out:
 | `:domain:designsystem` | the shared components, the styles of the glass, the card, four icons | none; `:core:ui` becomes `api` |
 | `:domain:web` | the scheme `http` | none |
 | `:core:common` | `formatInteger` | none |
-| `:core:ui` | the glass, the header, the zoom, the end of the header of the panel | none |
+| `:core:ui` | the glass, the header, the zoom, the end of the header of the panel, the share sheet of an image | none |
 | `:core:media` | the two use cases of the original image, two parameters of `NetworkImage` | adds `:core:common`, `:core:logging` |
 | `:feature:vnlist` | the shared components, the field in glass, the tap on a card, UI types for the panel | adds `:domain:vnformatting` |
 | `:app` | the navigation, the Koin module, the tests | adds `:feature:vndetails` |
