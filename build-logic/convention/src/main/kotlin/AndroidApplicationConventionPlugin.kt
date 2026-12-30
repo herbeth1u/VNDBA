@@ -45,6 +45,12 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                         }
                     }
                 }
+                val usesDebugKey =
+                    signsReleaseWithDebugKey(
+                        property = providers.gradleProperty(DEBUG_SIGNED_RELEASE_PROPERTY).orNull,
+                        isCi = providers.environmentVariable("CI").orNull == "true",
+                        hasReleaseKey = releaseSigning != null,
+                    )
                 // BUILD-11: one universal APK, no ABI splits.
                 buildTypes {
                     release {
@@ -57,6 +63,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                         )
                         if (releaseSigning != null) {
                             signingConfig = signingConfigs.getByName("release")
+                        } else if (usesDebugKey) {
+                            signingConfig = signingConfigs.getByName("debug")
                         }
                     }
                 }

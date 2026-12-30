@@ -4,7 +4,8 @@
  * The `release` workflow decodes the keystore from the secret `RELEASE_KEYSTORE_BASE64` under `RUNNER_TEMP`, exports
  * its path as `RELEASE_KEYSTORE_PATH`, and gives the other three variables to the Gradle step only. The signing
  * configuration exists only when all four values are present and not blank. Without them the release APK stays
- * unsigned, which is what a pull request, a local build and the F-Droid build must produce.
+ * unsigned, which is what a pull request and the F-Droid build must produce. A local build can ask for the debug key
+ * (`DebugSignedReleaseRules.kt`).
  */
 internal data class ReleaseSigning(
     val keystorePath: String,

@@ -15,7 +15,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | BUILD-7 | `versionCode` and `versionName` are literals in `defaultConfig` of `app/build.gradle.kts`, and nowhere else. `versionCode = major * 10000 + minor * 100 + patch` (5.0.0 gives 50000). | Decided (formula); Measured (literals) |
 | BUILD-8 | A continuous integration check fails when the tag `vX.Y.Z` differs from `versionName`. | Recommended |
 | BUILD-9 | Release builds are reproducible: `dependenciesInfo { includeInApk = false; includeInBundle = false }`, `vcsInfo.include = false`, R8 defaults, `--no-build-cache`. | Measured |
-| BUILD-10 | Build, signing and release are done by GitHub Actions on a tag `vX.Y.Z`, with `assembleRelease`. A local release build is allowed for tests that need R8 (for example the telemetry tests); it is never signed with the release key and never published. | Decided |
+| BUILD-10 | Build, signing and release are done by GitHub Actions on a tag `vX.Y.Z`, with `assembleRelease`. A local release build is allowed for tests that need R8 (for example the telemetry tests); it is never signed with the release key and never published. The Gradle property `vndba.debugSignedRelease=true`, in the `gradle.properties` of the user, signs it with the debug key, so that it can be installed; CI refuses the property. | Decided; the property: owner, 2026-12-30, review of the pull request 228 |
 | BUILD-11 | One universal APK, no ABI splits. | Decided |
 | BUILD-12 | `gradle.properties` carries the performance and AndroidX settings listed below. | Measured |
 | BUILD-13 | Dependencies between modules are declared with typesafe project accessors (`implementation(projects.data.vnlist)`), never with `project(":data:vnlist")`, whenever the accessor exists. The feature preview `TYPESAFE_PROJECT_ACCESSORS` is enabled in `settings.gradle.kts`. | Decided |
@@ -89,7 +89,7 @@ Status: Measured on a spike. To redo on the real app (lot L0 for the skeleton, l
 ## Release pipeline
 Status: Decided (A8), Recommended (details). The workflow files are written at lot L0.
 1. A tag `vX.Y.Z` triggers a GitHub Actions workflow. Build, signing and release are done there only.
-2. `./gradlew assembleRelease --no-build-cache`, with Gradle signing: a `signingConfig` reads the keystore, passwords and alias from environment variables and exists only when they are present. Without the secrets (including the F-Droid build) the APK stays unsigned.
+2. `./gradlew assembleRelease --no-build-cache`, with Gradle signing: a `signingConfig` reads the keystore, passwords and alias from environment variables and exists only when they are present. Without the secrets (including the F-Droid build) the APK stays unsigned, unless a developer asks for the debug key (`BUILD-10`).
 3. The keystore, passwords and alias are GitHub secrets. They are never committed. Pull requests get no secrets and the workflow never uses `pull_request_target`.
 4. The SHA-256 fingerprint of the signing certificate is printed in the job summary. The signed APK is published as an asset of the GitHub release (the target of `Binaries:` in the F-Droid metadata).
 5. A reproducibility job runs on a tag (and on demand), never on pull requests. It runs a real `fdroid build` (fdroidserver, with a local copy of the `fdroiddata` recipe) and compares the result with the signed APK of the release using `apksigcopier`. A second `assembleRelease` would add nothing over the release job.

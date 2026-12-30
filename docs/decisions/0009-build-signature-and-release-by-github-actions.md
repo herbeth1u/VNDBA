@@ -1,7 +1,7 @@
 # ADR 0009: Build, signature and release by GitHub Actions
 
 Purpose: record who builds, signs and publishes a release, and how the release stays reproducible for F-Droid.
-Status: Accepted
+Status: Accepted. Amended 2026-12-30 (the debug key for a local release build)
 Date: 2026-12-14
 
 ## Context
@@ -13,6 +13,7 @@ Date: 2026-12-14
 Status: Decided (who does what); Recommended (details). The workflow files are written at lot L0.
 - A tag `vX.Y.Z` triggers a GitHub Actions workflow. Build, signing and release are done there only. There is no local release build (`BUILD-10`).
 - The command is `./gradlew assembleRelease --no-build-cache`. A `signingConfig` reads the keystore, passwords and alias from environment variables and exists only when they are present. Without them (including the F-Droid build) the APK stays unsigned.
+- A local release build can be signed with the debug key, so that it can be installed: `vndba.debugSignedRelease=true` in the `gradle.properties` of the user (`BUILD-10`). CI refuses the property, an architecture test keeps it out of the repository, and the release key wins when both are there. Added by the owner on 2026-12-30, in the review of the pull request 228.
 - The keystore, its passwords and its alias are GitHub secrets. Pull requests receive no secrets and the workflow never uses `pull_request_target` (`SEC-9`).
 - The SHA-256 fingerprint of the signing certificate is printed in the job summary. The signed APK is published as an asset of the GitHub release, the target of `Binaries:` in the F-Droid metadata.
 - Release builds are reproducible: `dependenciesInfo { includeInApk = false; includeInBundle = false }`, `vcsInfo.include = false`, R8 defaults, `--no-build-cache` (`BUILD-9`). One universal APK, no ABI splits (`BUILD-11`).
@@ -24,6 +25,7 @@ Status: Decided (who does what); Recommended (details). The workflow files are w
 | Alternative | Why it was not retained |
 |---|---|
 | Local release build and manual upload | Decided: no local release build (`BUILD-10`) |
+| The debug key by default outside CI | F-Droid builds outside this CI and needs an unsigned APK, named `app-release-unsigned.apk` |
 | Reuse the earlier signing certificate | Abandoned (signing path B with a new keystore) |
 | F-Droid signs with its own key | Signing path B was chosen: the developer signs and F-Droid copies the signature onto its reproducible build |
 | A second `assembleRelease` as the reproducibility check | Adds nothing over the release job. A real `fdroid build` tests the F-Droid path |

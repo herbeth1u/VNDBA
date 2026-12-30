@@ -10,7 +10,7 @@ The decisions are in [ADR 0009](../decisions/0009-build-signature-and-release-by
 |---|---|---|
 | REL-1 | A release is made by pushing a tag `vX.Y.Z` on a commit of `v5` (or of `main` once it exists at 5.0.0). Build, signing and publication are done by GitHub Actions only. There is no local release build (`BUILD-10`). | Decided |
 | REL-2 | The tag equals `versionName`, and `versionCode = major * 10000 + minor * 100 + patch`. Both are literals in `defaultConfig` of `app/build.gradle.kts`, and nowhere else (`BUILD-7`, `BUILD-8`). | Decided (formula); Recommended (the check) |
-| REL-3 | The release build runs `./gradlew assembleRelease --no-build-cache`. Signing is done by Gradle through a `signingConfig` that reads environment variables and exists only when they are present. | Decided |
+| REL-3 | The release build runs `./gradlew assembleRelease --no-build-cache`. Signing is done by Gradle through a `signingConfig` that reads environment variables and exists only when they are present. Without them the APK is unsigned, except on a machine that sets `vndba.debugSignedRelease` (`BUILD-10`). | Decided |
 | REL-4 | The keystore, its passwords and its alias are GitHub secrets. They are never committed, never printed, and never available to pull requests. The workflow never uses `pull_request_target` (`SEC-9`). | Decided |
 | REL-5 | The SHA-256 fingerprint of the signing certificate is printed in the job summary. The signed APK is a release asset (the target of `Binaries:`). | Decided |
 | REL-6 | A reproducibility job runs on a tag and on demand, never on pull requests. It runs a real `fdroid build` with a local copy of the `fdroiddata` recipe, then compares the result with the signed APK of the release using `apksigcopier`. | Decided |
