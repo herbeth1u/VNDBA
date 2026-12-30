@@ -103,14 +103,14 @@ class LoginViewModelTest : KoinTest {
     fun theStateFollowsTheSession() =
         runTest(UnconfinedTestDispatcher()) {
             val viewModel = collectedViewModel()
-            assertEquals(LoginUiState.Loading, viewModel.uiState.value)
+            assertEquals(LOADING, viewModel.uiState.value)
 
             session.value = Session.NotConnected
-            assertEquals(LoginUiState.Loading.copy(status = LoginStatus.NotConnected), viewModel.uiState.value)
+            assertEquals(LOADING.copy(status = LoginStatus.NotConnected), viewModel.uiState.value)
 
             val readOnly = ACCOUNT.copy(permissions = Permissions(listRead = true, listWrite = false))
             val connected =
-                LoginUiState.Loading.copy(
+                LOADING.copy(
                     status = LoginStatus.Connected,
                     username = "alice",
                     userId = "u1",
@@ -327,3 +327,5 @@ private fun LoginViewModel.type(text: String) {
     token.value.setTextAndPlaceCursorAtEnd(text)
     Snapshot.sendApplyNotifications()
 }
+
+private val LOADING = LoginUiState.loading(RemoteConfig.Default.tokenPageUrl)

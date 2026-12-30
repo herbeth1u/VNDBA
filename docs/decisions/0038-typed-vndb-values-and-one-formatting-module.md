@@ -38,5 +38,4 @@ Status: Decided, by the merge of the pull request 226, for the choices of the ar
 - Rules created with this record: `ARCH-DATA-18` in [data layer](../architecture/data-layer.md), `ARCH-STATE-24` in [state and ViewModels](../architecture/state-and-viewmodels.md) and `UI-14` in [UI principles](../product/ui-principles.md). `ARCH-STATE-11`, `ARCH-STATE-13` and `ARCH-MOD-7` are completed.
 
 ## Open points
-- Four files written before this record still use types of `:data`: `AppUiState.kt`, `LoginUiState.kt`, `PreferencesScreen.kt` and `PreferencesUiState.kt`. Test 25 names them as exceptions. When are they converted? To decide by the owner.
 - `:data:vndetails` still returns other raw codes, such as the development status, the relation, the role, the medium and the voicing. Lot L9 shows them first: does it type them?

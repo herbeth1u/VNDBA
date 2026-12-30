@@ -355,10 +355,10 @@ private fun LoginFailure.textRes(): Int =
         LoginFailure.LogOutFailed -> R.string.login_failure_log_out
     }
 
-private val PreviewNotConnected = LoginUiState.Loading.copy(status = LoginStatus.NotConnected)
+private val PreviewNotConnected = LoginUiState.loading(tokenPageUrl = "").copy(status = LoginStatus.NotConnected)
 
 private val PreviewConnected =
-    LoginUiState.Loading.copy(
+    LoginUiState.loading(tokenPageUrl = "").copy(
         status = LoginStatus.Connected,
         username = "alice",
         userId = "u1",

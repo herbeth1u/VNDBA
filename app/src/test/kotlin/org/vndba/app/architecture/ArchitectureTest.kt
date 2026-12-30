@@ -231,10 +231,6 @@ class ArchitectureTest {
     fun theUiHasItsOwnTypes() {
         assertFound("UI file", ArchitectureRules.uiFilesOf(scope).size)
         assertNone(ArchitectureRules.dataTypesInTheUi(scope))
-        val known = ArchitectureRules.dataTypesInTheUi(scope, allowedFiles = emptySet()).map { it.replace('\\', '/') }
-        for (file in ArchitectureRules.uiFilesWithDataTypes) {
-            assertTrue("$file no longer needs its exception, remove it", known.any { "$file:" in it })
-        }
     }
 
     // Test 26 (ARCH-STATE-11, ARCH-STATE-13)

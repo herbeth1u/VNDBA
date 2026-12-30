@@ -1,12 +1,5 @@
 package org.vndba.feature.preferences
 
-import org.vndba.data.preferences.model.Consent
-import org.vndba.data.preferences.model.SexualLevel
-import org.vndba.data.preferences.model.SpoilerLevel
-import org.vndba.data.preferences.model.ThemeMode
-import org.vndba.data.preferences.model.TitlesLanguage
-import org.vndba.data.preferences.model.UserPreferences
-import org.vndba.data.preferences.model.ViolenceLevel
 import org.vndba.domain.designsystem.message.MessageUiState
 import org.vndba.domain.designsystem.message.UiText
 
@@ -19,29 +12,16 @@ data class PreferencesUiState(
 
 /** The stored value of each control. */
 data class PreferencesChoices(
-    val themeMode: ThemeMode,
+    val themeMode: ThemeOption,
     val dynamicColors: Boolean,
-    val titlesLanguage: TitlesLanguage,
-    val spoilerLevel: SpoilerLevel,
+    val titlesLanguage: TitlesOption,
+    val spoilerLevel: SpoilerOption,
     val spoilIfFinished: Boolean,
-    val sexualLevel: SexualLevel,
-    val violenceLevel: ViolenceLevel,
+    val sexualLevel: SexualOption,
+    val violenceLevel: ViolenceOption,
     val resetFiltersAtStartup: Boolean,
     val sendCrashReports: Boolean,
 )
-
-internal fun UserPreferences.toChoices(): PreferencesChoices =
-    PreferencesChoices(
-        themeMode = themeMode,
-        dynamicColors = dynamicColors,
-        titlesLanguage = titlesLanguage,
-        spoilerLevel = spoilerLevel,
-        spoilIfFinished = spoilIfFinished,
-        sexualLevel = sexualLevel,
-        violenceLevel = violenceLevel,
-        resetFiltersAtStartup = resetFiltersAtStartup,
-        sendCrashReports = crashReports == Consent.Granted,
-    )
 
 /** The one-shot messages of the screen (ARCH-STATE-8). */
 sealed interface PreferencesMessageUiState : MessageUiState {
@@ -51,10 +31,22 @@ sealed interface PreferencesMessageUiState : MessageUiState {
     }
 }
 
+// The entries of each enum are in the order of the labels of its control.
+
+enum class ThemeOption { System, Light, Dark }
+
+enum class TitlesOption { Romanized, Original }
+
+enum class SpoilerOption { Hide, Minor, All }
+
+enum class SexualOption { Safe, Suggestive, Explicit }
+
+enum class ViolenceOption { Safe, Violent, Brutal }
+
 /** One change made by the user. */
 sealed interface PreferenceChange {
     data class Theme(
-        val mode: ThemeMode,
+        val mode: ThemeOption,
     ) : PreferenceChange
 
     data class DynamicColors(
@@ -62,11 +54,11 @@ sealed interface PreferenceChange {
     ) : PreferenceChange
 
     data class Titles(
-        val language: TitlesLanguage,
+        val language: TitlesOption,
     ) : PreferenceChange
 
     data class Spoilers(
-        val level: SpoilerLevel,
+        val level: SpoilerOption,
     ) : PreferenceChange
 
     data class SpoilIfFinished(
@@ -74,11 +66,11 @@ sealed interface PreferenceChange {
     ) : PreferenceChange
 
     data class Sexual(
-        val level: SexualLevel,
+        val level: SexualOption,
     ) : PreferenceChange
 
     data class Violence(
-        val level: ViolenceLevel,
+        val level: ViolenceOption,
     ) : PreferenceChange
 
     data class ResetFilters(

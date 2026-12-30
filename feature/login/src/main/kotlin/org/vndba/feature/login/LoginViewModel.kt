@@ -71,7 +71,7 @@ class LoginViewModel(
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                initialValue = LoginUiState.Loading,
+                initialValue = LoginUiState.loading(RemoteConfig.Default.tokenPageUrl),
             )
 
     init {

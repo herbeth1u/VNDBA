@@ -26,12 +26,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
 import org.vndba.core.ui.components.LoadingBar
-import org.vndba.data.preferences.model.SexualLevel
-import org.vndba.data.preferences.model.SpoilerLevel
-import org.vndba.data.preferences.model.ThemeMode
-import org.vndba.data.preferences.model.TitlesLanguage
-import org.vndba.data.preferences.model.UserPreferences
-import org.vndba.data.preferences.model.ViolenceLevel
 import org.vndba.domain.designsystem.components.AppTopBar
 import org.vndba.domain.designsystem.message.MessageEffect
 import org.vndba.domain.designsystem.theme.VndbaTheme
@@ -120,7 +114,7 @@ private fun AppearanceSection(
                 stringResource(R.string.preferences_theme_dark),
             ),
         selectedIndex = choices.themeMode.ordinal,
-        onSelect = { onChange(PreferenceChange.Theme(ThemeMode.entries[it])) },
+        onSelect = { onChange(PreferenceChange.Theme(ThemeOption.entries[it])) },
     )
     if (dynamicColorsAvailable) {
         SwitchPreference(
@@ -146,7 +140,7 @@ private fun TitlesSection(
                 stringResource(R.string.preferences_titles_original),
             ),
         selectedIndex = choices.titlesLanguage.ordinal,
-        onSelect = { onChange(PreferenceChange.Titles(TitlesLanguage.entries[it])) },
+        onSelect = { onChange(PreferenceChange.Titles(TitlesOption.entries[it])) },
     )
 }
 
@@ -165,7 +159,7 @@ private fun SpoilersSection(
                 stringResource(R.string.preferences_spoiler_all),
             ),
         selectedIndex = choices.spoilerLevel.ordinal,
-        onSelect = { onChange(PreferenceChange.Spoilers(SpoilerLevel.entries[it])) },
+        onSelect = { onChange(PreferenceChange.Spoilers(SpoilerOption.entries[it])) },
     )
     SwitchPreference(
         title = stringResource(R.string.preferences_spoil_if_finished),
@@ -196,7 +190,7 @@ private fun ImagesSection(
                 stringResource(R.string.preferences_sexual_explicit),
             ),
         selectedIndex = choices.sexualLevel.ordinal,
-        onSelect = { onChange(PreferenceChange.Sexual(SexualLevel.entries[it])) },
+        onSelect = { onChange(PreferenceChange.Sexual(SexualOption.entries[it])) },
     )
     LevelPreference(
         title = stringResource(R.string.preferences_violence_level),
@@ -207,7 +201,7 @@ private fun ImagesSection(
                 stringResource(R.string.preferences_violence_brutal),
             ),
         selectedIndex = choices.violenceLevel.ordinal,
-        onSelect = { onChange(PreferenceChange.Violence(ViolenceLevel.entries[it])) },
+        onSelect = { onChange(PreferenceChange.Violence(ViolenceOption.entries[it])) },
     )
 }
 
@@ -245,14 +239,26 @@ private fun PrivacySection(
     )
 }
 
-@PreviewLightDark
-@Composable
-private fun PreferencesScreenDefaults() = PreviewOf(UserPreferences.Default.toChoices())
+private val PreviewChoices =
+    PreferencesChoices(
+        themeMode = ThemeOption.System,
+        dynamicColors = true,
+        titlesLanguage = TitlesOption.Romanized,
+        spoilerLevel = SpoilerOption.Hide,
+        spoilIfFinished = false,
+        sexualLevel = SexualOption.Safe,
+        violenceLevel = ViolenceOption.Safe,
+        resetFiltersAtStartup = false,
+        sendCrashReports = false,
+    )
 
 @PreviewLightDark
 @Composable
-private fun PreferencesScreenWithoutDynamicColors() =
-    PreviewOf(UserPreferences.Default.toChoices(), dynamicColorsAvailable = false)
+private fun PreferencesScreenDefaults() = PreviewOf(PreviewChoices)
+
+@PreviewLightDark
+@Composable
+private fun PreferencesScreenWithoutDynamicColors() = PreviewOf(PreviewChoices, dynamicColorsAvailable = false)
 
 @PreviewLightDark
 @Composable
@@ -263,13 +269,13 @@ private fun PreferencesScreenLoading() = PreviewOf(choices = null)
 private fun PreferencesScreenLargeFont() =
     PreviewOf(
         PreferencesChoices(
-            themeMode = ThemeMode.Dark,
+            themeMode = ThemeOption.Dark,
             dynamicColors = true,
-            titlesLanguage = TitlesLanguage.Original,
-            spoilerLevel = SpoilerLevel.All,
+            titlesLanguage = TitlesOption.Original,
+            spoilerLevel = SpoilerOption.All,
             spoilIfFinished = true,
-            sexualLevel = SexualLevel.Explicit,
-            violenceLevel = ViolenceLevel.Brutal,
+            sexualLevel = SexualOption.Explicit,
+            violenceLevel = ViolenceOption.Brutal,
             resetFiltersAtStartup = true,
             sendCrashReports = true,
         ),

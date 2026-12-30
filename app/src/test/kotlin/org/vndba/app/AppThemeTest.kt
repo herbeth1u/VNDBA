@@ -10,17 +10,24 @@ import org.vndba.data.preferences.model.UserPreferences
 class AppThemeTest {
     @Test
     fun theThemeOfTheAppFollowsTheChoice() {
-        assertTrue(isDarkTheme(ThemeMode.System, systemInDarkTheme = true))
-        assertFalse(isDarkTheme(ThemeMode.System, systemInDarkTheme = false))
+        assertTrue(isDarkTheme(AppThemeMode.System, systemInDarkTheme = true))
+        assertFalse(isDarkTheme(AppThemeMode.System, systemInDarkTheme = false))
         for (systemInDarkTheme in listOf(true, false)) {
-            assertFalse(isDarkTheme(ThemeMode.Light, systemInDarkTheme))
-            assertTrue(isDarkTheme(ThemeMode.Dark, systemInDarkTheme))
+            assertFalse(isDarkTheme(AppThemeMode.Light, systemInDarkTheme))
+            assertTrue(isDarkTheme(AppThemeMode.Dark, systemInDarkTheme))
         }
 
-        for (mode in ThemeMode.entries) {
+        val modes =
+            mapOf(
+                ThemeMode.System to AppThemeMode.System,
+                ThemeMode.Light to AppThemeMode.Light,
+                ThemeMode.Dark to AppThemeMode.Dark,
+            )
+        assertEquals(ThemeMode.entries.toSet(), modes.keys)
+        for ((mode, expected) in modes) {
             for (dynamicColors in listOf(true, false)) {
                 val preferences = UserPreferences.Default.copy(themeMode = mode, dynamicColors = dynamicColors)
-                assertEquals(AppTheme(mode, dynamicColors), preferences.toAppTheme())
+                assertEquals(AppTheme(expected, dynamicColors), preferences.toAppTheme())
             }
         }
     }

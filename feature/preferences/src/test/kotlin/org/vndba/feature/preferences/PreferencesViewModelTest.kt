@@ -125,13 +125,13 @@ class PreferencesViewModelTest : KoinTest {
 
             val choices =
                 PreferencesChoices(
-                    themeMode = ThemeMode.Dark,
+                    themeMode = ThemeOption.Dark,
                     dynamicColors = false,
-                    titlesLanguage = TitlesLanguage.Original,
-                    spoilerLevel = SpoilerLevel.Minor,
+                    titlesLanguage = TitlesOption.Original,
+                    spoilerLevel = SpoilerOption.Minor,
                     spoilIfFinished = true,
-                    sexualLevel = SexualLevel.Suggestive,
-                    violenceLevel = ViolenceLevel.Brutal,
+                    sexualLevel = SexualOption.Suggestive,
+                    violenceLevel = ViolenceOption.Brutal,
                     resetFiltersAtStartup = true,
                     sendCrashReports = false,
                 )
@@ -178,13 +178,13 @@ class PreferencesViewModelTest : KoinTest {
             stored.value = UserPreferences.Default
             val viewModel = collectedViewModel()
 
-            viewModel.onChange(PreferenceChange.Theme(ThemeMode.Dark))
+            viewModel.onChange(PreferenceChange.Theme(ThemeOption.Dark))
             viewModel.onChange(PreferenceChange.DynamicColors(false))
-            viewModel.onChange(PreferenceChange.Titles(TitlesLanguage.Original))
-            viewModel.onChange(PreferenceChange.Spoilers(SpoilerLevel.All))
+            viewModel.onChange(PreferenceChange.Titles(TitlesOption.Original))
+            viewModel.onChange(PreferenceChange.Spoilers(SpoilerOption.All))
             viewModel.onChange(PreferenceChange.SpoilIfFinished(true))
-            viewModel.onChange(PreferenceChange.Sexual(SexualLevel.Suggestive))
-            viewModel.onChange(PreferenceChange.Violence(ViolenceLevel.Violent))
+            viewModel.onChange(PreferenceChange.Sexual(SexualOption.Suggestive))
+            viewModel.onChange(PreferenceChange.Violence(ViolenceOption.Violent))
             viewModel.onChange(PreferenceChange.ResetFilters(true))
 
             coVerify(exactly = 1) {
@@ -202,6 +202,52 @@ class PreferencesViewModelTest : KoinTest {
         }
 
     @Test
+    fun everyChoiceIsConvertedBothWays() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = collectedViewModel()
+
+            ThemeMode.entries.forEach { value ->
+                stored.value = UserPreferences.Default.copy(themeMode = value)
+                val option = checkNotNull(viewModel.uiState.value.choices).themeMode
+                assertEquals(value.name, option.name)
+                viewModel.onChange(PreferenceChange.Theme(option))
+                coVerify(exactly = 1) { repository.setThemeMode(value) }
+            }
+
+            TitlesLanguage.entries.forEach { value ->
+                stored.value = UserPreferences.Default.copy(titlesLanguage = value)
+                val option = checkNotNull(viewModel.uiState.value.choices).titlesLanguage
+                assertEquals(value.name, option.name)
+                viewModel.onChange(PreferenceChange.Titles(option))
+                coVerify(exactly = 1) { repository.setTitlesLanguage(value) }
+            }
+
+            SpoilerLevel.entries.forEach { value ->
+                stored.value = UserPreferences.Default.copy(spoilerLevel = value)
+                val option = checkNotNull(viewModel.uiState.value.choices).spoilerLevel
+                assertEquals(value.name, option.name)
+                viewModel.onChange(PreferenceChange.Spoilers(option))
+                coVerify(exactly = 1) { repository.setSpoilerLevel(value) }
+            }
+
+            SexualLevel.entries.forEach { value ->
+                stored.value = UserPreferences.Default.copy(sexualLevel = value)
+                val option = checkNotNull(viewModel.uiState.value.choices).sexualLevel
+                assertEquals(value.name, option.name)
+                viewModel.onChange(PreferenceChange.Sexual(option))
+                coVerify(exactly = 1) { repository.setSexualLevel(value) }
+            }
+
+            ViolenceLevel.entries.forEach { value ->
+                stored.value = UserPreferences.Default.copy(violenceLevel = value)
+                val option = checkNotNull(viewModel.uiState.value.choices).violenceLevel
+                assertEquals(value.name, option.name)
+                viewModel.onChange(PreferenceChange.Violence(option))
+                coVerify(exactly = 1) { repository.setViolenceLevel(value) }
+            }
+        }
+
+    @Test
     fun theChangesAreSavedInTheOrderOfTheTaps() =
         runTest(UnconfinedTestDispatcher()) {
             stored.value = UserPreferences.Default
@@ -209,8 +255,8 @@ class PreferencesViewModelTest : KoinTest {
             coEvery { repository.setThemeMode(ThemeMode.Dark) } coAnswers { firstWrite.await() }
             val viewModel = collectedViewModel()
 
-            viewModel.onChange(PreferenceChange.Theme(ThemeMode.Dark))
-            viewModel.onChange(PreferenceChange.Theme(ThemeMode.Light))
+            viewModel.onChange(PreferenceChange.Theme(ThemeOption.Dark))
+            viewModel.onChange(PreferenceChange.Theme(ThemeOption.Light))
             coVerify(exactly = 1) { repository.setThemeMode(any()) }
             coVerify(exactly = 1) { repository.setThemeMode(ThemeMode.Dark) }
 
@@ -231,7 +277,7 @@ class PreferencesViewModelTest : KoinTest {
             val viewModel = collectedViewModel()
             val store = ViewModelStore().apply { put("preferences", viewModel) }
 
-            viewModel.onChange(PreferenceChange.Theme(ThemeMode.Dark))
+            viewModel.onChange(PreferenceChange.Theme(ThemeOption.Dark))
             store.clear()
             assertFalse(ended)
             write.complete(Unit)
@@ -249,7 +295,7 @@ class PreferencesViewModelTest : KoinTest {
             val viewModel = collectedViewModel()
             val before = viewModel.uiState.value.choices
 
-            viewModel.onChange(PreferenceChange.Theme(ThemeMode.Dark))
+            viewModel.onChange(PreferenceChange.Theme(ThemeOption.Dark))
             assertEquals(stateOf(before, PreferencesMessageUiState.SaveFailed), viewModel.uiState.value)
             assertEquals(listOf<Throwable>(failure), errorReporter.captured)
 
@@ -261,7 +307,7 @@ class PreferencesViewModelTest : KoinTest {
             assertNull(viewModel.uiState.value.message)
 
             coEvery { repository.setThemeMode(any()) } throws ExpectedTestFailure()
-            viewModel.onChange(PreferenceChange.Theme(ThemeMode.Dark))
+            viewModel.onChange(PreferenceChange.Theme(ThemeOption.Dark))
             assertEquals(PreferencesMessageUiState.SaveFailed, viewModel.uiState.value.message)
             assertEquals(listOf<Throwable>(failure), errorReporter.captured)
         }
