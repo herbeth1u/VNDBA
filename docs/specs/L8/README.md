@@ -21,7 +21,7 @@ Out:
 - The content of Tags, Relations, Characters, Releases and Staff, and the formatted description: lot L9.
 - The edit of an entry: lot L10. This lot writes nothing to VNDB.
 - The results of the search, which reuse the card and the names: lot L11.
-- The state of the development of a visual novel (`devstatus`): not planned in any lot.
+- The state of the development of a visual novel (`devstatus`) on a screen: not planned in any lot. Step 5 only types it.
 - The full accessibility pass: lot L16.
 - Glass on the status bar and on the panels: rejected by the owner (Q14). The field of the Search screen keeps its look: nothing scrolls behind it.
 

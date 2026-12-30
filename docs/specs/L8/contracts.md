@@ -459,6 +459,10 @@ object VndbaTheme {
 /** A string resource whose placeholders are filled by other texts, each looked up in its turn. */
 data class Composed(@param:StringRes val id: Int, val args: ImmutableList<UiText>) : UiText
 
+// Step 5
+/** The [parts], one after the other and with nothing between them. */
+data class Joined(val parts: ImmutableList<UiText>) : UiText
+
 fun UiText.asString(resources: Resources): String
 ```
 `:domain:vnformatting` (new module, `vndba.android.library`, `api` on `:domain:designsystem` and `:data:vnlist`), package `org.vndba.domain.vnformatting`. It has no composable and no Koin module, and only a ViewModel or a function that it calls uses it ([ADR 0038](../../decisions/0038-typed-vndb-values-and-one-formatting-module.md)). Its strings start with `vnformatting_`; those of the labels and of the names of the lengths come from `vnlist_label_*` and `vnlist_length_name_*`.
@@ -613,7 +617,7 @@ data class VnDetailsSummaryUi(
     val developers: UiText?,
     /** Four tiles: release date, length, votes, popularity. */
     val tiles: ImmutableList<InfoTileUi>,
-    val description: String?,
+    val description: UiText?,
     val platforms: ImmutableList<PlatformUi>,
     val languages: ImmutableList<LanguageUi>,
     val links: ImmutableList<LinkUi>,
@@ -714,7 +718,7 @@ The other files of the package, all `internal`, one per role:
 | File | Content |
 |---|---|
 | `VnDetailsPresentation.kt` | the pure functions of [behaviour](behaviour.md#the-flows-of-the-viewmodel) |
-| `PlainDescription.kt` | `fun plainDescription(raw: String): String` |
+| `PlainDescription.kt` | `fun plainDescription(raw: String): UiText?` |
 | `VnDetailsHeader.kt` | the carousel, its two fades, the counter, the capsule of the tabs, the back button |
 | `VnDetailsSummary.kt` | the Summary tab |
 | `VnDetailsSkeleton.kt` | the shimmer |
@@ -849,6 +853,19 @@ val vnDetailsDomainModule: Module =
     }
 ```
 `settings.gradle.kts` gets `include(":domain:vndetails")` after the line of `:domain:vnlist`.
+
+The codes of the details, in step 5: `data/vndetails/src/main/kotlin/org/vndba/data/vndetails/model/VnDetailsCodes.kt`. Each type is a sealed interface with an enum `Known` and a data class `Unrecognised` that keeps the raw value, as `Platform` of [block 3](#3-the-types-of-vndb-supportvndbmodel), with `code` and `of(code)`.
+
+| Type | Members that use it | `Known`, with the raw value | Source |
+|---|---|---|---|
+| `DevStatus` | `VnSummary.devstatus`, `Relation.devstatus` | `Finished` 0, `InDevelopment` 1, `Cancelled` 2 | documentation of the API |
+| `RelationType` | `Relation.relation` | `Sequel` `seq`, `Prequel` `preq`, `SameSetting` `set`, `SharesCharacters` `char`, `SideStory` `side` | the five values seen (`API-PIT-9`) |
+| `StaffRole` | `StaffEntry.role` | `Scenario` `scenario`, `Director` `director`, `CharacterDesign` `chardesign`, `Artist` `art`, `Composer` `music`, `Vocals` `songs`, `Translator` `translator`, `Editor` `editor`, `QualityAssurance` `qa`, `Staff` `staff` | `GET /schema`, read on 2026-12-30 |
+| `CharacterRole` | `CharacterVn.role` | `Protagonist` `main`, `Main` `primary`, `Side` `side`, `Appears` `appears` | documentation of the API |
+| `Medium` | `ReleaseMedium.medium` | `BluRay` `blr`, `Cartridge` `mrt`, `CassetteTape` `cas`, `Cd` `cd`, `DownloadCard` `dc`, `Dvd` `dvd`, `Floppy` `flp`, `GdRom` `gdr`, `InternetDownload` `in`, `MemoryCard` `mem`, `NintendoOpticalDisc` `nod`, `Umd` `umd`, `Other` `otc` | `GET /schema`, read on 2026-12-30 |
+| `Voicing` | `VnRelease.voiced` | `NotVoiced` 1, `EroScenesOnly` 2, `PartiallyVoiced` 3, `FullyVoiced` 4 | documentation of the API |
+
+`code` is an `Int` for `DevStatus` and `Voicing`, a `String` for the others. A member that can be null stays nullable. The DTOs and the records keep the raw value, so the layout of the cache does not change (`ARCH-DATA-18`).
 
 No use case merges the details with the entry of the user: the page and the panel are two independent parts of the UI state, and the ViewModel combines them as it does for My VN list.
 
