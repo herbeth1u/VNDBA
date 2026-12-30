@@ -151,7 +151,8 @@ fun rememberFloatingPanelState(initiallyExpanded: Boolean = false): FloatingPane
  * the header and the content may use together, without [bottomInset]. The content scrolls behind [bottomInset] and ends
  * above it; under a collapsed panel, that area has the colour of the content. [summary] is the end of the header; its
  * parameter says that the header is stacked. The header gives its text colour through `LocalContentColor`, so [summary]
- * names no colour. Back collapses the panel.
+ * names no colour. [trailing] is drawn after it, at the end of the row, also when the header is stacked. Back collapses
+ * the panel.
  */
 @Suppress("LongParameterList") // The signature is the contract of lot L7.
 @Composable
@@ -162,6 +163,7 @@ fun FloatingPanel(
     bottomInset: Dp,
     summary: @Composable (isStacked: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -179,7 +181,7 @@ fun FloatingPanel(
                         .heightIn(max = maxHeight.coerceAtLeast(0.dp) + bottomInset)
                         .offset { IntOffset(x = 0, y = state.offsetPx.roundToInt()) },
             ) {
-                PanelHeader(state, title, isStacked, summary)
+                PanelHeader(state, title, isStacked, summary, trailing)
                 Box(
                     modifier =
                         Modifier
@@ -200,6 +202,7 @@ private fun PanelHeader(
     title: String,
     isStacked: Boolean,
     summary: @Composable (isStacked: Boolean) -> Unit,
+    trailing: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
@@ -230,6 +233,7 @@ private fun PanelHeader(
                 PanelTitle(title, Modifier.weight(1f))
                 summary(false)
             }
+            trailing()
         }
     }
 }
