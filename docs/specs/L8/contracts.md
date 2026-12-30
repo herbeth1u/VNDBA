@@ -103,7 +103,7 @@ enum class LengthBand {
     VeryShort, Short, Medium, Long, VeryLong;
 
     companion object {
-        /** The band of the minutes when they are known, otherwise the one of the category 1 to 5. Null for another category. */
+        /** The band of the minutes when they are above 0, otherwise the one of the category 1 to 5. Null for another category. */
         fun of(length: Int?, lengthMinutes: Int?): LengthBand?
     }
 }

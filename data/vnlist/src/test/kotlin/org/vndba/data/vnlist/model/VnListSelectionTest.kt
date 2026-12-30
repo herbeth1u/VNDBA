@@ -94,6 +94,13 @@ class VnListSelectionTest {
         val descending = order(VnListSort.Length, SortDirection.Descending)
         assertEquals(listOf(8, 3), ascending.filter { it in listOf(8, 3) })
         assertEquals(listOf(3, 8), descending.filter { it in listOf(8, 3) })
+
+        // Card 1 with 0 minutes keeps the band of its category, and comes with the unknown minutes, by id.
+        val withZero = cards.map { if (it.id.number == 1) it.copy(lengthMinutes = 0) else it }
+        for (direction in SortDirection.entries) {
+            val order = withZero.applyCriteria(fixtureCriteria(0, VnListSort.Length, direction)).numbers()
+            assertEquals("$direction", listOf(9, 1, 2, 10), order.filter { it in band3 })
+        }
     }
 
     @Test

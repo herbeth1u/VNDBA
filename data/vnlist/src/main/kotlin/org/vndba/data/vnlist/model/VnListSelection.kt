@@ -101,11 +101,15 @@ private fun <K : Comparable<K>> orderBy(
         compareNullable(ascending, key(a), key(b)).takeIf { it != 0 } ?: idAscending(a, b)
     }
 
+/** Minutes of 0 or less are not known, as in the band. */
+private val VnListCard.knownMinutes: Int?
+    get() = lengthMinutes?.takeIf { it > 0 }
+
 /** The band first, then the known minutes before the unknown ones, then the id. */
 private fun lengthOrder(ascending: Boolean): Comparator<VnListCard> =
     Comparator { a, b ->
         val byBand = compareNullable(ascending, a.lengthBand, b.lengthBand)
-        val byMinutes = if (byBand == 0) compareNullable(ascending, a.lengthMinutes, b.lengthMinutes) else byBand
+        val byMinutes = if (byBand == 0) compareNullable(ascending, a.knownMinutes, b.knownMinutes) else byBand
         byMinutes.takeIf { it != 0 } ?: idAscending(a, b)
     }
 

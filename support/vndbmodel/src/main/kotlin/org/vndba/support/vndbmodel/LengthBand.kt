@@ -20,16 +20,29 @@ enum class LengthBand {
     companion object {
         /**
          * The band of the minutes when they are known, otherwise the one of the category [length] of the API, from 1 to
-         * 5. Null without a value, and for another category.
+         * 5. Minutes of 0 or less are not known. Null without a value, and for another category.
          */
         fun of(
             length: Int?,
             lengthMinutes: Int?,
         ): LengthBand? =
             when {
-                lengthMinutes != null -> entries[LENGTH_BAND_LOWER_BOUNDS.count { lengthMinutes >= it }]
-                length != null -> entries.getOrNull(length - 1)
-                else -> null
+                lengthMinutes != null && lengthMinutes > 0 -> {
+                    entries[
+                        LENGTH_BAND_LOWER_BOUNDS.count {
+                            lengthMinutes >=
+                                it
+                        },
+                    ]
+                }
+
+                length != null -> {
+                    entries.getOrNull(length - 1)
+                }
+
+                else -> {
+                    null
+                }
             }
     }
 }
