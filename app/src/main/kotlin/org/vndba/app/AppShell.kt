@@ -57,7 +57,7 @@ fun AppShell(modifier: Modifier = Modifier) {
             entryProvider<NavKey> {
                 vnListEntries(
                     onOpenLogin = openLogin,
-                    onOpenDetails = { navigator.openDetails(VnDetailsKey(it)) },
+                    onOpenDetails = { navigator.navigateOnce(VnDetailsKey(it)) },
                 )
                 vnDetailsEntries(onBack = { navigator.goBack() }, onOpenLogin = openLogin)
                 searchEntries()

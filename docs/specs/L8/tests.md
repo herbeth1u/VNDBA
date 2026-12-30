@@ -78,7 +78,7 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `VnDetailsViewModelTest.aChangeOfTheEntryMakesNoRequest` | the same | A new entry, new labels, a new title language and new image levels change the state, and the Repository keeps one call | `L8-I6` |
 | `VnDetailsViewModelTest.theImageIsSavedAndShared` | the same | The three messages; `sharedImage` holds the address until `onImageShared()`; `onMessageShown()` clears the message | Q8 |
 | `OriginalImageTest.aFailureIsAnExpectedFailure` | `core/media/src/test/kotlin/org/vndba/core/media/OriginalImageTest.kt` | `exporting` turns an `IOException`, a `SecurityException` and an `IllegalArgumentException` into `ImageExportException`, and lets a `CancellationException` and an `IllegalStateException` pass | `ARCH-STATE-20` |
-| `AppNavigatorTest.aCardReplacesTheDetailsOnTop` | `app/src/test/kotlin/org/vndba/app/navigation/AppNavigatorTest.kt` | List, A, then `openDetails(B)`: list, B. `openDetails(B)` again changes nothing. List, A, A2, then B: list, B | `L8-I7`, `ARCH-NAV-5` |
+| `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` | `app/src/test/kotlin/org/vndba/app/navigation/AppNavigatorTest.kt` | A, A, B, B, A with `navigateOnce`: list, A, B, A. Each Back removes the last one, down to the list | `L8-I7`, `ARCH-NAV-5` |
 | `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `DownloadImageUseCase` and `ShareImageUseCase` resolve without touching the disk, and `VnDetailsViewModel` resolves with `parametersOf(VnDetailsKey(VnId(17)))`. `fakeDao.observeEntry` and `fakeDetailsDao.observeBlob` return `emptyFlow()`. In `theAppModuleVerifies`, `VnDetailsKey::class` and `Context::class` join `extraTypes` | `QUAL-2`, `PROD-7` |
 | `VnDetailsFlowTest.aCardOpensThePageAndBackReturns` (`@MinSdkTest`) | `app/src/androidTest/kotlin/org/vndba/app/VnDetailsFlowTest.kt` | See below | `L8-I1` |
 | `VnDetailsFlowTest.theHeaderFoldsAndThePullRefreshes` (`@MinSdkTest`) | the same | See below | Q9, `UI-6` |
@@ -138,7 +138,7 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 | VNDB deleted the VN while a copy exists | "Visual novel not found" | `VnDetailsViewModelTest.everyStatus` |
 | A pull during the automatic refresh | ignored, the bar stays | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` |
 | The page is left during the request | the request is cancelled, nothing is reported | `VnDetailsViewModelTest.onlyAnUnexpectedFailureIsReported` |
-| The same card tapped twice fast | one page | `AppNavigatorTest.aCardReplacesTheDetailsOnTop` |
+| The same card tapped twice fast | one page | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` |
 | A synchronisation removes the VN while its page is open | the panel says "Not in your list" | `VnListDaoTest.observeEntryFollowsOneEntry` |
 | A refresh gives fewer images while the gallery shows the last one | the gallery and the carousel go to the last image that exists; without an image, the gallery closes | none: accepted, a pager holds its page inside its count, and the gallery is composed only while `images` is not empty |
 | A logout with the page open | the page stays although its copy is erased, the panel invites to log in | `VnDetailsViewModelTest.aClearedCacheKeepsThePage` and `VnDetailsFlowTest.thePanelFollowsTheSession` |
@@ -164,7 +164,7 @@ Criteria 1, 2, 7, 8 and 12 are commands, and the criterion 13 belongs to the own
 6. The previews of [steps](steps.md#steps), steps 3 and 5, render without a cut control, and match the images of this folder: same order, same texts, same colours.
 7. `git grep -n -E "DebugShell|debugEntries|VnCardVoteUi|voteLow|onVote|red360|badgeDiameter|vnlist_label_|CUSTOM_LABEL_FIRST_ID|ds_label_" -- "*.kt" "*.xml"` finds nothing.
 8. `git grep -n "coil3" -- "*.kt"` finds lines in `core/media` only.
-9. At 700 x 900 dp and at 840 x 900 dp on API 37.2: the list stays beside the page, a tap on another card replaces the page, one Back closes it, the panel stays inside the detail pane, and the gallery covers the whole window.
+9. At 700 x 900 dp and at 840 x 900 dp on API 37.2: the list stays beside the page, a tap on another card stacks its page, one Back returns to the previous page and the next one closes it, the panel stays inside the detail pane, and the gallery covers the whole window.
 10. With the airplane mode on, a page already opened shows its text and the images already seen.
 11. M1 is in the pull request, with the unit and "emulator, indicative".
 12. `git grep -n -E "RuntimeShader|RenderEffect" -- "*.kt"` finds nothing in `core/ui` and in `domain/designsystem`, and `git grep -n "\.glass(" -- "feature/*.kt"` finds nothing: a feature uses `glassSurface` or a shared component.

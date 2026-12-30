@@ -1,7 +1,7 @@
 # ADR 0012: Navigation 3, four destinations, Material list-detail, 600 dp rule
 
 Purpose: record the navigation library, the top-level destinations, the list-detail strategy and the width threshold of the adaptive layout.
-Status: Accepted. Amended 2026-12-29 (the scaffold does not move the focus)
+Status: Accepted. Amended 2026-12-29 (the scaffold does not move the focus) and 2026-12-30 (the details are stacked)
 Date: 2026-12-14
 
 ## Context
@@ -19,7 +19,7 @@ Status: Decided; Measured on the navigation spike unless stated.
 - Two panes start at 600 dp, with `calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth` (`ARCH-NAV-7`).
 - The scaffold does not move the focus by itself: `shouldAutoFocusCurrentDestination` is `false` (`ARCH-NAV-14`, bug reported by the owner on 2026-12-29). With the default, the filter field of My VN list took the focus after a rotation, and the keyboard opened.
 - Grids size their columns from the container width (`GridCells.Adaptive`), never from the window size class (`ARCH-NAV-9`).
-- A tap on a VN card replaces a detail already on top of the stack (two panes only). A tap on a relation inside a detail pushes a new detail (`ARCH-NAV-5`).
+- The details are stacked: a tap on a VN card, or on a relation inside a detail, pushes a new detail, and Back returns to the previous one (`ARCH-NAV-5`). Amended by the owner on 2026-12-30, in the review of the pull request 228. Before: with two panes, a card replaced the detail on top. The sample detail of lot L1 already stacked, and the evidence below was measured on such a stack. The cost is accepted: with two panes, the placeholder comes back after one Back per page opened.
 - Every screen is edge-to-edge. The manifest sets `enableOnBackInvokedCallback="true"` and `resizeableActivity="true"` (`ARCH-NAV-10`).
 - A feature exposes its entries as an extension function of `EntryProviderScope<NavKey>` taking callbacks. `:app` aggregates the entries (`ARCH-NAV-11`).
 

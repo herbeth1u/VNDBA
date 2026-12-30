@@ -5,7 +5,7 @@ Status: draft, last reviewed 2026-12-29
 ## Identification
 - Needs: L7, merged. It also builds on L1 to L6 and LT, all merged. Base: `v5`.
 - Consumes: the details and their cache, the list, the session, the preferences, the remote configuration, the card and the floating panel. The table is in [contracts](contracts.md#consumes).
-- Exposes: `VnDetailsKey`, `openDetails`, `observeEntry`, `observeDetails`, `RefreshVnDetailsUseCase`, `CollapsingHeaderState`, `ZoomState`, the glass (`GlassBackdrop`, `glassSource`, `GlassStyle`, `glassSurface`), `DownloadImageUseCase`, `ShareImageUseCase`, and the shared parts of the votes, the panels, the platforms and the languages. The signatures are in [contracts](contracts.md#exposes).
+- Exposes: `VnDetailsKey`, `observeEntry`, `observeDetails`, `RefreshVnDetailsUseCase`, `CollapsingHeaderState`, `ZoomState`, the glass (`GlassBackdrop`, `glassSource`, `GlassStyle`, `glassSurface`), `DownloadImageUseCase`, `ShareImageUseCase`, and the shared parts of the votes, the panels, the platforms and the languages. The signatures are in [contracts](contracts.md#exposes).
 - Risk: medium. Three gestures share the finger: the header with the pull, the zoom with the pager of the gallery. A prototype proves them, and instrumented tests replay them.
 
 ## Scope
