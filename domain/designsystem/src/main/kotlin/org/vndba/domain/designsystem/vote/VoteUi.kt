@@ -5,7 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import org.vndba.domain.designsystem.theme.ExtendedColors
-import org.vndba.domain.designsystem.theme.LocalExtendedColors
+import org.vndba.domain.designsystem.theme.VndbaTheme
 
 /** A raw vote of VNDB is ten times what the app shows. */
 private const val RAW_PER_POINT = 10
@@ -48,7 +48,7 @@ fun voteTone(raw: Int): VoteTone =
 
 @Composable
 @ReadOnlyComposable
-fun VoteTone.color(): Color = color(LocalExtendedColors.current)
+fun VoteTone.color(): Color = color(VndbaTheme.colors)
 
 /** A vote has the colours of the labels Dropped, Stalled and Playing. */
 internal fun VoteTone.color(colors: ExtendedColors): Color =

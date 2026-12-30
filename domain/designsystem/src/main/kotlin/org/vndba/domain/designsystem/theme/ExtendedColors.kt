@@ -6,9 +6,10 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * The colour tokens that the scheme of Material 3 does not have (`UI-12`). They do not follow the dynamic colours: the
- * colour of a label has a meaning. A vote has the colours of the labels Dropped, Stalled and Playing.
+ * colour of a label has a meaning. A vote has the colours of the labels Dropped, Stalled and Playing. A composable reads
+ * them with `VndbaTheme.colors`.
  */
-internal data class ExtendedColors(
+data class ExtendedColors(
     val labelPlaying: Color,
     val labelFinished: Color,
     val labelStalled: Color,
@@ -21,7 +22,7 @@ internal data class ExtendedColors(
     val platformNintendo: Color,
     val platformMicrosoft: Color,
     val platformOther: Color,
-    /** The three colours of the gallery are read through [galleryColors]. */
+    /** The full-screen gallery has the same colours in both themes. */
     val galleryBackground: Color,
     val onGallery: Color,
     val galleryControl: Color,

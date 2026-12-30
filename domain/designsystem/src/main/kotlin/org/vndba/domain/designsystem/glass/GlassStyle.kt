@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 import org.vndba.core.ui.glass.GlassBackdrop
 import org.vndba.core.ui.glass.GlassLens
 import org.vndba.core.ui.glass.glass
-import org.vndba.domain.designsystem.theme.LocalExtendedColors
+import org.vndba.domain.designsystem.theme.VndbaTheme
 
 /** The kinds of glass elements (`UI-13`): the only place that gives a size or a tint to the glass. */
 enum class GlassStyle(
@@ -30,6 +30,6 @@ fun Modifier.glassSurface(
     glass(
         backdrop = backdrop,
         tint = container.copy(alpha = style.tintAlpha),
-        rim = LocalExtendedColors.current.glassRim,
+        rim = VndbaTheme.colors.glassRim,
         lens = style.lens,
     )
