@@ -58,12 +58,6 @@
   <string name="vnlist_group_wishlist">Wishlist</string>
   <string name="vnlist_group_votes">Votes</string>
   <string name="vnlist_group_labels">My labels</string>
-  <string name="vnlist_label_playing">Playing</string>
-  <string name="vnlist_label_finished">Finished</string>
-  <string name="vnlist_label_stalled">Stalled</string>
-  <string name="vnlist_label_dropped">Dropped</string>
-  <string name="vnlist_label_wishlist">Wishlist</string>
-  <string name="vnlist_label_blacklist">Blacklist</string>
   <string name="vnlist_any_vote">Any vote</string>
   <string name="vnlist_no_vote">No vote</string>
 
@@ -78,11 +72,6 @@
   <string name="vnlist_date_length_3">%1$s\u00A0•\u00A0Medium (10\u00A0-\u00A030\u00A0hours)</string>
   <string name="vnlist_date_length_4">%1$s\u00A0•\u00A0Long (30\u00A0-\u00A050\u00A0hours)</string>
   <string name="vnlist_date_length_5">%1$s\u00A0•\u00A0Very\u00A0long (&gt;\u00A050\u00A0hours)</string>
-  <string name="vnlist_length_name_1">Very\u00A0short</string>
-  <string name="vnlist_length_name_2">Short</string>
-  <string name="vnlist_length_name_3">Medium</string>
-  <string name="vnlist_length_name_4">Long</string>
-  <string name="vnlist_length_name_5">Very\u00A0long</string>
   <string name="vnlist_date_length_name_1">%1$s\u00A0•\u00A0Very\u00A0short</string>
   <string name="vnlist_date_length_name_2">%1$s\u00A0•\u00A0Short</string>
   <string name="vnlist_date_length_name_3">%1$s\u00A0•\u00A0Medium</string>

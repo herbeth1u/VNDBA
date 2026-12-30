@@ -25,9 +25,11 @@ import org.vndba.data.vnlist.model.voteChip
 import org.vndba.domain.designsystem.card.LabelTone
 import org.vndba.domain.designsystem.card.VnCardLabelUi
 import org.vndba.domain.designsystem.card.VnCardUi
-import org.vndba.domain.designsystem.card.VnCardVoteUi
-import org.vndba.domain.designsystem.card.VoteTone
+import org.vndba.domain.designsystem.card.builtInLabel
+import org.vndba.domain.designsystem.card.lengthName
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.vote.voteText
+import org.vndba.domain.designsystem.vote.voteUi
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import java.util.Locale
@@ -37,11 +39,7 @@ private const val HIGHEST_VOTE = 10
 /** The numbers of the vote chips of the panel, in their order. */
 internal val VoteChipNumbers: ImmutableList<Int> = (1..HIGHEST_VOTE).toImmutableList()
 
-/** Lower bounds, in raw votes, of the amber and of the green badge. */
-private const val VOTE_MEDIUM_FROM = 40
-private const val VOTE_HIGH_FROM = 70
-
-/** A raw vote and a rating of VNDB are ten times what the app shows. */
+/** A rating of VNDB is ten times what the app shows. */
 private const val RAW_PER_POINT = 10
 
 /** A term of VNDB, not translated. */
@@ -50,7 +48,10 @@ private const val TO_BE_ANNOUNCED = "TBA"
 /** The label of the fast scroller for a card without a value. */
 private const val NO_VALUE = "–"
 
-/** The texts of the length bands 1 to 5, for the wide card and for the compact one, without and with a date. */
+/**
+ * The texts of the length bands 1 to 5: for the wide card without and with a date, then for the compact one with a
+ * date. Without a date, the compact card shows [lengthName].
+ */
 private val LengthTexts =
     listOf(
         R.string.vnlist_length_1,
@@ -67,14 +68,6 @@ private val DateLengthTexts =
         R.string.vnlist_date_length_4,
         R.string.vnlist_date_length_5,
     )
-private val LengthNames =
-    listOf(
-        R.string.vnlist_length_name_1,
-        R.string.vnlist_length_name_2,
-        R.string.vnlist_length_name_3,
-        R.string.vnlist_length_name_4,
-        R.string.vnlist_length_name_5,
-    )
 private val DateLengthNames =
     listOf(
         R.string.vnlist_date_length_name_1,
@@ -87,27 +80,10 @@ private val DateLengthNames =
 /** The bubble of the fast scroller for the length bands 1 to 5. */
 private val LengthIndexLabels = listOf("< 2 h", "2 - 10 h", "10 - 30 h", "30 - 50 h", "> 50 h")
 
-/** The labels 1 to 6, which are the same for every user (`API-PIT-26`). */
-private val BuiltInLabels: Map<Int, VnCardLabelUi> =
-    listOf(
-        builtIn(VnListStatus.Playing.labelId, R.string.vnlist_label_playing, LabelTone.Playing),
-        builtIn(VnListStatus.Finished.labelId, R.string.vnlist_label_finished, LabelTone.Finished),
-        builtIn(VnListStatus.Stalled.labelId, R.string.vnlist_label_stalled, LabelTone.Stalled),
-        builtIn(VnListStatus.Dropped.labelId, R.string.vnlist_label_dropped, LabelTone.Dropped),
-        builtIn(WishlistGroup.Wishlist.labelId, R.string.vnlist_label_wishlist, LabelTone.Wishlist),
-        builtIn(WishlistGroup.Blacklist.labelId, R.string.vnlist_label_blacklist, LabelTone.Neutral),
-    ).associateBy { it.id }
-
-private fun builtIn(
-    id: Int,
-    textId: Int,
-    tone: LabelTone,
-) = VnCardLabelUi(id, UiText.Resource(textId), tone)
-
 /** The label of a chip of the panel, the same as on a card. */
-internal fun VnListStatus.label(): VnCardLabelUi = BuiltInLabels.getValue(labelId)
+internal fun VnListStatus.label(): VnCardLabelUi = checkNotNull(builtInLabel(labelId))
 
-internal fun WishlistGroup.label(): VnCardLabelUi = BuiltInLabels.getValue(labelId)
+internal fun WishlistGroup.label(): VnCardLabelUi = checkNotNull(builtInLabel(labelId))
 
 /** The cards with their texts, which depend neither on the selection nor on the typed text. */
 internal class PreparedList(
@@ -200,11 +176,11 @@ internal fun cardUi(
     return VnCardUi(
         id = card.id.toString(),
         title = if (preferences.titlesLanguage == TitlesLanguage.Original) titles.original else titles.romanized,
-        info = infoText(date, card.lengthBand, DateLengthTexts, LengthTexts),
-        compactInfo = infoText(date, card.lengthBand, DateLengthNames, LengthNames),
+        info = infoText(date, card.lengthBand, DateLengthTexts) { UiText.Resource(LengthTexts[it - 1]) },
+        compactInfo = infoText(date, card.lengthBand, DateLengthNames, ::lengthName),
         coverUrl = image?.thumbnail,
         isCoverBlurred = image != null && preferences.blursImage(image.sexual, image.violence),
-        vote = card.vote?.let { VnCardVoteUi(voteText(it), voteTone(it)) },
+        vote = card.vote?.let(::voteUi),
         labels = labels.toImmutableList(),
         compactLabels = labels.filter { it.id < CUSTOM_LABEL_MIN_ID }.toImmutableList(),
     )
@@ -216,7 +192,7 @@ private fun labelUi(
     names: Map<Int, String>,
 ): VnCardLabelUi? =
     if (id < CUSTOM_LABEL_MIN_ID) {
-        BuiltInLabels[id]
+        builtInLabel(id)
     } else {
         names[id]?.let { VnCardLabelUi(id, UiText.Plain(it), LabelTone.Neutral) }
     }
@@ -235,27 +211,12 @@ private fun infoText(
     date: String?,
     band: Int?,
     datedTexts: List<Int>,
-    texts: List<Int>,
-): UiText? {
-    val index = band?.minus(1)
-    return when {
-        index == null -> date?.let(UiText::Plain)
-        date == null -> UiText.Resource(texts[index])
-        else -> UiText.Resource(datedTexts[index], persistentListOf(date))
-    }
-}
-
-/** 100 gives "10" and 87 gives "8.7". */
-internal fun voteText(raw: Int): String {
-    val decimal = raw % RAW_PER_POINT
-    return if (decimal == 0) "${raw / RAW_PER_POINT}" else "${raw / RAW_PER_POINT}.$decimal"
-}
-
-private fun voteTone(raw: Int): VoteTone =
+    lengthText: (Int) -> UiText?,
+): UiText? =
     when {
-        raw < VOTE_MEDIUM_FROM -> VoteTone.Low
-        raw < VOTE_HIGH_FROM -> VoteTone.Medium
-        else -> VoteTone.High
+        band == null -> date?.let(UiText::Plain)
+        date == null -> lengthText(band)
+        else -> UiText.Resource(datedTexts[band - 1], persistentListOf(date))
     }
 
 /** What the bubble of the fast scroller shows for [card] while the list has the order [sort]. */

@@ -28,11 +28,3 @@ internal fun LabelTone.color(
         LabelTone.Wishlist -> colors.labelWishlist
         LabelTone.Neutral -> neutral
     }
-
-/** The background of the vote badge. */
-internal fun VoteTone.color(colors: ExtendedColors): Color =
-    when (this) {
-        VoteTone.Low -> colors.voteLow
-        VoteTone.Medium -> colors.voteMedium
-        VoteTone.High -> colors.voteHigh
-    }

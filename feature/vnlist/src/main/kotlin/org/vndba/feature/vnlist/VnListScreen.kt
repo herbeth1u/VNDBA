@@ -29,8 +29,6 @@ import org.vndba.data.vnlist.model.WishlistGroup
 import org.vndba.domain.designsystem.card.LabelTone
 import org.vndba.domain.designsystem.card.VnCardLabelUi
 import org.vndba.domain.designsystem.card.VnCardUi
-import org.vndba.domain.designsystem.card.VnCardVoteUi
-import org.vndba.domain.designsystem.card.VoteTone
 import org.vndba.domain.designsystem.components.AppTopBar
 import org.vndba.domain.designsystem.icons.AppIcon
 import org.vndba.domain.designsystem.message.UiText
@@ -40,6 +38,8 @@ import org.vndba.domain.designsystem.state.ErrorState
 import org.vndba.domain.designsystem.state.OfflineState
 import org.vndba.domain.designsystem.state.StateAction
 import org.vndba.domain.designsystem.theme.VndbaTheme
+import org.vndba.domain.designsystem.vote.VoteUi
+import org.vndba.domain.designsystem.vote.voteUi
 
 private val BannerPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
@@ -221,7 +221,7 @@ private fun previewCard(
     id: Int,
     title: String,
     year: String,
-    vote: VnCardVoteUi?,
+    vote: VoteUi?,
     vararg labels: VnCardLabelUi,
 ) = VnCardUi(
     id = "v$id",
@@ -239,12 +239,12 @@ private fun previewCustomLabel(name: String) = VnCardLabelUi(id = 12, UiText.Pla
 
 private val previewCards =
     persistentListOf(
-        previewCard(id = 4, "CLANNAD", "2004", VnCardVoteUi("8.7", VoteTone.High), VnListStatus.Finished.label()),
+        previewCard(id = 4, "CLANNAD", "2004", voteUi(raw = 87), VnListStatus.Finished.label()),
         previewCard(
             id = 7,
             "Imouto Watashi, Donna Koto Datte Dekiru yo, with a title that goes on after its second line",
             "2003",
-            VnCardVoteUi("5", VoteTone.Medium),
+            voteUi(raw = 50),
             VnListStatus.Stalled.label(),
             WishlistGroup.Wishlist.label(),
             previewCustomLabel("Wishlist-Low"),
@@ -253,7 +253,7 @@ private val previewCards =
             id = 11,
             "Nagagutsu o Haita Deco",
             "2007",
-            VnCardVoteUi("3.5", VoteTone.Low),
+            voteUi(raw = 35),
             VnListStatus.Dropped.label(),
             WishlistGroup.Blacklist.label(),
         ),
@@ -261,7 +261,7 @@ private val previewCards =
             id = 2002,
             "Steins;Gate",
             "2009",
-            VnCardVoteUi("10", VoteTone.High),
+            voteUi(raw = 100),
             VnListStatus.Playing.label(),
             previewCustomLabel("Favourites"),
         ),

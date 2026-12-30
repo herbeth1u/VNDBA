@@ -8,10 +8,9 @@ import org.vndba.data.vnlist.model.VnListCard
 import org.vndba.data.vnlist.model.VnListSort
 import org.vndba.domain.designsystem.card.LabelTone
 import org.vndba.domain.designsystem.card.VnCardUi
-import org.vndba.domain.designsystem.card.VnCardVoteUi
-import org.vndba.domain.designsystem.card.VoteTone
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.support.vndbmodel.Released
+import org.vndba.domain.designsystem.R as DesignR
 
 private val NAMES = mapOf(1 to "Playing", 2 to "Finished", 7 to "Voted", 12 to "Favourites")
 
@@ -35,11 +34,11 @@ class VnListPresentationTest {
         // For each band, the wide card then the compact card, each with a date and without.
         val texts =
             listOf(
-                (R.string.vnlist_date_length_1 to R.string.vnlist_length_1) to (R.string.vnlist_date_length_name_1 to R.string.vnlist_length_name_1),
-                (R.string.vnlist_date_length_2 to R.string.vnlist_length_2) to (R.string.vnlist_date_length_name_2 to R.string.vnlist_length_name_2),
-                (R.string.vnlist_date_length_3 to R.string.vnlist_length_3) to (R.string.vnlist_date_length_name_3 to R.string.vnlist_length_name_3),
-                (R.string.vnlist_date_length_4 to R.string.vnlist_length_4) to (R.string.vnlist_date_length_name_4 to R.string.vnlist_length_name_4),
-                (R.string.vnlist_date_length_5 to R.string.vnlist_length_5) to (R.string.vnlist_date_length_name_5 to R.string.vnlist_length_name_5),
+                (R.string.vnlist_date_length_1 to R.string.vnlist_length_1) to (R.string.vnlist_date_length_name_1 to DesignR.string.ds_length_name_1),
+                (R.string.vnlist_date_length_2 to R.string.vnlist_length_2) to (R.string.vnlist_date_length_name_2 to DesignR.string.ds_length_name_2),
+                (R.string.vnlist_date_length_3 to R.string.vnlist_length_3) to (R.string.vnlist_date_length_name_3 to DesignR.string.ds_length_name_3),
+                (R.string.vnlist_date_length_4 to R.string.vnlist_length_4) to (R.string.vnlist_date_length_name_4 to DesignR.string.ds_length_name_4),
+                (R.string.vnlist_date_length_5 to R.string.vnlist_length_5) to (R.string.vnlist_date_length_name_5 to DesignR.string.ds_length_name_5),
             )
         for ((released, date) in dates) {
             val withoutLength = ui(listCard(id = 1, released = released))
@@ -56,29 +55,14 @@ class VnListPresentationTest {
     }
 
     @Test
-    fun theVoteAndItsColour() {
-        val expected =
-            mapOf(
-                null to null,
-                10 to VnCardVoteUi("1", VoteTone.Low),
-                39 to VnCardVoteUi("3.9", VoteTone.Low),
-                40 to VnCardVoteUi("4", VoteTone.Medium),
-                69 to VnCardVoteUi("6.9", VoteTone.Medium),
-                70 to VnCardVoteUi("7", VoteTone.High),
-                100 to VnCardVoteUi("10", VoteTone.High),
-            )
-        for ((vote, badge) in expected) assertEquals("$vote", badge, ui(listCard(id = 1, vote = vote)).vote)
-    }
-
-    @Test
     fun theChipsOfACard() {
         val card = ui(listCard(id = 1, labelIds = listOf(12, 7, 2, 0, 5)))
         assertEquals(listOf(2, 5, 12), card.labels.map { it.id })
         assertEquals(listOf(LabelTone.Finished, LabelTone.Wishlist, LabelTone.Neutral), card.labels.map { it.tone })
         assertEquals(
             listOf(
-                UiText.Resource(R.string.vnlist_label_finished),
-                UiText.Resource(R.string.vnlist_label_wishlist),
+                UiText.Resource(DesignR.string.ds_label_finished),
+                UiText.Resource(DesignR.string.ds_label_wishlist),
                 UiText.Plain("Favourites"),
             ),
             card.labels.map { it.text },

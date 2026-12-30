@@ -3,11 +3,17 @@ package org.vndba.domain.designsystem.card
 import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.vndba.domain.designsystem.catalog.PLATFORM_CHIP_ALPHA
+import org.vndba.domain.designsystem.catalog.PlatformFamily
+import org.vndba.domain.designsystem.catalog.color
 import org.vndba.domain.designsystem.theme.DarkColors
 import org.vndba.domain.designsystem.theme.DarkExtendedColors
 import org.vndba.domain.designsystem.theme.LightColors
 import org.vndba.domain.designsystem.theme.LightExtendedColors
 import org.vndba.domain.designsystem.theme.contrast
+import org.vndba.domain.designsystem.vote.TONE_TILE_ALPHA
+import org.vndba.domain.designsystem.vote.VoteTone
+import org.vndba.domain.designsystem.vote.color
 
 class VnCardColorsTest {
     @Test
@@ -26,8 +32,16 @@ class VnCardColorsTest {
                 }
             }
             VoteTone.entries.forEach { tone ->
-                val value = contrast(colors.onVote, tone.color(colors))
-                assertTrue("badge $tone: $value", value >= MIN_TEXT_CONTRAST)
+                val color = tone.color(colors)
+                listOf(scheme.surfaceContainerHigh, scheme.surface).forEach { surface ->
+                    val value = contrast(color, color.copy(alpha = TONE_TILE_ALPHA).compositeOver(surface))
+                    assertTrue("vote $tone, dark ${colors == DarkExtendedColors}: $value", value >= MIN_LABEL_CONTRAST)
+                }
+            }
+            PlatformFamily.entries.forEach { family ->
+                val color = family.color(colors)
+                val value = contrast(color, color.copy(alpha = PLATFORM_CHIP_ALPHA).compositeOver(scheme.surface))
+                assertTrue("$family, dark ${colors == DarkExtendedColors}: $value", value >= MIN_TEXT_CONTRAST)
             }
         }
     }

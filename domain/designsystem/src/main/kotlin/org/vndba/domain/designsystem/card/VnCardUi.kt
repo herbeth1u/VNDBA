@@ -3,6 +3,7 @@ package org.vndba.domain.designsystem.card
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.vote.VoteUi
 
 /**
  * What a card shows, prepared by a ViewModel (`UI-8`). [id] is the id of VNDB, for example `v4`. Without `@Immutable`,
@@ -17,16 +18,10 @@ data class VnCardUi(
     val compactInfo: UiText?,
     val coverUrl: String?,
     val isCoverBlurred: Boolean,
-    val vote: VnCardVoteUi?,
+    val vote: VoteUi?,
     val labels: ImmutableList<VnCardLabelUi>,
     /** The labels of a compact card: [labels] without the custom ones. */
     val compactLabels: ImmutableList<VnCardLabelUi>,
-)
-
-@Immutable
-data class VnCardVoteUi(
-    val text: String,
-    val tone: VoteTone,
 )
 
 @Immutable
@@ -35,7 +30,5 @@ data class VnCardLabelUi(
     val text: UiText,
     val tone: LabelTone,
 )
-
-enum class VoteTone { Low, Medium, High }
 
 enum class LabelTone { Playing, Finished, Stalled, Dropped, Wishlist, Neutral }
