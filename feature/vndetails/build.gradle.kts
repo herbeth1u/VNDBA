@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.domain.descriptionparser)
     implementation(projects.domain.designsystem)
     implementation(projects.domain.vndetails)
     implementation(projects.domain.vnformatting)

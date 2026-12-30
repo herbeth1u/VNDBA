@@ -6,6 +6,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockkClass
 import io.mockk.runs
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -471,6 +472,19 @@ class VnDetailsViewModelTest : KoinTest {
                 preferences.value = preferences.value.copy(sexualLevel = level)
             }
             assertRequests(1)
+        }
+
+    /** The parser of the ViewModel is the real one. */
+    @Test
+    fun theDescriptionIsParsed() =
+        runTest(UnconfinedTestDispatcher()) {
+            val summary = details.summary.copy(description = "[b]a[/b] [spoiler]secret[/spoiler]")
+            database.value = Copy(details.copy(summary = summary))
+            val viewModel = collectedViewModel()
+
+            val parts = persistentListOf(UiText.Plain("a "), UiText.Resource(R.string.vndetails_spoiler))
+            val shown = viewModel.uiState.value.summary
+            assertEquals(UiText.Joined(parts), shown?.description)
         }
 
     @Test

@@ -388,7 +388,7 @@ The images: the cover when `image?.url` is not null, then each screenshot whose 
 | Length | with `lengthMinutes` above 0: "45m" below 60 minutes, "2h" for a whole number of hours, "78h 14m" otherwise, and the label `summary.lengthBand.nameText()`. Without minutes above 0: the name of the category is the value, and the label is "Length". Neither, or a category outside 1 to 5: "Unknown" and "Length" |
 | Votes | `hundredths = (rating * 10).roundToInt()`, shown as "8.73" (`%.2f`, `Locale.ENGLISH`). The tone is `voteTone(hundredths / 10)`, an integer division, and the fraction `rating / 100` held between 0 and 1. The label is the plural `vndetails_votes` with `formatInteger(votecount ?: 0)`. Without a rating: "–", without a level |
 | Popularity | `percent = min(100, votecount / 150.0)`, null counting as 0. The text is "0%" for 0, "<1%" below 1, `percent.roundToInt()` and "%" otherwise. With the rounded number: tone `Medium` from 1 to 9, `High` from 10. Below 1, no tone. The fraction is `percent / 100` |
-| Description | `plainDescription(description)`. Null when it is null or when the function gives null |
+| Description | the [parts](#the-plain-description) of the description: a `Text` is a `UiText.Plain`, a `Spoiler` is the resource `vndetails_spoiler`, and several parts are a `UiText.Joined`. Null without a part |
 | Links | the entries whose address starts with `https://` or `http://`, in any case, in the order of VNDB. The text is `label`, or `name`, or the host of the address, the first that is not blank. When the same text comes back, the second is followed by " 2", the third by " 3" |
 
 An item of these lists that is blank is left out. Every text is prepared in `pageOf`, never in a composable (`ARCH-STATE-11`). The words, the units and the signs of this table are string resources (`UI-14`); "TBA" is the one of `:domain:vnformatting`. The platforms and the languages come from `toUi` of the same module.
@@ -405,11 +405,11 @@ The first tile shows the development status when `devstatus` is `InDevelopment` 
 The tile has no level and keeps the neutral colours in every case.
 
 ### The plain description
-Lot L9 replaces this function by the parser of lot LP.
+`ParseDescriptionUseCase` of `:domain:descriptionparser` removes the tags. Lot LP extends it, so that it keeps the formatting.
 ```
 TAG = Regex("""\[(/?)(b|i|u|s|url|spoiler|quote|raw|code)]|\[url=[^\]]*]""", IGNORE_CASE)
 
-plainDescription(raw):
+parse(raw):
     out = StringBuilder(); spoilers = 0; verbatim: String? = null; position = 0
     for each match m of TAG in raw:
         if (spoilers == 0) out += raw[position until m.start]
@@ -423,10 +423,8 @@ plainDescription(raw):
             otherwise -> the tag is removed
     if (spoilers == 0) out += raw[position until the end]
     replace every run of 3 or more line breaks by 2, then trim
-    if (out is empty) return null
-    if (HIDDEN is not in out) return UiText.Plain(out)
-    return UiText.Joined(the pieces of out between the HIDDEN, each as UiText.Plain, the empty ones left out,
-                         with UiText.Resource(R.string.vndetails_spoiler) in the place of each HIDDEN)
+    return the pieces of out between the HIDDEN, each as Text, the empty ones left out, with Spoiler in the place of
+           each HIDDEN
 ```
 `HIDDEN` is the character U+E000, of the private use area. It is removed from `raw` first, and `\r\n` is replaced by `\n`. The string `vndetails_spoiler` is "(spoiler)" (`UI-14`). A `[spoiler]` that is never closed hides everything to the end. Inside `[raw]` and `[code]`, VNDB interprets no tag, so the tags stay as text. Only `[url]` takes a value: a bracket that is not one of these tags stays, for example "[Edited from …]" or "[quote=name]".
 
