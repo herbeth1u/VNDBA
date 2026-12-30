@@ -4,7 +4,7 @@ Status: draft, last reviewed 2026-12-29
 
 ## Behaviour
 ### The way in
-A tap on a card of My VN list opens `VnDetailsKey`. Below 600 dp, the page covers the list and the bottom bar stays. From 600 dp, the page is the detail pane beside the list, and a tap on another card replaces it. Back closes, in this order: the gallery, the expanded panel, the page. The round back button of the page calls `onBack`; it is shown with one pane and with two.
+A tap on a card of My VN list opens `VnDetailsKey`. Below 600 dp, the page covers the list and the bottom bar stays. From 600 dp, the page is the detail pane beside the list, and a tap on another card stacks its page over it (`ARCH-NAV-5`). Back closes, in this order: the gallery, the expanded panel, the page, which shows the previous page if there is one. The round back button of the page calls `onBack`; it is shown with one pane and with two.
 
 ### The page
 Each image shows the light theme, then the dark theme. The covers are drawings, and the clock and the bottom bar are drawn by the prototype. Where an image and this text differ, the text wins.

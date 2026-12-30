@@ -127,25 +127,22 @@ class AppNavigatorTest {
 
     /** `L8-I7`, `ARCH-NAV-5`. */
     @Test
-    fun aCardReplacesTheDetailsOnTop() {
+    fun theDetailsAreStackedAndBackReturnsToThePreviousOne() {
         val a = VnDetailsKey(VnId(1))
         val b = VnDetailsKey(VnId(2))
         val navigator = navigator()
         val stack = navigator.state.backStacks.getValue(VnListKey)
 
-        navigator.openDetails(a)
-        assertEquals(listOf(VnListKey, a), stack)
-        navigator.openDetails(b)
-        assertEquals(listOf(VnListKey, b), stack)
-        navigator.openDetails(b)
-        assertEquals(listOf(VnListKey, b), stack)
+        // The same card tapped twice opens one page. A detail that is under another one is opened again.
+        for (key in listOf(a, a, b, b, a)) navigator.navigateOnce(key)
+        assertEquals(listOf(VnListKey, a, b, a), stack)
 
-        // Two details: a relation of the first one was opened.
-        navigator.goBack()
-        navigator.navigate(a)
-        navigator.navigate(VnDetailsKey(VnId(3)))
-        navigator.openDetails(b)
-        assertEquals(listOf(VnListKey, b), stack)
+        assertTrue(navigator.goBack())
+        assertEquals(listOf(VnListKey, a, b), stack)
+        assertTrue(navigator.goBack())
+        assertEquals(listOf(VnListKey, a), stack)
+        assertTrue(navigator.goBack())
+        assertTrue(navigator.state.atBase)
     }
 
     @Test

@@ -729,20 +729,9 @@ The other files of the package, all `internal`, one per role:
 ### 9. The app
 `AppModule.kt`: `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.
 
-`AppNavigator`:
-```kotlin
-/**
- * The tap on the card of a VN (`ARCH-NAV-5`). The details on top of the current stack are removed first: with two
- * panes, the list is still on the screen beside them. A detail that is already on top is not opened again.
- */
-fun openDetails(key: VnDetailsKey) {
-    val stack = state.backStacks.getValue(state.topLevelKey)
-    if (stack.last() == key) return
-    while (stack.last() is VnDetailsKey) stack.removeAt(stack.lastIndex)
-    stack.add(key)
-}
-```
-`AppShell.kt`: `vnListEntries` gets `onOpenDetails = { navigator.openDetails(VnDetailsKey(it)) }`; after it, `vnDetailsEntries(onBack = { navigator.goBack() }, onOpenLogin = { navigator.navigateOnce(LoginKey) })`. The calls `debugEntries(navigator)` and `DebugShellOverlay(...)`, their imports and the two files `DebugShell.kt` are deleted.
+`AppNavigator` does not change: the tap on a card uses `navigateOnce`, which stacks the details (`ARCH-NAV-5`, erratum E21).
+
+`AppShell.kt`: `vnListEntries` gets `onOpenDetails = { navigator.navigateOnce(VnDetailsKey(it)) }`; after it, `vnDetailsEntries(onBack = { navigator.goBack() }, onOpenLogin = { navigator.navigateOnce(LoginKey) })`. The calls `debugEntries(navigator)` and `DebugShellOverlay(...)`, their imports and the two files `DebugShell.kt` are deleted.
 
 `:feature:vnlist`: `vnListEntries(onOpenLogin: () -> Unit, onOpenDetails: (VnId) -> Unit)`. `VnListRoute`, `VnListScreen` and `VnListContent` get `onOpenDetails: (String) -> Unit` after `onOpenLogin`, with the id of the card; the entry converts it: `{ id -> VnId.parse(id)?.let(onOpenDetails) }`. `VnListContent` gives `onClick = { onOpenDetails(card.id) }` to `VnCard`. Its field is in glass since step 3, see [the field](behaviour.md#the-field-of-my-vn-list).
 
@@ -889,7 +878,7 @@ Guarantees:
 | L8-I4 | A hidden image is never drawn sharp, saved or shared before a tap on "Show image" in the gallery, and is hidden again when the gallery is opened again | `VnDetailsFlowTest.aHiddenImageIsShownOnRequestOnly` in [tests](tests.md#test-list) |
 | L8-I5 | A spoiler passage of a description never reaches the screen | `PlainDescriptionTest.aSpoilerIsHidden` in [tests](tests.md#test-list) |
 | L8-I6 | The page makes no request to VNDB when the entry, the labels or the preferences change | `VnDetailsViewModelTest.aChangeOfTheEntryMakesNoRequest` in [tests](tests.md#test-list) |
-| L8-I7 | In two panes, a tap on a card never leaves two details on top of the stack | `AppNavigatorTest.aCardReplacesTheDetailsOnTop` in [tests](tests.md#test-list) |
+| L8-I7 | A tap on a card stacks a detail, with one pane and with two, and Back returns to the previous one. The same detail is never twice in a row | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` in [tests](tests.md#test-list) |
 | L8-I8 | The panel never says that a VN is not in the list before the list has been downloaded once | `VnDetailsViewModelTest.everyKindOfPanel` in [tests](tests.md#test-list) |
 | L8-I9 | The merged manifest requests no storage permission | `VnDetailsFlowTest.theGalleryZoomsAndGoesBack` in [tests](tests.md#test-list) |
 | L8-I10 | The zoom stays between 1 and 5, and no movement shows an empty area on a side where the image is larger than its container | `ZoomStateTest.theImageStaysInItsBounds` in [tests](tests.md#test-list) |

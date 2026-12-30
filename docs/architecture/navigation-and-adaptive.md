@@ -10,7 +10,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-29
 | ARCH-NAV-2 | The four destinations are My VN list, Search, Explore, Settings, shown by `NavigationSuiteScaffold`. My VN list is the start destination. | Decided |
 | ARCH-NAV-3 | `AppNavigator` owns the navigation state. Back pops the current stack, then goes to the start destination, then returns `false` so that the Activity finishes. | Measured |
 | ARCH-NAV-4 | Each top-level stack has its own list of entry decorators (saveable state holder and ViewModel store). With one shared list, a hidden tab's ViewModels are cleared. | Measured |
-| ARCH-NAV-5 | A tap on a VN card replaces a detail already on top of the stack (possible only in two panes). A tap on a relation inside a detail pushes a new detail. | Decided |
+| ARCH-NAV-5 | The details are stacked: a tap on a VN card, or on a relation inside a detail, pushes a new detail, with one pane and with two. Back returns to the previous one. A detail that is already on top is not pushed again. | Decided (owner, 2026-12-30, review of the pull request 228; before: a card replaced the detail on top) |
 | ARCH-NAV-6 | List-detail uses the Material `ListDetailSceneStrategy` with `BackNavigationBehavior.PopLatest`, plus a `BackHandler(enabled = atBase) { finish() }` declared after `NavDisplay`, where `atBase` means the start destination with a stack of one entry. | Decided |
 | ARCH-NAV-7 | Two panes start at 600 dp, through the directive "two panes on medium width" (`calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth`). | Decided |
 | ARCH-NAV-8 | Adaptive layout has two cases only: below 600 dp and from 600 dp. Cards must display well in the list pane of a list-detail layout from 600 dp. | Decided |
