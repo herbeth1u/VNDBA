@@ -400,7 +400,7 @@ The first tile shows the development status when `devstatus` is `InDevelopment` 
 |---|---|---|---|
 | `Finished`, `Unrecognised` or null | any | the text of the release date | "Released" |
 | `InDevelopment` or `Cancelled` | `FullDate`, `YearAndMonth`, `YearOnly` or `Tba` | the text of the release date | `status` |
-| `InDevelopment` or `Cancelled` | null or `Unrecognised` | `status` | "No release date" |
+| `InDevelopment` or `Cancelled` | null or `Unrecognised` | "No release date" | `status` |
 
 The tile has no level and keeps the neutral colours in every case.
 
