@@ -138,6 +138,7 @@ Step 1 copies these rules to the documents that lot L10 reads.
 - System bars: the window comes from `(LocalView.current.parent as DialogWindowProvider).window`. With `WindowCompat.getInsetsController(window, view)`, both bars have light icons (`isAppearanceLightStatusBars` and `isAppearanceLightNavigationBars` false), and `show` or `hide` of `statusBars()` follows the commands.
 - A hidden image is blurred, with a card in its centre: `background` at 0.6, radius 16 dp, 24 dp of margin, 16 dp of padding, gaps of 12 dp, `AppIcon.VisibilityOff`, "This image is hidden by your content preferences." in `bodyMedium`, and the button "Show image". Before a tap on it, the zoom gestures, download and share are off; a tap outside the button still hides and shows the commands. The button reveals this image only, until the gallery closes. The revealed positions are a `rememberSaveable` list of the gallery.
 - Download: `rememberLauncherForActivityResult(CreateDocument("image/jpeg"))` with the `fileName` of the image, then `onSaveImage(url, target)`. The `url` of the image waits in a `rememberSaveable` value while the system screen is open. Without a document, nothing happens. An `ActivityNotFoundException` at the launch shows the message `SaveFailed`: the screen passes an empty `target` to `onSaveImage`, which `DownloadImageUseCase` refuses.
+- Open: the message "Image saved" has the action "Open". It calls `Context.openImage(address, "image/jpeg")` of `:core:ui`: `ACTION_VIEW` with the address of the document and `FLAG_GRANT_READ_URI_PERMISSION`, without a chooser, so the system follows the default app of the user. Without an app, the message is `OpenFailed`.
 - Share: `onShareImage(url, fileName)`, then the [share sheet](#the-share-sheet).
 - Messages: a `SnackbarHost` at the bottom of the gallery, above the navigation bar. While the gallery is closed, the host of the page shows them, above the header of the panel. One `MessageEffect` exists at a time.
 - TalkBack: the image has its description, the state "Zoom 250 %" when it is zoomed, and the actions of the commands. The commands are never hidden while touch exploration is on: `AccessibilityManager.isTouchExplorationEnabled` is read at each tap.
@@ -206,7 +207,7 @@ In `feature/vndetails/src/main/res/values/strings.xml`:
 | `vndetails_exact_vote`, `vndetails_exact_vote_description`, `vndetails_lower_vote`, `vndetails_raise_vote`, `vndetails_none` | Exact vote; Exact vote: `%1$s`; Lower the vote; Raise the vote; None |
 | `vndetails_hidden_image`, `vndetails_show_image` | This image is hidden by your content preferences.; Show image |
 | `vndetails_download`, `vndetails_share`, `vndetails_zoom` | Save the image; Share the image; Zoom `%1$s` % |
-| `vndetails_image_saved`, `vndetails_save_failed`, `vndetails_share_failed` | Image saved; The image could not be saved; The image could not be shared |
+| `vndetails_image_saved`, `vndetails_open_saved_image`, `vndetails_save_failed`, `vndetails_share_failed`, `vndetails_open_failed` | Image saved; Open; The image could not be saved; The image could not be shared; No app can open the image |
 
 ## Parameters
 | Name | Default | Unit | Meaning | Where configured |

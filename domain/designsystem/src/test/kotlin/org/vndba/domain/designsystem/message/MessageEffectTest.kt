@@ -1,5 +1,6 @@
 package org.vndba.domain.designsystem.message
 
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -24,6 +25,7 @@ class MessageEffectTest {
             assertEquals("Refresh failed", visuals?.message)
             assertTrue(visuals?.withDismissAction == true)
             assertNull(visuals?.actionLabel)
+            assertEquals(SnackbarDuration.Short, visuals?.duration)
 
             host.currentSnackbarData?.dismiss()
         }
@@ -58,6 +60,7 @@ class MessageEffectTest {
             val job = postMessage(host, "Deleted", actionLabel = "Undo", onMessageShown = {}, onAction = { actions++ })
 
             assertEquals("Undo", host.currentSnackbarData?.visuals?.actionLabel)
+            assertEquals(SnackbarDuration.Long, host.currentSnackbarData?.visuals?.duration)
             host.currentSnackbarData?.performAction()
             job.join()
             assertEquals(1, actions)

@@ -90,6 +90,7 @@ fun VnDetailsScreen(
     onOpenLink: (String) -> Unit,
     onRefresh: () -> Unit,
     onSaveImage: (url: String, target: String) -> Unit,
+    onOpenSavedImage: (address: String) -> Unit,
     onShareImage: (url: String, fileName: String) -> Unit,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,
@@ -114,7 +115,7 @@ fun VnDetailsScreen(
         modifier = modifier,
     )
     if (galleryPage == null) {
-        MessageEffect(uiState.message, snackbarHostState, onMessageShown)
+        DetailsMessageEffect(uiState.message, snackbarHostState, onMessageShown, onOpenSavedImage)
     } else {
         VnDetailsGallery(
             images = uiState.images,
@@ -131,7 +132,21 @@ fun VnDetailsScreen(
                 scope.launch { carousel.scrollToPage(page) }
             },
             onMessageShown = onMessageShown,
+            onOpenSavedImage = onOpenSavedImage,
         )
+    }
+}
+
+/** The page and the gallery each have a host, and the messages are the same. */
+@Composable
+internal fun DetailsMessageEffect(
+    message: VnDetailsMessageUiState?,
+    snackbarHostState: SnackbarHostState,
+    onMessageShown: () -> Unit,
+    onOpenSavedImage: (address: String) -> Unit,
+) {
+    MessageEffect(message, snackbarHostState, onMessageShown) { shown ->
+        if (shown is VnDetailsMessageUiState.ImageSaved) onOpenSavedImage(shown.address)
     }
 }
 
@@ -611,6 +626,7 @@ private fun PreviewOfPage(
             onOpenLink = {},
             onRefresh = {},
             onSaveImage = { _, _ -> },
+            onOpenSavedImage = {},
             onShareImage = { _, _ -> },
             onMessageShown = {},
         )

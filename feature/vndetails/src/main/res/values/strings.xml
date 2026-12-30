@@ -26,6 +26,8 @@
   <string name="vndetails_share">Share the image</string>
   <string name="vndetails_zoom">Zoom %1$s %%</string>
   <string name="vndetails_image_saved">Image saved</string>
+  <string name="vndetails_open_saved_image">Open</string>
+  <string name="vndetails_open_failed">No app can open the image</string>
   <string name="vndetails_save_failed">The image could not be saved</string>
   <string name="vndetails_share_failed">The image could not be shared</string>
 

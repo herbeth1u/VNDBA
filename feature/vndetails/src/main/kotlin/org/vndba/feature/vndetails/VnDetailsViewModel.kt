@@ -155,7 +155,7 @@ class VnDetailsViewModel(
         target: String,
     ) = export(ifFailed = VnDetailsMessageUiState.SaveFailed) {
         downloadImage(url, target)
-        message.update { VnDetailsMessageUiState.ImageSaved }
+        message.update { VnDetailsMessageUiState.ImageSaved(target) }
     }
 
     fun onShareImage(
@@ -165,6 +165,9 @@ class VnDetailsViewModel(
         val address = shareImage(url, fileName)
         sharedImage.update { address }
     }
+
+    /** The action of [VnDetailsMessageUiState.ImageSaved] has found no app. */
+    fun onOpenImageFailed() = message.update { VnDetailsMessageUiState.OpenFailed }
 
     /** The share sheet has been asked for. */
     fun onImageShared() = sharedImage.update { null }
