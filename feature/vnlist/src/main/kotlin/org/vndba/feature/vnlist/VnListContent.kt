@@ -77,7 +77,7 @@ internal val ListSidePadding = 12.dp
 internal val ListGap = 8.dp
 
 /** One value per layout of an item, so that an item is reused only for the same layout (`ARCH-STATE-23`). */
-internal enum class ListContentType { Banner, Line, Card, Placeholder, Message }
+internal enum class ListContentType { Field, Banner, Line, Card, Placeholder, Message }
 
 /**
  * The list with its field, its fade, its fast scroller and its panel. The cards scroll behind the field and the status
