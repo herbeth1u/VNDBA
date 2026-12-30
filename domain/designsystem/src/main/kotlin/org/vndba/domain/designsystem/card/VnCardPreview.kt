@@ -10,6 +10,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.preview.PreviewSurface
+import org.vndba.domain.designsystem.vote.voteUi
 
 private val OfficialLabels =
     persistentListOf(
@@ -28,7 +29,7 @@ private val PreviewCard =
         compactInfo = UiText.Plain("2004 • Very long"),
         coverUrl = null,
         isCoverBlurred = false,
-        vote = VnCardVoteUi("8.7", VoteTone.High),
+        vote = voteUi(raw = 87),
         labels = (OfficialLabels + CustomLabel).toImmutableList(),
         compactLabels = OfficialLabels,
     )
@@ -60,7 +61,7 @@ private fun VnCardCompactPreview() {
 private fun VnCardCompactCustomPreview() {
     val customOnly =
         PreviewCard.copy(
-            vote = VnCardVoteUi("5", VoteTone.Medium),
+            vote = voteUi(raw = 50),
             labels = persistentListOf(CustomLabel),
             compactLabels = persistentListOf(),
         )
@@ -71,7 +72,7 @@ private fun VnCardCompactCustomPreview() {
 @Composable
 private fun VnCardLongTitlePreview() {
     val title = "Imouto Watashi, Donna Koto Datte Dekiru yo, with a title that goes on after its second line"
-    PreviewFrame(PreviewCard.copy(title = title, vote = VnCardVoteUi("3.5", VoteTone.Low)), isCompact = false)
+    PreviewFrame(PreviewCard.copy(title = title, vote = voteUi(raw = 35)), isCompact = false)
 }
 
 @PreviewLightDark

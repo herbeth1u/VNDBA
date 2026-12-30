@@ -23,6 +23,9 @@ internal val blue270 = Color(0xFF8FB4FF)
 internal val blue200 = Color(0xFFB0C6FF)
 internal val blue100 = Color(0xFFD9E2FF)
 
+internal val indigo610 = Color(0xFF4A4FB8)
+internal val indigo200 = Color(0xFFBEC2FF)
+
 internal val slate900 = Color(0xFF141B2C)
 internal val slate800 = Color(0xFF293042)
 internal val slate700 = Color(0xFF404659)
@@ -63,7 +66,6 @@ internal val red900 = Color(0xFF410002)
 internal val red800 = Color(0xFF690005)
 internal val red700 = Color(0xFF93000A)
 internal val red600 = Color(0xFFBA1A1A)
-internal val red360 = Color(0xFFFF6B5E)
 internal val red200 = Color(0xFFFFB4AB)
 internal val red100 = Color(0xFFFFDAD6)
 
@@ -72,6 +74,9 @@ internal val coral300 = Color(0xFFFF8A65)
 
 internal val amber600 = Color(0xFF745B00)
 internal val amber180 = Color(0xFFFFC400)
+
+internal val lime590 = Color(0xFF3F6B00)
+internal val lime200 = Color(0xFFA5D65A)
 
 internal val green600 = Color(0xFF006D2F)
 internal val green220 = Color(0xFF4CD97B)
