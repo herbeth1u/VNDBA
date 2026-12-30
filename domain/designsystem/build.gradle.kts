@@ -9,7 +9,8 @@ android {
 
 dependencies {
     implementation(projects.core.media)
-    implementation(projects.core.ui)
+    // `api`: `GlassBackdrop` is in the public signatures.
+    api(projects.core.ui)
     // `UiText` exposes ImmutableList in its public API.
     api(libs.kotlinx.collections.immutable)
 
