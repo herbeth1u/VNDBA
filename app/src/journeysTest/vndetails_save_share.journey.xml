@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Save and share an image">
+    <description>
+        Checks the gallery with real images: the zoom, the commands and the status bar, and the system screens that save
+        and share an image (lot L8, criterion 5).
+        Before the journey, and outside it, log in with the real token and wait for the end of the first
+        synchronisation. The preferences have their defaults. The token is never typed by the journey.
+        The list of the account must hold a visual novel with screenshots.
+        The Welcome screen has already been answered with "Decline".
+    </description>
+    <actions xml:space="preserve">
+        <action>Go to the details of a visual novel, tap its cover, and tap "Show image" when it is there. Verify that the image is sharp and entire on a black background</action>
+        <action>Double tap the image, then fling it. Verify that it goes on after the finger is lifted, and that no empty band is shown at the edges it can leave</action>
+        <action>Double tap twice. Verify that the whole image is shown again</action>
+        <action>Tap the image. Verify that the buttons and the status bar disappear. Tap again: verify that they come back</action>
+        <action>Tap "Save the image" and confirm in the system screen. Verify that "Image saved" is shown, with its action "Open"</action>
+        <action>Tap "Share the image". Verify that the share sheet is shown, with a preview of the image on Android 10 and later. Press Back: verify that the gallery is still shown</action>
+        <action>Press Back. Verify that the page is shown</action>
+    </actions>
+</journey>
