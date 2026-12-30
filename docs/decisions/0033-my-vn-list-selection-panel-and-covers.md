@@ -24,7 +24,7 @@ Status: Decided by the project owner on 2026-12-28 (Q1 to Q18 of the [specificat
 
 **The screen.**
 - The filter field replaces the title bar, with a filter icon (Q2). It leaves by the distance of the scroll, and comes back as soon as the list scrolls the other way, at any place of the list (Q18).
-- The cards scroll behind the field and the status bar, under a fade that is always drawn, at the top only (Q3). Its height is the one of the status bar, whether the field is shown or not (owner, 2026-12-29, review of the pull request 220 and test on a device). The first choice was a fade as high as the field, which shrank with it down to the status bar and 16 dp (Q14). This replaces the rule that forbade it, and amends `UI-1`.
+- The cards scroll behind the field and the status bar, under a fade that is always drawn, at the top only (Q3). Its height is the one of the status bar, whether the field is shown or not (owner, 2026-12-29, review of the pull request 220 and test on a device). Since 2026-12-30 it covers 70 % of the status bar (owner, review of the pull request 226 and test on a device). The first choice was a fade as high as the field, which shrank with it down to the status bar and 16 dp (Q14). This replaces the rule that forbade it, and amends `UI-1`.
 - While the list loads, a shimmer has the shape and the place of the field and of the cards (Q17).
 
 **The card.**
