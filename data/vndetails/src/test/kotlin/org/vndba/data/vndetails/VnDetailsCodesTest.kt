@@ -34,7 +34,8 @@ class VnDetailsCodesTest {
     fun everyCodeIsFoundAndAnUnknownOneIsKept() {
         theNumbers()
         theTextsOfTheVisualNovel()
-        theTextsOfTheCharactersAndOfTheReleases()
+        theTextsOfTheCharacters()
+        theTextsOfTheReleases()
 
         val sex = CharacterDto(id = "c1", name = "N", sex = listOf(null, "b")).toModel().sex
         assertEquals(listOf(null, CharacterSex.Known.Both), sex)
@@ -118,7 +119,7 @@ class VnDetailsCodesTest {
         )
     }
 
-    private fun theTextsOfTheCharactersAndOfTheReleases() {
+    private fun theTextsOfTheCharacters() {
         check(
             CharacterRole::of,
             CharacterRole.Known.entries,
@@ -163,6 +164,9 @@ class VnDetailsCodesTest {
                 "o" to BloodType.Known.O,
             ),
         )
+    }
+
+    private fun theTextsOfTheReleases() {
         check(
             Medium::of,
             Medium.Known.entries,
