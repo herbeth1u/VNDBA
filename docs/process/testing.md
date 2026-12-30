@@ -15,7 +15,7 @@ The test stack and the checks are defined in [quality gates](../architecture/qua
 | TEST-5 | Tests never write to VNDB, except the editing integration tests of lot L10 (`SEC-7`, `API-TEST-5`). Fixtures contain public data only. The token is read from `VNDB_TOKEN` only and is never printed (`SEC-8`). | Decided |
 | TEST-6 | Robolectric is used only when it is justified in the specification of the lot, in its table of test levels (`SPEC-15`). | Decided |
 | TEST-7 | Agent journeys are local checks, not blocking CI tests (`QUAL-10`). | Measured |
-| TEST-8 | A measurement reports its unit, the warm-up, the number of runs, the median and the p95, cold or warm, the device, and "emulator, indicative" on an emulator. | Decided |
+| TEST-8 | A measurement is always taken on a release build: with R8, not debuggable (owner, 2026-12-30, review of the pull request 229). It reports its unit, the warm-up, the number of runs, the median and the p95, cold or warm, the device, and "emulator, indicative" on an emulator. | Decided |
 | TEST-9 | Contract tests against the real API run outside continuous integration and respect the rate policy (`API-TEST-3`, `API-TEST-8`). | Decided |
 | TEST-11 | No automated test asserts on elapsed time. A unit test is reserved for deterministic behaviour, and a time measured on a shared machine or a JVM is neither deterministic nor the need (the need is a real device, or at worst an emulator). A performance claim is checked by replaying its measurement by hand on an emulator each time the targeted function or algorithm changes, and the figures go in the pull request ([Measurement rules](#measurement-rules)). | Decided |
 | TEST-10 | A test that builds a Koin application from a top-level `val ... : Module` closes it after the test, and closes the first before it builds a second: the `Module` is one shared object and its `single` instances live until the application is closed (see [Koin tests](#koin-tests)). | Decided |
@@ -204,7 +204,9 @@ Three modules hold the shared test code: two for the unit tests ([ADR 0028](../d
 - A threshold can be written as an alert level for the replay: a figure above it is reported to the owner, it does not fail a build.
 - Warm up first, then at least 5 runs; report the median and the p95; say cold or warm.
 - Name the device. On the emulator write "emulator, indicative" next to the figure. Never present an emulator figure as a phone benchmark.
-- Measure the app, not a build with a debugger or tracing attached, unless that is the thing measured.
+- Measure a release build, always: `./gradlew :app:assembleRelease "-Pvndba.debugSignedRelease=true"` ([commands](#commands)). A debug build is slower, and a debug build compiled with `cmd package compile` has no R8: neither figure is one of the app. Check that `adb -s <serial> shell dumpsys package org.vndba.app` does not show `DEBUGGABLE`.
+- An instrumented test runs on the debug build, so it does not measure. The throwaway code goes in the main sources of `:app`, is called by `VndbaApplication` after the start of Koin, and writes its figures with `Log.e`. R8 then sees it as the code of the app.
+- No debugger and no tracing, unless that is the thing measured.
 - Never measure while another heavy process runs, and say so when it did.
 - Keep the figures that matter in the documents with their unit; keep raw data out of the repository.
 
