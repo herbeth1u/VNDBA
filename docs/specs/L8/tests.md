@@ -119,7 +119,7 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 2. Double tap the image, then fling it. Verify that it goes on after the finger is lifted, and that no empty band is shown at the edges it can leave.
 3. Double tap twice. Verify that the whole image is shown again.
 4. Tap the image. Verify that the buttons and the status bar disappear. Tap again: verify that they come back.
-5. Tap "Save the image" and confirm in the system screen. Verify that "Image saved" is shown, with the action "Open".
+5. Tap "Save the image" and confirm in the system screen. Verify that "Image saved" is shown, with its action `vndetails_open_saved_image`.
 6. Tap "Share the image". Verify that the share sheet shows a preview of the image. Press Back: verify that the gallery is still shown.
 7. Press Back. Verify that the page is shown.
 

@@ -748,7 +748,8 @@ val descriptionParserDomainModule: Module
 ```
 `vnDetailsFeatureModule` includes it. The module knows no UI type and no string: the presentation of the feature turns the parts into a `UiText`.
 
-### 9. The app`AppModule.kt`: `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.
+### 9. The app
+`AppModule.kt`: `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.
 
 `AppNavigator` does not change: the tap on a card uses `navigateOnce`, which stacks the details (`ARCH-NAV-5`, erratum E21).
 
