@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import org.vndba.core.ui.preview.PreviewSurface
 private fun PreviewPanel(
     isExpanded: Boolean,
     maxWidth: Dp = Dp.Unspecified,
+    trailing: @Composable () -> Unit = {},
 ) {
     PreviewSurface {
         Box(
@@ -31,6 +33,7 @@ private fun PreviewPanel(
                 maxHeight = 600.dp,
                 bottomInset = 24.dp,
                 summary = { isStacked -> PreviewSummary(isStacked) },
+                trailing = trailing,
             ) {
                 repeat(20) { Text(text = "Row ${it + 1}", modifier = Modifier.heightIn(min = 32.dp)) }
             }
@@ -63,4 +66,19 @@ private fun FloatingPanelExpandedPreview() {
 @Composable
 private fun FloatingPanelStackedPreview() {
     PreviewPanel(isExpanded = true, maxWidth = 320.dp)
+}
+
+/** Not stacked, then stacked: the end of the header stays at the end of the row. */
+@PreviewLightDark
+@Composable
+private fun FloatingPanelTrailingPreview() {
+    Column {
+        for (maxWidth in listOf(Dp.Unspecified, 320.dp)) {
+            Box(modifier = Modifier.weight(1f)) {
+                PreviewPanel(isExpanded = false, maxWidth = maxWidth) {
+                    Text(text = "8.7", modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    }
 }
