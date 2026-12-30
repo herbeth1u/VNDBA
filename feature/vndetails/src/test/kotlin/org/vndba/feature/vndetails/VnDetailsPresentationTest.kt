@@ -146,7 +146,7 @@ class VnDetailsPresentationTest {
             tile(LENGTH_TILE, summaryOf(length = 3)),
         )
         val noMinutes = summaryOf(length = 3, lengthMinutes = 0)
-        assertEquals(InfoTileUi(noMinutes.lengthBand!!.nameText(), length), tile(LENGTH_TILE, noMinutes))
+        assertEquals(InfoTileUi(LengthBand.Medium.nameText(), length), tile(LENGTH_TILE, noMinutes))
         for (category in listOf(null, 0, 6)) {
             assertEquals(
                 "$category",

@@ -11,7 +11,7 @@ Evidence: see "How to read the evidence" in [overview](overview.md). All sizes a
 | API-FLD-1 | Field sets are centralised: each set is one constant of the `:data` module that makes the query, next to its DTO, `internal` in the package `remote`. A screen never builds a `fields` string by hand. Lot L2 has no shared constant: no set is shared by two `:data` modules (see [modules](../architecture/modules.md), `ARCH-MOD-6`, and [ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). | Decided |
 | API-FLD-2 | One DTO per field set. DTOs are lenient: unknown keys are ignored and every field that can be absent is nullable with a default. | Decided (lenient serialisation); Recommended (one DTO per set) |
 | API-FLD-3 | The title rule: the romanized title is `title`, the original title is `alttitle ?: title`. A blank `alttitle` or `latin` is treated as null. | Measured |
-| API-FLD-4 | The length shown is `length_minutes ?: length`: the minutes when present, otherwise the 1 to 5 category. | Recommended |
+| API-FLD-4 | The length shown is `length_minutes ?: length`: the minutes when present and above 0, otherwise the 1 to 5 category. | Recommended |
 | API-FLD-5 | A query never selects `vns` or `tags` of related entities (see [client rules](client-rules.md), `API-CLI-7`). | Measured |
 | API-FLD-6 | The image fields `sexual` and `violence` are selected with every image, because the blur of an image needs them (PREF-4, see [preferences](../product/preferences.md)). | Decided (ADR 0031) |
 | API-FLD-7 | `popularity` is not selected by the list sets and rankings: it is deprecated and orders like `votecount`. The details summary does not select it either ([ADR 0036](../decisions/0036-details-page-gallery-and-shared-components.md)). | Measured |
