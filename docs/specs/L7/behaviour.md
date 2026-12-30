@@ -248,13 +248,15 @@ private suspend resetOnce() = mutex.withLock {
 ### The loading
 `VnListSkeleton` draws the statuses `Loading` and `FirstSync`. Its parts have the place and the size of those of the list, so that nothing moves when the cards arrive.
 ```
-Scaffold(topBar = Box { statusBarsPadding, padding(horizontal = 12, vertical = 8) } with
-             ShimmerBox(fillMaxWidth, height = max(56.dp, 24.sp.toDp() + 32.dp), shape = CircleShape)) { inner ->
+Scaffold { inner ->
     LazyColumn(contentPadding = 12 on both sides, inner.top + 8 above, inner.bottom + 8 below ; gaps of 8 dp):
+        ShimmerBox(padding(bottom = 8), fillMaxWidth, height = max(56.dp, 24.sp.toDp() + 32.dp), shape = CircleShape)
         FirstSync only: the banners, then vnlist_first_sync_title (bodySmall, centred, onSurfaceVariant)
         12 times VnCardPlaceholder(isCompact)
+    TopFade()
 }
 ```
+The placeholder of the field scrolls with the cards: a `ShimmerBox` is translucent, so a fixed one shows the cards that pass under it.
 
 | | `Loading` | `FirstSync` |
 |---|---|---|
