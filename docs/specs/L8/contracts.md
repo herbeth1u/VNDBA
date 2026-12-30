@@ -438,15 +438,15 @@ New primitives in `ColorPrimitives.kt`: `indigo610 = Color(0xFF4A4FB8)`, `indigo
 | `galleryControl` | `grey830` | `grey830` |
 | `glassRim` | `white` | `white` |
 
-The three gallery tokens are read through `theme/GalleryColors.kt`:
+`ExtendedColors` is public, and every module reads its tokens with `theme/VndbaTheme.kt`:
 ```kotlin
-/** The colours of the full-screen gallery, the same in both themes. */
-@Immutable
-data class GalleryColors(val background: Color, val content: Color, val control: Color)
-
-@Composable
-@ReadOnlyComposable
-fun galleryColors(): GalleryColors
+/** The tokens that `MaterialTheme` does not have, for a composable under the theme of the same name (`UI-12`). */
+object VndbaTheme {
+    val colors: ExtendedColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalExtendedColors.current
+}
 ```
 Guarantees:
 1. Lot L10 makes a `ChoiceChip` active with `onClick` only.

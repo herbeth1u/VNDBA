@@ -1,7 +1,7 @@
 # ADR 0034: Every colour goes from a primitive to a token, and the code uses tokens only
 
 Purpose: record how the design system defines its colours, and what the rest of the code may use.
-Status: Accepted
+Status: Accepted. Amended 2026-12-30 (the extended colours are public)
 Date: 2026-12-29
 
 ## Context
@@ -16,7 +16,7 @@ Status: Decided by the project owner on 2026-12-29, in the review of the pull re
 
 The implementation adds two choices:
 - The number of a primitive is 1000 minus ten times its tone, to the nearest ten. A new shade then has one possible name.
-- `ExtendedColors` is internal. Another module gets such a colour through a function of the design system, as `LabelTone.color()`.
+- A composable reads the extended colours with `VndbaTheme.colors`, in every module, as it reads those of Material with `MaterialTheme.colorScheme`. The composition local and the two sets of values stay internal. Decided by the project owner on 2026-12-30, in the review of the pull request 226. Before, `ExtendedColors` was internal, and another module needed one function of the design system per colour.
 
 ## Alternatives considered
 | Alternative | Why it was not retained |

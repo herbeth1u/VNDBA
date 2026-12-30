@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import org.vndba.domain.designsystem.theme.ExtendedColors
-import org.vndba.domain.designsystem.theme.LocalExtendedColors
+import org.vndba.domain.designsystem.theme.VndbaTheme
 
 /** The part of the colour of a label that fills its chip on a card. */
 internal const val LABEL_CHIP_ALPHA: Float = 0.16f
@@ -13,7 +13,7 @@ internal const val LABEL_CHIP_ALPHA: Float = 0.16f
 /** The colour of a label, the same on a card and in a panel. */
 @Composable
 @ReadOnlyComposable
-fun LabelTone.color(): Color = color(LocalExtendedColors.current, neutral = MaterialTheme.colorScheme.onSurfaceVariant)
+fun LabelTone.color(): Color = color(VndbaTheme.colors, neutral = MaterialTheme.colorScheme.onSurfaceVariant)
 
 /** The colour of a label among the tokens [colors], in a scheme whose `onSurfaceVariant` is [neutral]. */
 internal fun LabelTone.color(

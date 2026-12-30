@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import org.vndba.domain.designsystem.theme.ExtendedColors
-import org.vndba.domain.designsystem.theme.LocalExtendedColors
+import org.vndba.domain.designsystem.theme.VndbaTheme
 
 /** The part of the colour of a family that fills its chip. */
 internal const val PLATFORM_CHIP_ALPHA: Float = 0.16f
@@ -100,7 +100,7 @@ fun PlatformChip(
     platform: PlatformUi,
     modifier: Modifier = Modifier,
 ) {
-    val color = platform.family.color(LocalExtendedColors.current)
+    val color = platform.family.color(VndbaTheme.colors)
     Text(
         text = platform.name,
         modifier =
