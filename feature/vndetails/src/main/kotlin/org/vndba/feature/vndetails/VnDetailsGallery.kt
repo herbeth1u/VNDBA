@@ -91,7 +91,9 @@ import org.vndba.domain.designsystem.theme.VndbaTheme
 import kotlin.math.roundToInt
 import org.vndba.domain.designsystem.R as DesignSystemR
 
-private const val JPEG = "image/jpeg"
+/** The images of VNDB. */
+internal const val JPEG = "image/jpeg"
+
 private const val HIDDEN_CARD_ALPHA = 0.6f
 private const val PERCENT = 100
 

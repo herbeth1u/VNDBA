@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.vndba.core.ui.image.ShareImageEffect
 import org.vndba.domain.web.openCustomTab
 
 /** Gets the ViewModel of [key] from Koin, collects the state and passes it down (`ARCH-STATE-9`). */
@@ -20,7 +21,7 @@ fun VnDetailsRoute(
     val viewModel = koinViewModel<VnDetailsViewModel> { parametersOf(key) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    ShareImageEffect(address = uiState.sharedImage, onImageShared = viewModel::onImageShared)
+    ShareImageEffect(address = uiState.sharedImage, mimeType = JPEG, onImageShared = viewModel::onImageShared)
     VnDetailsScreen(
         uiState = uiState,
         onBack = onBack,
