@@ -1,6 +1,5 @@
 package org.vndba.app
 
-import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -28,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -45,8 +43,6 @@ import org.vndba.core.uitesting.click
 import org.vndba.core.uitesting.enterText
 import org.vndba.core.uitesting.waitFor
 import org.vndba.core.uitesting.waitForDisplayed
-import org.vndba.data.session.model.Account
-import org.vndba.data.session.model.Permissions
 import org.vndba.data.vnlist.model.SortDirection
 import org.vndba.data.vnlist.model.VnListCriteria
 import org.vndba.data.vnlist.model.VnListSort
@@ -113,7 +109,7 @@ class VnListFlowTest {
 
         compose.click(panelHeader)
         waitForPanel("Expanded")
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        pressBack()
         waitForPanel("Collapsed")
         assertFalse(compose.activity.isFinishing)
     }
@@ -201,10 +197,7 @@ class VnListFlowTest {
                     vote = if (id in setOf(2, 4, 6)) 85 else null,
                 )
             }
-        runBlocking {
-            session.repository.saveSession(TEST_TOKEN, Account("u1", "alice", Permissions(listRead = true, listWrite = true)))
-        }
-        waitForTheEndOfTheSynchronisation()
+        session.logInAndSynchronise()
         compose.waitFor(hasText("30 visual novels found"))
     }
 

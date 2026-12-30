@@ -780,7 +780,9 @@ val detailsRequests: Int
 ```
 The id is the third element of the filter `["id","=","v4"]`; an id without details gives `{"results":[],"more":false}`. The JSON holds `id`, `title`, `description`, `image` (`id`, `url`, `thumbnail`, `dims` 821 x 1200, `thumbnail_dims` 256 x 374, `sexual`, `violence` 0, `votecount` 1), `screenshots` with the same members (`dims` 1024 x 576), `rating` 87.3, `votecount` 11748, `length_minutes` 4694, `released` "2004-04-28", `languages` `["en","ja"]`, `platforms` `["win"]`, and empty arrays for `titles`, `aliases`, `developers`, `tags`, `staff`, `va`, `relations`, `extlinks`, `editions`. `sexual` is 2 for a hidden image, 0 otherwise. `reset()` empties `details` and sets `detailsRequests` to 0.
 
-`SessionTestRule` calls `VnDetailsRepository.clearDetailsCache()` in `before` and in `after`, in `runBlocking`.
+`FakeVndb.Entry` gets `notes: String? = null`, which `POST /ulist` returns.
+
+`SessionTestRule` calls `VnDetailsRepository.clearDetailsCache()` in `before` and in `after`, in `runBlocking`. Its function `logInAndSynchronise()` saves a session with every permission and waits for the end of the synchronisation.
 
 ### 11. The details and their refresh: `:data:vndetails` and `:domain:vndetails` (new module)
 `VnDetailsRepository` gets the pattern of `VnListRepository`: a flow to observe the local copy, and one function that brings it up to date and returns nothing. The three sections change together, so that the class has one pattern. Removed: `cachedDetails`, `cachedCharacters`, `cachedReleases`, the three `refresh*` with one parameter, and the class `Cached`. Nothing outside the module and its tests calls them.
