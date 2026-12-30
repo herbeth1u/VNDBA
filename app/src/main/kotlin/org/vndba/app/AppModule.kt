@@ -21,6 +21,7 @@ import org.vndba.feature.login.loginFeatureModule
 import org.vndba.feature.preferences.preferencesFeatureModule
 import org.vndba.feature.search.searchFeatureModule
 import org.vndba.feature.settings.settingsFeatureModule
+import org.vndba.feature.vndetails.vnDetailsFeatureModule
 import org.vndba.feature.vnlist.vnListFeatureModule
 import org.vndba.feature.welcome.welcomeFeatureModule
 import java.time.Clock
@@ -66,6 +67,7 @@ val appModule =
             appStateModule,
             databaseModule,
             vnListFeatureModule,
+            vnDetailsFeatureModule,
             searchFeatureModule,
             exploreFeatureModule,
             settingsFeatureModule,

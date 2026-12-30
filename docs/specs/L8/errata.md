@@ -1,6 +1,6 @@
 # Lot L8 - Errata
 Purpose: record every correction made to this specification during the lot (SPEC-8).
-Status: draft, last reviewed 2026-12-29
+Status: draft, last reviewed 2026-12-30
 
 ## Errata
 | ID | What | Why | Proof | Lots impacted |
@@ -24,3 +24,4 @@ Status: draft, last reviewed 2026-12-29
 | E17 | The first tile of the Summary has the label "In development" or "Cancelled", under the date, "TBA" or "No release date". Before: always the date and "Released". | A visual novel in development or cancelled can have no date, or a date that "Released" describes wrongly. On VNDB on 2026-12-30: 7,600 in development, of which 1,890 without a date and 1,107 "TBA"; 2,923 cancelled, of which 1,187 without a date and 21 "TBA". | Decision of the owner on 2026-12-30: the status is shown in this tile. | L8, step 5. |
 | E18 | Step 5 also types the spoiler level of a tag, of a trait and of the link between a character and a visual novel: `Spoiler`. | `ARCH-DATA-18`, as E14. | Decision of the owner on 2026-12-30. | L9. |
 | E19 | `DownloadImageUseCase` also deletes the document when the save is cancelled; before: on a failure only. [Behaviour](behaviour.md#the-original-file-of-an-image) is corrected. | The system creates the document before the first byte: leaving the page during a save would keep an empty or cut file. | Read of the code. | L8 only. |
+| E20 | `AppModuleTest.theSessionGraphResolvesWithoutTouchingTheDisk` resolves the two image use cases only; `VnDetailsViewModel` with its key is resolved by `everythingThatTheAppModuleDeclaresResolves`. Before: the three in the first test. [Tests](tests.md) are corrected. | The ViewModel loads the page when it is created ([behaviour](behaviour.md)), and the load reads the age of a copy in the file of the remote configuration. `PROD-7` is about the startup, which does not create a page. | The test failed: the directory of the DataStore files existed. | L8, and every later lot whose ViewModel loads when it is created. |

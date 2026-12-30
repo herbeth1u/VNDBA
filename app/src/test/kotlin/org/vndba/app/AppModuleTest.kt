@@ -1,7 +1,9 @@
 package org.vndba.app
 
+import android.content.Context
 import androidx.datastore.core.DataStore
 import com.google.crypto.tink.Aead
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
@@ -13,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.verify
@@ -21,6 +24,8 @@ import org.vndba.core.logging.Analytics
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.FeatureFlagReader
 import org.vndba.core.logging.TelemetrySettings
+import org.vndba.core.media.DownloadImageUseCase
+import org.vndba.core.media.ShareImageUseCase
 import org.vndba.core.testing.FakeAppInfo
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.data.preferences.PreferencesRepository
@@ -47,8 +52,11 @@ import org.vndba.feature.login.LoginViewModel
 import org.vndba.feature.preferences.PreferencesViewModel
 import org.vndba.feature.search.SearchViewModel
 import org.vndba.feature.settings.SettingsViewModel
+import org.vndba.feature.vndetails.VnDetailsKey
+import org.vndba.feature.vndetails.VnDetailsViewModel
 import org.vndba.feature.vnlist.VnListViewModel
 import org.vndba.feature.welcome.WelcomeViewModel
+import org.vndba.support.vndbmodel.VnId
 import java.nio.file.Files
 import java.time.Clock
 import kotlin.reflect.KClass
@@ -164,9 +172,13 @@ class AppModuleTest {
             override suspend fun deleteAllAccess() = unsupported()
         }
 
-    /** The real [AppInfo] and [SystemNightMode] need an Android `Context`, so the tests replace them too. */
+    /**
+     * The real [AppInfo] and [SystemNightMode] need an Android `Context`, so the tests replace them too. The two use cases
+     * of the images only keep theirs: any call on this one fails.
+     */
     private val testOverrides =
         module {
+            single<Context> { mockk() }
             single<VnListDao> { fakeDao }
             single<VnDetailsDao> { fakeDetailsDao }
             single<AppInfo> { FakeAppInfo() }
@@ -193,6 +205,7 @@ class AppModuleTest {
         koin.get<AppViewModel>()
         // One ViewModel for each destination of the shell.
         koin.get<VnListViewModel>()
+        koin.get<VnDetailsViewModel> { parametersOf(VnDetailsKey(VnId(17))) }
         koin.get<SearchViewModel>()
         koin.get<ExploreViewModel>()
         koin.get<SettingsViewModel>()
@@ -209,7 +222,10 @@ class AppModuleTest {
         koin.close()
     }
 
-    /** PROD-7: the startup creates this graph, so it does no disk access and no Keystore access. */
+    /**
+     * PROD-7: the startup creates this graph, so it does no disk access and no Keystore access. `VnDetailsViewModel` is not
+     * part of it: a page is created by a tap on a card, and it reads the configuration as soon as it is created.
+     */
     @Test
     fun theSessionGraphResolvesWithoutTouchingTheDisk() {
         val parent = Files.createTempDirectory("vndba-app-module").toFile()
@@ -229,6 +245,8 @@ class AppModuleTest {
             koin.get<LoginViewModel>()
             koin.get<SettingsViewModel>()
             koin.get<VnListViewModel>()
+            koin.get<DownloadImageUseCase>()
+            koin.get<ShareImageUseCase>()
             koin.get<PreferencesRepository>()
             koin.get<VnListCriteriaRepository>()
             koin.get<PreferencesViewModel>()
@@ -271,7 +289,17 @@ class AppModuleTest {
         // telemetry, configuration, selection of the list), which no other class may open, the connector of the VNDB
         // client, and the two lazy parameters of the PostHog backend. `everythingThatTheAppModuleDeclaresResolves` runs
         // them all.
-        appModule.verify(extraTypes = listOf(DataStore::class, vndbClientClass("VndbConnector"), Lazy::class))
+        // The key of the details is a parameter of its ViewModel, and `androidContext()` gives the `Context`.
+        appModule.verify(
+            extraTypes =
+                listOf(
+                    DataStore::class,
+                    vndbClientClass("VndbConnector"),
+                    Lazy::class,
+                    VnDetailsKey::class,
+                    Context::class,
+                ),
+        )
     }
 
     /** `:app` cannot import `:support:vndbclient` (ARCH-DEP-10), which is on its runtime classpath. */

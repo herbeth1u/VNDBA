@@ -89,6 +89,7 @@ internal fun VnListContent(
     uiState: VnListUiState,
     query: TextFieldState,
     onOpenLogin: () -> Unit,
+    onOpenDetails: (String) -> Unit,
     onOpenTokens: () -> Unit,
     onRefresh: () -> Unit,
     onPanelAction: (VnListPanelAction) -> Unit,
@@ -133,7 +134,7 @@ internal fun VnListContent(
                     verticalArrangement = Arrangement.spacedBy(ListGap),
                 ) {
                     banners(uiState, onOpenLogin, onOpenTokens, onRefresh)
-                    entries(uiState, isCompact, onClearTextAndFilters)
+                    entries(uiState, isCompact, onOpenDetails, onClearTextAndFilters)
                 }
             }
             TopFade()
@@ -192,12 +193,15 @@ private fun BoxScope.FiltersPanel(
 private fun LazyListScope.entries(
     uiState: VnListUiState,
     isCompact: Boolean,
+    onOpenDetails: (String) -> Unit,
     onClearTextAndFilters: () -> Unit,
 ) {
     uiState.incomplete?.let {
         item(key = "incomplete", contentType = ListContentType.Line) { ListLine(it.asString()) }
     }
-    items(uiState.cards, key = { it.id }, contentType = { ListContentType.Card }) { card -> VnCard(card, isCompact) }
+    items(uiState.cards, key = { it.id }, contentType = { ListContentType.Card }) { card ->
+        VnCard(card, isCompact, onClick = { onOpenDetails(card.id) })
+    }
     if (uiState.cards.isEmpty()) {
         item(key = "no_result", contentType = ListContentType.Message) {
             NoResult(onClearTextAndFilters, Modifier.fillParentMaxHeight())
