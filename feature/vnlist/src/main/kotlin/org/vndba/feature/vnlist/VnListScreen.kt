@@ -19,13 +19,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import org.vndba.core.ui.panel.rememberFloatingPanelState
-import org.vndba.data.vnlist.model.SortDirection
-import org.vndba.data.vnlist.model.VnListStatus
-import org.vndba.data.vnlist.model.WishlistGroup
 import org.vndba.domain.designsystem.card.LabelTone
 import org.vndba.domain.designsystem.card.VnCardLabelUi
 import org.vndba.domain.designsystem.card.VnCardUi
@@ -38,8 +35,8 @@ import org.vndba.domain.designsystem.state.ErrorState
 import org.vndba.domain.designsystem.state.OfflineState
 import org.vndba.domain.designsystem.state.StateAction
 import org.vndba.domain.designsystem.theme.VndbaTheme
+import org.vndba.domain.designsystem.vote.VoteTone
 import org.vndba.domain.designsystem.vote.VoteUi
-import org.vndba.domain.designsystem.vote.voteUi
 
 private val BannerPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
@@ -217,53 +214,69 @@ private val previewLastSynced = UiText.Resource(R.string.vnlist_last_synced, per
 
 private fun previewState(status: VnListScreenStatus) = VnListUiState(status, tokenPageUrl = "")
 
+@Suppress("LongParameterList") // One parameter per part of the card that the previews change.
 private fun previewCard(
-    id: Int,
+    id: String,
     title: String,
     year: String,
-    vote: VoteUi?,
-    vararg labels: VnCardLabelUi,
+    vote: VoteUi,
+    labels: ImmutableList<VnCardLabelUi>,
+    customLabels: ImmutableList<VnCardLabelUi> = persistentListOf(),
 ) = VnCardUi(
-    id = "v$id",
+    id = id,
     title = title,
-    info = UiText.Resource(R.string.vnlist_date_length_3, persistentListOf(year)),
-    compactInfo = UiText.Resource(R.string.vnlist_date_length_name_3, persistentListOf(year)),
+    info = UiText.Plain("$year • Medium (10 - 30 hours)"),
+    compactInfo = UiText.Plain("$year • Medium"),
     coverUrl = null,
     isCoverBlurred = false,
     vote = vote,
-    labels = labels.toList().toImmutableList(),
-    compactLabels = labels.filter { it.text !is UiText.Plain }.toImmutableList(),
+    labels = (labels + customLabels).toImmutableList(),
+    compactLabels = labels,
 )
 
-private fun previewCustomLabel(name: String) = VnCardLabelUi(id = 12, UiText.Plain(name), LabelTone.Neutral)
+private fun previewLabel(
+    text: String,
+    tone: LabelTone,
+) = VnCardLabelUi(UiText.Plain(text), tone)
+
+private val previewPlaying = previewLabel("Playing", LabelTone.Playing)
+private val previewFinished = previewLabel("Finished", LabelTone.Finished)
+private val previewStalled = previewLabel("Stalled", LabelTone.Stalled)
+private val previewDropped = previewLabel("Dropped", LabelTone.Dropped)
+private val previewWishlist = previewLabel("Wishlist", LabelTone.Wishlist)
+private val previewBlacklist = previewLabel("Blacklist", LabelTone.Neutral)
 
 private val previewCards =
     persistentListOf(
-        previewCard(id = 4, "CLANNAD", "2004", voteUi(raw = 87), VnListStatus.Finished.label()),
         previewCard(
-            id = 7,
-            "Imouto Watashi, Donna Koto Datte Dekiru yo, with a title that goes on after its second line",
-            "2003",
-            voteUi(raw = 50),
-            VnListStatus.Stalled.label(),
-            WishlistGroup.Wishlist.label(),
-            previewCustomLabel("Wishlist-Low"),
+            id = "v4",
+            title = "CLANNAD",
+            year = "2004",
+            vote = VoteUi(text = "8.7", tone = VoteTone.High, fraction = 0.87f),
+            labels = persistentListOf(previewFinished),
         ),
         previewCard(
-            id = 11,
-            "Nagagutsu o Haita Deco",
-            "2007",
-            voteUi(raw = 35),
-            VnListStatus.Dropped.label(),
-            WishlistGroup.Blacklist.label(),
+            id = "v7",
+            title = "Imouto Watashi, Donna Koto Datte Dekiru yo, with a title that goes on after its second line",
+            year = "2003",
+            vote = VoteUi(text = "5", tone = VoteTone.Medium, fraction = 0.5f),
+            labels = persistentListOf(previewStalled, previewWishlist),
+            customLabels = persistentListOf(previewLabel("Wishlist-Low", LabelTone.Neutral)),
         ),
         previewCard(
-            id = 2002,
-            "Steins;Gate",
-            "2009",
-            voteUi(raw = 100),
-            VnListStatus.Playing.label(),
-            previewCustomLabel("Favourites"),
+            id = "v11",
+            title = "Nagagutsu o Haita Deco",
+            year = "2007",
+            vote = VoteUi(text = "3.5", tone = VoteTone.Low, fraction = 0.35f),
+            labels = persistentListOf(previewDropped, previewBlacklist),
+        ),
+        previewCard(
+            id = "v2002",
+            title = "Steins;Gate",
+            year = "2009",
+            vote = VoteUi(text = "10", tone = VoteTone.High, fraction = 1f),
+            labels = persistentListOf(previewPlaying),
+            customLabels = persistentListOf(previewLabel("Favourites", LabelTone.Neutral)),
         ),
     )
 
@@ -277,13 +290,37 @@ private val previewPanel =
         countNumber = "1,250",
         count = previewCount(quantity = 1_250, number = "1,250"),
         activeFilters = null,
-        sort = VnListSortOption.Status,
-        direction = SortDirection.Ascending,
-        status = null,
-        wishlist = null,
+        sorts =
+            persistentListOf(
+                VnListSortUi(VnListSortOption.Id, UiText.Plain("ID"), isSelected = false),
+                VnListSortUi(VnListSortOption.Title, UiText.Plain("Title"), isSelected = false),
+                VnListSortUi(VnListSortOption.ReleaseDate, UiText.Plain("Release date"), isSelected = false),
+                VnListSortUi(VnListSortOption.Length, UiText.Plain("Length"), isSelected = false),
+                VnListSortUi(VnListSortOption.Popularity, UiText.Plain("Popularity"), isSelected = false),
+                VnListSortUi(VnListSortOption.Rating, UiText.Plain("Rating"), isSelected = false),
+                VnListSortUi(VnListSortOption.Status, UiText.Plain("Status"), isSelected = true),
+                VnListSortUi(VnListSortOption.Vote, UiText.Plain("Vote"), isSelected = false),
+            ),
+        directions =
+            persistentListOf(
+                VnListDirectionUi(VnListDirectionOption.Ascending, UiText.Plain("Ascending"), isSelected = true),
+                VnListDirectionUi(VnListDirectionOption.Descending, UiText.Plain("Descending"), isSelected = false),
+            ),
+        statuses =
+            persistentListOf(
+                VnListStatusUi(VnListStatusOption.Playing, previewPlaying, isSelected = false),
+                VnListStatusUi(VnListStatusOption.Finished, previewFinished, isSelected = false),
+                VnListStatusUi(VnListStatusOption.Stalled, previewStalled, isSelected = false),
+                VnListStatusUi(VnListStatusOption.Dropped, previewDropped, isSelected = false),
+            ),
+        wishlists =
+            persistentListOf(
+                VnListWishlistUi(VnListWishlistOption.Wishlist, previewWishlist, isSelected = false),
+                VnListWishlistUi(VnListWishlistOption.Blacklist, previewBlacklist, isSelected = false),
+            ),
         isAnyVoteSelected = false,
         isNoVoteSelected = false,
-        voteNumbers = persistentSetOf(),
+        votes = List(size = 10) { VnListVoteUi(it + 1, "${it + 1}", isSelected = false) }.toImmutableList(),
         customLabels =
             persistentListOf(
                 VnListLabelUi(id = 10, name = "Wishlist-Low", isSelected = false),
@@ -292,14 +329,16 @@ private val previewPanel =
             ),
     )
 
-@Suppress("MagicNumber") // The selected votes.
 private val previewFilteredPanel =
     previewPanel.copy(
         countNumber = "48",
         count = previewCount(quantity = 48, number = "48"),
         activeFilters = UiText.Plural(R.plurals.vnlist_active_filters, quantity = 4, args = persistentListOf("4")),
-        status = VnListStatus.Finished,
-        voteNumbers = persistentSetOf(8, 9),
+        statuses =
+            previewPanel.statuses
+                .map { it.copy(isSelected = it.option == VnListStatusOption.Finished) }
+                .toImmutableList(),
+        votes = previewPanel.votes.map { it.copy(isSelected = it.text in listOf("8", "9")) }.toImmutableList(),
         customLabels =
             previewPanel.customLabels.map { it.copy(isSelected = it.name == "Favourites") }.toImmutableList(),
     )

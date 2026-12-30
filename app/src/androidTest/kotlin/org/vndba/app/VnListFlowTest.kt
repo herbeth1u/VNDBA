@@ -197,7 +197,7 @@ class VnListFlowTest {
                     id = id,
                     lastmod = 1_700_000_000L - id,
                     title = if (id <= 15) "Alpha $id" else "Beta $id",
-                    labels = listOf(if (id % 2 == 0) VnListStatus.Finished.labelId else VnListStatus.Playing.labelId),
+                    labels = listOf(if (id % 2 == 0) VnListStatus.Finished.label.id else VnListStatus.Playing.label.id),
                     vote = if (id in setOf(2, 4, 6)) 85 else null,
                 )
             }

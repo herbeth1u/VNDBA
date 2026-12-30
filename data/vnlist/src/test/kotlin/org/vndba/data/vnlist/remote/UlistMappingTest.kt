@@ -11,6 +11,7 @@ import org.vndba.data.vnlist.model.UlistLabel
 import org.vndba.support.vndbclient.VndbPage
 import org.vndba.support.vndbmodel.DisplayTitles
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import java.time.Instant
@@ -64,7 +65,7 @@ class UlistMappingTest {
     fun titlesAndImageAreMapped() {
         val vn = entries[0].toModel().vn
 
-        assertEquals("ja", vn.titles.single().lang)
+        assertEquals(Language.Known.Japanese, vn.titles.single().lang)
         assertEquals("y", vn.titles.single().latin)
         assertEquals("https://example.org/t1.jpg", vn.image?.thumbnail)
         assertEquals(0.5, vn.image?.violence)

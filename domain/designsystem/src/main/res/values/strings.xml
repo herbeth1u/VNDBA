@@ -3,19 +3,4 @@
   <!-- Content and state descriptions of the shared components. Screen texts belong to the features. -->
   <string name="ds_navigate_back">Navigate back</string>
   <string name="ds_clear_text">Clear text</string>
-
-  <!-- The labels 1 to 6 of VNDB, the same for every user. -->
-  <string name="ds_label_playing">Playing</string>
-  <string name="ds_label_finished">Finished</string>
-  <string name="ds_label_stalled">Stalled</string>
-  <string name="ds_label_dropped">Dropped</string>
-  <string name="ds_label_wishlist">Wishlist</string>
-  <string name="ds_label_blacklist">Blacklist</string>
-
-  <!-- The bands of the length. The spaces do not break. -->
-  <string name="ds_length_name_1">Very\u00A0short</string>
-  <string name="ds_length_name_2">Short</string>
-  <string name="ds_length_name_3">Medium</string>
-  <string name="ds_length_name_4">Long</string>
-  <string name="ds_length_name_5">Very\u00A0long</string>
 </resources>

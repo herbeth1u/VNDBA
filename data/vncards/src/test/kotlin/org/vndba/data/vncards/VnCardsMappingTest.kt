@@ -13,6 +13,7 @@ import org.vndba.support.vndbclient.VndbPage
 import org.vndba.support.vndbmodel.DisplayTitles
 import org.vndba.support.vndbmodel.ImageDto
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -28,7 +29,7 @@ class VnCardsMappingTest {
                 id = VnId(1),
                 title = "Card One",
                 alttitle = null,
-                olang = "ja",
+                olang = Language.Known.Japanese,
                 image =
                     VnImage(
                         id = null,

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The labels 1 to 6 of VNDB, the same for every user. -->
+  <string name="vnformatting_label_playing">Playing</string>
+  <string name="vnformatting_label_finished">Finished</string>
+  <string name="vnformatting_label_stalled">Stalled</string>
+  <string name="vnformatting_label_dropped">Dropped</string>
+  <string name="vnformatting_label_wishlist">Wishlist</string>
+  <string name="vnformatting_label_blacklist">Blacklist</string>
+
+  <!-- The bands of the length. The spaces do not break. -->
+  <string name="vnformatting_length_very_short">Very\u00A0short</string>
+  <string name="vnformatting_length_short">Short</string>
+  <string name="vnformatting_length_medium">Medium</string>
+  <string name="vnformatting_length_long">Long</string>
+  <string name="vnformatting_length_very_long">Very\u00A0long</string>
+
+  <!-- A release date that is not announced yet. -->
+  <string name="vnformatting_release_tba">TBA</string>
+
+  <!-- The platforms, with the names of VNDB. -->
+  <string name="vnformatting_platform_windows">Windows</string>
+  <string name="vnformatting_platform_mac_os">Mac OS</string>
+  <string name="vnformatting_platform_ios">Apple iProduct</string>
+  <string name="vnformatting_platform_android">Android</string>
+  <string name="vnformatting_platform_play_station1">PlayStation 1</string>
+  <string name="vnformatting_platform_play_station2">PlayStation 2</string>
+  <string name="vnformatting_platform_play_station3">PlayStation 3</string>
+  <string name="vnformatting_platform_play_station4">PlayStation 4</string>
+  <string name="vnformatting_platform_play_station5">PlayStation 5</string>
+  <string name="vnformatting_platform_play_station_portable">PlayStation Portable</string>
+  <string name="vnformatting_platform_play_station_vita">PlayStation Vita</string>
+  <string name="vnformatting_platform_famicom">Famicom</string>
+  <string name="vnformatting_platform_super_famicom">Super Famicom</string>
+  <string name="vnformatting_platform_game_boy_advance">Game Boy Advance</string>
+  <string name="vnformatting_platform_game_boy_color">Game Boy Color</string>
+  <string name="vnformatting_platform_nintendo_ds">Nintendo DS</string>
+  <string name="vnformatting_platform_nintendo3ds">Nintendo 3DS</string>
+  <string name="vnformatting_platform_nintendo_wii">Nintendo Wii</string>
+  <string name="vnformatting_platform_nintendo_wii_u">Nintendo Wii U</string>
+  <string name="vnformatting_platform_nintendo_switch">Nintendo Switch</string>
+  <string name="vnformatting_platform_nintendo_switch2">Nintendo Switch 2</string>
+  <string name="vnformatting_platform_xbox">Xbox</string>
+  <string name="vnformatting_platform_xbox360">Xbox 360</string>
+  <string name="vnformatting_platform_xbox_one">Xbox One</string>
+  <string name="vnformatting_platform_xbox_series">Xbox X/S</string>
+  <string name="vnformatting_platform_linux">Linux</string>
+  <string name="vnformatting_platform_website">Website</string>
+  <string name="vnformatting_platform_three_do">3DO</string>
+  <string name="vnformatting_platform_blu_ray_player">Blu-ray Player</string>
+  <string name="vnformatting_platform_dos">DOS</string>
+  <string name="vnformatting_platform_dvd_player">DVD Player</string>
+  <string name="vnformatting_platform_dreamcast">Dreamcast</string>
+  <string name="vnformatting_platform_fm7">FM-7</string>
+  <string name="vnformatting_platform_fm8">FM-8</string>
+  <string name="vnformatting_platform_fm_towns">FM Towns</string>
+  <string name="vnformatting_platform_msx">MSX</string>
+  <string name="vnformatting_platform_pc88">PC-88</string>
+  <string name="vnformatting_platform_pc98">PC-98</string>
+  <string name="vnformatting_platform_pc_engine">PC Engine</string>
+  <string name="vnformatting_platform_pc_fx">PC-FX</string>
+  <string name="vnformatting_platform_sega_mega_drive">Sega Mega Drive</string>
+  <string name="vnformatting_platform_sega_mega_cd">Sega Mega-CD</string>
+  <string name="vnformatting_platform_sega_saturn">Sega Saturn</string>
+  <string name="vnformatting_platform_vnds">VNDS</string>
+  <string name="vnformatting_platform_sharp_x1">Sharp X1</string>
+  <string name="vnformatting_platform_sharp_x68000">Sharp X68000</string>
+  <string name="vnformatting_platform_other_mobile">Other (mobile)</string>
+  <string name="vnformatting_platform_other">Other</string>
+
+  <!-- The languages, with the names of VNDB. -->
+  <string name="vnformatting_language_arabic">Arabic</string>
+  <string name="vnformatting_language_basque">Basque</string>
+  <string name="vnformatting_language_belarusian">Belarusian</string>
+  <string name="vnformatting_language_bulgarian">Bulgarian</string>
+  <string name="vnformatting_language_bosnian">Bosnian</string>
+  <string name="vnformatting_language_catalan">Catalan</string>
+  <string name="vnformatting_language_cherokee">Cherokee</string>
+  <string name="vnformatting_language_chinese">Chinese</string>
+  <string name="vnformatting_language_chinese_simplified">Chinese (simplified)</string>
+  <string name="vnformatting_language_chinese_traditional">Chinese (traditional)</string>
+  <string name="vnformatting_language_croatian">Croatian</string>
+  <string name="vnformatting_language_czech">Czech</string>
+  <string name="vnformatting_language_danish">Danish</string>
+  <string name="vnformatting_language_dutch">Dutch</string>
+  <string name="vnformatting_language_english">English</string>
+  <string name="vnformatting_language_esperanto">Esperanto</string>
+  <string name="vnformatting_language_estonian">Estonian</string>
+  <string name="vnformatting_language_finnish">Finnish</string>
+  <string name="vnformatting_language_french">French</string>
+  <string name="vnformatting_language_galician">Galician</string>
+  <string name="vnformatting_language_german">German</string>
+  <string name="vnformatting_language_greek">Greek</string>
+  <string name="vnformatting_language_hebrew">Hebrew</string>
+  <string name="vnformatting_language_hindi">Hindi</string>
+  <string name="vnformatting_language_hungarian">Hungarian</string>
+  <string name="vnformatting_language_irish">Irish</string>
+  <string name="vnformatting_language_indonesian">Indonesian</string>
+  <string name="vnformatting_language_italian">Italian</string>
+  <string name="vnformatting_language_inuktitut">Inuktitut</string>
+  <string name="vnformatting_language_japanese">Japanese</string>
+  <string name="vnformatting_language_kazakh">Kazakh</string>
+  <string name="vnformatting_language_korean">Korean</string>
+  <string name="vnformatting_language_latin">Latin</string>
+  <string name="vnformatting_language_latvian">Latvian</string>
+  <string name="vnformatting_language_lithuanian">Lithuanian</string>
+  <string name="vnformatting_language_macedonian">Macedonian</string>
+  <string name="vnformatting_language_malay">Malay</string>
+  <string name="vnformatting_language_nepali">Nepali</string>
+  <string name="vnformatting_language_norwegian">Norwegian</string>
+  <string name="vnformatting_language_persian">Persian</string>
+  <string name="vnformatting_language_polish">Polish</string>
+  <string name="vnformatting_language_portuguese_brazil">Portuguese (Brazil)</string>
+  <string name="vnformatting_language_portuguese_portugal">Portuguese (Portugal)</string>
+  <string name="vnformatting_language_romanian">Romanian</string>
+  <string name="vnformatting_language_russian">Russian</string>
+  <string name="vnformatting_language_scottish_gaelic">Scottish Gaelic</string>
+  <string name="vnformatting_language_serbian">Serbian</string>
+  <string name="vnformatting_language_slovak">Slovak</string>
+  <string name="vnformatting_language_slovene">Slovene</string>
+  <string name="vnformatting_language_spanish">Spanish</string>
+  <string name="vnformatting_language_swedish">Swedish</string>
+  <string name="vnformatting_language_tagalog">Tagalog</string>
+  <string name="vnformatting_language_thai">Thai</string>
+  <string name="vnformatting_language_turkish">Turkish</string>
+  <string name="vnformatting_language_ukrainian">Ukrainian</string>
+  <string name="vnformatting_language_urdu">Urdu</string>
+  <string name="vnformatting_language_vietnamese">Vietnamese</string>
+</resources>

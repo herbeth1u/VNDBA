@@ -16,6 +16,8 @@ import org.vndba.data.vnlist.model.UlistEntryLabel
 import org.vndba.data.vnlist.model.UlistLabel
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.LabelId
+import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
 
@@ -46,7 +48,7 @@ class VnListDatabaseDataSourceTest : KoinTest {
             assertEquals(VnId(5), card.id)
             assertEquals(entry.vn.title, card.title)
             assertEquals(entry.vn.alttitle, card.alttitle)
-            assertEquals("ja", card.olang)
+            assertEquals(Language.Known.Japanese, card.olang)
             assertEquals(entry.vn.released, card.released)
             assertEquals(entry.vn.length, card.length)
             assertEquals(entry.vn.lengthMinutes, card.lengthMinutes)
@@ -58,7 +60,7 @@ class VnListDatabaseDataSourceTest : KoinTest {
             assertEquals(entry.added, card.added)
             assertEquals(entry.lastmod, card.lastmod)
             assertEquals(entry.notes, card.notes)
-            assertEquals(listOf(2, 10), card.labelIds)
+            assertEquals(listOf(2, 10), card.labels.map { it.id })
             assertEquals(VnImage(null, null, "https://example.invalid/t/5.jpg", ImageSize(256, 384), null, 0.0, 0.1, null), card.image)
         }
 
@@ -70,7 +72,7 @@ class VnListDatabaseDataSourceTest : KoinTest {
 
             local.saveEntries(listOf(entry.copy(labels = listOf(UlistEntryLabel(3, null)))))
 
-            assertEquals(listOf(3), singleCard().labelIds)
+            assertEquals(listOf(3), singleCard().labels.map { it.id })
         }
 
     @Test
@@ -80,8 +82,8 @@ class VnListDatabaseDataSourceTest : KoinTest {
 
             local.saveEntries(listOf(syntheticEntry(5).copy(labels = listOf(UlistEntryLabel(1, null), UlistEntryLabel(99, null)))))
 
-            assertEquals(listOf(1, 99), singleCard().labelIds)
-            assertEquals(listOf(1), local.observeLabels().first().map { it.id })
+            assertEquals(listOf(1, 99), singleCard().labels.map { it.id })
+            assertEquals(listOf(1), local.observeLabels().first().map { it.id.id })
         }
 
     @Test
@@ -92,7 +94,7 @@ class VnListDatabaseDataSourceTest : KoinTest {
 
             local.saveEntries(listOf(first, later))
             assertEquals("Later", singleCard().title)
-            assertEquals(listOf(4), singleCard().labelIds)
+            assertEquals(listOf(4), singleCard().labels.map { it.id })
 
             local.saveRecentEntries(listOf(later, first), ListSyncRecord("u1", listRead = true))
             assertEquals(first.vn.title, singleCard().title)
@@ -106,7 +108,7 @@ class VnListDatabaseDataSourceTest : KoinTest {
             // The entries 5 and 10 carry the label 10 (10 + i % 5).
             local.saveEntries(listOf(syntheticEntry(5), syntheticEntry(10), syntheticEntry(11)))
 
-            assertEquals(listOf(VnLabel(10, isPrivate = false, label = "A", count = 2)), local.observeLabels().first())
+            assertEquals(listOf(VnLabel(LabelId.Custom(10), isPrivate = false, label = "A", count = 2)), local.observeLabels().first())
         }
 
     @Test
@@ -117,7 +119,7 @@ class VnListDatabaseDataSourceTest : KoinTest {
             local.saveLabels(listOf(label(1), label(2)))
             local.saveLabels(listOf(label(2), label(10)))
 
-            assertEquals(listOf(2, 10), local.observeLabels().first().map { it.id })
+            assertEquals(listOf(2, 10), local.observeLabels().first().map { it.id.id })
             assertEquals(listOf(false, true), local.observeLabels().first().map { it.isPrivate })
 
             local.saveLabels(emptyList())

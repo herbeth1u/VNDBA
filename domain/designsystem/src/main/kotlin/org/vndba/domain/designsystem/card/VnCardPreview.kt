@@ -10,16 +10,17 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.preview.PreviewSurface
-import org.vndba.domain.designsystem.vote.voteUi
+import org.vndba.domain.designsystem.vote.VoteTone
+import org.vndba.domain.designsystem.vote.VoteUi
 
 private val OfficialLabels =
     persistentListOf(
-        VnCardLabelUi(id = 2, UiText.Plain("Finished"), LabelTone.Finished),
-        VnCardLabelUi(id = 3, UiText.Plain("Stalled"), LabelTone.Stalled),
-        VnCardLabelUi(id = 5, UiText.Plain("Wishlist"), LabelTone.Wishlist),
+        VnCardLabelUi(UiText.Plain("Finished"), LabelTone.Finished),
+        VnCardLabelUi(UiText.Plain("Stalled"), LabelTone.Stalled),
+        VnCardLabelUi(UiText.Plain("Wishlist"), LabelTone.Wishlist),
     )
 
-private val CustomLabel = VnCardLabelUi(id = 12, UiText.Plain("Favourites"), LabelTone.Neutral)
+private val CustomLabel = VnCardLabelUi(UiText.Plain("Favourites"), LabelTone.Neutral)
 
 private val PreviewCard =
     VnCardUi(
@@ -29,7 +30,7 @@ private val PreviewCard =
         compactInfo = UiText.Plain("2004 • Very long"),
         coverUrl = null,
         isCoverBlurred = false,
-        vote = voteUi(raw = 87),
+        vote = VoteUi(text = "8.7", tone = VoteTone.High, fraction = 0.87f),
         labels = (OfficialLabels + CustomLabel).toImmutableList(),
         compactLabels = OfficialLabels,
     )
@@ -61,7 +62,7 @@ private fun VnCardCompactPreview() {
 private fun VnCardCompactCustomPreview() {
     val customOnly =
         PreviewCard.copy(
-            vote = voteUi(raw = 50),
+            vote = VoteUi(text = "5", tone = VoteTone.Medium, fraction = 0.5f),
             labels = persistentListOf(CustomLabel),
             compactLabels = persistentListOf(),
         )
@@ -72,7 +73,8 @@ private fun VnCardCompactCustomPreview() {
 @Composable
 private fun VnCardLongTitlePreview() {
     val title = "Imouto Watashi, Donna Koto Datte Dekiru yo, with a title that goes on after its second line"
-    PreviewFrame(PreviewCard.copy(title = title, vote = voteUi(raw = 35)), isCompact = false)
+    val vote = VoteUi(text = "3.5", tone = VoteTone.Low, fraction = 0.35f)
+    PreviewFrame(PreviewCard.copy(title = title, vote = vote), isCompact = false)
 }
 
 @PreviewLightDark

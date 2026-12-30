@@ -28,18 +28,20 @@ Out:
 ## Modules touched
 | Module | Change | Edges (all checked against `ARCH-DEP-1`) |
 |---|---|---|
-| `:feature:vndetails` (new, Android) | everything | `:domain:designsystem`, `:domain:vndetails`, `:domain:web`, `:data:vndetails`, `:data:vnlist`, `:data:session`, `:data:preferences`, `:core:common`, `:core:logging`, `:core:media`, `:core:network`, `:core:ui` |
+| `:feature:vndetails` (new, Android) | everything | `:domain:designsystem`, `:domain:vndetails`, `:domain:vnformatting`, `:domain:web`, `:data:vndetails`, `:data:vnlist`, `:data:session`, `:data:preferences`, `:core:common`, `:core:logging`, `:core:media`, `:core:network`, `:core:ui` |
 | `:data:config` | one key | none |
-| `:data:vnlist` | the read of one entry; `lengthBand` leaves | none |
+| `:data:vnlist` | the read of one entry; typed labels, language and length; `lengthBand` leaves | none |
+| `:data:vncards` | typed original language, `lengthBand` | none |
 | `:domain:vndetails` (new, JVM) | `RefreshVnDetailsUseCase` | `:data:vndetails`, `:data:config` |
-| `:data:vndetails` | the three sections as flows, the refresh with a maximal age, one comment | none |
-| `:support:vndbmodel` | `lengthBand` | none |
+| `:data:vndetails` | the three sections as flows, the refresh with a maximal age, one comment, typed platforms, languages and length | none |
+| `:domain:vnformatting` (new, Android) | the texts and the UI types of the values of VNDB, for ViewModels only | `:domain:designsystem`, `:data:vnlist` |
+| `:support:vndbmodel` | `LabelId`, `LengthBand`, `Platform`, `Language` | none |
 | `:domain:designsystem` | the shared components, the styles of the glass, the card, four icons | none; `:core:ui` becomes `api` |
 | `:domain:web` | the scheme `http` | none |
 | `:core:common` | `formatInteger` | none |
 | `:core:ui` | the glass, the header, the zoom, the end of the header of the panel | none |
 | `:core:media` | the two use cases of the original image, two parameters of `NetworkImage` | adds `:core:common`, `:core:logging` |
-| `:feature:vnlist` | the shared components, the field in glass, the tap on a card | none |
+| `:feature:vnlist` | the shared components, the field in glass, the tap on a card, UI types for the panel | adds `:domain:vnformatting` |
 | `:app` | the navigation, the Koin module, the tests | adds `:feature:vndetails` |
 
 No library is added. `androidx.core.ktx` and `androidx.activity.compose`, already in the catalog, reach one or two more modules. Any other module or library: stop.

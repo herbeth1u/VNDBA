@@ -9,6 +9,8 @@ import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListCard
 import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.LabelId
+import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -32,7 +34,7 @@ internal fun UlistEntry.toEntities(): EntryRows {
                 id = id.number,
                 title = vn.title,
                 alttitle = vn.alttitle,
-                olang = vn.olang,
+                olang = vn.olang?.code,
                 imageThumbnail = image?.thumbnail,
                 imageWidth = image?.size?.width,
                 imageHeight = image?.size?.height,
@@ -65,7 +67,7 @@ internal fun VnListRow.toCard(): VnListCard =
         id = VnId(id),
         title = title,
         alttitle = alttitle,
-        olang = olang,
+        olang = olang?.let(Language::of),
         image = image(),
         released = Released.parse(released),
         length = length,
@@ -78,11 +80,11 @@ internal fun VnListRow.toCard(): VnListCard =
         added = Instant.ofEpochSecond(added),
         lastmod = Instant.ofEpochSecond(lastmod),
         notes = notes,
-        labelIds = labelIds.toLabelIds(),
+        labels = labelIds.toLabels(),
     )
 
 internal fun VnListEntryRow.toModel(): VnListEntry =
-    VnListEntry(vote = vote, notes = notes, labelIds = labelIds.toLabelIds())
+    VnListEntry(vote = vote, notes = notes, labels = labelIds.toLabels())
 
 /** The image, or null when the five stored values are null. The size is null unless both dimensions are known. */
 private fun VnListRow.image(): VnImage? =
@@ -101,16 +103,18 @@ private fun VnListRow.image(): VnImage? =
         )
     }
 
-/** `"11,1,10,1"` gives 1, 10, 11: sorted, without duplicate. Null gives an empty list. */
-private fun String?.toLabelIds(): List<Int> =
+/** `"11,1,10,1"` gives the labels 1, 10 and 11: sorted, without duplicate. Null gives an empty list. */
+private fun String?.toLabels(): List<LabelId> =
     this
         ?.split(',')
         ?.mapNotNull { it.toIntOrNull() }
         ?.distinct()
         ?.sorted()
+        ?.map(LabelId::of)
         .orEmpty()
 
-internal fun LabelRow.toModel(): VnLabel = VnLabel(id = id, isPrivate = isPrivate, label = label, count = entryCount)
+internal fun LabelRow.toModel(): VnLabel =
+    VnLabel(id = LabelId.of(id), isPrivate = isPrivate, label = label, count = entryCount)
 
 internal fun ListSyncEntity.toModel(): ListSyncRecord =
     ListSyncRecord(

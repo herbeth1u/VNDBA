@@ -62,7 +62,7 @@ The date of an ADR is the day it was recorded in the repository.
 | [0026](0026-text-field-state-in-the-view-model.md) | The state of a text field is a `TextFieldState`, owned by the ViewModel in its own `StateFlow` | Accepted. Amends 0006 | 2026-12-22 |
 | [0027](0027-list-synchronisation-by-a-full-read.md) | The list is synchronised by an incremental read and a full read by id, which replaces the deletion sweep | Accepted. Amends 0011 and 0025. Amended by 0032. Amended by 0033 | 2026-12-23 |
 | [0028](0028-shared-test-modules.md) | Shared test code lives in two test modules, and a unit test gets the class under test from Koin | Accepted | 2026-12-23 |
-| [0029](0029-display-values-in-intermediate-flows.md) | Display values are prepared in intermediate flows, and a UI state is built once | Accepted. Completes 0006. Amended 2026-12-29 (data logic) | 2026-12-24 |
+| [0029](0029-display-values-in-intermediate-flows.md) | Display values are prepared in intermediate flows, and a UI state is built once | Accepted. Completes 0006. Amended 2026-12-29 (data logic). Completed by 0038 | 2026-12-24 |
 | [0030](0030-shared-instrumented-test-helpers.md) | The generic helpers of the instrumented tests live in `:core:uitesting` | Accepted. Completes 0028 | 2026-12-24 |
 | [0031](0031-preferences-image-levels-and-theme-at-startup.md) | Two image levels, the preferences read behind the splash, and the theme given to the system | Accepted. Amends 0006. Amended by 0032 | 2026-12-25 |
 | [0032](0032-telemetry-in-one-lot.md) | Telemetry in one lot: one volume limit, one test build, and a VNDB client that connects at its first use | Accepted. Amends 0014, 0015, 0020, 0022, 0027 and 0031 | 2026-12-26 |
@@ -71,3 +71,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0035](0035-generic-compose-code-in-core-ui.md) | The generic Compose code lives in `:core:ui` | Accepted. Amends 0033 | 2026-12-29 |
 | [0036](0036-details-page-gallery-and-shared-components.md) | The details page folds under its tabs, and its parts are shared | Accepted. Amends 0024 and 0033 | 2026-12-29 |
 | [0037](0037-shared-glass-for-floating-elements.md) | Floating elements over content share one glass, drawn the same on every API | Accepted. Amends 0033 | 2026-12-29 |
+| [0038](0038-typed-vndb-values-and-one-formatting-module.md) | The values of VNDB are typed in the data layer, and one module turns them into texts | Accepted. Completes 0029 | 2026-12-30 |

@@ -26,7 +26,6 @@ data class VnCardUi(
 
 @Immutable
 data class VnCardLabelUi(
-    val id: Int,
     val text: UiText,
     val tone: LabelTone,
 )

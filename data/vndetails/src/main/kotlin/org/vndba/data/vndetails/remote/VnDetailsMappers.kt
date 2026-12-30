@@ -31,6 +31,8 @@ import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.nullIfBlank
 import org.vndba.support.vndbmodel.sizeOf
@@ -57,13 +59,13 @@ internal fun VnSummaryDto.toModel(): VnSummary =
         title = title,
         alttitle = alttitle.nullIfBlank(),
         titles = titles.map { it.toModel() },
-        olang = olang,
+        olang = olang?.let(Language::of),
         aliases = aliases,
         description = description,
         image = image?.toModel(),
         released = Released.parse(released),
-        languages = languages,
-        platforms = platforms,
+        languages = languages.map(Language::of),
+        platforms = platforms.map(Platform::of),
         devstatus = devstatus,
         length = length,
         lengthMinutes = lengthMinutes,
@@ -115,14 +117,15 @@ internal fun RelationDto.toModel(): Relation =
         relationOfficial = relationOfficial,
         released = Released.parse(released),
         rating = rating,
-        olang = olang,
+        olang = olang?.let(Language::of),
         devstatus = devstatus,
         image = image?.toModel(),
     )
 
 internal fun ExtLinkDto.toModel(): ExtLink = ExtLink(url = url, label = label, name = name, id = extLinkIdOf(id))
 
-internal fun EditionDto.toModel(): Edition = Edition(eid = eid, lang = lang, name = name, official = official)
+internal fun EditionDto.toModel(): Edition =
+    Edition(eid = eid, lang = lang?.let(Language::of), name = name, official = official)
 
 internal fun CharacterDto.toModel(): VnCharacter =
     VnCharacter(
@@ -168,7 +171,7 @@ internal fun ReleaseDto.toModel(): VnRelease =
         title = title,
         alttitle = alttitle.nullIfBlank(),
         languages = languages.map { it.toModel() },
-        platforms = platforms,
+        platforms = platforms.map(Platform::of),
         media = media.map { it.toModel() },
         released = Released.parse(released),
         minage = minage,
@@ -189,7 +192,7 @@ internal fun ReleaseDto.toModel(): VnRelease =
     )
 
 internal fun ReleaseLanguageDto.toModel(): ReleaseLanguage =
-    ReleaseLanguage(lang = lang, title = title, latin = latin.nullIfBlank(), mtl = mtl, main = main)
+    ReleaseLanguage(lang = Language.of(lang), title = title, latin = latin.nullIfBlank(), mtl = mtl, main = main)
 
 internal fun ReleaseMediumDto.toModel(): ReleaseMedium = ReleaseMedium(medium = medium, qty = qty)
 

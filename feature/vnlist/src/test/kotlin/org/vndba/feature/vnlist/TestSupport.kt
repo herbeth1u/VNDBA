@@ -1,6 +1,7 @@
 package org.vndba.feature.vnlist
 
 import org.vndba.data.vnlist.model.VnListCard
+import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -37,5 +38,5 @@ internal fun listCard(
     added = Instant.EPOCH,
     lastmod = Instant.EPOCH,
     notes = notes,
-    labelIds = labelIds,
+    labels = labelIds.sorted().map(LabelId::of),
 )

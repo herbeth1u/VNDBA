@@ -1,5 +1,6 @@
 package org.vndba.data.vnlist.model
 
+import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import java.time.Instant
@@ -34,7 +35,7 @@ private fun card(
     added = Instant.ofEpochSecond(id.toLong()),
     lastmod = Instant.ofEpochSecond(id.toLong()),
     notes = null,
-    labelIds = labelIds,
+    labels = labelIds.map { LabelId.of(it) },
 )
 
 /** `É` is U+00C9 and `é` is U+00E9. */

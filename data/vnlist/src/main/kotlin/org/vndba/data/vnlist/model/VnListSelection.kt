@@ -46,10 +46,10 @@ internal fun releasedSortKey(released: Released?): Long? =
     }
 
 private fun VnListCard.matches(criteria: VnListCriteria): Boolean =
-    (criteria.status == null || criteria.status.labelId in labelIds) &&
-        (criteria.wishlist == null || criteria.wishlist.labelId in labelIds) &&
+    (criteria.status == null || criteria.status.label in labels) &&
+        (criteria.wishlist == null || criteria.wishlist.label in labels) &&
         (criteria.votes.isEmpty() || criteria.votes.any { it.selects(vote) }) &&
-        (criteria.customLabelIds.isEmpty() || labelIds.any { it in criteria.customLabelIds })
+        (criteria.customLabelIds.isEmpty() || labels.any { it.id in criteria.customLabelIds })
 
 private fun VoteSelection.selects(vote: Int?): Boolean =
     when (this) {
@@ -112,7 +112,7 @@ private fun lengthOrder(ascending: Boolean): Comparator<VnListCard> =
 /** The status first, then the entry changed last, whatever the direction, then the id (ADR 0033). */
 private fun statusOrder(ascending: Boolean): Comparator<VnListCard> =
     Comparator { a, b ->
-        val byStatus = compareNullable(ascending, a.statusKey, b.statusKey)
+        val byStatus = compareNullable(ascending, a.status, b.status)
         val byChange = if (byStatus == 0) b.lastmod.compareTo(a.lastmod) else byStatus
         byChange.takeIf { it != 0 } ?: idAscending(a, b)
     }

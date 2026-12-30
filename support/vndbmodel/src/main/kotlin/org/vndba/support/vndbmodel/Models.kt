@@ -25,7 +25,7 @@ data class VnImage(
 )
 
 data class VnTitle(
-    val lang: String,
+    val lang: Language,
     val title: String,
     val latin: String?,
     val official: Boolean,
@@ -55,4 +55,10 @@ fun ImageDto.toModel(): VnImage =
     )
 
 fun TitleDto.toModel(): VnTitle =
-    VnTitle(lang = lang, title = title, latin = latin.nullIfBlank(), official = official, main = main)
+    VnTitle(
+        lang = Language.of(lang),
+        title = title,
+        latin = latin.nullIfBlank(),
+        official = official,
+        main = main,
+    )

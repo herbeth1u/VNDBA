@@ -4,6 +4,7 @@ import org.vndba.data.vnlist.model.UlistEntry
 import org.vndba.data.vnlist.model.UlistEntryLabel
 import org.vndba.data.vnlist.model.UlistLabel
 import org.vndba.data.vnlist.model.UlistVn
+import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.nullIfBlank
 import org.vndba.support.vndbmodel.toModel
@@ -31,7 +32,7 @@ internal fun UlistVnDto.toModel(): UlistVn =
         title = title,
         alttitle = alttitle.nullIfBlank(),
         titles = titles.map { it.toModel() },
-        olang = olang,
+        olang = olang?.let(Language::of),
         image = image?.toModel(),
         released = Released.parse(released),
         length = length,

@@ -1,16 +1,14 @@
 package org.vndba.data.vnlist.model
 
 import org.vndba.support.vndbmodel.DisplayTitles
+import org.vndba.support.vndbmodel.LabelId
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.LengthBand
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
-import org.vndba.support.vndbmodel.lengthBand
 import org.vndba.support.vndbmodel.nullIfBlank
 import java.time.Instant
-
-/** The status labels are the ids 1 to 4 (`API-PIT-26`). */
-private const val STATUS_LABEL_MIN_ID = 1
-private const val STATUS_LABEL_MAX_ID = 4
 
 /**
  * One entry of the list as the list screen shows and sorts it. The derived keys are computed once, when the card is
@@ -20,7 +18,7 @@ data class VnListCard(
     val id: VnId,
     val title: String,
     val alttitle: String?,
-    val olang: String?,
+    val olang: Language?,
     val image: VnImage?,
     val released: Released?,
     val length: Int?,
@@ -33,7 +31,7 @@ data class VnListCard(
     val added: Instant,
     val lastmod: Instant,
     val notes: String?,
-    val labelIds: List<Int>,
+    val labels: List<LabelId>,
 ) {
     val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
 
@@ -42,23 +40,22 @@ data class VnListCard(
     internal val originalKey: String = alternateKey ?: titleKey
     internal val releasedKey: Long? = releasedSortKey(released)
 
-    /** The band 1 to 5 of the length, or null when it is unknown. */
-    val lengthBand: Int? = lengthBand(length, lengthMinutes)
+    val lengthBand: LengthBand? = LengthBand.of(length, lengthMinutes)
 
-    /** The lowest label id among 1 to 4, or null for an entry without a status. */
-    val statusKey: Int? = labelIds.filter { it in STATUS_LABEL_MIN_ID..STATUS_LABEL_MAX_ID }.minOrNull()
+    /** The first status that the entry has, or null for an entry without one. */
+    val status: VnListStatus? = VnListStatus.entries.find { it.label in labels }
 }
 
 /** What the user wrote about one VN of the list. [vote] is raw, from 10 to 100. */
 data class VnListEntry(
     val vote: Int?,
     val notes: String?,
-    val labelIds: List<Int>,
+    val labels: List<LabelId>,
 )
 
 /** A label with the number of entries that carry it, computed from the local rows (ARCH-DATA-12). */
 data class VnLabel(
-    val id: Int,
+    val id: LabelId,
     val isPrivate: Boolean,
     val label: String,
     val count: Int,

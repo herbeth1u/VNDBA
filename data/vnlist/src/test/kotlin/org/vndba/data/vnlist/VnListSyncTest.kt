@@ -42,7 +42,8 @@ class VnListSyncTest {
             .observeCards()
             .first()
             .single { it.id == VnId(id) }
-            .labelIds
+            .labels
+            .map { it.id }
 
     @Test
     fun aFirstSyncMirrorsTheWholeList() =

@@ -4,6 +4,7 @@ import org.vndba.data.vnlist.model.UlistEntry
 import org.vndba.data.vnlist.model.UlistEntryLabel
 import org.vndba.data.vnlist.model.UlistVn
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -27,7 +28,7 @@ fun syntheticEntry(i: Int): UlistEntry =
                 title = "${WORDS[i % WORDS.size]} ${WORDS[(i / 10) % WORDS.size]} $i",
                 alttitle = if (i % 2 == 0) KANA_TITLES[i % KANA_TITLES.size] + i else null,
                 titles = emptyList(),
-                olang = "ja",
+                olang = Language.Known.Japanese,
                 image =
                     VnImage(
                         id = "cv$i",

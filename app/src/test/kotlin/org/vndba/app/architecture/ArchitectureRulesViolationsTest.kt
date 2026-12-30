@@ -656,4 +656,52 @@ class ArchitectureRulesViolationsTest {
             )
         assertEquals(emptyList<String>(), ArchitectureRules.colorsOutsideTheTokens(good))
     }
+
+    // Test 25
+    @Test
+    fun aDataTypeInTheUiFails() {
+        val bad =
+            sample(
+                "$feature/Panel.kt" to
+                    "package org.vndba.feature.lists\nimport org.vndba.data.vnlist.model.VnListStatus\n" +
+                    "@Composable\nfun Panel() { VnListStatus.entries.forEach { } }",
+                "$feature/ListUiState.kt" to
+                    "package org.vndba.feature.lists\nimport org.vndba.data.vnlist.model.SortDirection\n" +
+                    "data class ListUiState(val direction: SortDirection)",
+                "$feature/ChipUi.kt" to
+                    "package org.vndba.feature.lists\ndata class ChipUi(val label: org.vndba.support.vndbmodel.LabelId)",
+                "domain/designsystem/src/main/kotlin/Labels.kt" to
+                    "package org.vndba.domain.designsystem.card\nimport org.vndba.support.vndbmodel.LabelId\nfun a(id: LabelId) = id",
+            )
+        assertViolations(ArchitectureRules.dataTypesInTheUi(bad), 4, "ARCH-STATE-24")
+        assertViolations(ArchitectureRules.dataTypesInTheUi(bad, setOf("$feature/Panel.kt")), 3, "ARCH-STATE-24")
+    }
+
+    @Test
+    fun aConversionOutsideTheUiPasses() {
+        val good =
+            sample(
+                "$feature/Presentation.kt" to
+                    "package org.vndba.feature.lists\nimport org.vndba.data.vnlist.model.VnListStatus\n" +
+                    "import org.vndba.domain.vnformatting.toUi\nfun VnListStatus.ui() = label.toUi()",
+                "$feature/Panel.kt" to
+                    "package org.vndba.feature.lists\n// Not org.vndba.data.vnlist.model.VnListStatus\n@Composable\nfun Panel(chip: ChipUi) { }",
+            )
+        assertEquals(emptyList<String>(), ArchitectureRules.dataTypesInTheUi(good))
+        assertEquals(emptyList<String>(), ArchitectureRules.formattingInTheUi(good))
+    }
+
+    // Test 26
+    @Test
+    fun aFormattingFunctionInTheUiFails() {
+        val bad =
+            sample(
+                "$feature/Card.kt" to
+                    "package org.vndba.feature.lists\nimport org.vndba.domain.vnformatting.voteUi\n@Composable\nfun Card() { voteUi(87) }",
+                "$feature/CardPreview.kt" to
+                    "package org.vndba.feature.lists\nimport org.vndba.domain.vnformatting.voteUi\n" +
+                    "private val vote = voteUi(87)\n@PreviewLightDark\n@Composable\nprivate fun CardPreview() { }",
+            )
+        assertViolations(ArchitectureRules.formattingInTheUi(bad), 2, "ARCH-STATE-13")
+    }
 }

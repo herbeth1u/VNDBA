@@ -5,6 +5,8 @@
 package org.vndba.data.vncards.model
 
 import org.vndba.support.vndbmodel.DisplayTitles
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.LengthBand
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -14,7 +16,7 @@ data class VnCard(
     val id: VnId,
     val title: String,
     val alttitle: String?,
-    val olang: String?,
+    val olang: Language?,
     val image: VnImage?,
     val released: Released?,
     val rating: Double?,
@@ -24,4 +26,6 @@ data class VnCard(
 ) {
     /** The two titles to show (`API-FLD-3`). */
     val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
+
+    val lengthBand: LengthBand? get() = LengthBand.of(length, lengthMinutes)
 }

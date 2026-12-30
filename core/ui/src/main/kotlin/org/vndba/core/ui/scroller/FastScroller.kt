@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -61,9 +60,9 @@ private val HideDelay = 1_500.milliseconds
  * - The thumb shows while the list scrolls or is dragged, stays 1.5 s after, then fades. It is not shown when the
  *   list fits on the screen. Only the thumb takes touches (and excludes the system back gesture there while shown),
  *   so the cards under the rest of the edge keep theirs.
- * - While the thumb is dragged, a bubble shows the label of the item at that position. [indexLabels] is addressed by
- *   item index, so the caller builds it for the sort that is active (O(1) per lookup, hypothesis H3). An index with
- *   no label shows no bubble.
+ * - While the thumb is dragged, a bubble shows the label of the item at that position. [indexLabel] gives the label
+ *   of an item index, or null for no bubble. It is called on every drag event, so it only looks up a text that is
+ *   already prepared (O(1), hypothesis H3).
  * - Position and drag use the arithmetic of [ScrollPosition] (hypothesis H1); the list moves with `scrollToItem` on
  *   every drag event (hypothesis H2).
  * - Accessibility services see a range from 0 to 1 and a "set progress" action ([fastScrollerSemantics], hypothesis
@@ -75,7 +74,7 @@ private val HideDelay = 1_500.milliseconds
 @Composable
 fun FastScroller(
     state: LazyListState,
-    indexLabels: ImmutableList<String>,
+    indexLabel: (Int) -> String?,
     modifier: Modifier = Modifier,
 ) {
     val thumbPx = with(LocalDensity.current) { ThumbTouchSize.roundToPx() }
@@ -89,15 +88,15 @@ fun FastScroller(
                 .width(ThumbTouchSize)
                 .onSizeChanged { scroller.trackHeightPx = it.height },
     ) {
-        val bubbleLabel by remember(scroller, indexLabels) {
-            derivedStateOf { if (scroller.dragging) indexLabels.labelAt(state, scroller.position) else null }
+        val bubbleLabel by remember(scroller, indexLabel) {
+            derivedStateOf { if (scroller.dragging) indexLabel(state.indexAt(scroller.position)) else null }
         }
         bubbleLabel?.let { label ->
             DragBubble(label = label, offsetY = scroller::thumbOffsetPx, modifier = Modifier.align(Alignment.TopEnd))
         }
         Thumb(
             scroller = scroller,
-            indexLabels = indexLabels,
+            indexLabel = indexLabel,
             shown = shown,
             modifier = Modifier.align(Alignment.TopEnd).offset { IntOffset(x = 0, y = scroller.thumbOffsetPx()) },
         )
@@ -142,11 +141,8 @@ private class ScrollerState(
     }
 }
 
-/** The label of the item at [position] (from 0 to 1), or null when [state]'s list has no label for it. */
-private fun ImmutableList<String>.labelAt(
-    state: LazyListState,
-    position: Float,
-): String? = getOrNull(ScrollPosition.indexAt(position, state.layoutInfo.totalItemsCount))
+/** The index of the item at [position], from 0 to 1. */
+private fun LazyListState.indexAt(position: Float): Int = ScrollPosition.indexAt(position, layoutInfo.totalItemsCount)
 
 /**
  * Whether the thumb is shown: the list can scroll and is scrolling or dragged, or did so less than [HideDelay] ago. It
@@ -174,7 +170,7 @@ private fun rememberThumbShown(
 @Composable
 private fun Thumb(
     scroller: ScrollerState,
-    indexLabels: ImmutableList<String>,
+    indexLabel: (Int) -> String?,
     shown: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -190,7 +186,7 @@ private fun Thumb(
                     fastScrollerSemantics(
                         description = description,
                         position = scroller.position,
-                        stateText = indexLabels.labelAt(scroller.list, scroller.position),
+                        stateText = indexLabel(scroller.list.indexAt(scroller.position)),
                         onPositionRequested = { requested -> scope.scrollToFraction(scroller.list, requested) },
                     )
                 }.thumbDrag(shown, scroller, scope),
@@ -232,7 +228,7 @@ private fun CoroutineScope.scrollToFraction(
     state: LazyListState,
     fraction: Float,
 ) {
-    val index = ScrollPosition.indexAt(fraction, state.layoutInfo.totalItemsCount)
+    val index = state.indexAt(fraction)
     launch { state.scrollToItem(index) }
 }
 

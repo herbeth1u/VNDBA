@@ -1,11 +1,8 @@
 package org.vndba.feature.vnlist
 
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
-import org.vndba.data.vnlist.model.SortDirection
-import org.vndba.data.vnlist.model.VnListStatus
-import org.vndba.data.vnlist.model.WishlistGroup
+import org.vndba.domain.designsystem.card.VnCardLabelUi
 import org.vndba.domain.designsystem.card.VnCardUi
 import org.vndba.domain.designsystem.message.UiText
 
@@ -31,7 +28,7 @@ data class VnListUiState(
     val incomplete: UiText? = null,
     val cards: ImmutableList<VnCardUi> = persistentListOf(),
     /** One label per item of the list, the banners included. */
-    val indexLabels: ImmutableList<String> = persistentListOf(),
+    val indexLabels: ImmutableList<UiText> = persistentListOf(),
     /** Changes with the sort, the filters and the text: the list then goes back to its top. */
     val selectionKey: String = "",
     /** Not null exactly when [status] is [VnListScreenStatus.Content]. */
@@ -40,21 +37,51 @@ data class VnListUiState(
     val tokenPageUrl: String,
 )
 
-/** The panel "Advanced filters": its header, then the state of every control. */
+/** The panel "Advanced filters": its header, then its chips, in the order of the screen and ready to be drawn. */
 data class VnListPanelUi(
     /** The formatted number, which is the start of [count]. */
     val countNumber: String,
     val count: UiText,
     /** Null when no filter is active. */
     val activeFilters: UiText?,
-    val sort: VnListSortOption,
-    val direction: SortDirection,
-    val status: VnListStatus?,
-    val wishlist: WishlistGroup?,
+    val sorts: ImmutableList<VnListSortUi>,
+    val directions: ImmutableList<VnListDirectionUi>,
+    val statuses: ImmutableList<VnListStatusUi>,
+    val wishlists: ImmutableList<VnListWishlistUi>,
     val isAnyVoteSelected: Boolean,
     val isNoVoteSelected: Boolean,
-    val voteNumbers: ImmutableSet<Int>,
+    val votes: ImmutableList<VnListVoteUi>,
     val customLabels: ImmutableList<VnListLabelUi>,
+)
+
+data class VnListSortUi(
+    val option: VnListSortOption,
+    val text: UiText,
+    val isSelected: Boolean,
+)
+
+data class VnListDirectionUi(
+    val option: VnListDirectionOption,
+    val text: UiText,
+    val isSelected: Boolean,
+)
+
+data class VnListStatusUi(
+    val option: VnListStatusOption,
+    val label: VnCardLabelUi,
+    val isSelected: Boolean,
+)
+
+data class VnListWishlistUi(
+    val option: VnListWishlistOption,
+    val label: VnCardLabelUi,
+    val isSelected: Boolean,
+)
+
+data class VnListVoteUi(
+    val number: Int,
+    val text: String,
+    val isSelected: Boolean,
 )
 
 data class VnListLabelUi(
@@ -66,6 +93,12 @@ data class VnListLabelUi(
 /** The eight chips of "Sort by", in this order. The title follows the "Language of titles". */
 enum class VnListSortOption { Id, Title, ReleaseDate, Length, Popularity, Rating, Status, Vote }
 
+enum class VnListDirectionOption { Ascending, Descending }
+
+enum class VnListStatusOption { Playing, Finished, Stalled, Dropped }
+
+enum class VnListWishlistOption { Wishlist, Blacklist }
+
 /** What the user does in the panel. */
 sealed interface VnListPanelAction {
     data class SelectSort(
@@ -73,15 +106,15 @@ sealed interface VnListPanelAction {
     ) : VnListPanelAction
 
     data class SelectDirection(
-        val direction: SortDirection,
+        val direction: VnListDirectionOption,
     ) : VnListPanelAction
 
     data class ToggleStatus(
-        val status: VnListStatus,
+        val status: VnListStatusOption,
     ) : VnListPanelAction
 
     data class ToggleWishlist(
-        val wishlist: WishlistGroup,
+        val wishlist: VnListWishlistOption,
     ) : VnListPanelAction
 
     data object ToggleAnyVote : VnListPanelAction

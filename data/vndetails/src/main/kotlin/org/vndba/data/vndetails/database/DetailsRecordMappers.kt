@@ -27,6 +27,8 @@ import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -49,9 +51,9 @@ internal fun VnImage.toRecord() =
 internal fun VnImageRecord.toModel() =
     VnImage(id, url, thumbnail, size?.toModel(), thumbnailSize?.toModel(), sexual, violence, votecount)
 
-internal fun VnTitle.toRecord() = VnTitleRecord(lang, title, latin, official, main)
+internal fun VnTitle.toRecord() = VnTitleRecord(lang.code, title, latin, official, main)
 
-internal fun VnTitleRecord.toModel() = VnTitle(lang, title, latin, official, main)
+internal fun VnTitleRecord.toModel() = VnTitle(Language.of(lang), title, latin, official, main)
 
 internal fun ExtLink.toRecord() = ExtLinkRecord(url, label, name, id)
 
@@ -91,13 +93,13 @@ internal fun VnSummary.toRecord() =
         title = title,
         alttitle = alttitle,
         titles = titles.map { it.toRecord() },
-        olang = olang,
+        olang = olang?.code,
         aliases = aliases,
         description = description,
         image = image?.toRecord(),
         released = released.toRaw(),
-        languages = languages,
-        platforms = platforms,
+        languages = languages.map { it.code },
+        platforms = platforms.map { it.code },
         devstatus = devstatus,
         length = length,
         lengthMinutes = lengthMinutes,
@@ -114,13 +116,13 @@ internal fun VnSummaryRecord.toModel() =
         title = title,
         alttitle = alttitle,
         titles = titles.map { it.toModel() },
-        olang = olang,
+        olang = olang?.let(Language::of),
         aliases = aliases,
         description = description,
         image = image?.toModel(),
         released = released.toReleased(),
-        languages = languages,
-        platforms = platforms,
+        languages = languages.map(Language::of),
+        platforms = platforms.map(Platform::of),
         devstatus = devstatus,
         length = length,
         lengthMinutes = lengthMinutes,
@@ -194,7 +196,7 @@ internal fun Relation.toRecord() =
         relationOfficial = relationOfficial,
         released = released.toRaw(),
         rating = rating,
-        olang = olang,
+        olang = olang?.code,
         devstatus = devstatus,
         image = image?.toRecord(),
     )
@@ -208,14 +210,14 @@ internal fun RelationRecord.toModel() =
         relationOfficial = relationOfficial,
         released = released.toReleased(),
         rating = rating,
-        olang = olang,
+        olang = olang?.let(Language::of),
         devstatus = devstatus,
         image = image?.toModel(),
     )
 
-internal fun Edition.toRecord() = EditionRecord(eid, lang, name, official)
+internal fun Edition.toRecord() = EditionRecord(eid, lang?.code, name, official)
 
-internal fun EditionRecord.toModel() = Edition(eid, lang, name, official)
+internal fun EditionRecord.toModel() = Edition(eid, lang?.let(Language::of), name, official)
 
 // Characters.
 
@@ -293,7 +295,7 @@ internal fun VnRelease.toRecord() =
         title = title,
         alttitle = alttitle,
         languages = languages.map { it.toRecord() },
-        platforms = platforms,
+        platforms = platforms.map { it.code },
         media = media.map { it.toRecord() },
         released = released.toRaw(),
         minage = minage,
@@ -319,7 +321,7 @@ internal fun VnReleaseRecord.toModel() =
         title = title,
         alttitle = alttitle,
         languages = languages.map { it.toModel() },
-        platforms = platforms,
+        platforms = platforms.map(Platform::of),
         media = media.map { it.toModel() },
         released = released.toReleased(),
         minage = minage,
@@ -339,9 +341,9 @@ internal fun VnReleaseRecord.toModel() =
         extlinks = extlinks.map { it.toModel() },
     )
 
-internal fun ReleaseLanguage.toRecord() = ReleaseLanguageRecord(lang, title, latin, mtl, main)
+internal fun ReleaseLanguage.toRecord() = ReleaseLanguageRecord(lang.code, title, latin, mtl, main)
 
-internal fun ReleaseLanguageRecord.toModel() = ReleaseLanguage(lang, title, latin, mtl, main)
+internal fun ReleaseLanguageRecord.toModel() = ReleaseLanguage(Language.of(lang), title, latin, mtl, main)
 
 internal fun ReleaseMedium.toRecord() = ReleaseMediumRecord(medium, qty)
 
