@@ -104,6 +104,8 @@ dependencies {
     testImplementation(libs.mockk)
 
     androidTestImplementation(projects.core.uitesting)
+    // `VnDetailsFlowTest` logs out with `LogOutUseCase`.
+    androidTestImplementation(projects.domain.session)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)

@@ -9,10 +9,13 @@ import org.koin.core.context.loadKoinModules
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.vndba.data.session.SessionRepository
+import org.vndba.data.session.model.Account
+import org.vndba.data.session.model.Permissions
+import org.vndba.data.vndetails.VnDetailsRepository
 import org.vndba.data.vnlist.VnListRepository
 
 /**
- * Starts and ends each test without a session and without a list, with [FakeVndb] in place of the network. The Koin
+ * Starts and ends each test without a session, a list and details, with [FakeVndb] in place of the network. The Koin
  * application of `VndbaApplication` is kept for the whole process: a second DataStore on the same file would throw.
  */
 internal class SessionTestRule : ExternalResource() {
@@ -29,12 +32,22 @@ internal class SessionTestRule : ExternalResource() {
         assertEquals("Paths that FakeVndb does not know", emptyList<String>(), FakeVndb.unexpectedPaths)
     }
 
+    /** Logs in with every permission, and waits for the end of the synchronisation that follows. */
+    fun logInAndSynchronise() {
+        runBlocking {
+            repository.saveSession(TEST_TOKEN, Account("u1", "alice", Permissions(listRead = true, listWrite = true)))
+        }
+        waitForTheEndOfTheSynchronisation()
+    }
+
     /** Inside the guard, as a logout does: a synchronisation that still runs is stopped first. */
     private fun clearAccount() {
         val vnListRepository = GlobalContext.get().get<VnListRepository>()
+        val vnDetailsRepository = GlobalContext.get().get<VnDetailsRepository>()
         runBlocking {
             repository.withoutOperations {
                 vnListRepository.clearList()
+                vnDetailsRepository.clearDetailsCache()
                 repository.clearSession()
             }
         }

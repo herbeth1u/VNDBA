@@ -14,6 +14,7 @@ import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The one token that [FakeVndb] accepts. It is made up, in the shape of a VNDB token, and was never issued. */
 internal const val TEST_TOKEN: String = "tttt-sssss-rrrrr-qqqq-ppppp-ooooo-nnnn"
@@ -51,10 +52,31 @@ internal object FakeVndb : Interceptor {
         val title: String = "VN $id",
         val labels: List<Int> = emptyList(),
         val vote: Int? = null,
+        val notes: String? = null,
+    )
+
+    /** The details of a VN. Its images are on the host `images.invalid`, which no network resolves (RFC 2606). */
+    data class Details(
+        val id: Int,
+        val title: String,
+        val description: String = "A description.",
+        /** The number of screenshots after the cover. */
+        val screenshots: Int = 2,
+        /** The positions of the images that are not safe: 0 is the cover. */
+        val hiddenImages: Set<Int> = emptySet(),
     )
 
     @Volatile
     var entries: List<Entry> = emptyList()
+
+    /** What `POST /vn` answers, with or without a token. An id that is not here is unknown to VNDB. */
+    @Volatile
+    var details: List<Details> = emptyList()
+
+    private val detailsCount = AtomicInteger()
+
+    /** The number of `POST /vn` that were answered or refused since [reset]. */
+    val detailsRequests: Int get() = detailsCount.get()
 
     /** What the token allows. Without `listread`, the private entries are hidden, as VNDB does. */
     @Volatile
@@ -75,6 +97,8 @@ internal object FakeVndb : Interceptor {
     fun reset() {
         unexpected.clear()
         entries = emptyList()
+        details = emptyList()
+        detailsCount.set(0)
         permissions = allPermissions
         isOffline = false
         isTokenRejected = false
@@ -84,14 +108,17 @@ internal object FakeVndb : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         gate?.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
-        if (isOffline) throw IOException("offline")
         val request = chain.request()
         val path = request.url.encodedPath
+        val isDetails = request.method == "POST" && path.endsWith("/vn")
+        if (isDetails) detailsCount.incrementAndGet()
+        if (isOffline) throw IOException("offline")
         val body: (() -> JSONObject)? =
             when {
                 request.method == "GET" && path.endsWith("/authinfo") -> ::authInfo
                 request.method == "GET" && path.endsWith("/ulist_labels") -> ::labels
                 request.method == "POST" && path.endsWith("/ulist") -> ({ page(request) })
+                isDetails -> ({ details(request) })
                 else -> null
             }
         return when {
@@ -100,7 +127,7 @@ internal object FakeVndb : Interceptor {
                 chain.answer(code = 500, message = "Internal Server Error", body = "{}")
             }
 
-            !isTokenRejected && request.header("Authorization") == "Token $TEST_TOKEN" -> {
+            isDetails || (!isTokenRejected && request.header("Authorization") == "Token $TEST_TOKEN") -> {
                 chain.answer(code = 200, message = "OK", body = body().toString())
             }
 
@@ -123,7 +150,7 @@ internal object FakeVndb : Interceptor {
 
     /** One page of the list: the filter `["id",">","v<n>"]` when there is one, then the sort, then the page. */
     private fun page(request: Request): JSONObject {
-        val query = JSONObject(Buffer().also { request.body?.writeTo(it) }.readUtf8())
+        val query = request.json()
         val filter = query.optJSONArray("filters")
         val after = if (filter == null || filter.length() == 0) null else filter.getString(2).removePrefix("v").toInt()
         val visible = entries.filter { (LIST_READ in permissions || !it.isPrivate) && (after == null || it.id > after) }
@@ -150,6 +177,56 @@ internal object FakeVndb : Interceptor {
             .put("vn", JSONObject().put("title", title))
             // A null value removes the key.
             .put("vote", vote)
+            .put("notes", notes)
+
+    /** The VN of the filter `["id","=","v<n>"]`, or no result. */
+    private fun details(request: Request): JSONObject {
+        val id =
+            request
+                .json()
+                .getJSONArray("filters")
+                .getString(2)
+                .removePrefix("v")
+                .toInt()
+        val results = details.filter { it.id == id }.map { it.toJson() }
+        return JSONObject().put("results", JSONArray(results)).put("more", false)
+    }
+
+    private fun Details.toJson(): JSONObject {
+        val json =
+            JSONObject()
+                .put("id", "v$id")
+                .put("title", title)
+                .put("description", description)
+                .put("image", imageJson(position = 0, dims = listOf(821, 1200), thumbnailDims = listOf(256, 374)))
+                .put("screenshots", JSONArray((1..screenshots).map { imageJson(it, listOf(1024, 576), listOf(136, 77)) }))
+                .put("rating", 87.3)
+                .put("votecount", 11_748)
+                .put("length_minutes", 4_694)
+                .put("released", "2004-04-28")
+                .put("languages", JSONArray(listOf("en", "ja")))
+                .put("platforms", JSONArray(listOf("win")))
+        listOf("titles", "aliases", "developers", "tags", "staff", "va", "relations", "extlinks", "editions")
+            .forEach { json.put(it, JSONArray()) }
+        return json
+    }
+
+    private fun Details.imageJson(
+        position: Int,
+        dims: List<Int>,
+        thumbnailDims: List<Int>,
+    ): JSONObject =
+        JSONObject()
+            .put("id", if (position == 0) "cv$id" else "sf$id$position")
+            .put("url", "https://images.invalid/$id/$position.jpg")
+            .put("thumbnail", "https://images.invalid/$id/$position.t.jpg")
+            .put("dims", JSONArray(dims))
+            .put("thumbnail_dims", JSONArray(thumbnailDims))
+            .put("sexual", if (position in hiddenImages) 2 else 0)
+            .put("violence", 0)
+            .put("votecount", 1)
+
+    private fun Request.json(): JSONObject = JSONObject(Buffer().also { body?.writeTo(it) }.readUtf8())
 
     private fun Interceptor.Chain.answer(
         code: Int,
