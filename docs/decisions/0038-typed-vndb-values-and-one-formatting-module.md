@@ -13,6 +13,7 @@ Date: 2026-12-30
 ## Decision
 Status: Decided by the project owner on 2026-12-30 (review of the pull request 226).
 - A `:data` module returns typed values. The labels, the bands of the length, the platforms and the languages are types of `:support:vndbmodel`: `LabelId`, `LengthBand`, `Platform` and `Language`. A value that the app does not know keeps its raw form in the type. The database and the files keep the raw ids and codes (`ARCH-DATA-18`).
+- Step 5 of lot L8 types the development status, the relation, the two roles, the medium and the voicing in `:data:vndetails`, their only user. Their texts come with lot L9.
 - `:domain:vnformatting` turns these types into the UI types of the design system. It has no composable, and only a ViewModel, or a function that a ViewModel calls, uses it.
 - `:domain:designsystem` holds UI types and composables. It knows no id and no code of VNDB.
 - The UI layer has its own types. A composable, a preview, a `*UiState` and a `*Ui` class use no type of `:data` or `:support`: the ViewModel converts an enum of `:data` to an enum of the UI (`ARCH-STATE-24`).
@@ -38,4 +39,4 @@ Status: Decided, by the merge of the pull request 226, for the choices of the ar
 - Rules created with this record: `ARCH-DATA-18` in [data layer](../architecture/data-layer.md), `ARCH-STATE-24` in [state and ViewModels](../architecture/state-and-viewmodels.md) and `UI-14` in [UI principles](../product/ui-principles.md). `ARCH-STATE-11`, `ARCH-STATE-13` and `ARCH-MOD-7` are completed.
 
 ## Open points
-- `:data:vndetails` still returns other raw codes, such as the development status, the relation, the role, the medium and the voicing. Lot L9 shows them first: does it type them?
+- `:data:vndetails` also returns the release type (`rtype`), the type of a developer, the category of a tag, and the sex, the gender and the blood type of a character as raw codes. Are they typed too, and in which lot? To decide by the owner.

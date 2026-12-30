@@ -37,6 +37,7 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `LengthBandTest` (moved) | `support/vndbmodel/src/test/kotlin/org/vndba/support/vndbmodel/LengthBandTest.kt` | The same bounds, which give a `LengthBand`; the categories 1 to 5 give the five bands, and 0, 6 and 7 give null | L3 |
 | `LabelIdTest` | `support/vndbmodel/src/test/kotlin/org/vndba/support/vndbmodel/LabelIdTest.kt` | 1 to 6 are built in, 10 and 123 are custom, -1, 0, 7, 8 and 9 are neither, and each keeps its id; a custom label with the id 9 is rejected | `API-PIT-26`, `API-PIT-27` |
 | `CodesTest` | `support/vndbmodel/src/test/kotlin/org/vndba/support/vndbmodel/CodesTest.kt` | The 48 platforms and the 57 languages are found by their code; an unknown code is kept | `ARCH-DATA-18` |
+| `VnDetailsCodesTest.everyCodeIsFoundAndAnUnknownOneIsKept` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsCodesTest.kt` | The values of the six types of [contracts](contracts.md#11-the-details-and-their-refresh-datavndetails-and-domainvndetails-new-module), the expected table being written in the test. The code 9 and the code `zzz` are `Unrecognised` and keep their value | `ARCH-DATA-18` |
 | `NumbersTest.aNumberIsWrittenInEnglish` | `core/common/src/test/kotlin/org/vndba/core/common/NumbersTest.kt` | 0 "0", 999 "999", 1000 "1,000", 11748 "11,748", with the default locale of the JVM set to French during the test, then restored | `PROD-5` |
 | `VotesTest.theVoteAndItsTone` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/VotesTest.kt` | 10 "1" Low 0.1; 39 "3.9" Low; 40 "4" Medium; 69 "6.9" Medium; 70 "7" High; 87 "8.7" High; 100 "10" High 1. It replaces the vote cases of `VnListPresentationTest.theVoteAndItsColour`, which is deleted | Q6 |
 | `VnTextsTest.theSixLabelsHaveATextAndATone` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/VnTextsTest.kt` | The six built-in labels, with the texts read in `strings.xml` | `API-PIT-26`, `UI-14` |
@@ -54,9 +55,9 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `CollapsingHeaderStateTest.theHeaderFoldsBeforeTheContent` | `core/ui/src/test/kotlin/org/vndba/core/ui/header/CollapsingHeaderStateTest.kt` | Range 200: `onPreScroll` -150 consumes -150, then -100 consumes -50; `onPreScroll` +50 consumes 0; `onPostScroll` +250 consumes 200; the horizontal part is never consumed | Q9 |
 | `CollapsingHeaderStateTest.theRangeHoldsThePosition` | the same | Folded 200, the range becomes 120: 120. The range 0: `foldedFraction` is 0 and nothing is consumed | Q9 |
 | `PlainDescriptionTest.theTagsAreRemoved` | `feature/vndetails/src/test/kotlin/org/vndba/feature/vndetails/PlainDescriptionTest.kt` | `[b]`, `[i]`, `[u]`, `[s]`, `[quote]`, `[url=/v17]text[/url]`, in upper and lower case, keep their content. "[Edited from X]" and "[quote=X]" stay | Q3 |
-| `PlainDescriptionTest.aSpoilerIsHidden` | the same | A closed, a nested and an unclosed `[spoiler]`: the hidden text is absent and "(spoiler)" is there once. A `[/spoiler]` alone is removed | `L8-I5` |
+| `PlainDescriptionTest.aSpoilerIsHidden` | the same | A closed, a nested and an unclosed `[spoiler]`: the hidden text is absent and the resource `vndetails_spoiler` is there once. Two passages give it twice, between their texts. A `[/spoiler]` alone is removed | `L8-I5` |
 | `PlainDescriptionTest.rawKeepsItsTags` | the same | `[raw][b]x[/b][/raw]` and `[code][b]x[/b][/code]` give "[b]x[/b]", and nothing inside a spoiler | Q3 |
-| `PlainDescriptionTest.theBlankLinesAreReduced` | the same | Four line breaks give two, `\r\n` counts as one, the ends are trimmed, only tags give "" | Q3 |
+| `PlainDescriptionTest.theBlankLinesAreReduced` | the same | Four line breaks give two, `\r\n` counts as one, the ends are trimmed, only tags give null | Q3 |
 | `VnDetailsPresentationTest.theTitles` | `feature/vndetails/src/test/kotlin/org/vndba/feature/vndetails/VnDetailsPresentationTest.kt` | Both languages of titles; the title is never in the other titles; a repetition is shown once; null when nothing is left; the developers follow the language | Q3 |
 | `VnDetailsPresentationTest.theReleaseDate` | the same | The six cases of `Released` and null | [behaviour](behaviour.md#the-texts-of-the-summary) |
 | `VnDetailsPresentationTest.theLength` | the same | 45, 59, 60, 61, 120 and 4,694 minutes give "45m", "59m", "1h", "1h 1m", "2h", "78h 14m"; 0 minutes with the category 3 gives the name; the categories null, 0 and 6 without minutes give "Unknown" | [behaviour](behaviour.md#the-texts-of-the-summary) |
@@ -127,7 +128,7 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 | A VN without a date, a length, a vote, a description and a link | "Unknown", "Unknown", "–", "0%", no empty section | `VnDetailsPresentationTest.theVotes`, and the preview `VnDetailsScreenBare` |
 | 149, 150, 1,424 and 1,425 votes | "<1%", "1%", "9%", "10%" | `VnDetailsPresentationTest.thePopularity` |
 | A rating of 39.96, which is shown "4.00" | yellow: the colour follows the number that is shown | `VnDetailsPresentationTest.theVotes` |
-| A description made of a spoiler only | "(spoiler)" | `PlainDescriptionTest.aSpoilerIsHidden` |
+| A description made of a spoiler only | the resource `vndetails_spoiler` alone | `PlainDescriptionTest.aSpoilerIsHidden` |
 | A spoiler that is never closed | everything after it is hidden | `PlainDescriptionTest.aSpoilerIsHidden` |
 | A new platform or language on VNDB | its code is shown | `CatalogTest.anUnknownCodeShowsItsText` |
 | The clock of the device goes back | the copy is asked again | `VnDetailsRepositoryCacheTest.theAgeDecidesTheRequest` |
