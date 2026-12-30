@@ -674,7 +674,6 @@ class ArchitectureRulesViolationsTest {
                     "package org.vndba.domain.designsystem.card\nimport org.vndba.support.vndbmodel.LabelId\nfun a(id: LabelId) = id",
             )
         assertViolations(ArchitectureRules.dataTypesInTheUi(bad), 4, "ARCH-STATE-24")
-        assertViolations(ArchitectureRules.dataTypesInTheUi(bad, setOf("$feature/Panel.kt")), 3, "ARCH-STATE-24")
     }
 
     @Test

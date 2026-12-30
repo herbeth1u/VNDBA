@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -88,9 +89,9 @@ class AppViewModel(
 
     private val theme: Flow<AppTheme> =
         preferencesRepository.preferences
+            .distinctUntilChangedBy { it.themeMode to it.dynamicColors }
+            .onEachReporting(errorReporter) { systemNightMode.setMode(it.themeMode) }
             .map { it.toAppTheme() }
-            .distinctUntilChanged()
-            .onEachReporting(errorReporter) { systemNightMode.setMode(it.mode) }
 
     val uiState: StateFlow<AppUiState> =
         combine(screen, sessionReaction, theme) { screen, _, theme -> AppUiState(screen, theme) }

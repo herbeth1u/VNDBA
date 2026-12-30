@@ -92,7 +92,7 @@ class AppViewModelTest : KoinTest {
     /** Null until the store gives its first value. */
     private val storedPreferences = MutableStateFlow<UserPreferences?>(null)
 
-    private val defaultTheme = AppTheme(ThemeMode.System, dynamicColors = true)
+    private val defaultTheme = AppTheme(AppThemeMode.System, dynamicColors = true)
 
     /** The Welcome screen is answered, as in most starts. */
     private val answered = UserPreferences.Default.copy(crashReports = Consent.Denied)
@@ -181,7 +181,7 @@ class AppViewModelTest : KoinTest {
             val expected =
                 listOf(
                     AppUiState(AppScreen.Loading, defaultTheme),
-                    AppUiState(AppScreen.Main, AppTheme(ThemeMode.Dark, dynamicColors = false)),
+                    AppUiState(AppScreen.Main, AppTheme(AppThemeMode.Dark, dynamicColors = false)),
                 )
             assertEquals(expected, states)
         }
@@ -235,7 +235,7 @@ class AppViewModelTest : KoinTest {
             coVerify(exactly = 1) { updateTracking(true) }
 
             storedPreferences.value = granted.copy(themeMode = ThemeMode.Dark)
-            assertEquals(ThemeMode.Dark, viewModel.uiState.value.theme.mode)
+            assertEquals(AppThemeMode.Dark, viewModel.uiState.value.theme.mode)
             coVerify(exactly = 1) { updateTracking(any()) }
 
             storedPreferences.value = answered

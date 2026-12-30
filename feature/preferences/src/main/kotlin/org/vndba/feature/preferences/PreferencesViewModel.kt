@@ -94,13 +94,13 @@ class PreferencesViewModel(
 
     private suspend fun store(change: PreferenceChange) =
         when (change) {
-            is PreferenceChange.Theme -> repository.setThemeMode(change.mode)
+            is PreferenceChange.Theme -> repository.setThemeMode(change.mode.toData())
             is PreferenceChange.DynamicColors -> repository.setDynamicColors(change.enabled)
-            is PreferenceChange.Titles -> repository.setTitlesLanguage(change.language)
-            is PreferenceChange.Spoilers -> repository.setSpoilerLevel(change.level)
+            is PreferenceChange.Titles -> repository.setTitlesLanguage(change.language.toData())
+            is PreferenceChange.Spoilers -> repository.setSpoilerLevel(change.level.toData())
             is PreferenceChange.SpoilIfFinished -> repository.setSpoilIfFinished(change.enabled)
-            is PreferenceChange.Sexual -> repository.setSexualLevel(change.level)
-            is PreferenceChange.Violence -> repository.setViolenceLevel(change.level)
+            is PreferenceChange.Sexual -> repository.setSexualLevel(change.level.toData())
+            is PreferenceChange.Violence -> repository.setViolenceLevel(change.level.toData())
             is PreferenceChange.ResetFilters -> repository.setResetFiltersAtStartup(change.enabled)
             is PreferenceChange.CrashReports -> repository.setCrashReports(consentOf(change.enabled))
         }
