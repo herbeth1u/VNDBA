@@ -653,14 +653,14 @@ data class EntryChoiceUi(val label: VnCardLabelUi, val isSelected: Boolean)
 
 data class EntryLabelUi(val id: Int, val name: String, val isSelected: Boolean)
 
-enum class VnDetailsMessageUiState(@param:StringRes private val textId: Int) : MessageUiState {
-    ImageSaved(R.string.vndetails_image_saved),
-    SaveFailed(R.string.vndetails_save_failed),
-    ShareFailed(R.string.vndetails_share_failed),
-    ;
+sealed interface VnDetailsMessageUiState : MessageUiState {
+    /** [address] is the document that holds the image: the action, "Open", opens it. */
+    data class ImageSaved(val address: String) : VnDetailsMessageUiState
 
-    override val text: UiText get() = UiText.Resource(textId)
-    override val actionLabel: UiText? get() = null
+    // The three others have no action.
+    data object SaveFailed : VnDetailsMessageUiState
+    data object ShareFailed : VnDetailsMessageUiState
+    data object OpenFailed : VnDetailsMessageUiState
 }
 ```
 `VnDetailsViewModel.kt`:
@@ -688,6 +688,9 @@ class VnDetailsViewModel(
 
     fun onShareImage(url: String, fileName: String)
 
+    /** The action of `ImageSaved` has found no app. */
+    fun onOpenImageFailed()
+
     /** The share sheet has been asked for. */
     fun onImageShared()
 
@@ -710,6 +713,7 @@ fun VnDetailsScreen(
     onOpenLink: (String) -> Unit,
     onRefresh: () -> Unit,
     onSaveImage: (url: String, target: String) -> Unit,
+    onOpenSavedImage: (address: String) -> Unit,
     onShareImage: (url: String, fileName: String) -> Unit,
     onMessageShown: () -> Unit,
     modifier: Modifier = Modifier,

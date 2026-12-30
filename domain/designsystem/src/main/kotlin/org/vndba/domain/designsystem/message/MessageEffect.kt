@@ -1,5 +1,6 @@
 package org.vndba.domain.designsystem.message
 
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -19,7 +20,7 @@ import kotlinx.coroutines.launch
  *   as seen once it is displayed, and the ViewModel sets it back to null. The snackbar is launched in a scope of the
  *   composition, so clearing the message does not cancel it.
  * - The snackbar can be dismissed by the user. It has an action only when [MessageUiState.actionLabel] is set; a tap on
- *   it calls [onAction] with the message.
+ *   it calls [onAction] with the message. It then stays longer, but it goes away by itself too.
  * - A new message replaces the one on screen. Leaving the composition removes the snackbar.
  */
 @Composable
@@ -55,7 +56,9 @@ internal fun CoroutineScope.postMessage(
     host.currentSnackbarData?.dismiss()
     onMessageShown()
     return launch {
-        val result = host.showSnackbar(message = text, actionLabel = actionLabel, withDismissAction = true)
+        // The default of Material keeps a snackbar with an action until the user removes it.
+        val duration = if (actionLabel == null) SnackbarDuration.Short else SnackbarDuration.Long
+        val result = host.showSnackbar(text, actionLabel, withDismissAction = true, duration = duration)
         if (result == SnackbarResult.ActionPerformed) onAction()
     }
 }

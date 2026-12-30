@@ -84,7 +84,6 @@ import org.vndba.domain.designsystem.components.GlassCounter
 import org.vndba.domain.designsystem.components.RoundIconButton
 import org.vndba.domain.designsystem.components.TopFade
 import org.vndba.domain.designsystem.icons.AppIcon
-import org.vndba.domain.designsystem.message.MessageEffect
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.message.asString
 import org.vndba.domain.designsystem.theme.VndbaTheme
@@ -117,13 +116,14 @@ internal fun VnDetailsGallery(
     actions: GalleryActions,
     onPageShown: (Int) -> Unit,
     onMessageShown: () -> Unit,
+    onOpenSavedImage: (address: String) -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val pagerState = rememberPagerState(initialPage) { images.size }
     val currentOnPageShown by rememberUpdatedState(onPageShown)
     var areCommandsShown by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { currentOnPageShown(it) } }
-    MessageEffect(message, snackbarHostState, onMessageShown)
+    DetailsMessageEffect(message, snackbarHostState, onMessageShown, onOpenSavedImage)
     Dialog(
         onDismissRequest = actions.onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),

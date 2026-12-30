@@ -1,6 +1,5 @@
 package org.vndba.feature.vndetails
 
-import androidx.annotation.StringRes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.vndba.domain.designsystem.card.VnCardLabelUi
@@ -110,17 +109,29 @@ data class EntryLabelUi(
     val isSelected: Boolean,
 )
 
-enum class VnDetailsMessageUiState(
-    @param:StringRes private val textId: Int,
-) : MessageUiState {
-    ImageSaved(R.string.vndetails_image_saved),
-    SaveFailed(R.string.vndetails_save_failed),
-    ShareFailed(R.string.vndetails_share_failed),
-    ;
+/** The one-shot messages of the page and of the gallery (`ARCH-STATE-8`). */
+sealed interface VnDetailsMessageUiState : MessageUiState {
+    /** [address] is the document that holds the image: the action opens it. */
+    data class ImageSaved(
+        val address: String,
+    ) : VnDetailsMessageUiState {
+        override val text: UiText = UiText.Resource(R.string.vndetails_image_saved)
+        override val actionLabel: UiText = UiText.Resource(R.string.vndetails_open_saved_image)
+    }
 
-    override val text: UiText
-        get() = UiText.Resource(textId)
+    data object SaveFailed : VnDetailsMessageUiState {
+        override val text: UiText = UiText.Resource(R.string.vndetails_save_failed)
+        override val actionLabel: UiText? = null
+    }
 
-    override val actionLabel: UiText?
-        get() = null
+    data object ShareFailed : VnDetailsMessageUiState {
+        override val text: UiText = UiText.Resource(R.string.vndetails_share_failed)
+        override val actionLabel: UiText? = null
+    }
+
+    /** No app can show the saved image. */
+    data object OpenFailed : VnDetailsMessageUiState {
+        override val text: UiText = UiText.Resource(R.string.vndetails_open_failed)
+        override val actionLabel: UiText? = null
+    }
 }

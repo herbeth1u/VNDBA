@@ -78,7 +78,7 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `VnDetailsViewModelTest.theEntryOfThePanel` | the same | The labels 0, 2, 5, 7 and 12 with the vote 87: the summary "Finished", no number of vote selected, the status "Finished" and "Wishlist" selected, the custom label 12 selected and 10 not selected. The vote 80 selects 8. Only the label 12: "In your list". Notes with spaces only: null | Q7 |
 | `VnDetailsViewModelTest.aChangeOfTheEntryMakesNoRequest` | the same | A new entry, new labels, a new title language and new image levels change the state, and the Repository keeps one call | `L8-I6` |
 | `VnDetailsViewModelTest.theDescriptionIsParsed` | the same | A description with a tag and a spoiler, through the real parser: the text, then the resource `vndetails_spoiler` | `L8-I5` |
-| `VnDetailsViewModelTest.theImageIsSavedAndShared` | the same | The three messages; `sharedImage` holds the address until `onImageShared()`; `onMessageShown()` clears the message | Q8 |
+| `VnDetailsViewModelTest.theImageIsSavedAndShared` | the same | The four messages; `ImageSaved` holds the address of the document; `sharedImage` holds the address until `onImageShared()`; `onMessageShown()` clears the message | Q8 |
 | `OriginalImageTest.aFailureIsAnExpectedFailure` | `core/media/src/test/kotlin/org/vndba/core/media/OriginalImageTest.kt` | `exporting` turns an `IOException`, a `SecurityException` and an `IllegalArgumentException` into `ImageExportException`, and lets a `CancellationException` and an `IllegalStateException` pass | `ARCH-STATE-20` |
 | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` | `app/src/test/kotlin/org/vndba/app/navigation/AppNavigatorTest.kt` | A, A, B, B, A with `navigateOnce`: list, A, B, A. Each Back removes the last one, down to the list | `L8-I7`, `ARCH-NAV-5` |
 | `AppModuleTest` (changed) | `app/src/test/kotlin/org/vndba/app/AppModuleTest.kt` | `DownloadImageUseCase` and `ShareImageUseCase` resolve without touching the disk, and `VnDetailsViewModel` resolves with `parametersOf(VnDetailsKey(VnId(17)))`. `fakeDao.observeEntry` and `fakeDetailsDao.observeBlob` return `emptyFlow()`. In `theAppModuleVerifies`, `VnDetailsKey::class` and `Context::class` join `extraTypes` | `QUAL-2`, `PROD-7` |
@@ -119,7 +119,7 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 2. Double tap the image, then fling it. Verify that it goes on after the finger is lifted, and that no empty band is shown at the edges it can leave.
 3. Double tap twice. Verify that the whole image is shown again.
 4. Tap the image. Verify that the buttons and the status bar disappear. Tap again: verify that they come back.
-5. Tap "Save the image" and confirm in the system screen. Verify that "Image saved" is shown.
+5. Tap "Save the image" and confirm in the system screen. Verify that "Image saved" is shown, with the action "Open".
 6. Tap "Share the image". Verify that the share sheet shows a preview of the image. Press Back: verify that the gallery is still shown.
 7. Press Back. Verify that the page is shown.
 

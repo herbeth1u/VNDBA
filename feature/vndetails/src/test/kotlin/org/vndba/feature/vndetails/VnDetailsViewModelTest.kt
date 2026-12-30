@@ -494,9 +494,13 @@ class VnDetailsViewModelTest : KoinTest {
 
             viewModel.onSaveImage("https://image", "content://target")
             coVerify(exactly = 1) { downloadImage("https://image", "content://target") }
-            assertEquals(VnDetailsMessageUiState.ImageSaved, viewModel.uiState.value.message)
+            assertEquals(VnDetailsMessageUiState.ImageSaved("content://target"), viewModel.uiState.value.message)
             viewModel.onMessageShown()
             assertNull(viewModel.uiState.value.message)
+
+            viewModel.onOpenImageFailed()
+            assertEquals(VnDetailsMessageUiState.OpenFailed, viewModel.uiState.value.message)
+            viewModel.onMessageShown()
 
             viewModel.onShareImage("https://image", "v17-1.jpg")
             coVerify(exactly = 1) { shareImage("https://image", "v17-1.jpg") }
