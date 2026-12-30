@@ -5,17 +5,15 @@ package org.vndba.feature.vnlist
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -42,9 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -53,6 +49,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import org.vndba.core.ui.glass.GlassBackdrop
+import org.vndba.core.ui.glass.glassSource
+import org.vndba.core.ui.glass.rememberGlassBackdrop
 import org.vndba.core.ui.panel.FloatingPanel
 import org.vndba.core.ui.panel.FloatingPanelState
 import org.vndba.core.ui.panel.rememberFloatingPanelState
@@ -61,6 +60,7 @@ import org.vndba.domain.designsystem.card.VnCard
 import org.vndba.domain.designsystem.components.SearchField
 import org.vndba.domain.designsystem.components.StatusBanner
 import org.vndba.domain.designsystem.components.StatusBannerTone
+import org.vndba.domain.designsystem.components.TopFade
 import org.vndba.domain.designsystem.icons.AppIcon
 import org.vndba.domain.designsystem.message.asString
 import org.vndba.domain.designsystem.state.EmptyState
@@ -94,12 +94,16 @@ internal fun VnListContent(
     panelState: FloatingPanelState = rememberFloatingPanelState(),
 ) {
     val listState = rememberLazyListState()
+    val backdrop = rememberListBackdrop(listState)
     val fieldScroll = remember(listState) { FilterFieldScroll(listState::topItemScroll) }
     val focusManager = LocalFocusManager.current
     StayAtTopWhenBannersChange(listState, uiState)
     GoToTopWhenSelectionChanges(listState, fieldScroll, uiState.selectionKey)
     LaunchedEffect(panelState.isExpanded) { if (panelState.isExpanded) focusManager.clearFocus() }
-    Scaffold(modifier = modifier.fillMaxSize(), topBar = { FilterField(query, fieldScroll) }) { innerPadding ->
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { FilterField(query, fieldScroll, backdrop) },
+    ) { innerPadding ->
         val top = innerPadding.calculateTopPadding()
         val bottom = innerPadding.calculateBottomPadding()
         val headerHeight = with(LocalDensity.current) { panelState.headerHeightPx.toDp() }
@@ -114,7 +118,13 @@ internal fun VnListContent(
             val isCompact = isCompactList(maxWidth)
             RefreshableBox(uiState, onRefresh, indicatorTop = top) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().nestedScroll(fieldScroll),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .glassSource(backdrop)
+                            // The glass has a background where there is no card.
+                            .background(MaterialTheme.colorScheme.surface)
+                            .nestedScroll(fieldScroll),
                     state = listState,
                     contentPadding = listPadding(top, bottom = headerHeight + bottom),
                     verticalArrangement = Arrangement.spacedBy(ListGap),
@@ -132,19 +142,35 @@ internal fun VnListContent(
                 )
             }
             uiState.panel?.let { panel ->
-                FloatingPanel(
-                    state = panelState,
-                    title = stringResource(R.string.vnlist_panel_title),
-                    // The panel adds the bottom inset to this height, and its header must stay below the field.
-                    maxHeight = maxHeight - top - bottom,
-                    bottomInset = bottom,
-                    summary = { isStacked -> AdvancedFiltersSummary(panel, isStacked) },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                ) {
-                    AdvancedFiltersContent(panel, onPanelAction)
-                }
+                // The panel adds the bottom inset to this height, and its header must stay below the field.
+                FiltersPanel(panel, panelState, onPanelAction, maxHeight - top - bottom, bottomInset = bottom)
             }
         }
+    }
+}
+
+/** What the glass of the field shows: the list, whose scroll makes the glass draw again. */
+@Composable
+private fun rememberListBackdrop(listState: LazyListState): GlassBackdrop =
+    rememberGlassBackdrop { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+
+@Composable
+private fun BoxScope.FiltersPanel(
+    panel: VnListPanelUi,
+    panelState: FloatingPanelState,
+    onPanelAction: (VnListPanelAction) -> Unit,
+    maxHeight: Dp,
+    bottomInset: Dp,
+) {
+    FloatingPanel(
+        state = panelState,
+        title = stringResource(R.string.vnlist_panel_title),
+        maxHeight = maxHeight,
+        bottomInset = bottomInset,
+        summary = { isStacked -> AdvancedFiltersSummary(panel, isStacked) },
+        modifier = Modifier.align(Alignment.BottomCenter),
+    ) {
+        AdvancedFiltersContent(panel, onPanelAction)
     }
 }
 
@@ -168,11 +194,12 @@ private fun LazyListScope.entries(
 /** The distance scrolled in the first item, or null when it is out of the screen. */
 private fun LazyListState.topItemScroll(): Int? = firstVisibleItemScrollOffset.takeIf { firstVisibleItemIndex == 0 }
 
-/** The field in place of the title bar. It moves with the list and never asks for the focus. */
+/** The field in place of the title bar, in glass. It moves with the list and never asks for the focus. */
 @Composable
 private fun FilterField(
     query: TextFieldState,
     fieldScroll: FilterFieldScroll,
+    backdrop: GlassBackdrop,
 ) {
     val focusManager = LocalFocusManager.current
     val gapPx = with(LocalDensity.current) { ListGap.roundToPx() }
@@ -190,38 +217,9 @@ private fun FilterField(
             modifier = Modifier.onFocusChanged { if (it.hasFocus) fieldScroll.show() },
             leadingIcon = AppIcon.Filter,
             onSearch = { focusManager.clearFocus() },
+            backdrop = backdrop,
         )
     }
-}
-
-/**
- * Hides the cards behind the status bar, whose height it has, whether the field is shown or not. The height is read in
- * the layout phase, and the fade takes no touch. Not `windowInsetsTopHeight`: it leaves out the insets that the parent
- * has consumed, so the fade would have no height.
- */
-@Composable
-private fun TopFade() {
-    val statusBars = WindowInsets.statusBars
-    val surface = MaterialTheme.colorScheme.surface
-    val brush =
-        remember(surface) {
-            Brush.verticalGradient(
-                0f to surface.copy(alpha = 0.94f),
-                0.33f to surface.copy(alpha = 0.90f),
-                0.7f to surface.copy(alpha = 0.6f),
-                1f to surface.copy(alpha = 0f),
-            )
-        }
-    Spacer(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .layout { measurable, constraints ->
-                    val height = statusBars.getTop(this)
-                    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                }.background(brush),
-    )
 }
 
 @Composable
