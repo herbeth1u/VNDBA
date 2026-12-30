@@ -18,6 +18,7 @@ import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.data.vnlist.model.VnListStatus
 import org.vndba.data.vnlist.model.WishlistGroup
+import org.vndba.domain.descriptionparser.DescriptionPart
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.vote.VoteTone
 import org.vndba.domain.vnformatting.nameText
@@ -62,14 +63,16 @@ internal data class PageContent(
     val summary: VnDetailsSummaryUi,
 )
 
+/** [description] is the one of [details], parsed. */
 internal fun pageOf(
     id: VnId,
     details: VnDetails,
+    description: List<DescriptionPart>,
     preferences: UserPreferences,
 ): PageContent =
     PageContent(
         images = imagesOf(id, details, preferences),
-        summary = summaryOf(details, isOriginal = preferences.titlesLanguage == TitlesLanguage.Original),
+        summary = summaryOf(details, description, isOriginal = preferences.titlesLanguage == TitlesLanguage.Original),
     )
 
 private fun imagesOf(
@@ -116,6 +119,7 @@ private fun ratioOf(
 
 private fun summaryOf(
     details: VnDetails,
+    description: List<DescriptionPart>,
     isOriginal: Boolean,
 ): VnDetailsSummaryUi {
     val summary = details.summary
@@ -142,11 +146,23 @@ private fun summaryOf(
                 votesTile(summary),
                 popularityTile(summary),
             ),
-        description = summary.description?.let(::plainDescription),
+        description = descriptionText(description),
         platforms = summary.platforms.map { it.toUi() }.toImmutableList(),
         languages = summary.languages.map { it.toUi() }.toImmutableList(),
         links = linksOf(details.extlinks),
     )
+}
+
+/** The word "(spoiler)" stands in the place of each hidden passage. Null without a part. */
+private fun descriptionText(parts: List<DescriptionPart>): UiText? {
+    val texts =
+        parts.map { part ->
+            when (part) {
+                is DescriptionPart.Text -> UiText.Plain(part.text)
+                DescriptionPart.Spoiler -> UiText.Resource(R.string.vndetails_spoiler)
+            }
+        }
+    return if (texts.size > 1) UiText.Joined(texts.toImmutableList()) else texts.firstOrNull()
 }
 
 /** Null when nothing is left without the blank texts. */

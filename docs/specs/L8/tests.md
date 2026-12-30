@@ -54,14 +54,15 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `ZoomStateTest.aNewContainerBringsTheImageBack` | the same | At the scale 5 and on a bound, the container becomes 2000 x 1000: the offset is inside the new bounds | `L8-I10` |
 | `CollapsingHeaderStateTest.theHeaderFoldsBeforeTheContent` | `core/ui/src/test/kotlin/org/vndba/core/ui/header/CollapsingHeaderStateTest.kt` | Range 200: `onPreScroll` -150 consumes -150, then -100 consumes -50; `onPreScroll` +50 consumes 0; `onPostScroll` +250 consumes 200; the horizontal part is never consumed | Q9 |
 | `CollapsingHeaderStateTest.theRangeHoldsThePosition` | the same | Folded 200, the range becomes 120: 120. The range 0: `foldedFraction` is 0 and nothing is consumed | Q9 |
-| `PlainDescriptionTest.theTagsAreRemoved` | `feature/vndetails/src/test/kotlin/org/vndba/feature/vndetails/PlainDescriptionTest.kt` | `[b]`, `[i]`, `[u]`, `[s]`, `[quote]`, `[url=/v17]text[/url]`, in upper and lower case, keep their content. "[Edited from X]" and "[quote=X]" stay | Q3 |
-| `PlainDescriptionTest.aSpoilerIsHidden` | the same | A closed, a nested and an unclosed `[spoiler]`: the hidden text is absent and the resource `vndetails_spoiler` is there once. Two passages give it twice, between their texts. A `[/spoiler]` alone is removed | `L8-I5` |
-| `PlainDescriptionTest.rawKeepsItsTags` | the same | `[raw][b]x[/b][/raw]` and `[code][b]x[/b][/code]` give "[b]x[/b]", and nothing inside a spoiler | Q3 |
-| `PlainDescriptionTest.theBlankLinesAreReduced` | the same | Four line breaks give two, `\r\n` counts as one, the ends are trimmed, only tags give null | Q3 |
+| `ParseDescriptionUseCaseTest.theTagsAreRemoved` | `domain/descriptionparser/src/test/kotlin/org/vndba/domain/descriptionparser/ParseDescriptionUseCaseTest.kt` | `[b]`, `[i]`, `[u]`, `[s]`, `[quote]`, `[url=/v17]text[/url]`, in upper and lower case, keep their content. "[Edited from X]" and "[quote=X]" stay | Q3 |
+| `ParseDescriptionUseCaseTest.aSpoilerIsHidden` | the same | A closed, a nested and an unclosed `[spoiler]`: the hidden text is absent and `Spoiler` is there once. Two passages give it twice, between their texts. A `[/spoiler]` alone is removed | `L8-I5` |
+| `ParseDescriptionUseCaseTest.rawKeepsItsTags` | the same | `[raw][b]x[/b][/raw]` and `[code][b]x[/b][/code]` give "[b]x[/b]", and nothing inside a spoiler | Q3 |
+| `ParseDescriptionUseCaseTest.theBlankLinesAreReduced` | the same | Four line breaks give two, `\r\n` counts as one, the ends are trimmed, only tags give no part | Q3 |
 | `VnDetailsPresentationTest.theTitles` | `feature/vndetails/src/test/kotlin/org/vndba/feature/vndetails/VnDetailsPresentationTest.kt` | Both languages of titles; the title is never in the other titles; a repetition is shown once; null when nothing is left; the developers follow the language | Q3 |
 | `VnDetailsPresentationTest.theReleaseDate` | the same | The six cases of `Released` and null | [behaviour](behaviour.md#the-texts-of-the-summary) |
 | `VnDetailsPresentationTest.theDevelopmentStatus` | the same | Each status, an unknown one and null, with a full date, a year, `Tba`, an unrecognised date and null: the value and the label of the first tile | [behaviour](behaviour.md#the-tile-of-the-release) |
 | `VnDetailsPresentationTest.theLength` | the same | 45, 59, 60, 61, 120 and 4,694 minutes give "45m", "59m", "1h", "1h 1m", "2h", "78h 14m"; 0 minutes with the category 3 gives "Medium" and "Length"; the categories null, 0 and 6 without minutes give "Unknown" | [behaviour](behaviour.md#the-texts-of-the-summary) |
+| `VnDetailsPresentationTest.theDescription` | the same | No part gives null, one text gives itself, and a `Spoiler` gives the resource `vndetails_spoiler`, alone or between two texts | `L8-I5` |
 | `VnDetailsPresentationTest.theVotes` | the same | 87.3 gives "8.73" High; 39.96 gives "4.00" Medium, not Low; 69.94 gives "6.99" Medium; 69.96 gives "7.00" High; null gives "–" without a level; 1 and 11,748 votes give the quantities 1 and 11,748 | Q6 |
 | `VnDetailsPresentationTest.thePopularity` | the same | 0 and null "0%", 1 and 149 "<1%" without a tone, 150 "1%" Medium, 1,424 "9%" Medium, 1,425 "10%" High, 11,748 "78%" High, 15,000 and 20,000 "100%" | Q2 |
 | `VnDetailsPresentationTest.theLinks` | the same | `label`, then `name`, then the host; two equal texts give " 2" on the second; `http` is kept, `ftp` and `javascript` are left out | H12 |
@@ -76,6 +77,7 @@ In `VnDetailsViewModelTest`, the ViewModel comes from `vnDetailsFeatureModule` w
 | `VnDetailsViewModelTest.everyKindOfPanel` | the same | Not connected; connected and expired, each without `lastSyncedAt`, with it and without an entry, with an entry. A list that is not downloaded gives `NotDownloaded` | `L8-I8` |
 | `VnDetailsViewModelTest.theEntryOfThePanel` | the same | The labels 0, 2, 5, 7 and 12 with the vote 87: the summary "Finished", no number of vote selected, the status "Finished" and "Wishlist" selected, the custom label 12 selected and 10 not selected. The vote 80 selects 8. Only the label 12: "In your list". Notes with spaces only: null | Q7 |
 | `VnDetailsViewModelTest.aChangeOfTheEntryMakesNoRequest` | the same | A new entry, new labels, a new title language and new image levels change the state, and the Repository keeps one call | `L8-I6` |
+| `VnDetailsViewModelTest.theDescriptionIsParsed` | the same | A description with a tag and a spoiler, through the real parser: the text, then the resource `vndetails_spoiler` | `L8-I5` |
 | `VnDetailsViewModelTest.theImageIsSavedAndShared` | the same | The three messages; `sharedImage` holds the address until `onImageShared()`; `onMessageShown()` clears the message | Q8 |
 | `OriginalImageTest.aFailureIsAnExpectedFailure` | `core/media/src/test/kotlin/org/vndba/core/media/OriginalImageTest.kt` | `exporting` turns an `IOException`, a `SecurityException` and an `IllegalArgumentException` into `ImageExportException`, and lets a `CancellationException` and an `IllegalStateException` pass | `ARCH-STATE-20` |
 | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` | `app/src/test/kotlin/org/vndba/app/navigation/AppNavigatorTest.kt` | A, A, B, B, A with `navigateOnce`: list, A, B, A. Each Back removes the last one, down to the list | `L8-I7`, `ARCH-NAV-5` |
@@ -129,8 +131,8 @@ Both run on the debug APK. Before them, and outside them, log in with the real t
 | A VN without a date, a length, a vote, a description and a link | "Unknown", "Unknown", "–", "0%", no empty section | `VnDetailsPresentationTest.theVotes`, and the preview `VnDetailsScreenBare` |
 | 149, 150, 1,424 and 1,425 votes | "<1%", "1%", "9%", "10%" | `VnDetailsPresentationTest.thePopularity` |
 | A rating of 39.96, which is shown "4.00" | yellow: the colour follows the number that is shown | `VnDetailsPresentationTest.theVotes` |
-| A description made of a spoiler only | the resource `vndetails_spoiler` alone | `PlainDescriptionTest.aSpoilerIsHidden` |
-| A spoiler that is never closed | everything after it is hidden | `PlainDescriptionTest.aSpoilerIsHidden` |
+| A description made of a spoiler only | the resource `vndetails_spoiler` alone | `ParseDescriptionUseCaseTest.aSpoilerIsHidden` |
+| A spoiler that is never closed | everything after it is hidden | `ParseDescriptionUseCaseTest.aSpoilerIsHidden` |
 | A new platform or language on VNDB | its code is shown | `CatalogTest.anUnknownCodeShowsItsText` |
 | The clock of the device goes back | the copy is asked again | `VnDetailsRepositoryCacheTest.theAgeDecidesTheRequest` |
 | A copy of exactly the maximal age | it is asked again | `VnDetailsRepositoryCacheTest.theAgeDecidesTheRequest` |

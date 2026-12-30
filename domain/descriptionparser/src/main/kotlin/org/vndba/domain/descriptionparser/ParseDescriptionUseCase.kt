@@ -1,7 +1,4 @@
-package org.vndba.feature.vndetails
-
-import kotlinx.collections.immutable.toImmutableList
-import org.vndba.domain.designsystem.message.UiText
+package org.vndba.domain.descriptionparser
 
 private val TAG = Regex("""\[(/?)(b|i|u|s|url|spoiler|quote|raw|code)]|\[url=[^\]]*]""", RegexOption.IGNORE_CASE)
 
@@ -10,28 +7,21 @@ private val BLANK_LINES = Regex("\n{3,}")
 /** Stands for a hidden passage while the text is built: a character of the private use area. */
 private const val HIDDEN = "\uE000"
 
-/**
- * The description of VNDB without its formatting tags, and with "(spoiler)" in the place of each hidden passage. Null
- * when nothing is left. Lot L9 replaces this function by the parser of lot LP.
- */
-internal fun plainDescription(raw: String): UiText? {
-    val text = DescriptionReader().read(raw.replace(HIDDEN, "").replace("\r\n", "\n"))
-    val visible = text.replace(BLANK_LINES, "\n\n").trim()
-    return when {
-        visible.isEmpty() -> null
-        HIDDEN !in visible -> UiText.Plain(visible)
-        else -> UiText.Joined(withSpoilers(visible.split(HIDDEN)).toImmutableList())
+/** Reads the BBCode of a description of VNDB. For now, the formatting tags are removed: lot LP keeps them. */
+class ParseDescriptionUseCase {
+    /** The parts of [raw], in order. Empty when nothing is left without the tags. */
+    operator fun invoke(raw: String): List<DescriptionPart> {
+        val text = DescriptionReader().read(raw.replace(HIDDEN, "").replace("\r\n", "\n"))
+        // A hidden passage stands between two pieces.
+        val pieces = text.replace(BLANK_LINES, "\n\n").trim().split(HIDDEN)
+        return pieces.flatMapIndexed { index, piece ->
+            listOfNotNull(
+                DescriptionPart.Spoiler.takeIf { index > 0 },
+                DescriptionPart.Text(piece).takeIf { piece.isNotEmpty() },
+            )
+        }
     }
 }
-
-/** A hidden passage stands between two [pieces]. */
-private fun withSpoilers(pieces: List<String>): List<UiText> =
-    pieces.flatMapIndexed { index, piece ->
-        listOfNotNull(
-            UiText.Resource(R.string.vndetails_spoiler).takeIf { index > 0 },
-            UiText.Plain(piece).takeIf { piece.isNotEmpty() },
-        )
-    }
 
 private class DescriptionReader {
     private val out = StringBuilder()

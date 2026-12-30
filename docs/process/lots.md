@@ -225,7 +225,7 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 **Specification.** [docs/specs/L8/](../specs/L8/README.md).
 **Scope.** Carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download through `CreateDocument`, share through `FileProvider`), Summary (titles, information tiles, description, platforms, languages, External links), the TTL cache and pull-to-refresh, offline behaviour, and the "Edit your lists" panel in read mode. The sample detail of the debug build and its button "Open sample detail" are deleted, because the real details replace them: both `DebugShell.kt` files of `:app` (`app/src/debug` and `app/src/release`) and their two calls in `AppShell.kt`.
 **UI reference.** Images 04, 05, 10 and 11 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
-**Modules touched.** `:feature:vndetails` (new), `:data:config`, `:data:vnlist`, `:domain:vndetails` (new), `:data:vndetails`, `:support:vndbmodel`, `:domain:designsystem`, `:domain:web`, `:core:common`, `:core:ui`, `:core:media`, `:feature:vnlist`, `:app`.
+**Modules touched.** `:feature:vndetails` (new), `:data:config`, `:data:vnlist`, `:domain:vndetails` (new), `:domain:descriptionparser` (new), `:data:vndetails`, `:support:vndbmodel`, `:domain:designsystem`, `:domain:web`, `:core:common`, `:core:ui`, `:core:media`, `:feature:vnlist`, `:app`.
 **Needs.** L7.
 
 **To specify before starting.** Specified in [docs/specs/L8](../specs/L8/README.md).
@@ -236,7 +236,7 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 **Known risks.** A details response is 31 to 50 KB. External links: AniDB appears only if VNDB provides it.
 
 ## LP - Description parser
-**Scope.** A pure JVM use case: `[b] [i] [u] [s] [url=] [spoiler] [quote] [raw] [code]`.
+**Scope.** A pure JVM use case: `[b] [i] [u] [s] [url=] [spoiler] [quote] [raw] [code]`. The module and its `ParseDescriptionUseCase` exist since lot L8, where they remove the tags and hide the spoilers: this lot extends them (`DescriptionPart`).
 **Modules touched.** `:domain:descriptionparser`.
 **Needs.** L0 (can start as soon as L0 is merged).
 

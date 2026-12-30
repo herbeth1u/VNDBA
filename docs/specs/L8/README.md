@@ -27,10 +27,11 @@ Out:
 ## Modules touched
 | Module | Change | Edges (all checked against `ARCH-DEP-1`) |
 |---|---|---|
-| `:feature:vndetails` (new, Android) | everything | `:domain:designsystem`, `:domain:vndetails`, `:domain:vnformatting`, `:domain:web`, `:data:vndetails`, `:data:vnlist`, `:data:session`, `:data:preferences`, `:core:common`, `:core:logging`, `:core:media`, `:core:network`, `:core:ui` |
+| `:feature:vndetails` (new, Android) | everything | `:domain:descriptionparser`, `:domain:designsystem`, `:domain:vndetails`, `:domain:vnformatting`, `:domain:web`, `:data:vndetails`, `:data:vnlist`, `:data:session`, `:data:preferences`, `:core:common`, `:core:logging`, `:core:media`, `:core:network`, `:core:ui` |
 | `:data:config` | one key | none |
 | `:data:vnlist` | the read of one entry; typed labels, language and length; `lengthBand` leaves | none |
 | `:data:vncards` | typed original language, `lengthBand` | none |
+| `:domain:descriptionparser` (new, JVM) | `ParseDescriptionUseCase`, which removes the tags; lot LP extends it | none |
 | `:domain:vndetails` (new, JVM) | `RefreshVnDetailsUseCase` | `:data:vndetails`, `:data:config` |
 | `:data:vndetails` | the three sections as flows, the refresh with a maximal age, one comment, typed platforms, languages and length | none |
 | `:domain:vnformatting` (new, Android) | the texts and the UI types of the values of VNDB, for ViewModels only | `:domain:designsystem`, `:data:vnlist` |

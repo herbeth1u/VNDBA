@@ -16,6 +16,7 @@ import org.vndba.data.vndetails.model.ExtLink
 import org.vndba.data.vndetails.model.Screenshot
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnSummary
+import org.vndba.domain.descriptionparser.DescriptionPart
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.vote.VoteTone
 import org.vndba.domain.vnformatting.nameText
@@ -37,11 +38,13 @@ class VnDetailsPresentationTest {
     private val romanized = UserPreferences.Default.copy(titlesLanguage = TitlesLanguage.Romanized)
     private val original = UserPreferences.Default.copy(titlesLanguage = TitlesLanguage.Original)
     private val fullDate = Released.FullDate(2004, 4, 28)
+    private val noDescription = emptyList<DescriptionPart>()
 
     private fun summaryUi(
         details: VnDetails,
         preferences: UserPreferences = romanized,
-    ) = pageOf(VnId(17), details, preferences).summary
+        description: List<DescriptionPart> = noDescription,
+    ) = pageOf(VnId(17), details, description, preferences).summary
 
     private fun tile(
         index: Int,
@@ -156,6 +159,21 @@ class VnDetailsPresentationTest {
         }
     }
 
+    /** `L8-I5`. */
+    @Test
+    fun theDescription() {
+        fun shown(vararg parts: DescriptionPart) = summaryUi(detailsOf(), description = parts.toList()).description
+
+        val spoiler = text(R.string.vndetails_spoiler)
+        assertNull(shown())
+        assertEquals(UiText.Plain("a"), shown(DescriptionPart.Text("a")))
+        assertEquals(spoiler, shown(DescriptionPart.Spoiler))
+        assertEquals(
+            UiText.Joined(persistentListOf(UiText.Plain("a "), spoiler, UiText.Plain(" z"))),
+            shown(DescriptionPart.Text("a "), DescriptionPart.Spoiler, DescriptionPart.Text(" z")),
+        )
+    }
+
     @Test
     fun theVotes() {
         val shown =
@@ -263,15 +281,16 @@ class VnDetailsPresentationTest {
                 VnDetailsImageUi("one", "v17-2.jpg", text(R.string.vndetails_screenshot, "1"), 800f / 600f, isHidden = false),
                 VnDetailsImageUi("two", "v17-3.jpg", text(R.string.vndetails_screenshot, "2"), 16f / 9f, isHidden = true),
             ),
-            pageOf(VnId(17), details, strict).images,
+            pageOf(VnId(17), details, noDescription, strict).images,
         )
 
         val open = romanized.copy(sexualLevel = SexualLevel.Explicit, violenceLevel = ViolenceLevel.Brutal)
-        assertTrue(pageOf(VnId(17), details, open).images.none { it.isHidden })
+        assertTrue(pageOf(VnId(17), details, noDescription, open).images.none { it.isHidden })
 
         val noSize = detailsOf(summaryOf(image = coverOf(url = "cover", size = null)))
-        assertEquals(2f / 3f, pageOf(VnId(17), noSize, open).images.single().aspectRatio)
-        assertTrue(pageOf(VnId(17), detailsOf(summaryOf(image = coverOf(url = null))), open).images.isEmpty())
+        assertEquals(2f / 3f, pageOf(VnId(17), noSize, noDescription, open).images.single().aspectRatio)
+        val noAddress = detailsOf(summaryOf(image = coverOf(url = null)))
+        assertTrue(pageOf(VnId(17), noAddress, noDescription, open).images.isEmpty())
     }
 }
 

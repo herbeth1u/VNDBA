@@ -512,6 +512,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.domain.descriptionparser)
     implementation(projects.domain.designsystem)
     implementation(projects.domain.vndetails)
     implementation(projects.domain.vnformatting)
@@ -668,6 +669,7 @@ class VnDetailsViewModel(
     private val key: VnDetailsKey,
     private val detailsRepository: VnDetailsRepository,
     private val refreshVnDetails: RefreshVnDetailsUseCase,
+    private val parseDescription: ParseDescriptionUseCase,
     vnListRepository: VnListRepository,
     sessionRepository: SessionRepository,
     preferencesRepository: PreferencesRepository,
@@ -718,15 +720,31 @@ The other files of the package, all `internal`, one per role:
 | File | Content |
 |---|---|
 | `VnDetailsPresentation.kt` | the pure functions of [behaviour](behaviour.md#the-flows-of-the-viewmodel) |
-| `PlainDescription.kt` | `fun plainDescription(raw: String): UiText?` |
 | `VnDetailsHeader.kt` | the carousel, its two fades, the counter, the capsule of the tabs, the back button |
 | `VnDetailsSummary.kt` | the Summary tab |
 | `VnDetailsSkeleton.kt` | the shimmer |
 | `EntryPanel.kt` | the header and the content of "Edit your lists" |
 | `VnDetailsGallery.kt` | the gallery |
 
-### 9. The app
-`AppModule.kt`: `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.
+`:domain:descriptionparser` is a new pure JVM module, `domain/descriptionparser/build.gradle.kts`, with `libs.koin.core` and, for its tests, `libs.koin.test` and `libs.koin.test.junit4`. Package `org.vndba.domain.descriptionparser`, files `DescriptionPart.kt`, `ParseDescriptionUseCase.kt` and `DescriptionParserDomainModule.kt` (erratum E24):
+```kotlin
+sealed interface DescriptionPart {
+    data class Text(val text: String) : DescriptionPart
+
+    /** Stands in the place of a passage that is a spoiler. Its text is not given. */
+    data object Spoiler : DescriptionPart
+}
+
+class ParseDescriptionUseCase {
+    /** The parts of [raw], in order. Empty when nothing is left without the tags. */
+    operator fun invoke(raw: String): List<DescriptionPart>
+}
+
+val descriptionParserDomainModule: Module
+```
+`vnDetailsFeatureModule` includes it. The module knows no UI type and no string: the presentation of the feature turns the parts into a `UiText`.
+
+### 9. The app`AppModule.kt`: `appModule` includes `vnDetailsFeatureModule` after `vnListFeatureModule`. `app/build.gradle.kts` gets `implementation(projects.feature.vndetails)`. `settings.gradle.kts` gets `include(":feature:vndetails")` after the line of `:feature:vnlist`.
 
 `AppNavigator` does not change: the tap on a card uses `navigateOnce`, which stacks the details (`ARCH-NAV-5`, erratum E21).
 
@@ -875,7 +893,7 @@ Guarantees:
 | L8-I2 | Two requests for the details never run together | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` in [tests](tests.md#test-list) |
 | L8-I3 | A failure never hides a copy that is shown | `VnDetailsViewModelTest.aFailureKeepsTheCopy` in [tests](tests.md#test-list) |
 | L8-I4 | A hidden image is never drawn sharp, saved or shared before a tap on "Show image" in the gallery, and is hidden again when the gallery is opened again | `VnDetailsFlowTest.aHiddenImageIsShownOnRequestOnly` in [tests](tests.md#test-list) |
-| L8-I5 | A spoiler passage of a description never reaches the screen | `PlainDescriptionTest.aSpoilerIsHidden` in [tests](tests.md#test-list) |
+| L8-I5 | A spoiler passage of a description never reaches the screen | `ParseDescriptionUseCaseTest.aSpoilerIsHidden` in [tests](tests.md#test-list) |
 | L8-I6 | The page makes no request to VNDB when the entry, the labels or the preferences change | `VnDetailsViewModelTest.aChangeOfTheEntryMakesNoRequest` in [tests](tests.md#test-list) |
 | L8-I7 | A tap on a card stacks a detail, with one pane and with two, and Back returns to the previous one. The same detail is never twice in a row | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` in [tests](tests.md#test-list) |
 | L8-I8 | The panel never says that a VN is not in the list before the list has been downloaded once | `VnDetailsViewModelTest.everyKindOfPanel` in [tests](tests.md#test-list) |

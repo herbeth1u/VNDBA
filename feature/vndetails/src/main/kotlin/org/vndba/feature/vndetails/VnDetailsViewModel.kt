@@ -39,6 +39,7 @@ import org.vndba.data.vndetails.model.VnNotFoundException
 import org.vndba.data.vnlist.VnListRepository
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListEntry
+import org.vndba.domain.descriptionparser.ParseDescriptionUseCase
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.vndetails.RefreshVnDetailsUseCase
 import kotlin.time.Duration
@@ -58,6 +59,7 @@ class VnDetailsViewModel(
     private val key: VnDetailsKey,
     private val detailsRepository: VnDetailsRepository,
     private val refreshVnDetails: RefreshVnDetailsUseCase,
+    private val parseDescription: ParseDescriptionUseCase,
     vnListRepository: VnListRepository,
     sessionRepository: SessionRepository,
     preferencesRepository: PreferencesRepository,
@@ -100,7 +102,7 @@ class VnDetailsViewModel(
         combine(stored, display) { stored, preferences ->
             PageState(
                 isRead = stored != null,
-                content = stored?.details?.let { pageOf(key.id, it, preferences) },
+                content = stored?.details?.let { pageOf(key.id, it, descriptionOf(it), preferences) },
             )
         }
 
@@ -171,6 +173,8 @@ class VnDetailsViewModel(
 
     /** A logout and the ceiling of the cache erase the row of a page that is open: the page keeps what it shows. */
     private fun keepLast(details: VnDetails?) = StoredDetails(details ?: stored.value?.details)
+
+    private fun descriptionOf(details: VnDetails) = parseDescription(details.summary.description.orEmpty())
 
     /** The result arrives through [stored] only. */
     @Suppress("TooGenericExceptionCaught") // Every failure is shown, and the reporter ignores the expected ones.
