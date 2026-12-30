@@ -14,14 +14,13 @@ In, in order:
 2. The remote age of the details, their flow and their refresh, the read of one entry, the shared functions on numbers, lengths and links (step 2).
 3. The shared glass and the shared components, the search field of My VN list in glass, and the vote of a card as a tile in the corner of its cover (step 3).
 4. The header that folds, the zoom with inertia, the export of an original image (step 4).
-5. The page: the carousel, the six tabs with Summary filled, the panel "Edit your lists" in read mode, the gallery, the tap on a card, the end of the sample detail (step 5).
+5. The page: the carousel, the six tabs with Summary filled, the development status included, the panel "Edit your lists" in read mode, the gallery, the tap on a card, the end of the sample detail (step 5).
 6. Seven instrumented tests, one of them in step 3, two journeys, the replay of one measurement of lot L3, the closing (steps 6 and 7).
 
 Out:
 - The content of Tags, Relations, Characters, Releases and Staff, and the formatted description: lot L9.
 - The edit of an entry: lot L10. This lot writes nothing to VNDB.
 - The results of the search, which reuse the card and the names: lot L11.
-- The state of the development of a visual novel (`devstatus`) on a screen: not planned in any lot. Step 5 only types it.
 - The full accessibility pass: lot L16.
 - Glass on the status bar and on the panels: rejected by the owner (Q14). The field of the Search screen keeps its look: nothing scrolls behind it.
 

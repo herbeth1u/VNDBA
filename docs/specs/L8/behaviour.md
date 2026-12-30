@@ -189,6 +189,7 @@ In `feature/vndetails/src/main/res/values/strings.xml`:
 | `vndetails_cover`, `vndetails_screenshot`, `vndetails_open_image` | Cover; Screenshot `%1$s`; View the image |
 | `vndetails_aliases`, `vndetails_developers` | Also known as: `%1$s`; Developed by `%1$s` |
 | `vndetails_released`, `vndetails_length`, `vndetails_popularity`, `vndetails_unknown` | Released; Length; Popularity; Unknown |
+| `vndetails_in_development`, `vndetails_cancelled`, `vndetails_no_release_date` | In development; Cancelled; No release date |
 | `vndetails_votes` (plurals) | one: `%1$s` vote; other: `%1$s` votes |
 | `vndetails_description`, `vndetails_show_more`, `vndetails_show_less` | Description; Show more; Show less |
 | `vndetails_platforms`, `vndetails_languages`, `vndetails_links` | Platforms; Languages; External links |
@@ -383,7 +384,7 @@ The images: the cover when `image?.url` is not null, then each screenshot whose 
 | Title | `displayTitles.original` when the preference "Language of titles" is `Original`, `displayTitles.romanized` otherwise |
 | Other titles | the other one of `displayTitles`, then every `titles[].title` in the order of VNDB, without the title, without a repetition, joined with " • ". Null when none is left |
 | Aliases, developers | joined with ", ". The name of a developer is `original ?: name` when the preference is `Original`, `name` otherwise. Null when the list is empty |
-| Release date | `FullDate`, `YearAndMonth` and `YearOnly`: `toRaw()`, for example "2004-04-28". `Tba`: "TBA". Null and `Unrecognised`: "Unknown". Label "Released" |
+| Release date | `FullDate`, `YearAndMonth` and `YearOnly`: `toRaw()`, for example "2004-04-28". `Tba`: "TBA". Null and `Unrecognised`: "Unknown". Label "Released", unless the visual novel is in development or cancelled: see [the tile of the release](#the-tile-of-the-release) |
 | Length | with `lengthMinutes` above 0: "45m" below 60 minutes, "2h" for a whole number of hours, "78h 14m" otherwise, and the label `summary.lengthBand.nameText()`. Without minutes: that name is the value, and the label is "Length". Neither, or a category outside 1 to 5: "Unknown" and "Length" |
 | Votes | `hundredths = (rating * 10).roundToInt()`, shown as "8.73" (`%.2f`, `Locale.ENGLISH`). The tone is `voteTone(hundredths / 10)`, an integer division, and the fraction `rating / 100` held between 0 and 1. The label is the plural `vndetails_votes` with `formatInteger(votecount ?: 0)`. Without a rating: "–", without a level |
 | Popularity | `percent = min(100, votecount / 150.0)`, null counting as 0. The text is "0%" for 0, "<1%" below 1, `percent.roundToInt()` and "%" otherwise. With the rounded number: tone `Medium` from 1 to 9, `High` from 10. Below 1, no tone. The fraction is `percent / 100` |
@@ -391,6 +392,17 @@ The images: the cover when `image?.url` is not null, then each screenshot whose 
 | Links | the entries whose address starts with `https://` or `http://`, in any case, in the order of VNDB. The text is `label`, or `name`, or the host of the address, the first that is not blank. When the same text comes back, the second is followed by " 2", the third by " 3" |
 
 An item of these lists that is blank is left out. Every text is prepared in `pageOf`, never in a composable (`ARCH-STATE-11`). The words, the units and the signs of this table are string resources (`UI-14`); "TBA" is the one of `:domain:vnformatting`. The platforms and the languages come from `toUi` of the same module.
+
+### The tile of the release
+The first tile shows the development status when `devstatus` is `InDevelopment` or `Cancelled`. `status` is "In development" or "Cancelled".
+
+| `devstatus` | `released` | Value | Label |
+|---|---|---|---|
+| `Finished`, `Unrecognised` or null | any | the text of the release date | "Released" |
+| `InDevelopment` or `Cancelled` | `FullDate`, `YearAndMonth`, `YearOnly` or `Tba` | the text of the release date | `status` |
+| `InDevelopment` or `Cancelled` | null or `Unrecognised` | `status` | "No release date" |
+
+The tile has no level and keeps the neutral colours in every case.
 
 ### The plain description
 Lot L9 replaces this function by the parser of lot LP.
