@@ -364,7 +364,7 @@ backdrop: GlassBackdrop? = null,
 `components/TopFade.kt`, moved from `VnListContent.kt`:
 ```kotlin
 /**
- * Hides what scrolls behind the status bar, whose height it has, also while the bar is hidden: it reads
+ * Hides what scrolls behind the status bar. It covers 70 % of its height, also while the bar is hidden: it reads
  * `statusBarsIgnoringVisibility`. [color] is the background of the screen.
  */
 @Composable
