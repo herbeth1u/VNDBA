@@ -212,10 +212,11 @@ fun Modifier.glassSource(backdrop: GlassBackdrop): Modifier
 
 /**
  * The shape of a glass. [radius] is the corner, [band] the width of the edge that bends the image, [power] the largest
- * shift of the image in this edge, [shrink] the reduction that blurs: 4 dp blurs more than 2 dp.
+ * shift of the image in this edge. The blur depends on the technique: [blur] is its radius in the shader, [shrink] the
+ * reduction that blurs in the layers, where 4 dp blurs more than 2 dp.
  */
 @Immutable
-data class GlassLens(val radius: Dp, val band: Dp, val power: Dp, val shrink: Dp = 4.dp)
+data class GlassLens(val radius: Dp, val band: Dp, val power: Dp, val shrink: Dp = 4.dp, val blur: Dp = 6.dp)
 
 /** Draws the glass under the content of the element: the blurred and bent backdrop, then [tint], then an edge in [rim]. */
 @Composable
@@ -228,7 +229,7 @@ internal const val GLASS_RINGS: Int = 14
 
 internal fun glassRing(index: Int, size: Size, band: Float, power: Float): GlassRing
 ```
-The drawing is in [the glass](behaviour.md#the-glass). It uses `GraphicsLayer`, clips and scales only, so it is the same from API 26 to the latest one: no `RuntimeShader`, no `RenderEffect`, no version check.
+The drawing is in [the glass](behaviour.md#the-glass). `glass` draws with `shaderGlass` (`ShaderGlass.kt`, `RuntimeShader` and `RenderEffect`) from API 33, and with `layeredGlass` (`LayeredGlass.kt`, layers, clips and scales) below. It holds the only version check. `GlassRing` and its function are in `LayeredGlass.kt`.
 
 `FloatingPanel` gets the parameter `trailing: @Composable () -> Unit = {}` between `modifier` and `content`. It is drawn at the end of the row of the header, after the title and the summary, also when the header is stacked. My VN list does not give it.
 
@@ -904,4 +905,4 @@ Guarantees:
 | L8-I8 | The panel never says that a VN is not in the list before the list has been downloaded once | `VnDetailsViewModelTest.everyKindOfPanel` in [tests](tests.md#test-list) |
 | L8-I9 | The merged manifest requests no storage permission | `VnDetailsFlowTest.theGalleryZoomsAndGoesBack` in [tests](tests.md#test-list) |
 | L8-I10 | The zoom stays between 1 and 5, and no movement shows an empty area on a side where the image is larger than its container | `ZoomStateTest.theImageStaysInItsBounds` in [tests](tests.md#test-list) |
-| L8-I11 | A glass element always shows what is behind it now, also after a scroll, on every API level | `GlassTest.theGlassFollowsTheScroll` in [tests](tests.md#test-list) |
+| L8-I11 | A glass element always shows what is behind it now, also after a scroll. Exception: up to API 28, an image that arrives is seen at the next scroll or change of page | `GlassTest.theGlassFollowsTheScroll` in [tests](tests.md#test-list) |

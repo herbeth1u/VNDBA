@@ -56,7 +56,7 @@ The glass on real covers and on a physical device; TalkBack; the versions from A
 - The popularity removed, or replaced by a rank: rejected by the owner (Q2). A rank costs a request that the documentation of VNDB advises against.
 - The whole cover on a blurred background, in place of the cropped cover: rejected by the owner (Q5).
 - A fade of one slope: rejected, the text of the tabs fails on a light image (H8).
-- The glass by a shader (`RuntimeShader`, API 33, with `RenderEffect`, API 31): rejected by the owner (Q14). It needs a second look below API 33.
+- The glass by a shader (`RuntimeShader`, API 33, with `RenderEffect`, API 31): rejected by the owner (Q14), because it needs a second look below API 33. Chosen on 2026-12-30 for API 33 and later (E30 of [errata](errata.md#errata)).
 - Glass on the status bar and on the panels: rejected by the owner (Q14).
 - The capsule of the tabs without a fade under it: replaced, the owner asked for a small fade between the header and the content (Q14).
 - A library for the glass: rejected, one file is enough and no library is validated (`DEPS-5`).
