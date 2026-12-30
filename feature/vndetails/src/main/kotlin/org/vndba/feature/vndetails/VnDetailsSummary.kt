@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -240,7 +239,6 @@ private fun LinkButton(
         text = link.text,
         modifier =
             Modifier
-                .minimumInteractiveComponentSize()
                 .clip(LinkShape)
                 .border(1.dp, scheme.outline, LinkShape)
                 .clickable(role = Role.Button) { onOpenLink(link.url) }
