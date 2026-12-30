@@ -240,9 +240,7 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 **Modules touched.** `:domain:descriptionparser`.
 **Needs.** L0 (can start as soon as L0 is merged).
 
-**To specify before starting.**
-- How a spoiler is rendered.
-- How relative links such as `/c200` are handled.
+**To specify before starting.** Specified in [docs/specs/LP](../specs/LP/README.md).
 
 **Acceptance criteria.** Evaluated on a corpus of 300 VN and 100 characters: never an exception; unclosed tags degrade to text; literal brackets are kept; relative links such as `/c200` are handled.
 **Tests required.** Corpus tests on public fixtures; property-style tests for unclosed and nested tags.
