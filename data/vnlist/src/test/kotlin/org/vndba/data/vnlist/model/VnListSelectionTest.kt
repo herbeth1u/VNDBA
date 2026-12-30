@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.VnId
 import java.time.Instant
 
@@ -68,7 +69,7 @@ class VnListSelectionTest {
     fun theStatusTiesGoToTheLastChange() {
         val playing =
             listOf(1 to 10L, 2 to 30L, 4 to 20L, 3 to 20L).map { (id, lastmod) ->
-                cards.first().copy(id = VnId(id), lastmod = Instant.ofEpochSecond(lastmod), labelIds = listOf(1))
+                cards.first().copy(id = VnId(id), lastmod = Instant.ofEpochSecond(lastmod), labels = listOf(LabelId.BuiltIn.Playing))
             }
 
         for (direction in SortDirection.entries) {
@@ -119,7 +120,7 @@ class VnListSelectionTest {
                 Keys("theta", "テータ", null, 3, null),
             )
 
-        val actual = cards.map { Keys(it.titleKey, it.originalKey, it.releasedKey, it.lengthBand, it.statusKey) }
+        val actual = cards.map { Keys(it.titleKey, it.originalKey, it.releasedKey, it.lengthBand?.let { band -> band.ordinal + 1 }, it.status?.label?.id) }
 
         assertEquals(expected, actual)
         assertNull("a blank alternate title has no key", cards.first { it.id.number == 4 }.alternateKey)

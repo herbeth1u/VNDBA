@@ -44,7 +44,7 @@ The entry holds what the user wrote, and nothing about the VN itself: the public
 data class VnListEntry(
     val vote: Int?,
     val notes: String?,
-    val labelIds: List<Int>,
+    val labels: List<LabelId>,
 )
 
 // VnListRows.kt
@@ -68,24 +68,53 @@ fun observeEntry(vnId: Int): Flow<VnListEntryRow?>
 ```
 `VnListDatabaseDataSource` and `VnListRepository`:
 ```kotlin
-// VnListDatabaseDataSource. `labelIds` is read with `toLabelIds`, as in `observeCards`
+// VnListDatabaseDataSource. `labels` is read with `toLabels`, as in `observeCards`
 fun observeEntry(id: VnId): Flow<VnListEntry?>
 
 // VnListRepository
 /** The entry of the VN [id], or null when it is not in the list. A cold flow that emits again after every change. */
 fun observeEntry(id: VnId): Flow<VnListEntry?> = local.observeEntry(id).distinctUntilChanged().flowOn(dispatchers.io)
 ```
-`CUSTOM_LABEL_MIN_ID` of `model/VnListCriteria.kt`, the smallest id of a custom label, becomes public. It is the only definition of this rule: the private `CUSTOM_LABEL_FIRST_ID` of `VnListPresentation.kt` is deleted, and `:feature:vnlist` and `:feature:vndetails` use the constant of the data module.
+Its labels are typed by `LabelId` of [block 3](#3-the-types-of-vndb-supportvndbmodel), which is the only place that knows the ids 1 to 6 and the smallest id of a custom label. `VnListCard.labels`, `VnLabel.id`, `VnListStatus.label` and `WishlistGroup.label` use it too.
 
 Guarantees:
 1. Lot L10 reads the entry that it edits with `observeEntry`, and never writes through it. It adds to `VnListEntry` the members that it needs.
 
-### 3. The length band: `:support:vndbmodel`
-`lengthBand` moves from `VnListSelection.kt` of `:data:vnlist` to `support/vndbmodel/src/main/kotlin/org/vndba/support/vndbmodel/LengthBand.kt`, with its body and its constants unchanged, and becomes public:
+### 3. The types of VNDB: `:support:vndbmodel`
+One file per type, in `support/vndbmodel/src/main/kotlin/org/vndba/support/vndbmodel`. The bounds of the length move from `VnListSelection.kt` of `:data:vnlist`, unchanged, and `LengthBandTest` moves with them.
 ```kotlin
-fun lengthBand(length: Int?, lengthMinutes: Int?): Int?
+/** A label of VNDB, as an entry of a list refers to it. */
+sealed interface LabelId {
+    val id: Int
+
+    /** The labels 1 to 6, the same for every user (`API-PIT-26`). */
+    enum class BuiltIn(override val id: Int) : LabelId { Playing(1), Finished(2), Stalled(3), Dropped(4), Wishlist(5), Blacklist(6) }
+
+    /** A label that the user created, from the id 10 (`API-PIT-27`). */
+    data class Custom(override val id: Int) : LabelId
+
+    /** An id that is neither, such as 0 "No label" and 7 "Voted". The app does not show it. */
+    data class Other(override val id: Int) : LabelId
+
+    companion object { fun of(id: Int): LabelId }
+}
+
+enum class LengthBand {
+    VeryShort, Short, Medium, Long, VeryLong;
+
+    companion object {
+        /** The band of the minutes when they are known, otherwise the one of the category 1 to 5. Null for another category. */
+        fun of(length: Int?, lengthMinutes: Int?): LengthBand?
+    }
+}
+
+/** `Known` has the 48 platforms of `GET /schema`. A code that the app does not know is `Unrecognised`. */
+sealed interface Platform { val code: String; companion object { fun of(code: String): Platform } }
+
+/** The same with the 57 languages. */
+sealed interface Language { val code: String; companion object { fun of(code: String): Language } }
 ```
-`LengthBandTest` moves with it, to `support/vndbmodel/src/test/kotlin/org/vndba/support/vndbmodel/LengthBandTest.kt`.
+The models of `:data:vnlist`, `:data:vndetails` and `:data:vncards` use these types for the labels, the platforms, the languages and the original language, and have a `lengthBand`. The database, the cache of the details and the files keep the raw values (`ARCH-DATA-18`).
 
 ### 4. Numbers and links
 `core/common/src/main/kotlin/org/vndba/core/common/Numbers.kt`:
@@ -275,15 +304,6 @@ enum class VoteTone { Low, Medium, High }
 @Immutable
 data class VoteUi(val text: String, val tone: VoteTone, val fraction: Float)
 
-/** [raw] is a vote of VNDB, from 10 to 100. */
-fun voteUi(raw: Int): VoteUi
-
-/** 100 gives "10" and 87 gives "8.7". */
-fun voteText(raw: Int): String
-
-/** Low below 40, Medium from 40 to 69, High from 70. */
-fun voteTone(raw: Int): VoteTone
-
 @Composable
 @ReadOnlyComposable
 fun VoteTone.color(): Color
@@ -304,16 +324,8 @@ fun LevelBar(fraction: Float, color: Color, modifier: Modifier = Modifier, heigh
 ```
 `VnCardUi.vote` becomes `VoteUi?`. `VoteTone.color` uses `labelDropped`, `labelStalled` and `labelPlaying`, so the tokens `voteLow`, `voteMedium`, `voteHigh`, `onVote` and the primitive `red360` are deleted.
 
-Package `org.vndba.domain.designsystem.card`, file `VnLabels.kt`:
-```kotlin
-/** The label 1 to 6, which is the same for every user (`API-PIT-26`). Null for every other id. */
-fun builtInLabel(id: Int): VnCardLabelUi?
-```
-Its strings are `ds_label_playing`, `ds_label_finished`, `ds_label_stalled`, `ds_label_dropped`, `ds_label_wishlist` and `ds_label_blacklist`, moved from `vnlist_label_*`. The strings `vnlist_length_name_1` to `vnlist_length_name_5` move to `ds_length_name_1` to `ds_length_name_5`, with this function in `card/LengthNames.kt`:
-```kotlin
-/** "Very short" for the band 1 to "Very long" for the band 5. Null for null and for every other number. */
-fun lengthName(band: Int?): UiText?
-```
+`VnCardLabelUi` loses its `id`: `data class VnCardLabelUi(val text: UiText, val tone: LabelTone)`.
+
 Package `org.vndba.domain.designsystem.panel`, file `PanelParts.kt`: the parts of the content of a `FloatingPanel`, moved from `AdvancedFilters.kt` with their bodies unchanged, and one new chip.
 ```kotlin
 @Composable
@@ -398,25 +410,19 @@ fun GlassCounter(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
 )
 ```
-Package `org.vndba.domain.designsystem.catalog`, files `Platforms.kt` and `Languages.kt`; the two tables are in [behaviour](behaviour.md#the-names-of-the-platforms-and-of-the-languages):
+Package `org.vndba.domain.designsystem.catalog`, files `Platforms.kt` and `LanguageUi.kt`:
 ```kotlin
 enum class PlatformFamily { Windows, Apple, Android, Sony, Nintendo, Microsoft, Other }
 
 @Immutable
-data class PlatformUi(val code: String, val name: String, val family: PlatformFamily)
-
-/** An unknown [code] gives its text as the name, and the family `Other`. */
-fun platformUi(code: String): PlatformUi
+data class PlatformUi(val name: UiText, val family: PlatformFamily)
 
 @Composable
 fun PlatformChip(platform: PlatformUi, modifier: Modifier = Modifier)
 
-/** [text] is the flag, two spaces and the name, or the name alone for a language without a flag. */
+/** [flag] is an emoji, or null for a language without a country. */
 @Immutable
-data class LanguageUi(val code: String, val name: String, val text: String)
-
-/** An unknown [code] gives its text as the name, without a flag. */
-fun languageUi(code: String): LanguageUi
+data class LanguageUi(val name: UiText, val flag: String?)
 
 /** TalkBack reads the name only. */
 @Composable
@@ -448,9 +454,43 @@ object VndbaTheme {
         get() = LocalExtendedColors.current
 }
 ```
+`message/UiText.kt` gets a variant that assembles other texts, and a function for a callback outside the composition:
+```kotlin
+/** A string resource whose placeholders are filled by other texts, each looked up in its turn. */
+data class Composed(@param:StringRes val id: Int, val args: ImmutableList<UiText>) : UiText
+
+fun UiText.asString(resources: Resources): String
+```
+`:domain:vnformatting` (new module, `vndba.android.library`, `api` on `:domain:designsystem` and `:data:vnlist`), package `org.vndba.domain.vnformatting`. It has no composable and no Koin module, and only a ViewModel or a function that it calls uses it ([ADR 0038](../../decisions/0038-typed-vndb-values-and-one-formatting-module.md)). Its strings start with `vnformatting_`; those of the labels and of the names of the lengths come from `vnlist_label_*` and `vnlist_length_name_*`.
+```kotlin
+// Labels.kt
+fun LabelId.BuiltIn.toUi(): VnCardLabelUi
+
+// Lengths.kt
+/** "Very short" to "Very long", without the hours. */
+fun LengthBand.nameText(): UiText
+
+// ReleaseDates.kt
+/** The year or "TBA". Null for a date that the app does not understand. */
+fun Released.yearText(): UiText?
+
+// Votes.kt
+/** [raw] is a vote of VNDB, from 10 to 100. */
+fun voteUi(raw: Int): VoteUi
+
+/** 100 gives "10" and 87 gives "8.7". */
+fun voteText(raw: Int): String
+
+/** Low below 40, Medium from 40 to 69, High from 70. */
+fun voteTone(raw: Int): VoteTone
+
+// Platforms.kt and Languages.kt. An unknown code gives its text as the name, the family `Other` and no flag.
+fun Platform.toUi(): PlatformUi
+fun Language.toUi(): LanguageUi
+```
 Guarantees:
 1. Lot L10 makes a `ChoiceChip` active with `onClick` only.
-2. Lot L9 names the platforms and the languages of a release, and lot L11 those of its filters, with `platformUi` and `languageUi`.
+2. Lot L9 names the platforms and the languages of a release, and lot L11 those of its filters, with `toUi` of `:domain:vnformatting`.
 3. A component of this block formats nothing.
 4. A later lot that puts an element in glass calls `rememberGlassBackdrop`, `glassSource` and `glassSurface` only. A new kind of element adds one entry to `GlassStyle`.
 
@@ -470,6 +510,7 @@ android {
 dependencies {
     implementation(projects.domain.designsystem)
     implementation(projects.domain.vndetails)
+    implementation(projects.domain.vnformatting)
     implementation(projects.domain.web)
     implementation(projects.data.vndetails)
     implementation(projects.data.vnlist)
@@ -592,13 +633,18 @@ data class EntryPanelUi(
     /** The end of the header: the status, or why there is none. */
     val summary: UiText,
     val vote: VoteUi? = null,
-    /** 1 to 10 when the vote is a whole number, null otherwise. */
-    val voteNumber: Int? = null,
-    /** The ids 1 to 6 of the entry. */
-    val builtInLabelIds: ImmutableSet<Int> = persistentSetOf(),
+    /** The chips 1 to 10. The one of a whole vote is selected. */
+    val voteNumbers: ImmutableList<EntryVoteUi> = persistentListOf(),
+    val statuses: ImmutableList<EntryChoiceUi> = persistentListOf(),
+    val wishlists: ImmutableList<EntryChoiceUi> = persistentListOf(),
     val customLabels: ImmutableList<EntryLabelUi> = persistentListOf(),
     val notes: String? = null,
 )
+
+data class EntryVoteUi(val text: String, val isSelected: Boolean)
+
+/** A label 1 to 6. */
+data class EntryChoiceUi(val label: VnCardLabelUi, val isSelected: Boolean)
 
 data class EntryLabelUi(val id: Int, val name: String, val isSelected: Boolean)
 

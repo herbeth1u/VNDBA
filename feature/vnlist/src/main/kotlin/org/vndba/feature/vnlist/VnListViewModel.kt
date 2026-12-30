@@ -197,7 +197,7 @@ private class ListContent(
     val list: ShownList? = null,
 ) {
     /** The banners and the line of an incomplete list are items of the list too. */
-    val indexLabels: ImmutableList<String> =
+    val indexLabels: ImmutableList<UiText> =
         indexLabels(
             cardLabels = list?.labels.orEmpty(),
             leadingItems =

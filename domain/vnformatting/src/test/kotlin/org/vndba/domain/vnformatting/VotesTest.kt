@@ -1,9 +1,11 @@
-package org.vndba.domain.designsystem.vote
+package org.vndba.domain.vnformatting
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.vndba.domain.designsystem.vote.VoteTone
+import org.vndba.domain.designsystem.vote.VoteUi
 
-class VoteUiTest {
+class VotesTest {
     @Test
     fun theVoteAndItsTone() {
         val expected =

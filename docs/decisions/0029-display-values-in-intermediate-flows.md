@@ -1,7 +1,7 @@
 # ADR 0029: Display values are prepared in intermediate flows, and a UI state is built once
 
 Purpose: record where a ViewModel prepares the texts of its `uiState`, and why it never completes a UI state with `copy`.
-Status: Accepted. Amended 2026-12-29 (data logic, see Decision)
+Status: Accepted. Amended 2026-12-29 (data logic, see Decision). Completed by [0038](0038-typed-vndb-values-and-one-formatting-module.md)
 Date: 2026-12-24
 
 ## Context

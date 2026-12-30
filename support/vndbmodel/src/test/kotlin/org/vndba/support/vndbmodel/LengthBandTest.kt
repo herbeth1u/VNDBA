@@ -9,37 +9,37 @@ class LengthBandTest {
     fun theThresholdsBelongToTheHigherBand() {
         val table =
             listOf(
-                0 to 1,
-                119 to 1,
-                120 to 2,
-                599 to 2,
-                600 to 3,
-                1799 to 3,
-                1800 to 4,
-                2999 to 4,
-                3000 to 5,
-                100_000 to 5,
-                -5 to 1,
+                0 to LengthBand.VeryShort,
+                119 to LengthBand.VeryShort,
+                120 to LengthBand.Short,
+                599 to LengthBand.Short,
+                600 to LengthBand.Medium,
+                1799 to LengthBand.Medium,
+                1800 to LengthBand.Long,
+                2999 to LengthBand.Long,
+                3000 to LengthBand.VeryLong,
+                100_000 to LengthBand.VeryLong,
+                -5 to LengthBand.VeryShort,
             )
 
         for ((minutes, band) in table) {
-            assertEquals("$minutes minutes", band, lengthBand(length = null, lengthMinutes = minutes))
+            assertEquals("$minutes minutes", band, LengthBand.of(length = null, lengthMinutes = minutes))
         }
     }
 
     @Test
     fun theMinutesWinOverTheCategory() {
-        assertEquals(2, lengthBand(length = 5, lengthMinutes = 150))
+        assertEquals(LengthBand.Short, LengthBand.of(length = 5, lengthMinutes = 150))
     }
 
     @Test
     fun theCategoryIsTheFallback() {
-        assertEquals(3, lengthBand(length = 3, lengthMinutes = null))
-        assertEquals(7, lengthBand(length = 7, lengthMinutes = null))
+        assertEquals(LengthBand.entries, (1..5).map { LengthBand.of(length = it, lengthMinutes = null) })
+        for (length in listOf(0, 6, 7)) assertNull("$length", LengthBand.of(length, lengthMinutes = null))
     }
 
     @Test
     fun noValueGivesNoBand() {
-        assertNull(lengthBand(length = null, lengthMinutes = null))
+        assertNull(LengthBand.of(length = null, lengthMinutes = null))
     }
 }

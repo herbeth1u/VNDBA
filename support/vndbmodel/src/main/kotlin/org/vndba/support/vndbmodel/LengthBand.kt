@@ -8,11 +8,28 @@ private const val LENGTH_BAND_5_MINUTES = 3000
 private val LENGTH_BAND_LOWER_BOUNDS =
     intArrayOf(LENGTH_BAND_2_MINUTES, LENGTH_BAND_3_MINUTES, LENGTH_BAND_4_MINUTES, LENGTH_BAND_5_MINUTES)
 
-/**
- * The band 1 to 5 of the length: from the minutes when they are known (the band is 1 plus the number of lower bounds
- * that the minutes reach), otherwise the category itself, otherwise null.
- */
-fun lengthBand(
-    length: Int?,
-    lengthMinutes: Int?,
-): Int? = if (lengthMinutes == null) length else 1 + LENGTH_BAND_LOWER_BOUNDS.count { lengthMinutes >= it }
+/** The length of a VN, from the shortest to the longest. */
+enum class LengthBand {
+    VeryShort,
+    Short,
+    Medium,
+    Long,
+    VeryLong,
+    ;
+
+    companion object {
+        /**
+         * The band of the minutes when they are known, otherwise the one of the category [length] of the API, from 1 to
+         * 5. Null without a value, and for another category.
+         */
+        fun of(
+            length: Int?,
+            lengthMinutes: Int?,
+        ): LengthBand? =
+            when {
+                lengthMinutes != null -> entries[LENGTH_BAND_LOWER_BOUNDS.count { lengthMinutes >= it }]
+                length != null -> entries.getOrNull(length - 1)
+                else -> null
+            }
+    }
+}

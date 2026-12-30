@@ -1,6 +1,7 @@
 package org.vndba.data.vnlist.model
 
 import org.vndba.support.vndbmodel.DisplayTitles
+import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -37,7 +38,7 @@ data class UlistVn(
     val title: String,
     val alttitle: String?,
     val titles: List<VnTitle>,
-    val olang: String?,
+    val olang: Language?,
     val image: VnImage?,
     val released: Released?,
     val length: Int?,

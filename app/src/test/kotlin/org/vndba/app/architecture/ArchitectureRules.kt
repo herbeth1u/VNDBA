@@ -500,6 +500,43 @@ object ArchitectureRules {
         }
     }
 
+    // Test 25 (ARCH-STATE-24): the UI layer has its own types. A ViewModel converts those of `:data` and `:support`.
+    private val dataType = Regex("""\borg\.vndba\.(?:data|support)\.[\w.]+""")
+    private val uiTypeName = Regex(""".+Ui(?:State)?""")
+
+    /** The files written before the rule, by path from the root. The owner decides when they are converted. */
+    val uiFilesWithDataTypes: Set<String> =
+        setOf(
+            "app/src/main/kotlin/org/vndba/app/AppUiState.kt",
+            "feature/login/src/main/kotlin/org/vndba/feature/login/LoginUiState.kt",
+            "feature/preferences/src/main/kotlin/org/vndba/feature/preferences/PreferencesScreen.kt",
+            "feature/preferences/src/main/kotlin/org/vndba/feature/preferences/PreferencesUiState.kt",
+        )
+
+    /** The files with a composable or with a type of the UI, and every file of the design system. */
+    fun uiFilesOf(scope: KoScope): List<KoFileDeclaration> =
+        productionFiles(scope).filter { file ->
+            file.composables().isNotEmpty() ||
+                file.allClasses().any { uiTypeName.matches(it.name) } ||
+                "/domain/designsystem/" in file.path.replace('\\', '/')
+        }
+
+    fun dataTypesInTheUi(
+        scope: KoScope,
+        allowedFiles: Set<String> = uiFilesWithDataTypes,
+    ): List<String> =
+        uiFilesOf(scope).filterNot { file -> allowedFiles.any { file.path.replace('\\', '/').endsWith(it) } }.flatMap { file ->
+            dataType.findAll(file.code()).map { "${file.path}: '${it.value}' reaches the UI, convert it to a UI type in the ViewModel (ARCH-STATE-24)" }.toList()
+        }
+
+    // Test 26 (ARCH-STATE-11, ARCH-STATE-13): a composable or a preview never formats, so it does not see the module that does.
+    private const val FORMATTING_PACKAGE = "org.vndba.domain.vnformatting"
+
+    fun formattingInTheUi(scope: KoScope): List<String> =
+        uiFilesOf(scope).filter { FORMATTING_PACKAGE in it.code() }.map {
+            "${it.path}: only a ViewModel and the functions it calls use $FORMATTING_PACKAGE (ARCH-STATE-11, ARCH-STATE-13)"
+        }
+
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
 

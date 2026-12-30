@@ -12,7 +12,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | ARCH-MOD-4 | Every `:data` module contains a Repository and a DataSource. | Decided |
 | ARCH-MOD-5 | `/authinfo` (profile, login, permissions) lives in `:data:session`. `/stats` lives in `:data:stats`. There is no catch-all `:data:vndb` module. | Decided |
 | ARCH-MOD-6 | A `:support` module is created only when two or more `:data` modules need the same VNDB-specific logic. Until then, a simple `:data -> :data` dependency is used. One concern per `:support` module (no catch-all), never a Repository, never Room. A `:support` module depends only on `:core` and other `:support` modules, and only `:data` modules and other `:support` modules may depend on it (`:app`, `:feature` and `:domain` never declare a dependency on one; see `ARCH-DEP-10`). The one exception: a `:data` module exposes `:support:vndbmodel` with `api`, so the modules above it see that vocabulary module transitively and only it ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). | Decided |
-| ARCH-MOD-7 | The design system (theme, icons, cards, components of VNDBA, empty / error / loading states, Explore previews) is `:domain:designsystem`. A Compose component that another app could use is in `:core:ui` ([ADR 0035](../decisions/0035-generic-compose-code-in-core-ui.md)). The BBCode description parser is `:domain:descriptionparser`, pure JVM. | Decided |
+| ARCH-MOD-7 | The design system (theme, icons, cards, components of VNDBA, empty / error / loading states, Explore previews) is `:domain:designsystem`. It holds UI types and composables only, and knows no id and no code of VNDB. A Compose component that another app could use is in `:core:ui` ([ADR 0035](../decisions/0035-generic-compose-code-in-core-ui.md)). The functions that turn a value of VNDB into a text or a UI type, with their strings, are in `:domain:vnformatting`, without a composable ([ADR 0038](../decisions/0038-typed-vndb-values-and-one-formatting-module.md)). The BBCode description parser is `:domain:descriptionparser`, pure JVM. | Decided |
 | ARCH-MOD-8 | Features never depend on each other. A feature exposes its navigation entries and receives navigation callbacks. `:app` wires them. | Decided |
 | ARCH-MOD-9 | Koin: one Koin module per Gradle module, built with `module { includes(...) }` for what it needs, ViewModels with `viewModelOf(::X)`. `:app` includes only the top-level modules. No Koin annotations, no `koin-compose-navigation3`. | Decided |
 | ARCH-MOD-10 | Pure JVM modules are preferred. A module is an Android library only when it needs Android APIs. | Decided |
@@ -37,12 +37,13 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :domain:web                  openCustomTab (Android, without Compose)
 :domain:vnlist               SyncVnListUseCase (pure JVM)
 :domain:vndetails            RefreshVnDetailsUseCase (pure JVM)
+:domain:vnformatting         labels, lengths, votes, release dates, platforms and languages of VNDB as UI types, for ViewModels only
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
 :data:vncards                Search and the four rankings (one card set, one DTO)
 :data:vnlist  :data:vndetails  :data:preferences  :data:config  :data:telemetry ...
                              each = Repository + DataSource (+ the Room entities and DAOs it owns)
-:support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models, lengthBand
+:support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models, LabelId, LengthBand, Platform, Language
 :support:vndbclient          VNDB protocol: VndbApi, settings, queries, typed filters, pagination, authentication, reporting, Koin module
 :support:vndbtesting         FakeVndbServer, liveVndbModule, requireToken (test code only)
 :support:...                 other modules on demand, see ARCH-MOD-6
@@ -66,7 +67,7 @@ Note on the VNDB client (lot L2, [ADR 0022](../decisions/0022-vndb-client-in-two
 |---|---|---|
 | `:app` | Activity, Koin root, `@Database`, Room builder, SQLite driver, navigation wiring, architecture tests | Business logic, screens |
 | `:feature:x` | `XRoute`, `XScreen`, `XViewModel`, `XUiState`, entries extension, the feature's Koin module, previews | A Repository, Room, Android-wide shared components |
-| `:domain:x` | Design system, use cases, parsers | Room, network calls |
+| `:domain:x` | Design system, shared formatting, use cases, parsers | Room, network calls |
 | `:data:x` | `XRepository`, `XDataSource`, the DTOs and field sets of its queries, its Room entities and DAOs, its DataStore | The `@Database` class, anything of another `:data` module's tables, a UI type |
 | `:support:x` | One VNDB-specific concern shared by several `:data` (for example the protocol, the shared identifiers) | A Repository, Room, UI |
 | `:core:x` | Generic network client, utilities, logging, generic Compose components, use cases that another app could use | Any type or package named after VNDB, VNDBA or VN |

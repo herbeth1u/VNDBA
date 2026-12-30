@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.vndba.data.vnlist.model.UlistEntryLabel
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -68,8 +69,8 @@ class VnListMappersTest {
 
     @Test
     fun theLabelIdsAreSortedWithoutDuplicate() {
-        assertEquals(listOf(1, 10, 11), base.copy(labelIds = "11,1,10,1").toCard().labelIds)
-        assertEquals(emptyList<Int>(), base.copy(labelIds = null).toCard().labelIds)
+        assertEquals(listOf(LabelId.BuiltIn.Playing, LabelId.Custom(10), LabelId.Custom(11)), base.copy(labelIds = "11,1,10,1").toCard().labels)
+        assertEquals(emptyList<LabelId>(), base.copy(labelIds = null).toCard().labels)
     }
 
     @Test

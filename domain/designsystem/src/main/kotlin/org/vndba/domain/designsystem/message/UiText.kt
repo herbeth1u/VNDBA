@@ -1,11 +1,12 @@
 package org.vndba.domain.designsystem.message
 
+import android.content.res.Resources
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalResources
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -33,17 +34,28 @@ sealed interface UiText {
         val quantity: Int,
         val args: ImmutableList<String> = persistentListOf(),
     ) : UiText
+
+    /** A string resource whose placeholders are filled by other texts, each looked up in its turn. */
+    data class Composed(
+        @param:StringRes val id: Int,
+        val args: ImmutableList<UiText>,
+    ) : UiText
 }
 
+/** Looks the text up in the resources of the current configuration. */
+@Composable
+@ReadOnlyComposable
+fun UiText.asString(): String = asString(LocalResources.current)
+
 /**
- * Looks the text up in the resources of the current configuration. The spread copies a list of one to three strings,
- * which the vararg of the resource API needs.
+ * The same outside a composition, for example in a callback that needs one text of a long list. The spread copies a
+ * list of one to three strings, which the vararg of the resource API needs.
  */
 @Suppress("SpreadOperator")
-@Composable
-fun UiText.asString(): String =
+fun UiText.asString(resources: Resources): String =
     when (this) {
         is UiText.Plain -> value
-        is UiText.Resource -> stringResource(id, *args.toTypedArray())
-        is UiText.Plural -> pluralStringResource(id, quantity, *args.toTypedArray())
+        is UiText.Resource -> resources.getString(id, *args.toTypedArray())
+        is UiText.Plural -> resources.getQuantityString(id, quantity, *args.toTypedArray())
+        is UiText.Composed -> resources.getString(id, *args.map { it.asString(resources) }.toTypedArray())
     }

@@ -102,9 +102,9 @@ Content for `NotLoggedIn`, a centred column with gaps of 8 dp and 12 dp of verti
 4. A button of the full width, 8 dp lower, "Log in to VNDB", which calls `onOpenLogin`.
 
 Content for the three other kinds. Every control is inactive in this lot:
-1. "Status": a `ChoiceChip` per `builtInLabel` 1 to 4, in the colour of the label.
-2. "Wishlist": the same for 5 and 6.
-3. "Vote": ten chips, 1 to 10. The chip of `voteNumber` is selected, in the colour of the vote. When the width of the group is at least 330 dp multiplied by the font scale, they are on one row with `Arrangement.SpaceBetween`; otherwise they wrap with gaps of 6 dp.
+1. "Status": a `ChoiceChip` per label of `statuses`, the labels 1 to 4, in the colour of the label.
+2. "Wishlist": the same for `wishlists`, the labels 5 and 6.
+3. "Vote": ten chips, 1 to 10, from `voteNumbers`. The one of a whole vote is selected, in the colour of the vote. When the width of the group is at least 330 dp multiplied by the font scale, they are on one row with `Arrangement.SpaceBetween`; otherwise they wrap with gaps of 6 dp.
 4. "Exact vote", `bodyMedium`, `onSurfaceVariant`, then the button minus, the value and the button plus, with gaps of 4 dp. The label is on the same row and the controls are at its end when the width is at least 280 dp multiplied by the font scale; otherwise it is above them and they are at the start. The visible edge of the outer button is aligned with the edge of the content: the row is moved by 4 dp towards that edge. A button is 40 dp in a target of 48 dp, radius 8 dp, with a border of 1 dp. The value is 96 dp wide, `max(40 dp, panelChipHeight())` high, `labelLarge`, one line. It always shows the vote, also a whole one, in the look of a selected chip: "8.7", or "9" for the raw vote 90. It shows "None", in the look of an inactive chip, only without a vote. It has no cross that erases the vote.
 5. "Labels": a chip per custom label in the order of the ids, in `onSurfaceVariant`. Without a custom label, the group is not shown.
 6. "Notes": the text in `bodyMedium`, `onSurface`, in a border of 1 dp of `outlineVariant`, radius 8 dp, padding 12 dp, or "None" in `onSurfaceVariant` at 0.6.
@@ -213,7 +213,7 @@ In `feature/vndetails/src/main/res/values/strings.xml`:
 | `detailsFreshSeconds` | 86,400 | seconds, at least 3,600 | the age from which the opening of a page asks VNDB again | remote key `vndb_details_fresh_seconds`, [contracts](contracts.md#1-the-age-of-the-details-dataconfig) |
 | `VOTES_PER_PERCENT` | 150 | votes | the number of votes for 1 % of popularity | constant, `VnDetailsPresentation.kt` |
 | Bounds of the popularity | 1, 10 | %, inclusive lower bounds | neutral below 1, yellow from 1 to 9, green from 10 | constants, `VnDetailsPresentation.kt` |
-| Bounds of the votes | 40, 70 | raw vote, inclusive lower bounds | red below 40, yellow from 40 to 69, green from 70 | constants, `VoteUi.kt` |
+| Bounds of the votes | 40, 70 | raw vote, inclusive lower bounds | red below 40, yellow from 40 to 69, green from 70 | constants, `Votes.kt` of `:domain:vnformatting` |
 | `HEADER_MAX_HEIGHT`, `HEADER_FRACTION` | 368, 0.45 | dp, part of the height of the pane | the expanded header | constants, `VnDetailsHeader.kt` |
 | `COLLAPSED_HEADER_HEIGHT` | 104 | dp, under the status bar | 8 + the back button 40 + 4 + the capsule 48 + 4 | constant, `VnDetailsHeader.kt` |
 | `CAPSULE_HEIGHT`, `CAPSULE_GAP`, `COVER_FADE_HEIGHT` | 48, 4, 32 | dp | the capsule of the tabs, the gap under it, the fade of the cover | constants, `VnDetailsHeader.kt` |
@@ -384,13 +384,13 @@ The images: the cover when `image?.url` is not null, then each screenshot whose 
 | Other titles | the other one of `displayTitles`, then every `titles[].title` in the order of VNDB, without the title, without a repetition, joined with " • ". Null when none is left |
 | Aliases, developers | joined with ", ". The name of a developer is `original ?: name` when the preference is `Original`, `name` otherwise. Null when the list is empty |
 | Release date | `FullDate`, `YearAndMonth` and `YearOnly`: `toRaw()`, for example "2004-04-28". `Tba`: "TBA". Null and `Unrecognised`: "Unknown". Label "Released" |
-| Length | with `lengthMinutes` above 0: "45m" below 60 minutes, "2h" for a whole number of hours, "78h 14m" otherwise, and the label `lengthName(lengthBand(length, lengthMinutes))`. Without minutes: `lengthName(length)` and the label "Length". Neither, or a category outside 1 to 5: "Unknown" and "Length" |
+| Length | with `lengthMinutes` above 0: "45m" below 60 minutes, "2h" for a whole number of hours, "78h 14m" otherwise, and the label `summary.lengthBand.nameText()`. Without minutes: that name is the value, and the label is "Length". Neither, or a category outside 1 to 5: "Unknown" and "Length" |
 | Votes | `hundredths = (rating * 10).roundToInt()`, shown as "8.73" (`%.2f`, `Locale.ENGLISH`). The tone is `voteTone(hundredths / 10)`, an integer division, and the fraction `rating / 100` held between 0 and 1. The label is the plural `vndetails_votes` with `formatInteger(votecount ?: 0)`. Without a rating: "–", without a level |
 | Popularity | `percent = min(100, votecount / 150.0)`, null counting as 0. The text is "0%" for 0, "<1%" below 1, `percent.roundToInt()` and "%" otherwise. With the rounded number: tone `Medium` from 1 to 9, `High` from 10. Below 1, no tone. The fraction is `percent / 100` |
 | Description | `plainDescription(description)`. Null when it is null or when the result is empty |
 | Links | the entries whose address starts with `https://` or `http://`, in any case, in the order of VNDB. The text is `label`, or `name`, or the host of the address, the first that is not blank. When the same text comes back, the second is followed by " 2", the third by " 3" |
 
-An item of these lists that is blank is left out. Every text is prepared in `pageOf`, never in a composable (`ARCH-STATE-11`).
+An item of these lists that is blank is left out. Every text is prepared in `pageOf`, never in a composable (`ARCH-STATE-11`). The words, the units and the signs of this table are string resources (`UI-14`); "TBA" is the one of `:domain:vnformatting`. The platforms and the languages come from `toUi` of the same module.
 
 ### The plain description
 Lot L9 replaces this function by the parser of lot LP.
@@ -419,9 +419,10 @@ plainDescription(raw):
 panelOf(session, entry, labels, isDownloaded):
     if (session == NotConnected) return EntryPanelUi(NotLoggedIn, "Not logged in")
     kind = entry != null -> Listed; isDownloaded -> NotListed; else -> NotDownloaded
-    summary = Listed: the text of builtInLabel for the lowest id 1..6 of entry.labelIds, or "In your list" without one
-    customLabels = labels with an id >= CUSTOM_LABEL_MIN_ID of `:data:vnlist`, by id, selected when entry.labelIds holds the id
-    vote = entry?.vote?.let(::voteUi); voteNumber = vote / 10 when vote % 10 == 0
+    summary = Listed: the text of the first LabelId.BuiltIn of entry.labels, or "In your list" without one
+    statuses = VnListStatus.entries, wishlists = WishlistGroup.entries: label.toUi(), selected when entry.labels holds the label
+    customLabels = labels whose id is a LabelId.Custom, by id, selected when entry.labels holds the id
+    vote = entry?.vote?.let(::voteUi); voteNumbers = 1..10, selected when entry.vote == 10 * number
     notes = entry?.notes, null when it is blank
 ```
 An expired session keeps the local list, so it is treated as a connected one. The labels 0, 7, 8 and 9 are not shown.
@@ -524,7 +525,7 @@ The app deletes no shared copy. The directory is in `cacheDir`, which Android em
 `onShareImage` calls `shareImage`, the `ShareImageUseCase`, and puts the address in `sharedImage`. `ShareImageEffect`, in the Route, is a `LaunchedEffect(uiState.sharedImage)`: when the address is not null, it calls `onImageShared()`, which sets it back to null, then `context.startActivity(Intent.createChooser(intent, null))`. The intent is `ACTION_SEND`, the type `image/jpeg`, `EXTRA_STREAM` with the address, `clipData = ClipData.newRawUri(null, uri)` and the flag `FLAG_GRANT_READ_URI_PERMISSION`. It is an action and not a message, so `MessageEffect` does not apply.
 
 ### The names of the platforms and of the languages
-`Platforms.kt`, a private map from the code to the name and the family. The names are those of the enumeration of VNDB (H7 in [references](references.md#hypotheses)).
+The codes are in `Platform.Known` of `:support:vndbmodel`. `Platforms.kt` of `:domain:vnformatting` gives each one its name, a string resource, and its family. The names are those of the enumeration of VNDB (H7 in [references](references.md#hypotheses)).
 
 | Family | Codes and names |
 |---|---|
@@ -536,7 +537,7 @@ The app deletes no shared copy. The directory is in `cacheDir`, which Android em
 | `Microsoft` | `xb1` Xbox; `xb3` Xbox 360; `xbo` Xbox One; `xxs` Xbox X/S |
 | `Other` | `lin` Linux; `web` Website; `tdo` 3DO; `bdp` Blu-ray Player; `dos` DOS; `dvd` DVD Player; `drc` Dreamcast; `fm7` FM-7; `fm8` FM-8; `fmt` FM Towns; `msx` MSX; `p88` PC-88; `p98` PC-98; `pce` PC Engine; `pcf` PC-FX; `smd` Sega Mega Drive; `scd` Sega Mega-CD; `sat` Sega Saturn; `vnd` VNDS; `x1s` Sharp X1; `x68` Sharp X68000; `mob` Other (mobile); `oth` Other |
 
-`Languages.kt`, a private map from the code to the name and the two letters of the country whose flag is shown. The flag is the emoji made of the two regional indicator symbols of these letters.
+The codes are in `Language.Known` of `:support:vndbmodel`. `Languages.kt` of `:domain:vnformatting` gives each one its name, a string resource, and the two letters of the country whose flag is shown. The flag is the emoji made of the two regional indicator symbols of these letters.
 
 | Codes, names and countries |
 |---|
@@ -545,4 +546,4 @@ The app deletes no shared copy. The directory is in `cacheDir`, which Android em
 | `kk` Kazakh, KZ; `ko` Korean, KR; `la` Latin, none; `lv` Latvian, LV; `lt` Lithuanian, LT; `mk` Macedonian, MK; `ms` Malay, MY; `ne` Nepali, NP; `no` Norwegian, NO; `fa` Persian, IR; `pl` Polish, PL; `pt-br` Portuguese (Brazil), BR; `pt-pt` Portuguese (Portugal), PT |
 | `ro` Romanian, RO; `ru` Russian, RU; `gd` Scottish Gaelic, none; `sr` Serbian, RS; `sk` Slovak, SK; `sl` Slovene, SI; `es` Spanish, ES; `sv` Swedish, SE; `ta` Tagalog, PH; `th` Thai, TH; `tr` Turkish, TR; `uk` Ukrainian, UA; `ur` Urdu, PK; `vi` Vietnamese, VN |
 
-The names are Kotlin text and not resources: they are data of VNDB keyed by its codes, and the app is in English only (`PROD-5`).
+The names are string resources (`UI-14`). TalkBack reads the name of a language without its flag.

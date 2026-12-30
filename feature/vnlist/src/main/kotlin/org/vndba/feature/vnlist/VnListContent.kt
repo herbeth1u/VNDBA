@@ -44,11 +44,13 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import org.vndba.core.ui.glass.GlassBackdrop
 import org.vndba.core.ui.glass.glassSource
 import org.vndba.core.ui.glass.rememberGlassBackdrop
@@ -62,6 +64,7 @@ import org.vndba.domain.designsystem.components.StatusBanner
 import org.vndba.domain.designsystem.components.StatusBannerTone
 import org.vndba.domain.designsystem.components.TopFade
 import org.vndba.domain.designsystem.icons.AppIcon
+import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.message.asString
 import org.vndba.domain.designsystem.state.EmptyState
 import org.vndba.domain.designsystem.state.StateAction
@@ -135,7 +138,7 @@ internal fun VnListContent(
             }
             TopFade()
             if (uiState.cards.isNotEmpty()) {
-                FastScroller(
+                ListScroller(
                     state = listState,
                     indexLabels = uiState.indexLabels,
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = top, bottom = headerHeight + bottom),
@@ -147,6 +150,17 @@ internal fun VnListContent(
             }
         }
     }
+}
+
+/** The labels are looked up one at a time, when the thumb shows them. */
+@Composable
+private fun ListScroller(
+    state: LazyListState,
+    indexLabels: ImmutableList<UiText>,
+    modifier: Modifier = Modifier,
+) {
+    val resources = LocalResources.current
+    FastScroller(state, indexLabel = { indexLabels.getOrNull(it)?.asString(resources) }, modifier)
 }
 
 /** What the glass of the field shows: the list, whose scroll makes the glass draw again. */

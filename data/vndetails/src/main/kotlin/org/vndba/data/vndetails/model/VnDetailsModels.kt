@@ -2,6 +2,9 @@ package org.vndba.data.vndetails.model
 
 import org.vndba.support.vndbmodel.DisplayTitles
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.LengthBand
+import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -27,13 +30,13 @@ data class VnSummary(
     val title: String,
     val alttitle: String?,
     val titles: List<VnTitle>,
-    val olang: String?,
+    val olang: Language?,
     val aliases: List<String>,
     val description: String?,
     val image: VnImage?,
     val released: Released?,
-    val languages: List<String>,
-    val platforms: List<String>,
+    val languages: List<Language>,
+    val platforms: List<Platform>,
     val devstatus: Int?,
     val length: Int?,
     val lengthMinutes: Int?,
@@ -45,6 +48,8 @@ data class VnSummary(
 ) {
     /** The two titles to show (`API-FLD-3`). */
     val displayTitles: DisplayTitles get() = DisplayTitles.of(title, alttitle)
+
+    val lengthBand: LengthBand? get() = LengthBand.of(length, lengthMinutes)
 }
 
 data class Developer(
@@ -119,7 +124,7 @@ data class Relation(
     val relationOfficial: Boolean?,
     val released: Released?,
     val rating: Double?,
-    val olang: String?,
+    val olang: Language?,
     val devstatus: Int?,
     val image: VnImage?,
 ) {
@@ -137,7 +142,7 @@ data class ExtLink(
 
 data class Edition(
     val eid: Int,
-    val lang: String?,
+    val lang: Language?,
     val name: String,
     val official: Boolean?,
 )
@@ -200,7 +205,7 @@ data class VnRelease(
     val title: String,
     val alttitle: String?,
     val languages: List<ReleaseLanguage>,
-    val platforms: List<String>,
+    val platforms: List<Platform>,
     val media: List<ReleaseMedium>,
     val released: Released?,
     val minage: Int?,
@@ -221,7 +226,7 @@ data class VnRelease(
 )
 
 data class ReleaseLanguage(
-    val lang: String,
+    val lang: Language,
     val title: String?,
     val latin: String?,
     val mtl: Boolean?,

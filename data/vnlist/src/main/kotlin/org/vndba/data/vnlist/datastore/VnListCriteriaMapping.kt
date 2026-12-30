@@ -5,7 +5,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import org.vndba.data.vnlist.model.CUSTOM_LABEL_MIN_ID
 import org.vndba.data.vnlist.model.SortDirection
 import org.vndba.data.vnlist.model.VOTE_CHIP_NUMBERS
 import org.vndba.data.vnlist.model.VnListCriteria
@@ -14,6 +13,7 @@ import org.vndba.data.vnlist.model.VnListStatus
 import org.vndba.data.vnlist.model.VoteSelection
 import org.vndba.data.vnlist.model.WishlistGroup
 import org.vndba.data.vnlist.model.voteChip
+import org.vndba.support.vndbmodel.LabelId
 
 // A key, its type and a stored value never change: they are in the files of the users. A stored value is never the name
 // of the entry: a rename in Kotlin does not change the file.
@@ -60,14 +60,14 @@ internal fun Preferences.toVnListCriteria(): VnListCriteria {
     return VnListCriteria(
         sort = VnListSort.entries.find { it.storedValue == this[SORT] } ?: default.sort,
         direction = SortDirection.entries.find { it.storedValue == this[DIRECTION] } ?: default.direction,
-        status = VnListStatus.entries.find { it.labelId == this[STATUS] },
-        wishlist = WishlistGroup.entries.find { it.labelId == this[WISHLIST] },
+        status = VnListStatus.entries.find { it.label.id == this[STATUS] },
+        wishlist = WishlistGroup.entries.find { it.label.id == this[WISHLIST] },
         votes = this[VOTES].orEmpty().mapNotNull { VOTE_BY_STORED_VALUE[it] }.toSet(),
         customLabelIds =
             this[CUSTOM_LABELS]
                 .orEmpty()
                 .mapNotNull { it.toIntOrNull() }
-                .filter { it >= CUSTOM_LABEL_MIN_ID }
+                .filter { LabelId.of(it) is LabelId.Custom }
                 .toSet(),
     )
 }
@@ -77,8 +77,8 @@ internal fun MutablePreferences.write(criteria: VnListCriteria) {
     listOf(SORT, DIRECTION, STATUS, WISHLIST, VOTES, CUSTOM_LABELS).forEach { remove(it) }
     this[SORT] = criteria.sort.storedValue
     this[DIRECTION] = criteria.direction.storedValue
-    criteria.status?.let { this[STATUS] = it.labelId }
-    criteria.wishlist?.let { this[WISHLIST] = it.labelId }
+    criteria.status?.let { this[STATUS] = it.label.id }
+    criteria.wishlist?.let { this[WISHLIST] = it.label.id }
     val votes = VOTE_BY_STORED_VALUE.filterValues { it in criteria.votes }.keys
     if (votes.isNotEmpty()) this[VOTES] = votes
     val customLabels = criteria.customLabelIds.map { "$it" }.toSet()

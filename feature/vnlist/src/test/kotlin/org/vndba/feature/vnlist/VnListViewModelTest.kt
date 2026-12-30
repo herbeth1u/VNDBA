@@ -71,6 +71,7 @@ import org.vndba.data.vnlist.model.WishlistGroup
 import org.vndba.data.vnlist.model.voteChip
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.vnlist.SyncVnListUseCase
+import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.VnImage
 import java.io.IOException
 import java.time.Clock
@@ -249,7 +250,7 @@ class VnListViewModelTest : KoinTest {
             val withText = (1..1_250).filter { "12" in "$it" }
             viewModel.assertCount(withText.size, "${withText.size}")
             // The even ids are finished.
-            viewModel.onPanelAction(VnListPanelAction.ToggleStatus(VnListStatus.Finished))
+            viewModel.onPanelAction(VnListPanelAction.ToggleStatus(VnListStatusOption.Finished))
             val withBoth = withText.filter { it % 2 == 0 }
             viewModel.assertCount(withBoth.size, "${withBoth.size}")
 
@@ -284,8 +285,8 @@ class VnListViewModelTest : KoinTest {
             val start = VnListCriteria.Default
             val chips =
                 listOf(
-                    VnListPanelAction.ToggleStatus(VnListStatus.Stalled) to start.copy(status = VnListStatus.Stalled),
-                    VnListPanelAction.ToggleWishlist(WishlistGroup.Blacklist) to start.copy(wishlist = WishlistGroup.Blacklist),
+                    VnListPanelAction.ToggleStatus(VnListStatusOption.Stalled) to start.copy(status = VnListStatus.Stalled),
+                    VnListPanelAction.ToggleWishlist(VnListWishlistOption.Blacklist) to start.copy(wishlist = WishlistGroup.Blacklist),
                     VnListPanelAction.ToggleAnyVote to start.copy(votes = setOf(VoteSelection.AnyVote)),
                     VnListPanelAction.ToggleNoVote to start.copy(votes = setOf(VoteSelection.NoVote)),
                     VnListPanelAction.ToggleVote(8) to start.copy(votes = setOf(VoteSelection.Range(80, 89))),
@@ -299,14 +300,14 @@ class VnListViewModelTest : KoinTest {
             }
 
             // One status replaces the other, and the votes add up.
-            viewModel.onPanelAction(VnListPanelAction.ToggleStatus(VnListStatus.Playing))
-            viewModel.onPanelAction(VnListPanelAction.ToggleStatus(VnListStatus.Finished))
+            viewModel.onPanelAction(VnListPanelAction.ToggleStatus(VnListStatusOption.Playing))
+            viewModel.onPanelAction(VnListPanelAction.ToggleStatus(VnListStatusOption.Finished))
             viewModel.onPanelAction(VnListPanelAction.ToggleVote(9))
             viewModel.onPanelAction(VnListPanelAction.ToggleVote(10))
             val filtered = start.copy(status = VnListStatus.Finished, votes = setOf(voteChip(9), voteChip(10)))
             assertEquals(filtered, criteria.value)
 
-            viewModel.onPanelAction(VnListPanelAction.SelectDirection(SortDirection.Descending))
+            viewModel.onPanelAction(VnListPanelAction.SelectDirection(VnListDirectionOption.Descending))
             val sorts =
                 mapOf(
                     VnListSortOption.Id to VnListSort.Id,
@@ -323,11 +324,32 @@ class VnListViewModelTest : KoinTest {
                 viewModel.onPanelAction(VnListPanelAction.SelectSort(option))
                 assertEquals(filtered.copy(sort = sort, direction = SortDirection.Descending), criteria.value)
                 assertEquals(option, viewModel.panel().sort)
-                assertEquals(SortDirection.Descending, viewModel.panel().direction)
+                assertEquals(VnListDirectionOption.Descending, viewModel.panel().direction)
             }
 
             viewModel.onPanelAction(VnListPanelAction.ClearFilters)
             assertEquals(VnListCriteria(VnListSort.Vote, SortDirection.Descending), criteria.value)
+        }
+
+    @Test
+    fun everyChipIsConvertedBothWays() =
+        runTest(UnconfinedTestDispatcher()) {
+            val viewModel = connectedViewModel(listCard(1))
+            for ((option, status) in VnListStatusOption.entries.zip(VnListStatus.entries)) {
+                viewModel.onPanelAction(VnListPanelAction.ToggleStatus(option))
+                assertEquals(option.name, status, criteria.value.status)
+                assertEquals(status.name, option, viewModel.panel().status)
+            }
+            for ((option, wishlist) in VnListWishlistOption.entries.zip(WishlistGroup.entries)) {
+                viewModel.onPanelAction(VnListPanelAction.ToggleWishlist(option))
+                assertEquals(option.name, wishlist, criteria.value.wishlist)
+                assertEquals(wishlist.name, option, viewModel.panel().wishlist)
+            }
+            for ((option, direction) in VnListDirectionOption.entries.zip(SortDirection.entries)) {
+                viewModel.onPanelAction(VnListPanelAction.SelectDirection(option))
+                assertEquals(option.name, direction, criteria.value.direction)
+                assertEquals(direction.name, option, viewModel.panel().direction)
+            }
         }
 
     @Test
@@ -364,10 +386,10 @@ class VnListViewModelTest : KoinTest {
                 )
             val panel = viewModel.panel()
             assertEquals(activeFilters(7), panel.activeFilters)
-            assertEquals(VnListStatus.Playing, panel.status)
-            assertEquals(WishlistGroup.Wishlist, panel.wishlist)
+            assertEquals(VnListStatusOption.Playing, panel.status)
+            assertEquals(VnListWishlistOption.Wishlist, panel.wishlist)
             assertTrue(panel.isAnyVoteSelected && panel.isNoVoteSelected)
-            assertEquals(setOf(8), panel.voteNumbers)
+            assertEquals(listOf(8), panel.votes.filter { it.isSelected }.map { it.number })
         }
 
     @Test
@@ -441,7 +463,7 @@ class VnListViewModelTest : KoinTest {
                 viewModel.uiState.value.cards
                     .map { it.title },
             )
-            assertEquals(listOf("A", "B"), viewModel.uiState.value.indexLabels)
+            assertEquals(listOf(UiText.Plain("A"), UiText.Plain("B")), viewModel.uiState.value.indexLabels)
 
             preferences.update { it.copy(titlesLanguage = TitlesLanguage.Original) }
 
@@ -450,7 +472,7 @@ class VnListViewModelTest : KoinTest {
                 viewModel.uiState.value.cards
                     .map { it.title },
             )
-            assertEquals(listOf("あ", "い"), viewModel.uiState.value.indexLabels)
+            assertEquals(listOf(UiText.Plain("あ"), UiText.Plain("い")), viewModel.uiState.value.indexLabels)
             assertEquals(VnListSortOption.Title, viewModel.panel().sort)
             coVerify(exactly = 1) { criteriaRepository.update(any()) }
         }
@@ -487,7 +509,7 @@ class VnListViewModelTest : KoinTest {
 
             viewModel.type("VN 2")
             viewModel.onPanelAction(VnListPanelAction.SelectSort(VnListSortOption.Id))
-            viewModel.onPanelAction(VnListPanelAction.ToggleStatus(VnListStatus.Finished))
+            viewModel.onPanelAction(VnListPanelAction.ToggleStatus(VnListStatusOption.Finished))
 
             val after = viewModel.uiState.value
             assertEquals(listOf("v2"), after.cards.map { it.id })
@@ -650,6 +672,14 @@ class VnListViewModelTest : KoinTest {
 
     private fun VnListViewModel.panel(): VnListPanelUi = checkNotNull(uiState.value.panel)
 
+    private val VnListPanelUi.sort get() = sorts.single { it.isSelected }.option
+
+    private val VnListPanelUi.direction get() = directions.single { it.isSelected }.option
+
+    private val VnListPanelUi.status get() = statuses.single { it.isSelected }.option
+
+    private val VnListPanelUi.wishlist get() = wishlists.single { it.isSelected }.option
+
     /** Without the Compose runtime, nothing else tells `snapshotFlow` that the text has changed. */
     private fun VnListViewModel.type(text: String) {
         query.value.setTextAndPlaceCursorAtEnd(text)
@@ -662,7 +692,7 @@ class VnListViewModelTest : KoinTest {
     private fun label(
         id: Int,
         name: String,
-    ) = VnLabel(id, isPrivate = false, label = name, count = 1)
+    ) = VnLabel(LabelId.of(id), isPrivate = false, label = name, count = 1)
 
     private fun image(
         thumbnail: String,

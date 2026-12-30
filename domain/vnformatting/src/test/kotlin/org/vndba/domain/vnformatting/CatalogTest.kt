@@ -1,7 +1,13 @@
-package org.vndba.domain.designsystem.catalog
+package org.vndba.domain.vnformatting
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.vndba.domain.designsystem.catalog.LanguageUi
+import org.vndba.domain.designsystem.catalog.PlatformFamily
+import org.vndba.domain.designsystem.catalog.PlatformUi
+import org.vndba.domain.designsystem.message.UiText
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 
 /** The tables of the specification of lot L8, "The names of the platforms and of the languages". */
 private val PLATFORMS =
@@ -36,32 +42,48 @@ private const val LANGUAGES =
 
 class CatalogTest {
     @Test
-    fun everyCodeHasItsName() {
-        val platforms =
-            PLATFORMS.flatMap { (family, rows) ->
-                rows.split("; ").map { PlatformUi(it.substringBefore(' '), it.substringAfter(' '), family) }
-            }
-        assertEquals(48, platforms.size)
+    fun everyPlatformHasItsName() {
+        val rows = PLATFORMS.flatMap { (family, rows) -> rows.split("; ").map { it to family } }
+        assertEquals(
+            Platform.Known.entries
+                .map { it.code }
+                .toSet(),
+            rows.map { (row, _) -> row.substringBefore(' ') }.toSet(),
+        )
         assertEquals(PlatformFamily.entries.toSet(), PLATFORMS.keys)
-        for (platform in platforms) assertEquals(platform, platformUi(platform.code))
+        for ((row, family) in rows) {
+            val platform = Platform.of(row.substringBefore(' ')).toUi()
+            assertEquals(row.substringAfter(' ') to family, platform.name.inEnglish() to platform.family)
+        }
+    }
 
-        val languages = LANGUAGES.split("; ")
-        assertEquals(57, languages.size)
-        for (row in languages) {
-            val code = row.substringBefore(' ')
-            val name = row.substringAfter(' ').substringBeforeLast(", ")
+    @Test
+    fun everyLanguageHasItsNameAndItsFlag() {
+        val rows = LANGUAGES.split("; ")
+        assertEquals(
+            Language.Known.entries
+                .map { it.code }
+                .toSet(),
+            rows.map { it.substringBefore(' ') }.toSet(),
+        )
+        for (row in rows) {
+            val language = Language.of(row.substringBefore(' ')).toUi()
             val country = row.substringAfterLast(", ")
-            val text = if (country == "none") name else "${flag(country)}  $name"
-            assertEquals(LanguageUi(code, name, text), languageUi(code))
+            val flag = if (country == "none") null else flag(country)
+            assertEquals(row.substringAfter(' ').substringBeforeLast(", ") to flag, language.name.inEnglish() to language.flag)
         }
     }
 
     @Test
     fun anUnknownCodeShowsItsText() {
-        assertEquals(PlatformUi("abc", "abc", PlatformFamily.Other), platformUi("abc"))
-        assertEquals(LanguageUi("xx", "xx", "xx"), languageUi("xx"))
-        assertEquals("\uD83C\uDDEC\uD83C\uDDE7  English", languageUi("en").text)
-        assertEquals("Esperanto", languageUi("eo").text)
+        assertEquals(PlatformUi(UiText.Plain("abc"), PlatformFamily.Other), Platform.of("abc").toUi())
+        assertEquals(LanguageUi(UiText.Plain("xx"), flag = null), Language.of("xx").toUi())
+        assertEquals(
+            "\uD83C\uDDEC\uD83C\uDDE7",
+            Language.Known.English
+                .toUi()
+                .flag,
+        )
     }
 
     /** The regional indicator symbols follow each other from A, U+1F1E6, whose second UTF-16 unit is DDE6. */

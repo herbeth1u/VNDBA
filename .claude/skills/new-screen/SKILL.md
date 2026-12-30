@@ -18,7 +18,9 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - Split the screen in a `Route` and a `Screen` (`ARCH-STATE-9`).
 - The `Route` gets the ViewModel from Koin, collects the state and passes state and callbacks down. A navigation key is passed with `parametersOf` (`ARCH-STATE-10`, `ARCH-STATE-14`).
 - The `Screen` has no ViewModel parameter, a `Scaffold`, and no Koin import. A ViewModel is never a composable parameter (`ARCH-STATE-10`).
-- No formatting of numbers, dates, plurals or strings, and no filtering, sorting or mapping of data, in composables: the ViewModel prepares one value per variant (`ARCH-STATE-11`, `UI-8`).
+- No formatting of numbers, dates, plurals or strings, and no filtering, sorting or mapping of data, in composables: the ViewModel prepares one value per variant (`ARCH-STATE-11`, `UI-8`). The labels, lengths, votes, dates, platforms and languages of VNDB are formatted by `:domain:vnformatting`, called from the ViewModel or a function that it calls.
+- No type of `:data` or `:support` in a composable, a `*UiState` or a `*Ui` class: declare a UI enum, and convert it in a `XPresentation.kt` file without a composable (`ARCH-STATE-24`).
+- Every text is in the `strings.xml` of the module, units and separators included (`UI-14`).
 
 ## State
 - One source of truth and a unidirectional flow (`ARCH-STATE-1`). `mutableStateOf` only for 100 % UI state (`ARCH-STATE-2`).
@@ -28,7 +30,7 @@ Check that the lot that owns the screen is specified (`docs/process/lots.md`). I
 - Text field: a `TextFieldState` owned by the ViewModel, in its own `StateFlow` read directly by the Route, never a property of a `UiState` (`ARCH-STATE-3`, `ARCH-STATE-4`). It is the only state of the field: no `value` with `onValueChange`, no `TextFieldValue`, no `rememberTextFieldState`. Data derived from the text comes from `snapshotFlow`, which may feed the `combine` of `uiState`. A field that holds a secret has more rules: `docs/decisions/0026-text-field-state-in-the-view-model.md`.
 
 ## Preview
-- Every Screen has a `@Preview` built from plain `UiState` values (`ARCH-STATE-13`). Preview the states the screen has, including its loading state (`UI-9`), and both cases of the adaptive rule.
+- Every Screen has a `@Preview` built from final `UiState` values, without a formatting function (`ARCH-STATE-13`). Preview the states the screen has, including its loading state (`UI-9`), and both cases of the adaptive rule.
 
 ## Cache, refresh and offline
 - A screen backed by a cache has a pull-to-refresh that forces the refresh of its own data (`UI-6`, `API-CLI-10`).

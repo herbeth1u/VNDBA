@@ -33,7 +33,7 @@ private fun FastScrollerPreview() {
             LazyColumn(state = state) {
                 items(labels) { label -> Text(text = "Item $label", modifier = Modifier.padding(16.dp)) }
             }
-            FastScroller(state = state, indexLabels = labels, modifier = Modifier.align(Alignment.CenterEnd))
+            FastScroller(state = state, indexLabel = labels::getOrNull, modifier = Modifier.align(Alignment.CenterEnd))
         }
     }
 }

@@ -25,6 +25,8 @@ import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -64,14 +66,14 @@ private fun fullSummary(released: Released?) =
         id = VnId(4),
         title = "CLANNAD",
         alttitle = "クラナド",
-        titles = listOf(VnTitle("ja", "クラナド", "Clannad", official = true, main = true)),
-        olang = "ja",
+        titles = listOf(VnTitle(Language.Known.Japanese, "クラナド", "Clannad", official = true, main = true)),
+        olang = Language.Known.Japanese,
         aliases = listOf("a", "b"),
         description = "A description with \"quotes\", a newline\nand emoji 😀.",
         image = fullImage(),
         released = released,
-        languages = listOf("ja", "en"),
-        platforms = listOf("win"),
+        languages = listOf(Language.Known.Japanese, Language.Unrecognised("xx")),
+        platforms = listOf(Platform.Known.Windows, Platform.Unrecognised("abc")),
         devstatus = 0,
         length = 5,
         lengthMinutes = 3600,
@@ -119,13 +121,13 @@ internal fun fullDetails(released: Released? = Released.FullDate(2004, 6, 25)) =
                     relationOfficial = true,
                     released = released,
                     rating = 80.0,
-                    olang = "ja",
+                    olang = Language.Known.Japanese,
                     devstatus = 0,
                     image = fullImage(3),
                 ),
             ),
         extlinks = listOf(FULL_LINK),
-        editions = listOf(Edition(1, "en", "Edition", official = true)),
+        editions = listOf(Edition(1, Language.Known.English, "Edition", official = true)),
     )
 
 internal fun nullDetails() =
@@ -228,8 +230,8 @@ internal fun fullRelease(released: Released? = Released.FullDate(2004, 6, 25)) =
         id = "r1",
         title = "CLANNAD",
         alttitle = "クラナド",
-        languages = listOf(ReleaseLanguage("ja", "クラナド", "Clannad", mtl = false, main = true)),
-        platforms = listOf("win"),
+        languages = listOf(ReleaseLanguage(Language.Known.Japanese, "クラナド", "Clannad", mtl = false, main = true)),
+        platforms = listOf(Platform.Known.Windows, Platform.Unrecognised("abc")),
         media = listOf(ReleaseMedium("dvd", 2)),
         released = released,
         minage = 18,
@@ -254,7 +256,7 @@ internal fun nullRelease() =
         id = "r1",
         title = "CLANNAD",
         alttitle = null,
-        languages = listOf(ReleaseLanguage("ja", null, null, null, null)),
+        languages = listOf(ReleaseLanguage(Language.Known.Japanese, null, null, null, null)),
         platforms = emptyList(),
         media = listOf(ReleaseMedium("dvd", null)),
         released = null,

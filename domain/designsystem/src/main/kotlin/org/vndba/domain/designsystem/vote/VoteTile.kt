@@ -115,7 +115,13 @@ fun LevelBar(
     )
 }
 
-@Suppress("MagicNumber") // The raw votes 1, 5.5 and 10.
+private val PreviewVotes =
+    listOf(
+        VoteUi(text = "1", tone = VoteTone.Low, fraction = 0.1f),
+        VoteUi(text = "5.5", tone = VoteTone.Medium, fraction = 0.55f),
+        VoteUi(text = "10", tone = VoteTone.High, fraction = 1f),
+    )
+
 @PreviewLightDark
 @Composable
 private fun VoteTilePreview() {
@@ -123,7 +129,7 @@ private fun VoteTilePreview() {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             VoteTileStyle.entries.forEach { style ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(10, 55, 100).forEach { VoteTile(voteUi(it), style) }
+                    PreviewVotes.forEach { VoteTile(it, style) }
                 }
             }
         }

@@ -1,40 +1,31 @@
 package org.vndba.data.vnlist.model
 
+import org.vndba.support.vndbmodel.LabelId
+
 /** Bounds, both included, of a raw vote. */
 private const val VOTE_MIN = 10
 private const val VOTE_MAX = 100
-
-/** The smallest id of a custom label (`API-PIT-27`). */
-const val CUSTOM_LABEL_MIN_ID = 10
 
 /** The nine sort orders of My VN list (ADR 0024). */
 enum class VnListSort { Id, TitleRomanized, TitleOriginal, ReleaseDate, Length, Popularity, Rating, Status, Vote }
 
 enum class SortDirection { Ascending, Descending }
 
-/** The ids of the labels 1 to 6, the same for every user (`API-PIT-26`). */
-private const val LABEL_PLAYING = 1
-private const val LABEL_FINISHED = 2
-private const val LABEL_STALLED = 3
-private const val LABEL_DROPPED = 4
-private const val LABEL_WISHLIST = 5
-private const val LABEL_BLACKLIST = 6
-
-/** The four status labels (`API-PIT-26`: ids below 10 are the same for every user). */
+/** The four status labels, in the order of the sort. */
 enum class VnListStatus(
-    val labelId: Int,
+    val label: LabelId.BuiltIn,
 ) {
-    Playing(LABEL_PLAYING),
-    Finished(LABEL_FINISHED),
-    Stalled(LABEL_STALLED),
-    Dropped(LABEL_DROPPED),
+    Playing(LabelId.BuiltIn.Playing),
+    Finished(LabelId.BuiltIn.Finished),
+    Stalled(LabelId.BuiltIn.Stalled),
+    Dropped(LabelId.BuiltIn.Dropped),
 }
 
 enum class WishlistGroup(
-    val labelId: Int,
+    val label: LabelId.BuiltIn,
 ) {
-    Wishlist(LABEL_WISHLIST),
-    Blacklist(LABEL_BLACKLIST),
+    Wishlist(LabelId.BuiltIn.Wishlist),
+    Blacklist(LabelId.BuiltIn.Blacklist),
 }
 
 sealed interface VoteSelection {
@@ -72,8 +63,8 @@ data class VnListCriteria(
     val customLabelIds: Set<Int> = emptySet(),
 ) {
     init {
-        require(customLabelIds.all { it >= CUSTOM_LABEL_MIN_ID }) {
-            "A custom label id is $CUSTOM_LABEL_MIN_ID or more (API-PIT-27)"
+        require(customLabelIds.all { LabelId.of(it) is LabelId.Custom }) {
+            "Not only custom labels: $customLabelIds (API-PIT-27)"
         }
     }
 

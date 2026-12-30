@@ -2,7 +2,6 @@
 
 package org.vndba.feature.vnlist
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,9 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
-import org.vndba.data.vnlist.model.SortDirection
-import org.vndba.data.vnlist.model.VnListStatus
-import org.vndba.data.vnlist.model.WishlistGroup
 import org.vndba.domain.designsystem.icons.AppIcon
 import org.vndba.domain.designsystem.message.asString
 import org.vndba.domain.designsystem.panel.FilterLabelChip
@@ -63,8 +59,8 @@ internal fun AdvancedFiltersContent(
     onAction: (VnListPanelAction) -> Unit,
 ) {
     PanelSectionTitle(AppIcon.Sort, stringResource(R.string.vnlist_sort_by))
-    SortChips(selected = panel.sort, onAction = onAction)
-    DirectionButtons(selected = panel.direction, onAction = onAction)
+    SortChips(panel.sorts, onAction)
+    DirectionButtons(panel.directions, onAction)
     HorizontalDivider(modifier = Modifier.padding(top = 6.dp))
     PanelSectionTitle(AppIcon.Filter, stringResource(R.string.vnlist_filter_by)) {
         if (panel.activeFilters != null) {
@@ -75,17 +71,15 @@ internal fun AdvancedFiltersContent(
     }
     PanelGroupTitle(stringResource(R.string.vnlist_group_status))
     PanelChipRow {
-        VnListStatus.entries.forEach { status ->
-            FilterLabelChip(status.label(), isSelected = status == panel.status) {
-                onAction(VnListPanelAction.ToggleStatus(status))
-            }
+        panel.statuses.forEach { status ->
+            FilterLabelChip(status.label, status.isSelected) { onAction(VnListPanelAction.ToggleStatus(status.option)) }
         }
     }
     PanelGroupTitle(stringResource(R.string.vnlist_group_wishlist))
     PanelChipRow {
-        WishlistGroup.entries.forEach { wishlist ->
-            FilterLabelChip(wishlist.label(), isSelected = wishlist == panel.wishlist) {
-                onAction(VnListPanelAction.ToggleWishlist(wishlist))
+        panel.wishlists.forEach { wishlist ->
+            FilterLabelChip(wishlist.label, wishlist.isSelected) {
+                onAction(VnListPanelAction.ToggleWishlist(wishlist.option))
             }
         }
     }
@@ -99,32 +93,33 @@ internal fun AdvancedFiltersContent(
 
 @Composable
 private fun SortChips(
-    selected: VnListSortOption,
+    sorts: ImmutableList<VnListSortUi>,
     onAction: (VnListPanelAction) -> Unit,
 ) {
     PanelChipRow {
-        VnListSortOption.entries.forEach { option ->
-            FilterPanelChip(stringResource(option.text()), isSelected = option == selected) {
-                onAction(VnListPanelAction.SelectSort(option))
-            }
+        sorts.forEach { sort ->
+            FilterPanelChip(
+                sort.text.asString(),
+                sort.isSelected,
+            ) { onAction(VnListPanelAction.SelectSort(sort.option)) }
         }
     }
 }
 
 @Composable
 private fun DirectionButtons(
-    selected: SortDirection,
+    directions: ImmutableList<VnListDirectionUi>,
     onAction: (VnListPanelAction) -> Unit,
 ) {
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        SortDirection.entries.forEachIndexed { index, direction ->
+        directions.forEachIndexed { index, direction ->
             SegmentedButton(
-                selected = direction == selected,
-                onClick = { onAction(VnListPanelAction.SelectDirection(direction)) },
-                shape = SegmentedButtonDefaults.itemShape(index, SortDirection.entries.size),
+                selected = direction.isSelected,
+                onClick = { onAction(VnListPanelAction.SelectDirection(direction.option)) },
+                shape = SegmentedButtonDefaults.itemShape(index, directions.size),
                 icon = {},
             ) {
-                Text(text = stringResource(direction.text()), overflow = TextOverflow.Ellipsis, maxLines = 1)
+                Text(text = direction.text.asString(), overflow = TextOverflow.Ellipsis, maxLines = 1)
             }
         }
     }
@@ -142,9 +137,9 @@ private fun VoteChips(
         FilterPanelChip(stringResource(R.string.vnlist_no_vote), panel.isNoVoteSelected) {
             onAction(VnListPanelAction.ToggleNoVote)
         }
-        VoteChipNumbers.forEach { number ->
-            FilterPanelChip("$number", isSelected = number in panel.voteNumbers, minTextWidth = 16.dp) {
-                onAction(VnListPanelAction.ToggleVote(number))
+        panel.votes.forEach { vote ->
+            FilterPanelChip(vote.text, vote.isSelected, minTextWidth = 16.dp) {
+                onAction(VnListPanelAction.ToggleVote(vote.number))
             }
         }
     }
@@ -161,23 +156,3 @@ private fun CustomLabelChips(
         }
     }
 }
-
-@StringRes
-private fun VnListSortOption.text(): Int =
-    when (this) {
-        VnListSortOption.Id -> R.string.vnlist_sort_id
-        VnListSortOption.Title -> R.string.vnlist_sort_title
-        VnListSortOption.ReleaseDate -> R.string.vnlist_sort_release_date
-        VnListSortOption.Length -> R.string.vnlist_sort_length
-        VnListSortOption.Popularity -> R.string.vnlist_sort_popularity
-        VnListSortOption.Rating -> R.string.vnlist_sort_rating
-        VnListSortOption.Status -> R.string.vnlist_sort_status
-        VnListSortOption.Vote -> R.string.vnlist_sort_vote
-    }
-
-@StringRes
-private fun SortDirection.text(): Int =
-    when (this) {
-        SortDirection.Ascending -> R.string.vnlist_ascending
-        SortDirection.Descending -> R.string.vnlist_descending
-    }

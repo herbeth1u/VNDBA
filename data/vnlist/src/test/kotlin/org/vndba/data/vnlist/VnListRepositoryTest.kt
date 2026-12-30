@@ -14,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.vndba.core.testing.CountingDispatcher
 import org.vndba.data.vnlist.model.VnListEntry
+import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.VnId
 import kotlin.time.Duration.Companion.seconds
 
@@ -61,7 +62,7 @@ class VnListRepositoryTest {
                         .observeEntry(7)
                         .collect(queries::send)
                 }
-                assertEquals(VnListEntry(vote = null, notes = "note 7", labelIds = listOf(4, 12)), entries.next())
+                assertEquals(VnListEntry(vote = null, notes = "note 7", labels = listOf(LabelId.BuiltIn.Dropped, LabelId.Custom(12))), entries.next())
                 queries.next()
 
                 harness.local.saveEntries(listOf(syntheticEntry(3)))
@@ -69,7 +70,7 @@ class VnListRepositoryTest {
                 queries.next()
                 harness.local.saveEntries(listOf(syntheticEntry(7).copy(vote = 90)))
 
-                assertEquals(VnListEntry(vote = 90, notes = "note 7", labelIds = listOf(4, 12)), entries.next())
+                assertEquals(VnListEntry(vote = 90, notes = "note 7", labels = listOf(LabelId.BuiltIn.Dropped, LabelId.Custom(12))), entries.next())
             }
         }
 
