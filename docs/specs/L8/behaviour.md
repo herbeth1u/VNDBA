@@ -511,7 +511,7 @@ DownloadImageUseCase(url, target):  withContext(dispatchers.io)
         val output = contentResolver.openOutputStream(target.toUri(), "wt") ?: throw IOException()
         output.use { copyOriginalImage(context, url, it) }
     }
-    on a failure, also: DocumentsContract.deleteDocument(contentResolver, uri), whose own failure is ignored
+    on a failure or a cancellation, also: DocumentsContract.deleteDocument(contentResolver, uri), whose own failure is ignored
 
 ShareImageUseCase(url, fileName):  withContext(dispatchers.io)
     exporting {
