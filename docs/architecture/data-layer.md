@@ -7,7 +7,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-23
 | ID | Rule | Status |
 |---|---|---|
 | ARCH-DATA-1 | Offline-first, one-way sync from VNDB to the local database. No column and no table holds data that the VNDB account does not hold. Cache bookkeeping (`fetched_at`, `last_accessed_at`, the row of `list_sync`) is not data of the account and is allowed. | Decided |
-| ARCH-DATA-2 | Room 3.0.3 with KSP 2.3.15 and the bundled SQLite driver (`androidx.sqlite` 2.7.1). The framework SQLite is not used. | Decided |
+| ARCH-DATA-2 | Room 3.0.3 with KSP 2.3.16 and the bundled SQLite driver (`androidx.sqlite` 2.7.1). The framework SQLite is not used. | Decided |
 | ARCH-DATA-3 | `:data` modules that use Room are pure JVM modules with `api("androidx.room3:room3-runtime")` and no KSP and no Room plugin. KSP, the Room plugin and `schemaDirectory` are applied only in `:app`. The one exception is the `ksp` plugin with `kspTest` in `:data:vnlist` and `:data:vndetails`, for the tests of the DAOs. | Decided; Measured |
 | ARCH-DATA-4 | The `@Database` class, the builder and the driver are in `:app`. `*_Impl` classes are generated in `:app`. Koin provides the DAOs to the DataSources. | Decided; Measured |
 | ARCH-DATA-5 | Every `:data` module that owns entities tests its DAOs on a small test database of its own, with `kspTest`, the JVM bundled driver and no Android dependency. | Decided; Measured |

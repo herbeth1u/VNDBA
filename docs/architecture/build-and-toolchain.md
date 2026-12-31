@@ -21,8 +21,8 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | BUILD-13 | Dependencies between modules are declared with typesafe project accessors (`implementation(projects.data.vnlist)`), never with `project(":data:vnlist")`, whenever the accessor exists. The feature preview `TYPESAFE_PROJECT_ACCESSORS` is enabled in `settings.gradle.kts`. | Decided |
 
 ## Versions
-Starting versions, stable only, resolved from Maven metadata on 2026-12-13. The full table is in [dependencies](dependencies.md).
-- Gradle 9.9.4, AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.15, Compose BOM 2026.12.00, fdroidserver 2.4.6.
+Starting versions, stable only, resolved from Maven metadata on 2026-12-13 (KSP: 2026-12-31). The full table is in [dependencies](dependencies.md).
+- Gradle 9.9.4, AGP 9.5.3, Kotlin 2.5.0, KSP 2.3.16, Compose BOM 2026.12.00, fdroidserver 2.4.6.
 - AGP 9 has its own built-in Kotlin (2.2.10). Declaring Kotlin 2.5.0 explicitly in the catalog and applying `kotlin("jvm")` upgrades Kotlin for the whole build, `:app` included. It works and is accepted as a global effect.
 - Compose BOM 2026.12.00 requires `compileSdk` 37.1 or higher. Platform 37.2 is installed manually on the development machine. Risk (gate G2): the F-Droid build server must be able to download platform 37.2. Fallback: an older BOM.
 
