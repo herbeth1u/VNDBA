@@ -57,3 +57,4 @@ The Summary tab shows an "External links" block built from `extlinks`. AniDB app
 ## Open points
 - FTS5 is not used in 5.0.0 ([ADR 0024](../decisions/0024-local-sorting-and-filtering-and-the-details-cache.md)): the text filter of My VN list works in memory.
 - Whether Recommendations is cut: decided after its prototype at lot L15.
+- Which missing features enter 5.0.0, and which come later: lot [L21](../process/lots.md#l21---analysis-of-the-missing-features).

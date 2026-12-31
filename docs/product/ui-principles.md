@@ -64,3 +64,4 @@ The Compose libraries have no fast scroller. It is built by hand as a generic co
 - None for the token values: approved by the owner on 2026-12-15 (see "Colour tokens"). The icon vectors are typed from the Material Symbols outlines (Apache-2.0); the owner accepted their provenance on the same date.
 - Shape of the Explore previews: to specify in lot L14.
 - Accessibility: lot L16.
+- Shared transitions, the space on a narrow screen or with a large font scale, and the analysis of the whole UI: lot [L20](../process/lots.md#l20---ui-and-ux-optimisations).

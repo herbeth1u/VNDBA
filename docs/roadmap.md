@@ -3,7 +3,7 @@
 Purpose: list the lots of VNDBA 5.0.0 in order, with their dependencies, the critical path, the lots that can run in parallel, the gates and the acceptance recipe.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-The numbering of the lots is fixed. Lots are never merged, renumbered or reordered, with one exception decided by the owner on 2026-12-26: the telemetry lots T1 to T6, their acceptance recipe and LL became the one lot LT, which comes right after L6. The lots L17, L18 and L19 were added on 2026-12-31 (owner, review of the pull request 234): they come before L16, and L16 keeps its number. The scope, questions, acceptance criteria and tests of each lot are in [lots](process/lots.md). How a lot is run is in [workflow](process/workflow.md).
+The numbering of the lots is fixed. Lots are never merged, renumbered or reordered, with one exception decided by the owner on 2026-12-26: the telemetry lots T1 to T6, their acceptance recipe and LL became the one lot LT, which comes right after L6. The lots L17, L18 and L19 were added on 2026-12-31 (owner, review of the pull request 234): they come before L16, and L16 keeps its number. The lots L20 and L21 were added on 2026-12-31 (owner): they also come before L16, and L21 is finished before L20 starts, because it may add lots to 5.0.0. L20 and L16 also wait for L11 to L14 (owner, 2026-12-31). The scope, questions, acceptance criteria and tests of each lot are in [lots](process/lots.md). How a lot is run is in [workflow](process/workflow.md).
 
 ## Rules of the roadmap
 | ID | Rule | Status |
@@ -43,7 +43,9 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L17 | Quotes | L9 | - | Critical |
 | L18 | Producer pages | L9 | - | Critical |
 | L19 | Tag and trait pages, link to the list of the user | L9 | - | Critical |
-| L16 | Delivery of 5.0.0 | L10, L17, L18, L19, LT | G3 (real app) | Critical |
+| L21 | Analysis of the missing features | LP | - | Critical |
+| L20 | UI and UX optimisations | L10, L11, L12, L13, L14, L17, L18, L19, L21 | - | Critical |
+| L16 | Delivery of 5.0.0 | L10, L11, L12, L13, L14, L17, L18, L19, L20, L21, LT | G3 (real app) | Critical |
 
 LT is specified in [docs/specs/LT](specs/LT/README.md). Its rules are in the [telemetry foundation](telemetry/00-foundation.md).
 
@@ -52,16 +54,18 @@ LT is specified in [docs/specs/LT](specs/LT/README.md). Its rules are in the [te
 Docs D1-D4 -> L0 -> L1 ---> LA (also feeds LT)
             L0 -> L2 ---+
             L0 -> L3 ---+
-            L1 ---------+-> L4 -> L5 -> LE -> L6 -> LT -> L7 -> L8 -> LP -> L9 -> L10 -> L16
-            L9 -> L17, L18, L19 (in any order) -> L16
-            L2 + L1 -> L11, L12, L13 -> L14 (Explore) -> L15 (recommendations, optional)
+            L1 ---------+-> L4 -> L5 -> LE -> L6 -> LT -> L7 -> L8 -> LP -> L9 -> L10 -> L20 -> L16
+            L9 -> L17, L18, L19 (in any order) -> L20
+            LP -> L21 (at any time before L20) -> L20
+            L2 + L1 -> L11, L12, L13 -> L14 (Explore) -> L20
+            L14 -> L15 (recommendations, optional)
 ```
 
 ## Critical path
-D1-D4 -> L0 -> L1 -> LA -> L2 -> L3 -> L4 -> L5 -> LE -> L6 -> LT -> L7 -> L8 -> LP -> L9 -> L10, L17, L18 and L19 (in any order) -> L16.
+D1-D4 -> L0 -> L1 -> LA -> L2 -> L3 -> L4 -> L5 -> LE -> L6 -> LT -> L7 -> L8 -> LP -> L9 -> L10, L17, L18 and L19 (in any order) -> L20 -> L16. L21 runs at any time after LP and before L20, and L11 to L14 are merged before L20.
 
 ## Lots that can run in parallel
-L11, L12, L13, L14 and L15. Parallel does not mean unspecified: each lot still needs its specification and its own discussion.
+L11, L12, L13, L14 and L15. L11 to L14 are merged before L20 starts. Parallel does not mean unspecified: each lot still needs its specification and its own discussion.
 
 ## Gates
 Defined in [quality gates](architecture/quality-gates.md); repeated here with the lot that checks each one and the fallback.
@@ -87,6 +91,8 @@ Other checks that lot L0 carries, without a gate number: Detekt 1.23.8 on Kotlin
 - The F-Droid scanner does not inspect `.so` files.
 
 ## Open points
+- L20 and L16: do they also wait for L15, if it is kept? To settle with the decision on L15.
+- L21: the features that it keeps for 5.0.0 become lots of this roadmap, placed before L20. Their number is not known.
 - L4 ships its own minimal Settings hub with one row, the VNDB account; L6 adds the Preferences rows (Decided by the owner, 2026-12-21, [L4](specs/L4/README.md)).
 - L14: the graph draws L11, L12 and L13 as the needs of L14. Whether Search (L11) is needed by Explore, or only Rankings and Statistics, is to settle when L14 is specified.
 - LA is placed after L1 and is needed by LT, which adds the third reaction; L5 registers the first reaction ([ADR 0027](decisions/0027-list-synchronisation-by-a-full-read.md)), L6 adds the second ([ADR 0031](decisions/0031-preferences-image-levels-and-theme-at-startup.md)). L4 is independent of LA (Decided by the owner, 2026-12-16, [LA](specs/LA.md), [ADR 0020](decisions/0020-startup-reactions-in-the-app-view-model.md)); L4 adds no reaction ([ADR 0025](decisions/0025-session-token-storage-and-logout.md)).
