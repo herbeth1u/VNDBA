@@ -2,11 +2,16 @@
 
 package org.vndba.domain.designsystem.text
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
@@ -17,8 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -27,12 +35,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,8 +66,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.vndba.domain.designsystem.R
+import kotlin.math.ceil
 
 /** The button of a spoiler has the look of a `ChoiceChip`: selected when it hides the passage. */
 private const val HIDE_BACKGROUND_ALPHA = 0.24f
@@ -80,6 +96,8 @@ private val PassageCorner = 6.dp
 /**
  * Draws [text] with its styles and its links. Each spoiler has a button that shows it and hides it again:
  * [areSpoilersShown] is only the start. The text of a hidden spoiler is not on the screen.
+ *
+ * It takes the whole width. A change of its height is animated, and a spoiler that the user shows fades in.
  */
 @Suppress("LongParameterList") // The signature is the contract of lot LP, block 2.
 @Composable
@@ -99,24 +117,37 @@ fun FormattedText(
     val openLink by rememberUpdatedState(onOpenLink)
     // A new string is never equal to the last one, because of its listeners: it would be laid out again each time.
     val content = remember(text, shown, colorScheme) { contentOf(text, shown, colorScheme) { openLink(it) } }
-    // Read by the drawing only: a composition that reads it starts again after each layout, without end.
+    // Never read by the composition, which would start again after each layout, without end.
     val layout = remember { mutableStateOf<TextLayoutResult?>(null) }
+    // A fold keeps the long text until it is closed: else the lines would leave an empty space at once.
+    var drawnLines by remember { mutableIntStateOf(maxLines) }
+    if (maxLines > drawnLines) drawnLines = maxLines
+    val scope = rememberCoroutineScope()
+    val fades = remember(text) { PassageFades(scope) }
     val buttons =
         spoilers.associate { index ->
             val isShown = index in shown
             buttonId(index, isShown) to
                 spoilerButton(isShown) {
                     toggled = if (index in toggled) toggled - index else toggled + index
-                    if (!isShown) onShowSpoiler()
+                    if (!isShown) {
+                        fades.start(index)
+                        onShowSpoiler()
+                    }
                 }
         }
     val style = MaterialTheme.typography.bodyMedium
     Text(
         text = content.string,
-        modifier = modifier.passageBackgrounds(content.shownSpoilers, layout, colorScheme.surfaceContainerHighest),
+        modifier =
+            modifier
+                .animateHeight(onEnd = { drawnLines = maxLines })
+                .foldTo(maxLines, layout)
+                .fillMaxWidth()
+                .shownPassages(content.shownSpoilers, layout, colorScheme.surfaceContainerHighest, fades::alphaOf),
         color = colorScheme.onSurface,
         overflow = TextOverflow.Ellipsis,
-        maxLines = maxLines,
+        maxLines = drawnLines,
         inlineContent = buttons,
         onTextLayout = {
             layout.value = it
@@ -129,7 +160,7 @@ fun FormattedText(
 /** The text on the screen, and where the passages of the shown spoilers are in it. */
 private class FormattedContent(
     val string: AnnotatedString,
-    val shownSpoilers: List<TextRange>,
+    val shownSpoilers: Map<Int, TextRange>,
 )
 
 /** The width of a placeholder follows its label, so each of the two buttons has its own identifier. */
@@ -144,7 +175,7 @@ private fun contentOf(
     colorScheme: ColorScheme,
     onOpenLink: (String) -> Unit,
 ): FormattedContent {
-    val shownSpoilers = mutableListOf<TextRange>()
+    val shownSpoilers = mutableMapOf<Int, TextRange>()
     val string =
         buildAnnotatedString {
             text.passages.forEachIndexed { index, passage ->
@@ -153,7 +184,7 @@ private fun contentOf(
                 if (isShown) append(' ')
                 val start = length
                 if (isShown || !passage.isSpoiler) passage.runs.forEach { appendRun(it, colorScheme, onOpenLink) }
-                if (isShown) shownSpoilers += TextRange(start, length)
+                if (isShown) shownSpoilers[index] = TextRange(start, length)
             }
         }
     return FormattedContent(string, shownSpoilers)
@@ -243,31 +274,95 @@ private fun SpoilerButton(
     }
 }
 
-/** Draws one shape behind each of the [passages], once the text is laid out. */
-private fun Modifier.passageBackgrounds(
-    passages: List<TextRange>,
+/** The opacity of each passage that the user has shown. A passage that is shown at the start does not fade. */
+private class PassageFades(
+    private val scope: CoroutineScope,
+) {
+    private val alphas = mutableStateMapOf<Int, Animatable<Float, *>>()
+
+    fun alphaOf(index: Int): Float = alphas[index]?.value ?: 1f
+
+    /** The passage is transparent from the first frame that draws it. */
+    fun start(index: Int) {
+        val alpha = Animatable(0f)
+        alphas[index] = alpha
+        scope.launch { alpha.animateTo(1f, spring(stiffness = Spring.StiffnessMediumLow)) }
+    }
+}
+
+/** The animation clips its content: the padding leaves room for the backgrounds, which are wider than the text. */
+private fun Modifier.animateHeight(onEnd: () -> Unit): Modifier =
+    layout { measurable, constraints ->
+        val room = PassagePadding.roundToPx()
+        val placeable = measurable.measure(constraints.offset(horizontal = room * 2))
+        layout(placeable.width - room * 2, placeable.height) { placeable.place(-room, 0) }
+    }.animateContentSize { _, _ -> onEnd() }.padding(horizontal = PassagePadding)
+
+/** As high as the first [lines] of a text that can be longer. */
+private fun Modifier.foldTo(
+    lines: Int,
+    layout: State<TextLayoutResult?>,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val result = layout.value
+        val isLonger = result != null && result.lineCount > lines
+        val height = if (isLonger) ceil(result.getLineBottom(lines - 1)).toInt() else placeable.height
+        layout(placeable.width, height) { placeable.place(0, 0) }
+    }
+
+/**
+ * Draws the shown [passages], by index, over one shape each, once the text is laid out. Only the drawing reads
+ * [alphaOf]: a fade never lays the text out again.
+ */
+private fun Modifier.shownPassages(
+    passages: Map<Int, TextRange>,
     layout: State<TextLayoutResult?>,
     color: Color,
+    alphaOf: (Int) -> Float,
 ): Modifier =
     drawWithCache {
         val padding = PassagePadding.toPx()
         val result = layout.value
         val shapes =
             if (result == null) {
-                emptyList()
+                emptyMap()
             } else {
                 // The last layout can be the one of a shorter text.
-                passages.filter { it.end <= result.layoutInput.text.length }.map { result.shapeOf(it, padding) }
+                passages
+                    .filterValues { it.end <= result.layoutInput.text.length }
+                    .mapValues { (_, passage) -> result.shapeOf(passage, padding) }
             }
         val paint =
             Paint().apply {
                 this.color = color
                 pathEffect = PathEffect.cornerPathEffect(PassageCorner.toPx())
             }
-        onDrawBehind {
-            drawIntoCanvas { canvas -> shapes.forEach { canvas.drawPath(it, paint) } }
+        onDrawWithContent {
+            drawIntoCanvas { canvas ->
+                shapes.forEach { (index, shape) ->
+                    paint.alpha = alphaOf(index)
+                    canvas.drawPath(shape, paint)
+                }
+            }
+            drawContentWithFades(shapes.map { (index, shape) -> shape to alphaOf(index) }.filter { it.second < 1f })
         }
     }
+
+/** The content outside the [fading] shapes as it is, then the content of each shape at its opacity. */
+private fun ContentDrawScope.drawContentWithFades(fading: List<Pair<Path, Float>>) {
+    drawIntoCanvas { canvas ->
+        canvas.save()
+        fading.forEach { (shape, _) -> canvas.clipPath(shape, ClipOp.Difference) }
+        drawContent()
+        canvas.restore()
+        fading.forEach { (shape, alpha) ->
+            canvas.saveLayer(shape.getBounds(), Paint().apply { this.alpha = alpha })
+            clipPath(shape) { this@drawContentWithFades.drawContent() }
+            canvas.restore()
+        }
+    }
+}
 
 /** The lines of [passage] in one path, each from its first to its last visible character. */
 private fun TextLayoutResult.shapeOf(
