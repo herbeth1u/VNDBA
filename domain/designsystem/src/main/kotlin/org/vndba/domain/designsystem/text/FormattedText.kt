@@ -89,7 +89,7 @@ private val LabelSlack = 1.dp
 private val SpoilerLineHeight = 26.sp
 
 /** The time to write or to remove a passage follows its length, between two bounds. */
-private const val FILL_MILLIS_PER_CHARACTER = 6
+private const val FILL_MILLIS_PER_CHARACTER = 4
 private const val FILL_MIN_MILLIS = 200
 private const val FILL_MAX_MILLIS = 1_000
 
