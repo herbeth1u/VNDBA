@@ -352,10 +352,60 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 **Gates.** None.
 **Known risks.** The algorithm is not defined.
 
+## L17 - Quotes
+**Scope.** The quotes of a visual novel (`/v<id>/quotes`) and the quotes of all of them (`/v/quotes`), read with `POST /quote`. Both addresses open in the app (`ARCH-NAV-15`).
+**Modules touched.** To specify.
+**Needs.** L9.
+
+**To specify before starting.**
+- Where the quotes of a visual novel are shown: a tab, a section of a tab, or a screen of their own.
+- Whether the app shows the quotes of all the visual novels, and from where the user reaches them.
+- The fields, the sort, the paging and the cache lifetime.
+- What the spoiler level of the preferences does on a quote.
+
+**Acceptance criteria.** To specify.
+**Tests required.** ViewModel tests; decoding tests on fixtures; cache lifetime; the tests of the addresses (`ARCH-NAV-15`); previews.
+**Gates.** None.
+**Known risks.** None recorded.
+
+## L18 - Producer pages
+**Scope.** The page of a producer, with its visual novels, its releases and its relations, read with `POST /producer`. `/p<id>`, `/p<id>/vn`, `/p<id>/rel` and `/p<id>/rg` open in the app (`ARCH-NAV-15`).
+**Modules touched.** To specify.
+**Needs.** L9.
+
+**To specify before starting.**
+- The screen, its fields, and whether the visual novels, the releases and the relations are tabs.
+- From where the user reaches the page: the developers of Summary, the producers of the tab Releases, a link of a description.
+- Whether the API gives the relations between producers.
+- The sort, the paging and the cache lifetime.
+
+**Acceptance criteria.** To specify.
+**Tests required.** ViewModel tests; decoding tests on fixtures; cache lifetime; the tests of the addresses (`ARCH-NAV-15`); previews.
+**Gates.** None.
+**Known risks.** None recorded.
+
+## L19 - Tag and trait pages
+**Scope.** The page of a tag with its visual novels (`/g<id>`, `POST /tag`) and the page of a trait with its characters (`/i<id>`, `POST /trait`), which share one layout. The link to the list of the user, `/u<id>/ulist`, with `/u<id>/votes`, `/u<id>/list` and `/u<id>/wish`, opens My VN list when it is the user of the app. These addresses open in the app (`ARCH-NAV-15`).
+**Modules touched.** To specify.
+**Needs.** L9.
+
+**To specify before starting.**
+- The shared layout and the fields of each page.
+- From where the user reaches the pages: the tab Tags, the traits of a character, a link of a description.
+- What the spoiler level does on the visual novels of a tag and on the characters of a trait.
+- What happens for the list of another user, and when nobody is logged in. An intent filter cannot know the user of the app.
+- Whether `/u<id>/votes` and `/u<id>/wish` also set the filters of My VN list.
+- The sort, the paging and the cache lifetime.
+
+**Acceptance criteria.** To specify. No table of tags or traits is stored ([scope](../product/scope.md#non-goals-of-500)).
+**Tests required.** ViewModel tests; decoding tests on fixtures; cache lifetime; the tests of the addresses (`ARCH-NAV-15`); previews.
+**Gates.** None.
+**Known risks.** None recorded.
+
 ## L16 - Delivery of 5.0.0
 **Scope.** Accessibility, performance, the F-Droid listing (texts, screenshots, a 512 by 512 icon), the final version, the release by CI, reproducibility on the real app, the `fdroiddata` submission, the category, the creation of `main`, and the tag. See [release](release.md) and [fdroid](fdroid.md).
 **Modules touched.** `:app`, fastlane metadata, and any module that accessibility touches.
-**Needs.** L10, LT.
+**Needs.** L10, L17, L18, L19, LT.
 
 **To specify before starting.**
 - Accessibility (TalkBack, content descriptions, font scale, contrast), `UI-10`.

@@ -3,7 +3,7 @@
 Purpose: list the lots of VNDBA 5.0.0 in order, with their dependencies, the critical path, the lots that can run in parallel, the gates and the acceptance recipe.
 Status: draft for 5.0.0, last reviewed 2026-12-14
 
-The numbering of the lots is fixed. Lots are never merged, renumbered or reordered, with one exception decided by the owner on 2026-12-26: the telemetry lots T1 to T6, their acceptance recipe and LL became the one lot LT, which comes right after L6. The scope, questions, acceptance criteria and tests of each lot are in [lots](process/lots.md). How a lot is run is in [workflow](process/workflow.md).
+The numbering of the lots is fixed. Lots are never merged, renumbered or reordered, with one exception decided by the owner on 2026-12-26: the telemetry lots T1 to T6, their acceptance recipe and LL became the one lot LT, which comes right after L6. The lots L17, L18 and L19 were added on 2026-12-31 (owner, review of the pull request 234): they come before L16, and L16 keeps its number. The scope, questions, acceptance criteria and tests of each lot are in [lots](process/lots.md). How a lot is run is in [workflow](process/workflow.md).
 
 ## Rules of the roadmap
 | ID | Rule | Status |
@@ -40,7 +40,10 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L13 | Statistics | L1, L2 | - | Parallel |
 | L14 | Explore (hub) | L11, L12, L13 as drawn in the graph below | - | Parallel |
 | L15 | Recommendations (candidate for a cut) | L14 | - | Parallel |
-| L16 | Delivery of 5.0.0 | L10, LT | G3 (real app) | Critical |
+| L17 | Quotes | L9 | - | Critical |
+| L18 | Producer pages | L9 | - | Critical |
+| L19 | Tag and trait pages, link to the list of the user | L9 | - | Critical |
+| L16 | Delivery of 5.0.0 | L10, L17, L18, L19, LT | G3 (real app) | Critical |
 
 LT is specified in [docs/specs/LT](specs/LT/README.md). Its rules are in the [telemetry foundation](telemetry/00-foundation.md).
 
@@ -50,25 +53,15 @@ Docs D1-D4 -> L0 -> L1 ---> LA (also feeds LT)
             L0 -> L2 ---+
             L0 -> L3 ---+
             L1 ---------+-> L4 -> L5 -> LE -> L6 -> LT -> L7 -> L8 -> LP -> L9 -> L10 -> L16
+            L9 -> L17, L18, L19 (in any order) -> L16
             L2 + L1 -> L11, L12, L13 -> L14 (Explore) -> L15 (recommendations, optional)
 ```
 
 ## Critical path
-D1-D4 -> L0 -> L1 -> LA -> L2 -> L3 -> L4 -> L5 -> LE -> L6 -> LT -> L7 -> L8 -> LP -> L9 -> L10 -> L16.
+D1-D4 -> L0 -> L1 -> LA -> L2 -> L3 -> L4 -> L5 -> LE -> L6 -> LT -> L7 -> L8 -> LP -> L9 -> L10, L17, L18 and L19 (in any order) -> L16.
 
 ## Lots that can run in parallel
 L11, L12, L13, L14 and L15. Parallel does not mean unspecified: each lot still needs its specification and its own discussion.
-
-## Candidates without a lot
-Contents of VNDB that the API can feed and that no lot has. The owner decides which ones become a lot. All the addresses are in [the addresses of VNDB](product/vndb-links.md).
-
-| Candidate | Addresses | API |
-|---|---|---|
-| The quotes of a visual novel, and all of them | `/v<id>/quotes`, `/v/quotes` | `POST /quote` |
-| The page of a producer: its visual novels, its releases, its relations | `/p<id>`, `/p<id>/vn`, `/p<id>/rel`, `/p<id>/rg` | `POST /producer` |
-| The page of a tag and its visual novels | `/g<id>` | `POST /tag` |
-| The page of a trait and its characters | `/i<id>` | `POST /trait` |
-| The link to the list of the user, which opens My VN list | `/u<id>/ulist`, with `/u<id>/votes`, `/u<id>/list` and `/u<id>/wish`, which redirect to it | `POST /ulist` |
 
 ## Gates
 Defined in [quality gates](architecture/quality-gates.md); repeated here with the lot that checks each one and the fallback.

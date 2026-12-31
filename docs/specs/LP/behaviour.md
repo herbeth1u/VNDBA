@@ -323,15 +323,15 @@ Every address that the code of VNDB serves ([sources](references.md#sources), re
 
 **Lot L11**, a question of the lot: the search of visual novels `/v?q=<text>&f=<filters>`, and the lists `/v`, `/v/all` and `/v/<letter>`.
 
-**Without a lot, possible with the API.** Step 1 adds them to the roadmap as candidates:
+**Lots L17, L18 and L19**, which step 1 adds to the roadmap:
 
-| Address | Content | API |
-|---|---|---|
-| `/v<id>/quotes`, `/v/quotes` | the quotes of a visual novel, and all of them | `POST /quote`, which answers with the quotes of v17 (measured) |
-| `/p<id>`, `/p<id>/vn`, `/p<id>/rel`, `/p<id>/rg` | a producer, its visual novels, its releases, its relations | `POST /producer` |
-| `/g<id>` | a tag and its visual novels | `POST /tag` |
-| `/i<id>` | a trait and its characters | `POST /trait` |
-| `/u<id>/ulist`, with `/u<id>/votes`, `/u<id>/list` and `/u<id>/wish`, which redirect to it | the list of a user: My VN list when it is the user of the app | `POST /ulist` |
+| Address | Content | API | Lot |
+|---|---|---|---|
+| `/v<id>/quotes`, `/v/quotes` | the quotes of a visual novel, and all of them | `POST /quote`, which answers with the quotes of v17 (measured) | L17 |
+| `/p<id>`, `/p<id>/vn`, `/p<id>/rel`, `/p<id>/rg` | a producer, its visual novels, its releases, its relations | `POST /producer` | L18 |
+| `/g<id>` | a tag and its visual novels | `POST /tag` | L19 |
+| `/i<id>` | a trait and its characters | `POST /trait` | L19 |
+| `/u<id>/ulist`, with `/u<id>/votes`, `/u<id>/list` and `/u<id>/wish`, which redirect to it | the list of a user: My VN list when it is the user of the app | `POST /ulist` | L19 |
 
 **Never in the app**, because the API does not give them or because they are tasks of the site:
 

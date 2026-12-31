@@ -17,6 +17,9 @@ Status vocabulary for this table: `Specified` (product rules written in this rep
 | Rankings | Four rankings, see below. | Queries Decided; screen to specify at lot L12 |
 | Statistics | Seven global counters from `GET /stats`. | To specify at lot L13 |
 | Recommendations | Idea only: votes combined with tags. | Optional / cut candidate (lot L15) |
+| Quotes | The quotes of a visual novel, and of all of them. | To specify at lot L17 |
+| Producer pages | A producer, its visual novels, its releases, its relations. | To specify at lot L18 |
+| Tag and trait pages | A tag and its visual novels, a trait and its characters, and the VNDB link to the user's list, which opens My VN list. | To specify at lot L19 |
 | Preferences | Theme, dynamic colours, titles language, default spoiler level, "Spoil me if finished", sexual and violent content of images, "Reset filters at startup". Values and defaults are in [preferences](preferences.md). | [L6 specification](../specs/L6/README.md) |
 | Settings | Hub holding Preferences and Login. | [L6 specification](../specs/L6/README.md) |
 
@@ -43,7 +46,7 @@ The Summary tab shows an "External links" block built from `extlinks`. AniDB app
 | Non-goal | Reason |
 |---|---|
 | Anime | The kana API has no anime field. The former anime relations of the previous UI do not exist in the API. |
-| Tag and trait tables, tag closure | Out of scope. A VN's tags arrive online with the details (`category`: `cont`, `ero`, `tech`). |
+| Tag and trait tables, tag closure | Out of scope. A VN's tags arrive online with the details (`category`: `cont`, `ero`, `tech`), and the pages of lot L19 are read online. |
 | Database dumps | Out of scope. |
 | Collaborative recommender | Out of scope. |
 | Background synchronisation (WorkManager) | Out of scope. Sync triggers are foreground only. |

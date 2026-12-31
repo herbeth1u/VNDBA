@@ -32,7 +32,7 @@ Status: Decided by the project owner on 2026-12-30 (Q1 to Q9 of the [specificati
 Status: Decided by the project owner on 2026-12-31 (Q10 to Q13 of the same table).
 - `MainActivity` receives a link from outside, with the default launch mode and no other Activity between the browser and it (Q10).
 - The app claims only the addresses that it can open, with and without `www`. Android 8 to 11 cannot tell `/v17` from the other pages of VNDB, so the app takes no link from outside there (Q11).
-- Lot LP identifies all the other addresses of VNDB and gives each one its lot, in [the addresses of VNDB](../product/vndb-links.md). The tabs of a visual novel are specified and done in lot L9. What the API can feed and no lot has is in the [roadmap](../roadmap.md#candidates-without-a-lot) (Q12).
+- Lot LP identifies all the other addresses of VNDB and gives each one its lot, in [the addresses of VNDB](../product/vndb-links.md). The tabs of a visual novel are specified and done in lot L9. What the API can feed and no lot had is planned in the three lots L17, L18 and L19, delivered in 5.0.0 before L16 ([roadmap](../roadmap.md), review of the pull request 234) (Q12).
 - On the page of a link from outside, Back returns to the app that held the link. The button of the top bar goes up to My VN list, with one pane and with two (Q13).
 
 Status: Decided, by the merge of the specification, for the choices of the architect.
@@ -67,6 +67,7 @@ The full list is in the [references of lot LP](../specs/LP/references.md#rejecte
 - `SPEC-21` is created in [writing specifications](../process/writing-specs.md): every later lot says which addresses of VNDB show its content, and whether they open in the app (owner, 2026-12-31, review of the pull request 231).
 - A lot that opens another address adds its case to `deepLinkKey`, its path to the intent filter and their tests, and updates [the addresses of VNDB](../product/vndb-links.md).
 - LP needs L8, and L9 needs LP: LP is on the critical path of the [roadmap](../roadmap.md).
+- L16 also needs L17 (quotes), L18 (producer pages) and L19 (tag and trait pages, link to the list of the user). `/quote`, `/producer`, `/tag` and `/trait` are used by 5.0.0.
 - `MainActivity` is exported, so another app can send any address to it. The address only goes through `deepLinkKey`, and is never opened, logged or shown.
 - Accepted: until the user allows `vndb.org`, and always on Android 8 to 11, the links of other apps open in the browser.
 - Accepted: a browser can ask Android to close the screens of the running app before it opens a link, as Chrome does. The page then takes their place.
@@ -82,3 +83,4 @@ Measured with throwaway prototypes, which are not in the repository, on emulator
 - What does the card of the recent apps open after Back on the page of a link? Lot LP, in its pull requests.
 - Which tabs of a visual novel, and which pages of characters, releases and staff, open in the app? Lot L9.
 - Does the address of a search on VNDB open Search? Lot L11.
+- What do the pages of quotes, producers, tags and traits show, and how does the user reach them? Lots L17, L18 and L19.

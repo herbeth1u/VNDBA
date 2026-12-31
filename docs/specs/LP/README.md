@@ -59,7 +59,7 @@ No edge and no library is added. Any other module or library: stop.
 | Q9 | Which tests need Android? | Instrumented Compose tests in CI for the spoiler, the link of a description, the links from outside and the row of Preferences, and one journey. No Robolectric | owner, 2026-12-30 |
 | Q10 | Which Activity receives a link from outside? | `MainActivity`, with the default launch mode and no other Activity between the browser and it | owner, 2026-12-31 |
 | Q11 | Which addresses does the app claim? | Only those it can open, with and without `www`. Android 8 to 11 cannot tell `/v17` from the other pages of VNDB, so the app takes no link from outside there | owner, 2026-12-31 |
-| Q12 | What of the other addresses of VNDB? | This lot identifies them all and gives each one its lot. The tabs of a visual novel are specified and done in lot L9. What the API can feed and no lot has goes to the roadmap | owner, 2026-12-31 |
+| Q12 | What of the other addresses of VNDB? | This lot identifies them all and gives each one its lot. The tabs of a visual novel are specified and done in lot L9. What the API can feed and no lot had is planned in the lots L17 (quotes), L18 (producers) and L19 (tags, traits, list of the user), in 5.0.0 | owner, 2026-12-31 |
 | Q13 | Where do Back and the button of the top bar go on the page of a link from outside? | Back returns to the app that held the link. The button goes up to My VN list, with one pane and with two | owner, 2026-12-31 |
 
 ## Reading order
