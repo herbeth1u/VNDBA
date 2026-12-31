@@ -52,6 +52,7 @@ ADR 0039 has the title "A description is formatted as on VNDB, and a link to a p
 | `docs/architecture/modules.md`, `ARCH-MOD-7` and the tree | the component that draws a formatted text is in `:domain:designsystem`; `:core:ui` also has the functions that open the system page about the links of an app |
 | `docs/architecture/security-and-privacy.md`, `SEC-12` | "External links open in a custom tab (`androidx.browser`), except the pages of VNDB that the app has (ARCH-NAV-15). `LinkActivity` is exported and shows nothing: the text it receives only goes through `deepLinkKey`." |
 | `docs/specs/L8/README.md`, "Out" | "the formatted description: lot LP" in the place of lot L9 |
+| `docs/process/testing.md`, "Emulator tests" | one more item: "A link opens the page of a given visual novel at once, without an account and without a path through the app: `adb -s <emulator> shell am start -a android.intent.action.VIEW -d https://vndb.org/v17 org.vndba.app`, from Android 12 (API 31), once the Welcome screen is answered. The name of the package makes it work without the setting of the user. Use it on a developer machine or in a CI job, to look at a visual novel with data that the test account does not have. An instrumented test does the same with an intent (`DeepLinkFlowTest`)." |
 | `AGENTS.md`, "Hard rules" | the line of the navigation also names the links to the pages of the app and ARCH-NAV-15 |
 
 ## Pull requests
