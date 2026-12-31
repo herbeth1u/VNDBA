@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <!-- The background of the window and of the splash screen: the `background` of the light scheme (ColorSchemes.kt). -->
-  <color name="window_background">#FFFBF8FD</color>
+  <color name="window_background">#FFFFF8F2</color>
   <!-- The background layer of the launcher icon, the same in both themes. -->
   <color name="ic_launcher_background">#FFFFF0D6</color>
 </resources>
