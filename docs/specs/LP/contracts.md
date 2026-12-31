@@ -108,7 +108,7 @@ New strings of `domain/designsystem/src/main/res/values/strings.xml`: `ds_show_s
 
 Guarantees:
 1. The look and the behaviour are those of [the formatted text](behaviour.md#the-formatted-text). Lot L9 uses this composable for the characters, without a change.
-2. A hidden spoiler is absent from the text of the screen, so also from the accessibility tree.
+2. A hidden spoiler is absent from the text of the screen, so also from the accessibility tree. After a tap on "Hide spoiler", this is true at the end of its animation.
 3. `areSpoilersShown` is only the start: each spoiler has its button in both cases. A change of `text` or of `areSpoilersShown` puts every spoiler back to the start.
 4. `onOpenLink` receives `TextRunUi.link` unchanged. The composable opens nothing itself.
 5. `onShowSpoiler` is called after a tap that shows a spoiler, and never after a tap that hides one.
