@@ -69,6 +69,7 @@ Guarantees:
 ### 2. The formatted text: `:domain:designsystem`
 File `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/text/FormattedTextUi.kt`.
 ```kotlin
+@Immutable
 data class FormattedTextUi(
     val passages: ImmutableList<TextPassageUi>,
 )
