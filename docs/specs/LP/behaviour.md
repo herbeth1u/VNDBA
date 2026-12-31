@@ -58,8 +58,8 @@ The text takes the whole width. Its changes are animated (E6):
 
 ### A link of a description
 1. The tap calls `onOpenLink` of `VnDetailsRoute` with the address.
-2. `onOpenPage`, which is `AppNavigator.openLink`, opens the page when the address is the page of a visual novel. The page is stacked on the current one, and Back returns to it.
-3. For any other address, `Context.openCustomTab` opens it, as for the links of "External links". Those links use the same callback, so an external link to a page of a visual novel on `vndb.org` also opens in the app.
+2. `onOpenLink` of `:feature:vndetails` is one function of `appEntryProvider`, in `AppShell.kt`. It calls `AppNavigator.openLink`, which opens the page when the address is the page of a visual novel. The page is stacked on the current one, and Back returns to it.
+3. For any other address, the same function calls `Context.openCustomTab`, as for the links of "External links". Those links use the same callback, so an external link to a page of a visual novel on `vndb.org` also opens in the app.
 
 ### A link from outside
 Android can offer the app for the address of a visual novel, and for no other address:

@@ -6,16 +6,16 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 
 /**
- * The detail pane of the list-detail scene (`ARCH-NAV-6`, `ARCH-NAV-11`). [onOpenPage] receives a whole address and
- * returns true when the app has opened its own page for it, and false when nothing happened (`ARCH-NAV-15`).
+ * The detail pane of the list-detail scene (`ARCH-NAV-6`, `ARCH-NAV-11`). [onOpenLink] receives a whole address and
+ * opens it, in the app or in a custom tab (`ARCH-NAV-15`).
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 fun EntryProviderScope<NavKey>.vnDetailsEntries(
     onBack: () -> Unit,
     onOpenLogin: () -> Unit,
-    onOpenPage: (String) -> Boolean,
+    onOpenLink: (String) -> Unit,
 ) {
     entry<VnDetailsKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-        VnDetailsRoute(key = key, onBack = onBack, onOpenLogin = onOpenLogin, onOpenPage = onOpenPage)
+        VnDetailsRoute(key = key, onBack = onBack, onOpenLogin = onOpenLogin, onOpenLink = onOpenLink)
     }
 }

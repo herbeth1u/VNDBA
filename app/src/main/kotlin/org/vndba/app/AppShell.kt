@@ -1,6 +1,7 @@
 package org.vndba.app
 
 import android.app.Activity
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +32,7 @@ import org.vndba.app.navigation.navigationSuiteLayoutFor
 import org.vndba.app.navigation.rememberNavigationState
 import org.vndba.app.navigation.toEntries
 import org.vndba.core.ui.adaptive.withoutAutoFocus
+import org.vndba.domain.web.openCustomTab
 import org.vndba.feature.explore.exploreEntries
 import org.vndba.feature.login.LoginKey
 import org.vndba.feature.login.loginEntries
@@ -54,7 +57,10 @@ fun AppShell(modifier: Modifier = Modifier) {
     val activity = LocalActivity.current
     val state = rememberNavigationState(link = activity?.intent?.dataString)
     val navigator = remember(state) { AppNavigator(state) }
-    val entries = state.toEntries(remember(navigator, activity) { appEntryProvider(navigator, activity) })
+    val context = LocalContext.current
+    val entryProvider =
+        remember(navigator, activity, context) { appEntryProvider(navigator, activity, context) }
+    val entries = state.toEntries(entryProvider)
 
     // Two panes from 600 dp (ARCH-NAV-7) and `PopLatest` (ARCH-NAV-6): the default behaviour never pops a detail.
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -109,8 +115,12 @@ fun AppShell(modifier: Modifier = Modifier) {
 private fun appEntryProvider(
     navigator: AppNavigator,
     activity: Activity?,
+    context: Context,
 ): (NavKey) -> NavEntry<NavKey> {
     val openLogin = { navigator.navigateOnce(LoginKey) }
+    // A link opens the page of the app, or a custom tab when the app has none (ARCH-NAV-15, SEC-12). Every entry that
+    // shows links takes this function.
+    val openLink: (String) -> Unit = { if (!navigator.openLink(it)) context.openCustomTab(it) }
     return entryProvider {
         vnListEntries(
             onOpenLogin = openLogin,
@@ -120,7 +130,7 @@ private fun appEntryProvider(
             // The page of a link from outside goes up to My VN list (ARCH-NAV-15).
             onBack = { if (navigator.state.atLink) activity?.openStart() else navigator.goBack() },
             onOpenLogin = openLogin,
-            onOpenPage = navigator::openLink,
+            onOpenLink = openLink,
         )
         searchEntries()
         exploreEntries()

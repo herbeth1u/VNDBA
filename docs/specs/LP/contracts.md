@@ -131,7 +131,7 @@ Files `VnDetailsEntries.kt` and `VnDetailsRoute.kt` of the same folder:
 fun EntryProviderScope<NavKey>.vnDetailsEntries(
     onBack: () -> Unit,
     onOpenLogin: () -> Unit,
-    onOpenPage: (String) -> Boolean,
+    onOpenLink: (String) -> Unit,
 )
 
 @Composable
@@ -139,12 +139,12 @@ fun VnDetailsRoute(
     key: VnDetailsKey,
     onBack: () -> Unit,
     onOpenLogin: () -> Unit,
-    onOpenPage: (String) -> Boolean,
+    onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
 )
 ```
 Guarantees:
-1. `onOpenPage` receives a whole address, returns true when the app has opened its own page, and false when nothing happened. The Route then calls `Context.openCustomTab`.
+1. `onOpenLink` receives a whole address and opens it. The feature does not know whether it opens in the app or in a custom tab: `appEntryProvider` of `AppShell.kt` decides, once for every entry.
 2. `descriptionUi` returns null for an empty list. Consecutive `Text` are one passage, and each `Spoiler` is one passage with `isSpoiler = true`.
 3. The string `vndetails_spoiler` is deleted.
 

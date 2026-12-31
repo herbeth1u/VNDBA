@@ -31,11 +31,11 @@ Out:
 | `:domain:descriptionparser` | the parser | none. `kotlinx-serialization-json`, already in the catalog, for its tests only |
 | `:domain:designsystem` | `FormattedText`, its types, two strings; `UiText.Joined` leaves | none |
 | `:core:ui` | the functions that open the system page about the links of an app | none |
-| `:feature:vndetails` | the description, the start of its spoilers, `onOpenPage` | none |
+| `:feature:vndetails` | the description, the start of its spoilers, `onOpenLink` | leaves `:domain:web` |
 | `:feature:preferences` | the section "Links" | none: it already uses `:core:ui` |
-| `:app` | the alias of `MainActivity` that takes the links, the deep links, Back and Up on the page of a link, the tests | none |
+| `:app` | the alias of `MainActivity` that takes the links, the deep links, Back and Up on the page of a link, the choice between the app and a custom tab, the tests | adds `:domain:web` |
 
-No edge and no library is added. Any other module or library: stop.
+No other edge and no library is added. Any other module or library: stop.
 
 ## Rules applied
 - Product and UI: `PROD-5`, `PREF-5`, `UI-8`, `UI-9`, `UI-12`, `UI-13`, `UI-14`. Owners: [overview](../../product/overview.md), [preferences](../../product/preferences.md), [UI principles](../../product/ui-principles.md).

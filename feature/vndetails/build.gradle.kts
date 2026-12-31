@@ -13,7 +13,6 @@ dependencies {
     implementation(projects.domain.designsystem)
     implementation(projects.domain.vndetails)
     implementation(projects.domain.vnformatting)
-    implementation(projects.domain.web)
     implementation(projects.data.vndetails)
     implementation(projects.data.vnlist)
     implementation(projects.data.session)
