@@ -39,6 +39,3 @@ Measured on 2026-12-31.
 - `compare_release.py` on the update of KSP from 2.3.15 to 2.3.16: the two APKs are identical, byte for byte. On a scratch build with `activity-compose` 1.13.1 in place of 1.13.0, it reports the three artifacts of `androidx.activity` that moved and 20 bytes more in `classes.dex`, and no change of the manifest, the rules or the classes.
 - `check_platforms.py` reads the two sources: platform 37.2 and JDK 25, which is postponed.
 - Not tested: the hosted app itself, and the updates of the GitHub Actions, which need a token that the dry run did not have.
-
-## Open points
-- Those of [dependency updates](../process/dependency-updates.md#open-points).
