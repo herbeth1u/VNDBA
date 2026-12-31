@@ -1,7 +1,7 @@
 # ADR 0040: Renovate proposes the updates, and an agent verifies each one before the merge
 
 Purpose: record how the versions of the project are kept up to date, and why no update is merged automatically.
-Status: Proposed
+Status: Accepted
 Date: 2026-12-31
 
 ## Context
@@ -15,7 +15,7 @@ Date: 2026-12-31
 - A weekly workflow follows the Android platform and the LTS versions of the JDK (`UPD-2`). It fails when a version is new, so it needs no permission to write.
 - An agent finishes and verifies each pull request with the skill `update-dependencies` and the document [dependency updates](../process/dependency-updates.md) (`UPD-3` to `UPD-10`).
 - `check_catalog.py`, in the required job `checks`, keeps the pull request of Renovate red until the URL and the documents are updated.
-- `compare_release.py` compares the release build with the one of the base commit: manifest, R8 rules, classes kept and renamed, libraries, files of the APK (`UPD-6`).
+- `compare_release.py` compares the release build with the one of the base commit: manifest, R8 rules, classes kept and renamed, libraries, files of the APK (`UPD-6`). It runs locally only, never in CI (owner, 2026-12-31): it would double the build time of `release-build`.
 
 ## Alternatives considered
 | Alternative | Why it was not retained |

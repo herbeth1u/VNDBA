@@ -13,7 +13,7 @@ It covers every version: libraries, plugins, test tools, Gradle, the JDK, `compi
 | UPD-3 | A version, the URL of its release notes (`DEPS-10`) and the documents change in the same pull request. `check_catalog.py` runs in the job `checks`, so a pull request of Renovate that nobody has finished stays red. | Decided |
 | UPD-4 | One pull request holds one update, or one family that must move together. An update never comes with a feature or a refactoring. | Decided |
 | UPD-5 | The agent reads the release notes of every version between the old one and the new one, not only of the last one, and compares each change with the code of the project. | Decided |
-| UPD-6 | The release build is compared with a build of the base commit by `compare_release.py`, and every difference is explained in the pull request. | Decided |
+| UPD-6 | The release build is compared with a build of the base commit by `compare_release.py`, and every difference is explained in the pull request. The comparison runs locally only, never in CI. | Decided |
 | UPD-7 | The checks are those of the risk level of the update ([Risk levels](#risk-levels)). When in doubt, the higher level applies. | Decided |
 | UPD-8 | A pull request is ready only when every line of its report is verified. A check that was not run, a difference that is not explained or a risk without a test is an open point: it is written as such, and the pull request is not ready. Never write that an update is safe without its evidence. | Decided |
 | UPD-9 | An update never weakens a guard to pass: no new Detekt or Konsist exception, no broad `-keep` or `-dontwarn`, no deleted, ignored or loosened test, no forced version. If one seems necessary, stop and ask the owner. | Decided |
@@ -218,4 +218,3 @@ No list of checks removes every risk. No physical phone is available for these t
 
 ## Open points
 - Whether `distributionSha256Sum` is added to the Gradle wrapper.
-- Whether the comparison of the release builds runs in CI. It would double the build time of `release-build`.

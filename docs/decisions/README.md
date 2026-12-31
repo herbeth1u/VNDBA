@@ -73,4 +73,4 @@ The date of an ADR is the day it was recorded in the repository.
 | [0037](0037-shared-glass-for-floating-elements.md) | Floating elements over content share one glass, drawn by a shader from API 33 | Accepted. Amends 0033. Amended 2026-12-30 (the shader) | 2026-12-29 |
 | [0038](0038-typed-vndb-values-and-one-formatting-module.md) | The values of VNDB are typed in the data layer, and one module turns them into texts | Accepted. Completes 0029 | 2026-12-30 |
 | [0039](0039-formatted-descriptions-and-vndb-links.md) | A description is formatted as on VNDB, and a link to a page of VNDB opens in the app | Accepted. Amends 0036 | 2026-12-31 |
-| [0040](0040-automated-dependency-updates.md) | Renovate proposes the updates, and an agent verifies each one before the merge | Proposed | 2026-12-31 |
+| [0040](0040-automated-dependency-updates.md) | Renovate proposes the updates, and an agent verifies each one before the merge | Accepted | 2026-12-31 |
