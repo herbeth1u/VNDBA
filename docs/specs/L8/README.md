@@ -99,7 +99,8 @@ The other points that `docs/process/lots.md` asked to specify: the cache budget 
 Stop and ask the owner if: a module or a library outside the table above is needed; the scanner of the release APK reports the provider; a rule of `AGENTS.md` blocks a step; an image and the text differ on something that the text does not decide; a gesture cannot be reproduced with the text; the glass needs a third look for an API level; M1 is above its threshold.
 
 ## Open points
-- Deferred to L9: what do the five other tabs show, and how is the description formatted? Until then: "Not available yet", and the plain text of [behaviour](behaviour.md#the-plain-description).
+- Deferred to L9: what do the five other tabs show? Until then: "Not available yet".
+- Deferred to LP: how is the description formatted? Until then: the plain text of [behaviour](behaviour.md#the-plain-description).
 - Deferred to L10: how are the controls of the panel edited, how is a vote removed, and what do the minus and plus buttons do without a vote and at the bounds? The rules already decided for "Exact vote" are in [the panel](behaviour.md#the-panel-edit-your-lists). Until then: every control is inactive, and `ChoiceChip` has `onClick = null`.
 - Deferred to L16: do the tones of the votes need a contrast of 4.5, and how does TalkBack read the whole page? Until then: at least 3.8 on their tile, and the descriptions of [behaviour](behaviour.md#behaviour).
 - Deferred to L16: does the glass need a contrast of 4.5 on every image? Until then: the tints of [the glass](behaviour.md#the-glass), whose worst cases are in H13 of [references](references.md#hypotheses), the lowest being 2.59 for the selected tab on a black image in light.
