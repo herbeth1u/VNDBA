@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<journey name="Deep links">
+    <description>
+        Checks the links to visual novels: the system page that allows them, a link from another app, a link of a
+        description, a spoiler, and the addresses that stay in the browser (lot LP, criterion 7).
+        Before the journey: a device with API 31 or more and a real network. The Welcome screen has already been
+        answered, and vndb.org is not allowed yet for the app. No session is needed: never type a token.
+        In the commands, replace &lt;emulator&gt; with the serial of the emulator.
+    </description>
+    <actions xml:space="preserve">
+        <action>Tap the "Settings" destination, then the row "Preferences". Scroll to the section "Links" and tap its only row</action>
+        <action>Verify that the system page of the app about the links opens. Tap "Add link", choose "vndb.org" and confirm</action>
+        <action>Press Back until the app is shown, then verify that Preferences shows the section "Links"</action>
+        <action>Go to the launcher, start the settings of Android, then run "adb -s &lt;emulator&gt; shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://vndb.org/v8832"</action>
+        <action>Verify that the app shows the page of this visual novel, and that its description shows links</action>
+        <action>Tap a link of the description that names another visual novel. Verify that its page opens in the app. Press Back and verify that the first page is shown. Press Back again and verify that the settings of Android are shown</action>
+        <action>Run "adb -s &lt;emulator&gt; shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://vndb.org/v20431". Tap "Show more", then "Show spoiler", and verify that the passage is on a neutral background. Tap "Hide spoiler" and verify that the passage is gone. Tap the button "Navigate back" of the top bar and verify that My VN list is shown</action>
+        <action>Run the same command with https://vndb.org/v17/chars, then with https://vndb.org/c17. Verify each time that the browser opens, and not the app</action>
+    </actions>
+</journey>
