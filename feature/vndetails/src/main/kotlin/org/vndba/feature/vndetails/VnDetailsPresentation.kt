@@ -159,7 +159,7 @@ private fun descriptionText(parts: List<DescriptionPart>): UiText? {
         parts.map { part ->
             when (part) {
                 is DescriptionPart.Text -> UiText.Plain(part.text)
-                DescriptionPart.Spoiler -> UiText.Resource(R.string.vndetails_spoiler)
+                is DescriptionPart.Spoiler -> UiText.Resource(R.string.vndetails_spoiler)
             }
         }
     return if (texts.size > 1) UiText.Joined(texts.toImmutableList()) else texts.firstOrNull()

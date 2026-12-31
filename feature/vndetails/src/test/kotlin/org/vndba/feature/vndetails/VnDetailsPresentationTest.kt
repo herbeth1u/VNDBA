@@ -164,13 +164,14 @@ class VnDetailsPresentationTest {
     fun theDescription() {
         fun shown(vararg parts: DescriptionPart) = summaryUi(detailsOf(), description = parts.toList()).description
 
+        val secret = DescriptionPart.Spoiler(listOf(DescriptionPart.Text("secret")))
         val spoiler = text(R.string.vndetails_spoiler)
         assertNull(shown())
         assertEquals(UiText.Plain("a"), shown(DescriptionPart.Text("a")))
-        assertEquals(spoiler, shown(DescriptionPart.Spoiler))
+        assertEquals(spoiler, shown(secret))
         assertEquals(
             UiText.Joined(persistentListOf(UiText.Plain("a "), spoiler, UiText.Plain(" z"))),
-            shown(DescriptionPart.Text("a "), DescriptionPart.Spoiler, DescriptionPart.Text(" z")),
+            shown(DescriptionPart.Text("a "), secret, DescriptionPart.Text(" z")),
         )
     }
 

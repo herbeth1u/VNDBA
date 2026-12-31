@@ -482,7 +482,8 @@ class VnDetailsViewModelTest : KoinTest {
             database.value = Copy(details.copy(summary = summary))
             val viewModel = collectedViewModel()
 
-            val parts = persistentListOf(UiText.Plain("a "), UiText.Resource(R.string.vndetails_spoiler))
+            val spoiler = UiText.Resource(R.string.vndetails_spoiler)
+            val parts = persistentListOf(UiText.Plain("a"), UiText.Plain(" "), spoiler)
             val shown = viewModel.uiState.value.summary
             assertEquals(UiText.Joined(parts), shown?.description)
         }
