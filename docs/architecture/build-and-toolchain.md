@@ -19,6 +19,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | BUILD-11 | One universal APK, no ABI splits. | Decided |
 | BUILD-12 | `gradle.properties` carries the performance and AndroidX settings listed below. | Measured |
 | BUILD-13 | Dependencies between modules are declared with typesafe project accessors (`implementation(projects.data.vnlist)`), never with `project(":data:vnlist")`, whenever the accessor exists. The feature preview `TYPESAFE_PROJECT_ACCESSORS` is enabled in `settings.gradle.kts`. | Decided |
+| BUILD-14 | `gradle-wrapper.properties` has `distributionSha256Sum`, the checksum that Gradle publishes for the distribution (`<distributionUrl>.sha256`). It changes with the version, and the wrapper refuses a download that does not match. | Decided (owner, 2026-12-31); Measured |
 
 ## Versions
 Starting versions, stable only, resolved from Maven metadata on 2026-12-13 (KSP: 2026-12-31). The full table is in [dependencies](dependencies.md).
