@@ -9,18 +9,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.vndba.core.ui.image.ShareImageEffect
 import org.vndba.core.ui.image.openImage
-import org.vndba.domain.web.openCustomTab
 
-/**
- * Gets the ViewModel of [key] from Koin, collects the state and passes it down (`ARCH-STATE-9`). A link that
- * [onOpenPage] does not open in the app opens in a custom tab (`ARCH-NAV-15`, `SEC-12`).
- */
+/** Gets the ViewModel of [key] from Koin, collects the state and passes it down (`ARCH-STATE-9`). */
 @Composable
 fun VnDetailsRoute(
     key: VnDetailsKey,
     onBack: () -> Unit,
     onOpenLogin: () -> Unit,
-    onOpenPage: (String) -> Boolean,
+    onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<VnDetailsViewModel> { parametersOf(key) }
@@ -31,7 +27,7 @@ fun VnDetailsRoute(
         uiState = uiState,
         onBack = onBack,
         onOpenLogin = onOpenLogin,
-        onOpenLink = { if (!onOpenPage(it)) context.openCustomTab(it) },
+        onOpenLink = onOpenLink,
         onRefresh = viewModel::onRefresh,
         onSaveImage = viewModel::onSaveImage,
         onOpenSavedImage = { if (!context.openImage(it, JPEG)) viewModel.onOpenImageFailed() },

@@ -56,6 +56,7 @@ dependencies {
     implementation(projects.domain.designsystem)
     implementation(projects.domain.vnlist)
     implementation(projects.domain.telemetry)
+    implementation(projects.domain.web)
     implementation(projects.data.vnlist)
     // The startup reaction of `AppViewModel` reads the session (ARCH-STATE-17).
     implementation(projects.data.session)
