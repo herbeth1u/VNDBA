@@ -1,6 +1,6 @@
 # Lot LP - Behaviour
 Purpose: state what the lot does, with every value, order and bound the implementation needs.
-Status: draft, last reviewed 2026-12-30
+Status: draft, last reviewed 2026-12-31
 
 ## Behaviour
 ### The description in Summary
@@ -55,19 +55,17 @@ The background of a shown passage covers each of its lines from the first to the
 3. For any other address, `Context.openCustomTab` opens it, as for the links of "External links". Those links use the same callback, so an external link to a page of a visual novel on `vndb.org` also opens in the app.
 
 ### A link from outside
-Android can offer the app for the address of a visual novel on `vndb.org`:
-- Up to Android 11 (API 30), Android shows its chooser between the browser and the app.
-- From Android 12 (API 31), the browser opens, until the user allows `vndb.org` in the system page about the links of the app. The project does not own `vndb.org`, so the link cannot be verified: no `android:autoVerify`.
+Android can offer the app for the address of a visual novel, and for no other address:
+- Up to Android 11 (API 30), the app is never offered (Q11). `pathAdvancedPattern` exists from API 31 only. Before, Android ignores it, and the filter would claim every page of `vndb.org`.
+- From Android 12 (API 31), the browser opens, until the user allows `vndb.org` in the system page about the links of the app. `www.vndb.org` is a second entry of this page. The project does not own `vndb.org`, so the link cannot be verified: no `android:autoVerify`.
 
-`LinkActivity` receives the link and shows nothing. Its declaration in `app/src/main/AndroidManifest.xml`, after `MainActivity`:
+`MainActivity` receives the link, with the default launch mode (Q10). An alias carries the filter, because a filter cannot be switched off for a version of Android, and an alias can. In `app/src/main/AndroidManifest.xml`, after `MainActivity`:
 ```xml
-<activity
-  android:name=".LinkActivity"
-  android:excludeFromRecents="true"
+<activity-alias
+  android:name=".VndbLinks"
+  android:enabled="@bool/vndb_links_enabled"
   android:exported="true"
-  android:noHistory="true"
-  android:taskAffinity=""
-  android:theme="@android:style/Theme.NoDisplay">
+  android:targetActivity=".MainActivity">
   <intent-filter>
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
@@ -75,26 +73,24 @@ Android can offer the app for the address of a visual novel on `vndb.org`:
     <data android:scheme="https" />
     <data android:scheme="http" />
     <data android:host="vndb.org" />
-    <data android:pathPattern="/v1.*" />
-    <data android:pathPattern="/v2.*" />
-    <data android:pathPattern="/v3.*" />
-    <data android:pathPattern="/v4.*" />
-    <data android:pathPattern="/v5.*" />
-    <data android:pathPattern="/v6.*" />
-    <data android:pathPattern="/v7.*" />
-    <data android:pathPattern="/v8.*" />
-    <data android:pathPattern="/v9.*" />
+    <data android:host="www.vndb.org" />
+    <data android:pathAdvancedPattern="/v[1-9][0-9]{0,6}" />
+    <data android:pathAdvancedPattern="/v[1-9][0-9]{0,6}/" />
   </intent-filter>
-</activity>
+</activity-alias>
 ```
-A comment above the nine lines says why they are nine: `pathAdvancedPattern` is ignored on API 26, and the filter would then claim every page of `vndb.org` ([references](references.md#prototypes-and-measurements)).
+- `vndb_links_enabled` is `false` in `app/src/main/res/values/links.xml` and `true` in `app/src/main/res/values-v31/links.xml`. A comment in the first one says why.
+- An id of VNDB has at most 7 digits: that is the rule of its own addresses ([sources](references.md#sources)). So every address that the filter claims has a page in the app.
+- `www.vndb.org` is a redirection to `vndb.org` with the same path, for `http` and `https`.
 
 What the user sees:
-- The app was closed: it starts on My VN list, then the page is stacked on it. Back goes to My VN list, and Back again leaves the app.
-- The app was open, in front or behind: the page is stacked on the current screen of the current destination. When this page is already on top, nothing is added.
+- The page opens over My VN list, which is the start of its stack. With two panes, the list and the page are side by side.
+- Back on this page returns to the app that held the link. The pages opened from it are left one by one before.
+- The button of the top bar of this page goes up to My VN list, with one pane and with two. The former screens of the app are closed, and Back then leaves the app.
+- When the app was already running, what happens to its screens depends on the app that holds the link. Chrome asks Android to close them, and the page takes their place. With an app that asks only for a new task, they stay as they were: Back on the page does not show them, and the icon of the launcher does.
 - The Welcome screen has no answer yet: the link waits, and its page opens after the answer.
-- After the last Back, Android returns to the app that held the link.
-- The icon of the launcher, and the list of recent apps, bring the app back as it was. They never open the link again.
+- After a rotation, or the end of the process, the app shows the screen it had. The link is not opened a second time.
+- The icon of the launcher, while the page of a link is open, opens My VN list over it, and Back returns to the page. That is what Android does with the default launch mode.
 
 ### The row of the links
 A new section "Links" of Preferences, between "My VN list" and "Privacy", with one `LinkPreference`, whose title is `preferences_vndb_links` and whose description is `preferences_vndb_links_description` ([texts](contracts.md#6-the-row-of-preferences-featurepreferences)). It is shown only when `appLinkSettingsAvailable` is true (API 31 or more): before, the system has no such page. A tap opens the system page about the links of the app. When the user comes back, the row is the same: it shows no state.
@@ -111,14 +107,13 @@ Glass (`UI-13`, `SPEC-20`): not applicable, no element of this lot floats over c
 | `SITE` | `https://vndb.org` | address | what a relative link and a bare id start with | constant in `PieceReader.kt` |
 | `MAX_BREAKS` | 2 | line breaks | the longest run of line breaks outside code | constant in `Parts.kt` |
 | `DESCRIPTION_LINES` | 6 | lines | the fold of the description, unchanged | constant in `VnDetailsSummary.kt` |
-| `EXTRA_LINK` | `org.vndba.app.LINK` | name | the extra that carries the link to `MainActivity` | constant in `LinkActivity.kt` |
+| `vndb_links_enabled` | `false`, and `true` from API 31 | boolean | the app can be offered for the links of VNDB | resource in `links.xml` of `:app` |
 | the sizes and the alphas of [the formatted text](#the-formatted-text) | as written there | dp, sp, alpha | the look of the spoilers | private constants in `FormattedText.kt` |
 
 None is a remote key (`SPEC-16`):
 - `SITE` and the grammar follow the code of VNDB. A change there needs new code and new tests, not a value.
 - `MAX_BREAKS`, `DESCRIPTION_LINES`, the sizes and the alphas are design choices of the owner, with no reason to change between two versions.
-- `EXTRA_LINK` is a name inside the app.
-- The paths of the intent filter are in the manifest, which Android reads at the installation: no remote value can change them.
+- `vndb_links_enabled` and the paths of the intent filter belong to the manifest, which Android reads itself: no remote value can change them.
 
 ## States
 | State | Behaviour |
@@ -251,55 +246,103 @@ private val areSpoilersShown: Flow<Boolean> =
 
 ### Opening a link of the app
 ```kotlin
-private val PAGE = Regex("(?i:https?://vndb\\.org)/([^/?#.]+)(?:[/?#.].*)?")
+private val PAGE = Regex("(?i:https?://(?:www\\.)?vndb\\.org)/([^/?#]+)/?(?:[?#].*)?")
 
 internal fun deepLinkKey(link: String): NavKey? {
     val page = PAGE.matchEntire(link)?.groupValues?.get(1) ?: return null
     return VnId.parse(page)?.let(::VnDetailsKey)
 }
 ```
-`AppNavigator.openLink` returns false when `deepLinkKey` returns null, else it calls `navigateOnce(key)` and returns true.
+`AppNavigator.openLink` returns false when `deepLinkKey` returns null, else it calls `navigateOnce(key)` and returns true. It serves the links from inside the app, on every version of Android.
 
 | Address | Result |
 |---|---|
-| `https://vndb.org/v17`, `http://vndb.org/v17`, `HTTPS://VNDB.ORG/v17` | the page of v17 |
-| `https://vndb.org/v17/chars`, `https://vndb.org/v17/`, `https://vndb.org/v17.3`, `https://vndb.org/v17?view=1#top` | the page of v17: a page below a visual novel opens the visual novel |
+| `https://vndb.org/v17`, `http://vndb.org/v17`, `HTTPS://VNDB.ORG/v17`, `https://www.vndb.org/v17`, `http://www.vndb.org/v17` | the page of v17 |
+| `https://vndb.org/v17/`, `https://vndb.org/v17?view=1#top`, `https://vndb.org/v17#staff` | the page of v17, on Summary |
+| `https://vndb.org/v17/chars`, `https://vndb.org/v17/tags`, `https://vndb.org/v17.3`, `https://vndb.org/v17//` | null |
 | `https://vndb.org/c17`, `https://vndb.org/v`, `https://vndb.org/v0`, `https://vndb.org/v017`, `https://vndb.org/V17`, `https://vndb.org/` | null |
 | `https://vndb.org/v99999999999` (over `Int.MAX_VALUE`) | null |
-| `https://www.vndb.org/v17`, `https://vndb.org.example/v17`, `ftp://vndb.org/v17`, `/v17` | null |
+| `https://beta.vndb.org/v17`, `https://vndb.org.example/v17`, `ftp://vndb.org/v17`, `/v17` | null |
 
-- Deferred to L9: which pages of characters, releases and staff open in the app? Until then: `deepLinkKey` returns null for them, their links open in a custom tab, and the intent filter does not claim them.
+- Deferred to L9: which tabs of a visual novel, and which pages of characters, releases and staff, open in the app? Until then: `deepLinkKey` returns null for them, their links open in a custom tab, and the intent filter does not claim them.
+- Deferred to L11: does the address of a search on VNDB open Search? Until then: `deepLinkKey` returns null for it, its link opens in a custom tab, and the intent filter does not claim it.
 
-### Passing a link from outside to the app
-1. `LinkActivity.onCreate` calls `startActivity` with the intent below, then `finish()`.
+### Back and Up on the page of a link
+1. `AppShell` reads the link in the intent of its Activity. It exists only on `AppScreen.Main`, so the link waits on the Welcome screen.
 ```kotlin
-private fun openLinkIntent(context: Context, link: String?): Intent =
-    Intent(Intent.ACTION_MAIN)
-        .addCategory(Intent.CATEGORY_LAUNCHER)
-        .setClass(context, MainActivity::class.java)
-        .putExtra(EXTRA_LINK, link)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+val activity = LocalActivity.current
+val linkKey = remember { activity?.intent?.dataString?.let(::deepLinkKey) }
+val state = rememberNavigationState(linkKey)
 ```
-   `link` is `intent.dataString`. The action and the category are those of the icon, so that the icon brings back the same task.
-2. `Intent.vndbLink` is null when the intent has `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`, else the extra `EXTRA_LINK`.
-3. `MainActivity.onCreate`, after `super.onCreate`: `if (savedInstanceState == null) intent.vndbLink?.let(viewModel::onLink)`.
-4. `MainActivity.onNewIntent`, after its `super`: `intent.vndbLink?.let(viewModel::onLink)`. `launchMode` does not change.
-5. `AppViewModel` keeps the link in a private `MutableStateFlow<String?>(null)`, the fourth source of the `combine` of `uiState`. `onLink` sets it, in the place of a link that still waits, and `onLinkOpened` sets null (`ARCH-STATE-5`, `ARCH-STATE-8`).
-6. `AppRoute` passes `uiState.link` and `viewModel::onLinkOpened` to `AppShell`, which exists only on `AppScreen.Main`. So the link waits on the Welcome screen.
-7. `AppShell`, after it creates the navigator:
+2. `rememberNavigationState` starts the stack of My VN list with `rememberNavBackStack(StartKey, linkKey)` when `linkKey` is not null. The stacks are saved, so a recreated Activity restores them and does not open the link again. `isFromLink` is `rememberSaveable { linkKey != null }`.
+3. `NavigationState` knows when the page of the link is on top. The details are stacked (`ARCH-NAV-5`), so the size of the stack is enough:
 ```kotlin
-LaunchedEffect(link) {
-    if (link != null) {
-        navigator.openLink(link)
-        onLinkOpened()
-    }
+val atLink: Boolean
+    get() = isFromLink && topLevelKey == startKey && backStacks.getValue(startKey).size == 2
+```
+4. In `AppShell`, the button of the page is `onBack = { if (state.atLink) activity?.openStart() else navigator.goBack() }`. After the `BackHandler` of `atBase` (`ARCH-NAV-6`) comes a second one: `BackHandler(enabled = state.atLink) { activity?.leaveLink() }`.
+5. The two functions of `LinkTask.kt`:
+```kotlin
+internal fun Activity.leaveLink() {
+    val isInItsOwnTask = intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0
+    if (isInItsOwnTask && !isTaskRoot) moveTaskToBack(true)
+    finish()
+}
+
+internal fun Activity.openStart() {
+    startActivity(
+        Intent(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_LAUNCHER)
+            .setClass(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+    )
+    finish()
 }
 ```
-This is the only coroutine that the lot starts (`SPEC-17`). Its scope is the composition of `AppShell`, on the main thread, without another context. Its body never suspends and calls only the navigator and the ViewModel, so it has no failure to report.
+   `moveTaskToBack` is for the page that lies over the former screens of the app: without it, Back would show them, and not the app that held the link. The action and the category of `openStart` are those of the icon, so that the icon brings back the same task.
 
-The link is not written to the saved state: when the process ends before the page opens, the link is lost and the app opens as usual. Risk accepted, the user taps the link again.
+The lot starts no coroutine (`SPEC-17`).
 
-`MainActivity` is exported for the launcher, so another app can send any text in `EXTRA_LINK`. The text only goes through `deepLinkKey`, which gives a page or null: it is never opened, logged or shown.
+`MainActivity` is exported, so another app can send any address to it. The address only goes through `deepLinkKey`, which gives a page or null: it is never opened, logged or shown. With null, the app starts as usual.
+
+### The addresses of VNDB
+Every address that the code of VNDB serves ([sources](references.md#sources), read on 2026-12-31), with what the app does of it. `<id>` is a number. Step 1 copies this section to `docs/product/vndb-links.md`, which each lot then keeps up to date. An address goes to the intent filter only in the pull request that opens it in the app (Q11).
+
+**This lot.** `/v<id>` and `/v<id>/`, with any query and any fragment. The fragment (`#main`, `#staff`, `#stats`, `#screenshots`) is ignored until lot L9.
+
+**Lot L9**, each one with its tab:
+
+| Address | In the app |
+|---|---|
+| `/v<id>/chars`, `/v<id>/chars#chars` | the tab Characters |
+| `/v<id>/tags` | the tab Tags |
+| `/v<id>/releases` | the tab Releases |
+| `/v<id>/staff`, which VNDB redirects to `/v<id>#staff` | the tab Staff |
+| `/v<id>#staff`, `/v<id>/scr` and `/v<id>#screenshots`, `/v<id>/rg` (relations), `/v<id>/cv` (covers) | a question of the lot: a tab, the gallery, or the browser |
+| `/c<id>`, `/r<id>`, `/s<id>` | a question of the lot: which ones have a page in the app |
+
+**Lot L11**, a question of the lot: the search of visual novels `/v?q=<text>&f=<filters>`, and the lists `/v`, `/v/all` and `/v/<letter>`.
+
+**Without a lot, possible with the API.** Step 1 adds them to the roadmap as candidates:
+
+| Address | Content | API |
+|---|---|---|
+| `/v<id>/quotes`, `/v/quotes` | the quotes of a visual novel, and all of them | `POST /quote`, which answers with the quotes of v17 (measured) |
+| `/p<id>`, `/p<id>/vn`, `/p<id>/rel`, `/p<id>/rg` | a producer, its visual novels, its releases, its relations | `POST /producer` |
+| `/g<id>` | a tag and its visual novels | `POST /tag` |
+| `/i<id>` | a trait and its characters | `POST /trait` |
+| `/u<id>/ulist`, with `/u<id>/votes`, `/u<id>/list` and `/u<id>/wish`, which redirect to it | the list of a user: My VN list when it is the user of the app | `POST /ulist` |
+
+**Never in the app**, because the API does not give them or because they are tasks of the site:
+
+| Group | Addresses |
+|---|---|
+| Below a visual novel | `/v<id>/reviews`, `/v<id>/minireviews`, `/v<id>/fullreviews`, `/v<id>/votes`, `/v<id>/stats`, `/v<id>/lengthvotes`, `/v<id>/lengthvote`, `/v<id>/rgi`, `/v<id>/tagmod`, `/v<id>/addreview`, `/v<id>/addquote`, `/v<id>/addchar`, `/v<id>/add` |
+| History and edition of an entry | `/<letter><id>.<revision>`, `/<letter><id>/hist`, `/<letter><id>/edit`, `/<letter><id>/copy`, `/v/add` and the same page of the other types |
+| Lists of the site | `/c`, `/r`, `/p`, `/s`, `/g`, `/i`, `/w`, `/v/rand`, `/r/engines`, `/r/drm`, `/g/links`, `/g/list`, `/i/list` |
+| Users, reviews, discussions, documents | `/u<id>` and its pages other than the list, `/u/<page>`, `/w<id>`, `/t`, `/t<id>`, `/t/<board>`, `/t/search`, `/d<id>` |
+| Images | `/cv<id>`, `/ch<id>`, `/sf<id>`, `/img/<page>` |
+| Site and tools | `/`, `/changes`, `/faq`, `/notes`, `/report/<page>`, `/feeds/<name>`, `/lockdown`, `/opensearch.xml`, `/api/<path>`, `/js/<path>`, the internal calls `/el<name>` |
 
 ### Opening the system page of the links
 ```
