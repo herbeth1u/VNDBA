@@ -2,6 +2,7 @@ package org.vndba.feature.vndetails
 
 import androidx.annotation.StringRes
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,7 +18,11 @@ import org.vndba.data.vndetails.model.Screenshot
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnSummary
 import org.vndba.domain.descriptionparser.DescriptionPart
+import org.vndba.domain.descriptionparser.DescriptionStyle
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.text.TextPassageUi
+import org.vndba.domain.designsystem.text.TextRunUi
+import org.vndba.domain.designsystem.text.TextStyleUi
 import org.vndba.domain.designsystem.vote.VoteTone
 import org.vndba.domain.vnformatting.nameText
 import org.vndba.domain.vnformatting.yearText
@@ -159,20 +164,54 @@ class VnDetailsPresentationTest {
         }
     }
 
-    /** `L8-I5`. */
+    /** `ARCH-STATE-24`: the page has its own types. */
     @Test
     fun theDescription() {
-        fun shown(vararg parts: DescriptionPart) = summaryUi(detailsOf(), description = parts.toList()).description
+        fun shown(vararg parts: DescriptionPart) = summaryUi(detailsOf(), description = parts.toList()).description?.passages
 
-        val secret = DescriptionPart.Spoiler(listOf(DescriptionPart.Text("secret")))
-        val spoiler = text(R.string.vndetails_spoiler)
+        fun part(
+            text: String,
+            vararg styles: DescriptionStyle,
+        ) = DescriptionPart.Text(text, styles.toSet())
+
+        fun passage(vararg runs: TextRunUi) = TextPassageUi(persistentListOf(*runs))
+
+        fun spoiler(vararg runs: TextRunUi) = TextPassageUi(persistentListOf(*runs), isSpoiler = true)
+
         assertNull(shown())
-        assertEquals(UiText.Plain("a"), shown(DescriptionPart.Text("a")))
-        assertEquals(spoiler, shown(secret))
+        assertEquals(listOf(passage(TextRunUi("a"))), shown(part("a")))
         assertEquals(
-            UiText.Joined(persistentListOf(UiText.Plain("a "), spoiler, UiText.Plain(" z"))),
-            shown(DescriptionPart.Text("a "), secret, DescriptionPart.Text(" z")),
+            listOf(
+                passage(TextRunUi("a", persistentSetOf(TextStyleUi.Bold)), TextRunUi(" b ")),
+                spoiler(TextRunUi("c"), TextRunUi("d", persistentSetOf(TextStyleUi.Italic))),
+                spoiler(TextRunUi("e")),
+                passage(TextRunUi(" z")),
+            ),
+            shown(
+                part("a", DescriptionStyle.Bold),
+                part(" b "),
+                DescriptionPart.Spoiler(listOf(part("c"), part("d", DescriptionStyle.Italic))),
+                DescriptionPart.Spoiler(listOf(part("e"))),
+                part(" z"),
+            ),
         )
+
+        val styles =
+            mapOf(
+                DescriptionStyle.Bold to TextStyleUi.Bold,
+                DescriptionStyle.Italic to TextStyleUi.Italic,
+                DescriptionStyle.Underline to TextStyleUi.Underline,
+                DescriptionStyle.Strikethrough to TextStyleUi.Strikethrough,
+                DescriptionStyle.Quote to TextStyleUi.Quote,
+                DescriptionStyle.Code to TextStyleUi.Code,
+            )
+        assertEquals(DescriptionStyle.entries.toSet(), styles.keys)
+        for ((style, expected) in styles) {
+            assertEquals(listOf(passage(TextRunUi("a", persistentSetOf(expected)))), shown(part("a", style)))
+        }
+
+        val link = "https://vndb.org/v17"
+        assertEquals(listOf(passage(TextRunUi("a", link = link))), shown(DescriptionPart.Text("a", link = link)))
     }
 
     @Test

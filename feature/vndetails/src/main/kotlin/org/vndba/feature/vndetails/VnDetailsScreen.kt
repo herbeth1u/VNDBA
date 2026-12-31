@@ -71,6 +71,9 @@ import org.vndba.domain.designsystem.state.EmptyState
 import org.vndba.domain.designsystem.state.ErrorState
 import org.vndba.domain.designsystem.state.OfflineState
 import org.vndba.domain.designsystem.state.StateAction
+import org.vndba.domain.designsystem.text.FormattedTextUi
+import org.vndba.domain.designsystem.text.TextPassageUi
+import org.vndba.domain.designsystem.text.TextRunUi
 import org.vndba.domain.designsystem.theme.VndbaTheme
 import org.vndba.domain.designsystem.vote.VoteTone
 import kotlin.math.roundToInt
@@ -316,7 +319,9 @@ private fun TabPage(
         }
 
         summary != null -> {
-            TextPage(scroll, sizes) { SummaryContent(summary, uiState.failure, onRefresh, onOpenLink, it) }
+            TextPage(scroll, sizes) {
+                SummaryContent(summary, uiState.areSpoilersShown, uiState.failure, onRefresh, onOpenLink, it)
+            }
         }
 
         else -> {
@@ -452,6 +457,9 @@ private fun previewLanguage(
     flag: String,
 ) = LanguageUi(UiText.Plain(name), flag)
 
+private fun previewText(text: String) =
+    FormattedTextUi(persistentListOf(TextPassageUi(persistentListOf(TextRunUi(text)))))
+
 private const val PREVIEW_VOTES = 11_748
 
 private val previewSummary =
@@ -476,7 +484,7 @@ private val previewSummary =
                 ),
             ),
         description =
-            UiText.Plain(
+            previewText(
                 "Just 200 meters from the school gate, I find myself standing still, sighing as I gaze up at the " +
                     "sky.\n\nBeyond lies the school gate, and I can't help but wonder who in their right mind would " +
                     "choose to place it in such a location. The slope in front of it stretches out like an unending " +

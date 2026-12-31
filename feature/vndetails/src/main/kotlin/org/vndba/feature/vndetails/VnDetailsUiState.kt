@@ -7,6 +7,7 @@ import org.vndba.domain.designsystem.catalog.LanguageUi
 import org.vndba.domain.designsystem.catalog.PlatformUi
 import org.vndba.domain.designsystem.message.MessageUiState
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.text.FormattedTextUi
 import org.vndba.domain.designsystem.vote.VoteTone
 import org.vndba.domain.designsystem.vote.VoteUi
 
@@ -25,6 +26,8 @@ data class VnDetailsUiState(
     val images: ImmutableList<VnDetailsImageUi> = persistentListOf(),
     /** Not null exactly when [status] is `Content`. */
     val summary: VnDetailsSummaryUi? = null,
+    /** How the spoilers of the texts start. The user can show or hide each one. */
+    val areSpoilersShown: Boolean = false,
     /** Null until the session and the list are read. */
     val panel: EntryPanelUi? = null,
     val message: VnDetailsMessageUiState? = null,
@@ -54,7 +57,7 @@ data class VnDetailsSummaryUi(
     val developers: UiText?,
     /** Four tiles: release date or development status, length, votes, popularity. */
     val tiles: ImmutableList<InfoTileUi>,
-    val description: UiText?,
+    val description: FormattedTextUi?,
     val platforms: ImmutableList<PlatformUi>,
     val languages: ImmutableList<LanguageUi>,
     val links: ImmutableList<LinkUi>,

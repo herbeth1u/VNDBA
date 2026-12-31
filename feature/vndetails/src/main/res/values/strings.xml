@@ -52,7 +52,6 @@
   <string name="vndetails_percent">%1$s%%</string>
   <string name="vndetails_percent_below">&lt;%1$s%%</string>
   <string name="vndetails_description">Description</string>
-  <string name="vndetails_spoiler">(spoiler)</string>
   <string name="vndetails_show_more">Show more</string>
   <string name="vndetails_show_less">Show less</string>
   <string name="vndetails_platforms">Platforms</string>

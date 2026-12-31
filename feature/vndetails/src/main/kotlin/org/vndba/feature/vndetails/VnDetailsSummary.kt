@@ -47,6 +47,8 @@ import org.vndba.domain.designsystem.icons.AppIcon
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.message.asString
 import org.vndba.domain.designsystem.state.StateAction
+import org.vndba.domain.designsystem.text.FormattedText
+import org.vndba.domain.designsystem.text.FormattedTextUi
 import org.vndba.domain.designsystem.vote.LevelBar
 import org.vndba.domain.designsystem.vote.TONE_TILE_ALPHA
 import org.vndba.domain.designsystem.vote.color
@@ -64,9 +66,11 @@ private val TileShape = RoundedCornerShape(12.dp)
 private val LinkShape = RoundedCornerShape(8.dp)
 
 /** The items of the Summary tab. An item without a value is left out. */
+@Suppress("LongParameterList") // The signature is the one of lot LP, "The description in Summary".
 @Composable
 internal fun SummaryContent(
     summary: VnDetailsSummaryUi,
+    areSpoilersShown: Boolean,
     failure: VnDetailsFailureUi?,
     onRefresh: () -> Unit,
     onOpenLink: (String) -> Unit,
@@ -76,7 +80,7 @@ internal fun SummaryContent(
         failure?.let { OutdatedBanner(it, onRefresh) }
         Titles(summary)
         InfoTiles(summary.tiles)
-        summary.description?.let { Description(it.asString()) }
+        summary.description?.let { Description(it, areSpoilersShown, onOpenLink) }
         if (summary.platforms.isNotEmpty()) {
             Section(R.string.vndetails_platforms) { summary.platforms.forEach { PlatformChip(it) } }
         }
@@ -208,19 +212,23 @@ private fun Section(
     }
 }
 
-/** At most six lines, and the whole text on request. */
+/** At most six lines, and the whole text on request. A spoiler that the user shows is never cut. */
 @Composable
-private fun Description(text: String) {
+private fun Description(
+    text: FormattedTextUi,
+    areSpoilersShown: Boolean,
+    onOpenLink: (String) -> Unit,
+) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     var isCut by remember(text) { mutableStateOf(false) }
     SectionTitle(R.string.vndetails_description)
-    Text(
+    FormattedText(
         text = text,
-        color = MaterialTheme.colorScheme.onSurface,
-        overflow = TextOverflow.Ellipsis,
+        areSpoilersShown = areSpoilersShown,
+        onOpenLink = onOpenLink,
         maxLines = if (isExpanded) Int.MAX_VALUE else DESCRIPTION_LINES,
+        onShowSpoiler = { isExpanded = true },
         onTextLayout = { if (!isExpanded) isCut = it.hasVisualOverflow },
-        style = MaterialTheme.typography.bodyMedium,
     )
     if (isCut || isExpanded) {
         TextButton(onClick = { isExpanded = !isExpanded }, contentPadding = PaddingValues(vertical = 8.dp)) {
