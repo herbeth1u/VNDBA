@@ -92,6 +92,7 @@ class DescriptionContractTest : KoinTest {
                 .newBuilder(URI.create(API + path))
                 .timeout(REQUEST_TIMEOUT)
                 .header("Content-Type", "application/json")
+                .header("User-Agent", "VNDBA-contract-test")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofString())

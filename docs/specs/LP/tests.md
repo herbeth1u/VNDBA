@@ -98,7 +98,7 @@ internal fun assertIsTidy(parts: List<DescriptionPart>)
 
 #### The real descriptions
 `DescriptionContractTest` runs with `./gradlew contractTest`, never with `test`: the name of the class is enough (`ContractTestConventionPlugin`). It needs no token.
-1. It sends four POST requests to `https://api.vndb.org/kana`, one after the other, with `java.net.http.HttpClient` of the JDK, `Content-Type: application/json`, a connect timeout of 10 seconds and a request timeout of 15 seconds, and no retry:
+1. It sends four POST requests to `https://api.vndb.org/kana`, one after the other, with `java.net.http.HttpClient` of the JDK, `Content-Type: application/json`, `User-Agent: VNDBA-contract-test`, a connect timeout of 10 seconds and a request timeout of 15 seconds, and no retry:
 
    | Path | Body |
    |---|---|
