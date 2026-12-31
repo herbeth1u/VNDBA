@@ -1,0 +1,7 @@
+{
+  "compileSdk": {},
+  "targetSdk": {},
+  "jdk": {
+    "25": "BUILD-5: JDK 21 only. Detekt 1.23.8 does not run on a JDK above 21 (QUAL-4)."
+  }
+}
