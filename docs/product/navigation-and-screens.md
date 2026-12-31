@@ -25,7 +25,7 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Advanced filters panel | Sort and filter the list | Yes (see below) | L7 |
 | VN details: header and carousel | Cover then screenshots, gallery entry point | Yes ([L8 specification](../specs/L8/behaviour.md#the-header)) | L8 |
 | Full-screen gallery | Zoom, pan, back, download, share | Yes ([L8 specification](../specs/L8/behaviour.md#the-gallery)) | L8 |
-| VN details: Summary tab | Titles, information tiles, description, platforms, languages, External links | Yes ([L8 specification](../specs/L8/behaviour.md#the-summary-tab)) | L8 |
+| VN details: Summary tab | Titles, information tiles, formatted description, platforms, languages, External links | Yes ([L8 specification](../specs/L8/behaviour.md#the-summary-tab), description: [LP specification](../specs/LP/behaviour.md#the-description-in-summary)) | L8 and LP |
 | VN details: Tags tab | Tags by category | Yes (see below) | L9 |
 | VN details: Relations tab | Related VNs (VN relations only) | Partly | L9 |
 | VN details: Characters tab | Characters of the VN | No | L9 |
@@ -38,7 +38,7 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Explore hub | Previews leading to Rankings, Statistics, Recommendations | No | L14 |
 | Recommendations | Suggestions from votes and tags | No (cut candidate) | L15 |
 | Settings hub | Entry to Preferences and VNDB account | Yes ([L6 specification](../specs/L6/behaviour.md)) | L4 and L6 |
-| Preferences | See [preferences](preferences.md). Its last section is "Privacy" | Yes ([L6 specification](../specs/L6/behaviour.md), section "Privacy": [LT specification](../specs/LT/behaviour.md#the-preferences-screen)) | L6, LT |
+| Preferences | See [preferences](preferences.md). Its last section is "Privacy". Before it, from API 31, a section "Links" | Yes ([L6 specification](../specs/L6/behaviour.md), section "Privacy": [LT specification](../specs/LT/behaviour.md#the-preferences-screen), section "Links": [LP specification](../specs/LP/behaviour.md#the-row-of-the-links)) | L6, LT and LP |
 | Login | Token entry, permissions, logout, warnings | Yes ([L4 specification](../specs/L4/behaviour.md)) | L4 |
 | Welcome | Shown while the telemetry consent is unknown: presents the app, explains the consent, Accept and Decline | Yes ([LT specification](../specs/LT/behaviour.md#the-welcome-screen)) | LT |
 | Empty, error, offline and loading states | Shared states of every screen | No | L1 |

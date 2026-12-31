@@ -19,6 +19,7 @@ Conventions used in all documents:
 | [product/ui-principles.md](product/ui-principles.md) | UI ideas to keep, flaws to avoid, edge-to-edge, adaptive and fast scroller rules |
 | [product/ui-reference/README.md](product/ui-reference/README.md) | The screenshots of the 3.x UI, described screen by screen and by lot, and what 5.0.0 does differently |
 | [product/preferences.md](product/preferences.md) | Preferences, remote-config keys, defaults, startup rule |
+| [product/vndb-links.md](product/vndb-links.md) | Which addresses of VNDB open in the app, and in which lot |
 | [product/glossary.md](product/glossary.md) | VNDB and project vocabulary |
 
 ## Architecture

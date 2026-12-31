@@ -17,7 +17,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | SEC-9 | The keystore, its passwords and its alias are never committed. They are GitHub secrets used by the release workflow. Pull requests never receive secrets. | Decided |
 | SEC-10 | Telemetry is opt-in, off by default, with data kept to a minimum. | Decided |
 | SEC-11 | Saving an image uses the system document picker (`CreateDocument`) and sharing uses a `FileProvider` with a `ACTION_SEND` intent. No storage permission is requested. | Measured |
-| SEC-12 | External links open in a custom tab (`androidx.browser`). | Measured |
+| SEC-12 | External links open in a custom tab (`androidx.browser`), except the pages of VNDB that the app has (`ARCH-NAV-15`). `MainActivity` is exported: the address that it receives only goes through `deepLinkKey`, and is never opened, logged or shown. | Measured |
 
 ## Token storage
 - The token is the only credential of the user. It is encrypted before it is stored. The encryption is done by `datastore-tink` (Tink), and the key is in the Android Keystore itself: no Tink keyset is stored in `SharedPreferences` ([ADR 0025](../decisions/0025-session-token-storage-and-logout.md)).

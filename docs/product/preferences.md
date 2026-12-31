@@ -31,6 +31,7 @@ Every preference has a default. This table describes the defaults; their source 
 Notes:
 - The title rule of the API: romanized title is `title`, original title is `alttitle ?: title`.
 - The consent is first asked on the welcome screen at first launch (`:feature:welcome`), then changed by a switch "Send crash reports" in Settings, Preferences. Both write through `PreferencesRepository`. Their behaviour is in [LT](../specs/LT/behaviour.md) and [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md).
+- The row of the section "Links" opens a system page and stores nothing: it is not a preference ([LP](../specs/LP/behaviour.md#the-row-of-the-links)).
 
 ## Remote configuration
 Status: Decided (mechanism, cache and keys).
