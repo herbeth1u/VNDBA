@@ -153,6 +153,22 @@ class PreferencesFlowTest {
         compose.waitUntil("the deletion of the queue", TIMEOUT_MILLIS) { !queue.exists() }
     }
 
+    /** Before API 31, the system has no page about the links of an app. */
+    @MinSdkTest
+    @Test
+    fun theRowOfTheLinksIsShownFromAndroid12() {
+        val row = button("Open VNDB links in the app")
+        openPreferences()
+        // The section after the one of the links.
+        compose.waitFor(switch("Send crash reports"))
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            compose.onNode(row).assertExists()
+        } else {
+            compose.onNode(row).assertDoesNotExist()
+        }
+    }
+
     private fun openPreferences() {
         compose.openTab("Settings")
         compose.click(button("Preferences"))

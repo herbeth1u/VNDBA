@@ -25,6 +25,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -249,6 +250,41 @@ class VnDetailsFlowTest {
         compose.waitForDisplayed(hasSetTextAction() and hasText("VNDB token"))
     }
 
+    @Test
+    fun aSpoilerIsShownThenHidden() {
+        val secret = hasText("the secret", substring = true)
+        val alpha = FakeVndb.Details(id = 17, title = "Alpha", description = "Before [spoiler]the secret[/spoiler] after.")
+        startWithASynchronisedList(alpha)
+        openAlpha()
+        compose.waitFor(button("Show spoiler"))
+        compose.onNode(secret).assertDoesNotExist()
+        val textAtTheStart = spoilerDescription()
+
+        // Not a tap: on a small screen, the panel can cover the buttons of the text.
+        compose.onNode(button("Show spoiler")).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitFor(secret)
+        compose.onNode(button("Show spoiler")).assertDoesNotExist()
+
+        compose.onNode(button("Hide spoiler")).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitFor(button("Show spoiler"))
+        compose.waitUntil("the end of the animation", TIMEOUT_MILLIS) { spoilerDescription() == textAtTheStart }
+        compose.onNode(secret).assertDoesNotExist()
+        compose.onNode(button("Hide spoiler")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aLinkOfTheDescriptionOpensItsPageAndBackReturns() {
+        startWithASynchronisedList(FakeVndb.Details(id = 17, title = "Alpha", description = "See [url=/v18]the sequel[/url]."))
+        openAlpha()
+
+        compose.onNode(hasText("See the sequel.")).performScrollTo().performFirstLinkClick()
+        compose.waitForDisplayed(hasText("Beta") and !hasClickAction())
+
+        pressBack()
+        compose.waitForDisplayed(hasText("See the sequel."))
+        compose.onNode(title).assertExists()
+    }
+
     private val isInGallery = hasAnyAncestor(isDialog())
 
     /** The window of the Activity: the gallery has its own root. */
@@ -297,6 +333,14 @@ class VnDetailsFlowTest {
         compose.waitForDisplayed(card("Alpha"))
         compose.waitForIdle()
     }
+
+    /** The text of the description of [aSpoilerIsShownThenHidden], as the screen shows it. */
+    private fun spoilerDescription(): String =
+        compose
+            .onNode(hasText("Before", substring = true))
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.Text]
+            .joinToString()
 
     private fun topOf(matcher: SemanticsMatcher): Float {
         compose.waitForIdle()
