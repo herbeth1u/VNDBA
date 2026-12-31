@@ -77,7 +77,7 @@ No edge and no library is added. Any other module or library: stop.
 - VNDB changes its grammar: the contract test finds a visible tag. Compare with the code of VNDB in [the sources](references.md#sources), then correct the parser and its examples in the same pull request.
 - `FormattedText` recomposes without end when the composition reads the layout of its text: the instrumented tests of the page time out with "pending recompositions". Apply step 3 as written.
 - The six tests of `DeepLinkFlowTest` were not prototyped with the final entry point. The same cases were run by hand on API 37.2 ([measurements](references.md#prototypes-and-measurements)). After the last Back no Activity of the app is resumed: a wait of Compose then never ends, so read the state as [the instrumented tests](tests.md#the-instrumented-tests) say.
-- A browser can ask Android to close the screens of the running app before it opens a link: Chrome does. The page then takes their place, and the next start of the app is on My VN list. Accepted with the default launch mode (Q10).
+- A browser can ask Android to close the screens of the running app before it opens a link: Chrome does. The page then takes their place, and the next start of the app is on My VN list. Accepted by the owner (2026-12-31): Chrome sends these flags, and the app follows them (Q10).
 - A manufacturer has no system page about the links of an app: the page of the app in the system settings opens.
 - The user does not allow `vndb.org`: from Android 12, the links of other apps open in the browser, as before the lot.
 
