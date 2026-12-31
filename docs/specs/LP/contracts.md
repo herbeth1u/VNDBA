@@ -1,6 +1,6 @@
 # Lot LP - Contracts
 Purpose: define exactly what lot LP consumes and what it exposes, so that later lots depend on these names and on nothing else.
-Status: draft, last reviewed 2026-12-30
+Status: draft, last reviewed 2026-12-31
 
 ## Consumes
 | Source lot | Contract used | Where it is defined |
@@ -152,41 +152,40 @@ File `app/src/main/kotlin/org/vndba/app/navigation/DeepLinks.kt`.
 ```kotlin
 internal fun deepLinkKey(link: String): NavKey?
 ```
-File `app/src/main/kotlin/org/vndba/app/navigation/AppNavigator.kt`: one function.
+Files `AppNavigator.kt` and `NavigationState.kt` of `app/src/main/kotlin/org/vndba/app/navigation`:
 ```kotlin
+// AppNavigator
 fun openLink(link: String): Boolean
-```
-File `app/src/main/kotlin/org/vndba/app/LinkActivity.kt`.
-```kotlin
-class LinkActivity : Activity()
 
-internal val Intent.vndbLink: String?
-```
-Files `AppUiState.kt`, `AppViewModel.kt` and `AppShell.kt` of `app/src/main/kotlin/org/vndba/app`:
-```kotlin
-data class AppUiState(
-    val screen: AppScreen,
-    val theme: AppTheme,
-    val link: String? = null,
-)
-
-// AppViewModel
-fun onLink(value: String)
-fun onLinkOpened()
+@Stable
+class NavigationState(
+    val startKey: NavKey,
+    currentTopLevelKey: MutableState<NavKey>,
+    val backStacks: Map<NavKey, MutableList<NavKey>>,
+    val isFromLink: Boolean = false,
+) {
+    val atLink: Boolean
+}
 
 @Composable
-fun AppShell(
-    link: String?,
-    onLinkOpened: () -> Unit,
-    modifier: Modifier = Modifier,
-)
+fun rememberNavigationState(linkKey: NavKey?): NavigationState
 ```
-The intent filter of `app/src/main/AndroidManifest.xml` is in [the links from outside](behaviour.md#a-link-from-outside).
+The other members of `NavigationState` do not change.
+
+File `app/src/main/kotlin/org/vndba/app/LinkTask.kt`.
+```kotlin
+internal fun Activity.leaveLink()
+
+internal fun Activity.openStart()
+```
+The alias `.VndbLinks` of `app/src/main/AndroidManifest.xml` and its resource are in [the links from outside](behaviour.md#a-link-from-outside). `MainActivity`, `AppViewModel`, `AppUiState`, `AppRoute` and the signature of `AppShell` do not change.
 
 Guarantees:
 1. `deepLinkKey` is the only place that knows which addresses are pages of the app. A link of a description and a link from outside both go through it.
-2. A lot that adds a page of VNDB adds its case to `deepLinkKey` and its paths to the intent filter, in the same pull request, with a line in `DeepLinksTest` and in `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly`. For example lot L9 for the characters.
-3. `openLink` never stacks the page that is already on top (`ARCH-NAV-5`).
+2. The intent filter claims only addresses that have a key in `deepLinkKey`.
+3. A lot that opens another address of VNDB adds, in the same pull request: its case to `deepLinkKey`, its path to the intent filter, a line in `DeepLinksTest` and in `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly`, and its state in `docs/product/vndb-links.md`. For example lot L9 for `/v<id>/chars`.
+4. `openLink` never stacks the page that is already on top (`ARCH-NAV-5`).
+5. `atLink` is true only when the page of a link from outside is on top of the start destination.
 
 ### 5. The system page of the links: `:core:ui`
 File `core/ui/src/main/kotlin/org/vndba/core/ui/applinks/AppLinks.kt`. The two functions hold nothing of VNDB, and another app could use them as they are (`ARCH-DEP-3`).
@@ -234,6 +233,7 @@ Guarantees:
 | LP-I4 | No tag is visible in a description of VNDB that has no `[raw]` and no `[code]` | `DescriptionContractTest.theRealDescriptionsAreReadWhole` in [tests](tests.md#test-list) |
 | LP-I5 | The text of a hidden spoiler is not on the screen. It replaces `L8-I5` | `VnDetailsFlowTest.aSpoilerIsShownThenHidden` in [tests](tests.md#test-list) |
 | LP-I6 | The spoilers of a description start shown only when the spoiler level of the VN is "Spoil me!" | `VnDetailsViewModelTest.theSpoilersStartShownAtSpoilMeOnly` in [tests](tests.md#test-list) |
-| LP-I7 | An address gives a page of the app only when its scheme is `https` or `http`, its host is `vndb.org` and its first segment is the id of a visual novel | `DeepLinksTest.onlyThePagesOfVisualNovelsHaveAKey` in [tests](tests.md#test-list) |
-| LP-I8 | Android offers the app for the pages of visual novels, and for no other address | `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly` in [tests](tests.md#test-list) |
+| LP-I7 | An address gives a page of the app only when its scheme is `https` or `http`, its host is `vndb.org` or `www.vndb.org`, and its path is the id of a visual novel and nothing else | `DeepLinksTest.onlyThePagesOfVisualNovelsHaveAKey` in [tests](tests.md#test-list) |
+| LP-I8 | From API 31, Android offers the app for the pages of visual novels, and for no other address. Before, for no address | `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly` in [tests](tests.md#test-list) |
 | LP-I9 | A link from outside is opened once: a recreated Activity does not open it again | `DeepLinkFlowTest.aLinkIsOpenedOnce` in [tests](tests.md#test-list) |
+| LP-I10 | Back on the page of a link from outside never shows another screen of the app | `DeepLinkFlowTest.aLinkLeavesTheRunningAppAsItWas` in [tests](tests.md#test-list) |

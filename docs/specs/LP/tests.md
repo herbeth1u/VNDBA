@@ -1,6 +1,6 @@
 # Lot LP - Tests and acceptance
 Purpose: list the tests, the edge cases, the acceptance criteria, the measurements and the gates of lot LP.
-Status: draft, last reviewed 2026-12-30
+Status: draft, last reviewed 2026-12-31
 
 ## Tests
 ### Test levels
@@ -8,12 +8,12 @@ Status: draft, last reviewed 2026-12-30
 |---|---|---|
 | Architecture tests | Planned | The existing rules run on the new classes without a change: `ArchitectureTest` (step 2, step 3, step 4 and step 5). Rules 24, 25 and 26 matter most: `:domain:designsystem` gets a text component that knows no type of the parser |
 | Guards | Planned | `checkModuleGraph` accepts the lot without a new edge (step 2), and `checkComposeStability --strict` accepts the new types of the design system (step 3) |
-| JVM unit tests | Planned | The parser by examples and with random texts (step 2), the presentation and the ViewModel of the page (step 3), the addresses, the navigator and the ViewModel of the app (step 4) |
+| JVM unit tests | Planned | The parser by examples and with random texts (step 2), the presentation and the ViewModel of the page (step 3), the addresses and the navigator (step 4) |
 | DAO tests on the JVM | Not planned | No table, query or DAO changes: the lot reads `description` and `observeEntry` as lot L8 left them, which `VnListDaoTest.observeEntryFollowsOneEntry` covers |
 | Koin tests | Not planned | No Koin definition is added or changed: the parser and the two ViewModels keep their constructors. `AppModuleTest` keeps resolving them |
 | Contract tests | Planned | `DescriptionContractTest` reads 400 real descriptions (step 2) |
 | Robolectric tests | Not planned | Owner decision (Q9). What needs Android here is the layout of a text with buttons, the taps on it and the resolution of an intent: the instrumented tests run them on a real Android, in a blocking CI job |
-| Instrumented Compose tests | Planned | Two tests of `VnDetailsFlowTest`, four of `DeepLinkFlowTest` and one of `PreferencesFlowTest` (step 6) |
+| Instrumented Compose tests | Planned | Two tests of `VnDetailsFlowTest`, six of `DeepLinkFlowTest` and one of `PreferencesFlowTest` (step 6) |
 | Journeys | Planned | `deep_links` (step 6). It covers what a test cannot do: allow `vndb.org` in the system page, then open a link from another app |
 
 ### Test list
@@ -29,11 +29,13 @@ The conventions are those of [testing](../../process/testing.md): JUnit 4, `runT
 | `VnDetailsViewModelTest.theSpoilersStartShownAtSpoilMeOnly` | the same | `areSpoilersShown` is false for Hide and Minor and true for "Spoil me!"; with Hide and "Spoil me if finished": false without an entry, false with the label Playing, true with the label Finished, false again when the label leaves. No request is made | LP-I6, `PREF-5` |
 | `DeepLinksTest.onlyThePagesOfVisualNovelsHaveAKey` | `app/src/test/kotlin/org/vndba/app/navigation/DeepLinksTest.kt` | every address of [the table of the addresses](behaviour.md#opening-a-link-of-the-app) | LP-I7 |
 | `AppNavigatorTest.aLinkOfTheAppStacksItsPageOnce` | `app/src/test/kotlin/org/vndba/app/navigation/AppNavigatorTest.kt` | `openLink` returns true and stacks v17 on the current stack; the same link again returns true and adds nothing; v18 is stacked on v17; `https://vndb.org/c17` returns false and changes nothing | `ARCH-NAV-5` |
-| `AppViewModelTest.aLinkWaitsUntilItIsOpened` | `app/src/test/kotlin/org/vndba/app/AppViewModelTest.kt` | without a stored choice, `onLink` gives the Welcome screen with the link; a second `onLink` replaces it; after the choice, `Main` with the link; after `onLinkOpened`, `Main` with null | `ARCH-STATE-8` |
+| `AppNavigatorTest.onlyThePageOfALinkIsAtTheLink` | the same | with `isFromLink` and the stack My VN list, v17: `atLink` is true; false after v18 is stacked, true again after `goBack`; false on another destination; false with My VN list alone. Without `isFromLink`, the same stack gives false | Q13 |
 | `VnDetailsFlowTest.aSpoilerIsShownThenHidden` | `app/src/androidTest/kotlin/org/vndba/app/VnDetailsFlowTest.kt` | [the instrumented tests](#the-instrumented-tests) | LP-I5 |
 | `VnDetailsFlowTest.aLinkOfTheDescriptionOpensItsPageAndBackReturns` | the same | the same section | `ARCH-NAV-5` |
-| `DeepLinkFlowTest.aLinkStartsTheApp` | `app/src/androidTest/kotlin/org/vndba/app/DeepLinkFlowTest.kt` | the same section | `ARCH-NAV-3` |
-| `DeepLinkFlowTest.aLinkOpensItsPageInTheRunningApp` | the same | the same section | `ARCH-NAV-5` |
+| `DeepLinkFlowTest.aLinkStartsTheApp` | `app/src/androidTest/kotlin/org/vndba/app/DeepLinkFlowTest.kt` | the same section | Q13 |
+| `DeepLinkFlowTest.aLinkLeavesTheRunningAppAsItWas` | the same | the same section | LP-I10 |
+| `DeepLinkFlowTest.upOnALinkOpensMyVnList` | the same | the same section | Q13 |
+| `DeepLinkFlowTest.aLinkWaitsForTheWelcomeAnswer` | the same | the same section | Q10 |
 | `DeepLinkFlowTest.aLinkIsOpenedOnce` | the same | the same section | LP-I9 |
 | `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly` | the same | the same section | LP-I8 |
 | `PreferencesFlowTest.theRowOfTheLinksIsShownFromAndroid12` | `app/src/androidTest/kotlin/org/vndba/app/PreferencesFlowTest.kt` | the same section | Q6 |
@@ -117,27 +119,30 @@ All run on the real graph over `FakeVndb`, at 320x640 dp in CI. A tap on a butto
 |---|---|
 | `VnDetailsFlowTest.aSpoilerIsShownThenHidden` | The page "Alpha", whose description is "Before [spoiler]the secret[/spoiler] after.". No node has "the secret". "Show spoiler": "the secret" exists, "Show spoiler" does not. "Hide spoiler": back to the start |
 | `VnDetailsFlowTest.aLinkOfTheDescriptionOpensItsPageAndBackReturns` | The page "Alpha", whose description is "See [url=/v18]the sequel[/url].". `performScrollTo().performFirstLinkClick()` on the description: the page "Beta" is displayed. Back: the page "Alpha" |
-| `DeepLinkFlowTest.aLinkStartsTheApp` | No Activity runs. The intent of `https://vndb.org/v17` displays the page "Alpha". Back: My VN list, with "You are not logged in" |
-| `DeepLinkFlowTest.aLinkOpensItsPageInTheRunningApp` | `ActivityScenario.launch(MainActivity::class.java)`, then the intents of `https://vndb.org/v17` and of `https://vndb.org/v18/chars`: "Alpha", then "Beta". Back: "Alpha". Back: My VN list |
-| `DeepLinkFlowTest.aLinkIsOpenedOnce` | Start the app with the intent of v17, then Back. `recreate()` the resumed Activity and wait for the new one: My VN list is shown and the page "Alpha" does not exist |
-| `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly` | `queryIntentActivities` for the package of the app gives a result for `/v1`, `/v99` and `/v17/chars` of `https://vndb.org` and for `http://vndb.org/v17`; none for `/v`, `/v0`, `/v017`, `/c17`, `/u17` and `/` of `https://vndb.org`, nor for `https://example.org/v17` |
+| `DeepLinkFlowTest.aLinkStartsTheApp` | No Activity runs. The intent of `https://www.vndb.org/v17` displays the page "Alpha". Back: the app is left |
+| `DeepLinkFlowTest.aLinkLeavesTheRunningAppAsItWas` | Start the app with the intent of its icon and choose the destination Search. The intent of `https://vndb.org/v17`: the page "Alpha". Back: the app is left. The intent of the icon again: Search is selected |
+| `DeepLinkFlowTest.upOnALinkOpensMyVnList` | The intent of v17, then a tap on "Navigate back": My VN list, with "You are not logged in", and the page "Alpha" does not exist. Back: the app is left |
+| `DeepLinkFlowTest.aLinkWaitsForTheWelcomeAnswer` | `consent.repository.setCrashReports(Consent.Unknown)`, then the intent of v17: "Welcome to VNDBA", and the page "Alpha" does not exist. "Decline": the page "Alpha" |
+| `DeepLinkFlowTest.aLinkIsOpenedOnce` | The intent of v17, then `recreate()` on the resumed Activity, and wait for the new one: the page "Alpha". Back: the app is left |
+| `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly` | `queryIntentActivities` for the package of the app. From API 31, a result for `https://vndb.org/v1`, `https://vndb.org/v17/`, `https://vndb.org/v9999999?view=1#top`, `http://vndb.org/v17` and `https://www.vndb.org/v17`; none for `/v`, `/v0`, `/v017`, `/v17.3`, `/v17/chars`, `/v/rand`, `/v12345678`, `/c17`, `/u17` and `/` of `https://vndb.org`, nor for `https://example.org/v17`. Below API 31, none for all of them |
 | `PreferencesFlowTest.theRowOfTheLinksIsShownFromAndroid12` | In Preferences, the button with the text of `preferences_vndb_links` exists from API 31, and does not exist below |
 
-- `DeepLinkFlowTest` has `@MinSdkTest` on the class, and `theRowOfTheLinksIsShownFromAndroid12` has it too: the filter and the row depend on the version of Android. The two tests of `VnDetailsFlowTest` have none.
+- `theAppClaimsThePagesOfVisualNovelsOnly` and `theRowOfTheLinksIsShownFromAndroid12` have `@MinSdkTest`: the filter and the row depend on the version of Android. The seven others have none, and the five others of `DeepLinkFlowTest` cannot run on API 26, where no link reaches the app.
+- "The app is left" means that no Activity of the app is resumed: `ActivityLifecycleMonitorRegistry`, read on the main thread, polled until `TIMEOUT_MILLIS` without a wait of Compose, as in `WelcomeFlowTest.backLeavesTheAppWithoutAChoice`.
 - The intent of a link is `Intent(Intent.ACTION_VIEW, link.toUri())` with `CATEGORY_BROWSABLE`, `setPackage(<the app>)` and `FLAG_ACTIVITY_NEW_TASK`, started from the target context. The package avoids the choice of Android 12, which only the journey covers.
 - `DeepLinkFlowTest` starts its Activity itself, so its Compose rule is `createEmptyComposeRule(ComposeUiTestConfig(effectContext = launchEffects.effectContext))` of `androidx.compose.ui.test.junit4.v2`, in order 4. The rules of orders 0 to 3 are those of `VnDetailsFlowTest`, without `ListCriteriaTestRule`.
-- An `@After` calls `finishAndRemoveTask()`, on the main thread, on every Activity that `ActivityLifecycleMonitorRegistry` knows, in every `Stage`: `LinkActivity` starts `MainActivity` in its own task, which no rule closes.
+- An `@After` calls `finishAndRemoveTask()`, on the main thread, on every Activity that `ActivityLifecycleMonitorRegistry` knows, in every `Stage`: no rule closes an Activity that the test starts itself.
 
 #### The journey
 `deep_links.journey.xml`, name "Deep links". Its description says: API 31 or more, a real network, the Welcome screen already answered, and `vndb.org` not allowed yet. Actions, in order:
 1. In Settings, then Preferences, scroll to "Links" and tap its only row.
 2. Verify that the system page of the app about the links opens. Tap "Add link", choose `vndb.org` and confirm.
 3. Press Back until the app is shown, then verify that Preferences shows the section "Links".
-4. Outside the app, run `adb -s <emulator> shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://vndb.org/v8832`.
+4. Go to the launcher, start the settings of Android, then run `adb -s <emulator> shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://vndb.org/v8832`.
 5. Verify that the app shows the page of this visual novel, and that its description shows links.
-6. Tap a link of the description that names another visual novel. Verify that its page opens in the app. Press Back and verify that the first page is shown.
-7. Run the command of action 4 with `https://vndb.org/v20431`. Tap "Show more", then "Show spoiler", verify that the passage is on a neutral background, tap "Hide spoiler" and verify that the passage is gone.
-8. Run the command of action 4 with `https://vndb.org/c17`. Verify that the browser opens, and not the app.
+6. Tap a link of the description that names another visual novel. Verify that its page opens in the app. Press Back and verify that the first page is shown. Press Back again and verify that the settings of Android are shown.
+7. Run the command of action 4 with `https://vndb.org/v20431`. Tap "Show more", then "Show spoiler", verify that the passage is on a neutral background, tap "Hide spoiler" and verify that the passage is gone. Tap the button "Navigate back" of the top bar and verify that My VN list is shown.
+8. Run the command of action 4 with `https://vndb.org/v17/chars`, then with `https://vndb.org/c17`. Verify each time that the browser opens, and not the app.
 
 ## Edge cases
 | Case | Expected behaviour | Test |
@@ -155,8 +160,10 @@ All run on the real graph over `FakeVndb`, at 320x640 dp in CI. A tap on a butto
 | Level that changes while the page is open | every spoiler goes back to its start | `VnDetailsViewModelTest.theSpoilersStartShownAtSpoilMeOnly` |
 | The link of the page that is already on top | nothing is added, one Back leaves it | `AppNavigatorTest.aLinkOfTheAppStacksItsPageOnce` |
 | Id 0, id with a leading zero, id over `Int.MAX_VALUE` | not a page of the app | `DeepLinksTest.onlyThePagesOfVisualNovelsHaveAKey` |
-| Link received on the Welcome screen | it waits for the answer | `AppViewModelTest.aLinkWaitsUntilItIsOpened` |
-| Two links received before the answer | the last one opens | `AppViewModelTest.aLinkWaitsUntilItIsOpened` |
+| Page below a visual novel, revision, id of more than 7 digits | the app is not offered: the browser opens | `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly` |
+| Link from another app on Android 8 to 11 | the app is not offered: the browser opens | `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly` |
+| Link received on the Welcome screen | it waits for the answer | `DeepLinkFlowTest.aLinkWaitsForTheWelcomeAnswer` |
+| Link received while the app runs | Back returns to the app that held the link, not to the former screen | `DeepLinkFlowTest.aLinkLeavesTheRunningAppAsItWas` |
 | Activity recreated after a link | the link is not opened again | `DeepLinkFlowTest.aLinkIsOpenedOnce` |
 | Visual novel that VNDB does not know | "Visual novel not found", the state of lot L8 | `VnDetailsFlowTest.aCardOpensThePageAndBackReturns` |
 
@@ -166,7 +173,7 @@ All run on the real graph over `FakeVndb`, at 320x640 dp in CI. A tap on a butto
 3. `./gradlew checkComposeStability --strict` reports no unstable parameter for `FormattedText`, `Description` and `SummaryContent`.
 4. The description, the styles, the spoilers and the row of Preferences look like the images of [behaviour](behaviour.md#the-description-in-summary), light and dark, at a font scale of 1 and of 2.
 5. A page whose description has a link is idle once it is drawn: the two tests of `VnDetailsFlowTest` end, which they cannot do when `FormattedText` recomposes without end.
-6. The seven instrumented tests pass on API 37.2, and the five that have `@MinSdkTest` pass on API 26, in the two CI jobs.
+6. The nine instrumented tests pass on API 37.2, and the two that have `@MinSdkTest` pass on API 26, in the two CI jobs.
 7. The journey `deep_links` passes on API 37.2.
 8. All the gates of [testing](../../process/testing.md) pass, as separate invocations.
 
