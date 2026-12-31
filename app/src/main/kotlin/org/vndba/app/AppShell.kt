@@ -1,5 +1,6 @@
 package org.vndba.app
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
@@ -47,30 +49,12 @@ import org.vndba.feature.vnlist.vnListEntries
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun AppShell(modifier: Modifier = Modifier) {
-    val state = rememberNavigationState()
+    // ARCH-NAV-15, SEC-12: the address of a link from outside only goes through `deepLinkKey`. The shell exists once
+    // the Welcome screen is answered, so the link waits for the answer.
+    val activity = LocalActivity.current
+    val state = rememberNavigationState(link = activity?.intent?.dataString)
     val navigator = remember(state) { AppNavigator(state) }
-
-    // `:app` aggregates the entries; a feature only exposes an extension function (ARCH-NAV-11).
-    val entryProvider =
-        remember(navigator) {
-            val openLogin = { navigator.navigateOnce(LoginKey) }
-            entryProvider<NavKey> {
-                vnListEntries(
-                    onOpenLogin = openLogin,
-                    onOpenDetails = { navigator.navigateOnce(VnDetailsKey(it)) },
-                )
-                vnDetailsEntries(onBack = { navigator.goBack() }, onOpenLogin = openLogin)
-                searchEntries()
-                exploreEntries()
-                settingsEntries(
-                    onOpenLogin = openLogin,
-                    onOpenPreferences = { navigator.navigateOnce(PreferencesKey) },
-                )
-                loginEntries(onBack = { navigator.goBack() })
-                preferencesEntries(onBack = { navigator.goBack() })
-            }
-        }
-    val entries = state.toEntries(entryProvider)
+    val entries = state.toEntries(remember(navigator, activity) { appEntryProvider(navigator, activity) })
 
     // Two panes from 600 dp (ARCH-NAV-7) and `PopLatest` (ARCH-NAV-6): the default behaviour never pops a detail.
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
@@ -116,6 +100,35 @@ fun AppShell(modifier: Modifier = Modifier) {
 
     // `PopLatest` absorbs the last Back at the base state, so `onBack` never runs there: the Activity finishes here.
     // This handler is declared after `NavDisplay`, so it takes priority when it is enabled (ARCH-NAV-6).
-    val activity = LocalActivity.current
     BackHandler(enabled = state.atBase) { activity?.finish() }
+    // Back on the page of a link from outside returns to the app that held the link (ARCH-NAV-15).
+    BackHandler(enabled = state.atLink) { activity?.leaveLink() }
+}
+
+/** `:app` aggregates the entries; a feature only exposes an extension function (ARCH-NAV-11). */
+private fun appEntryProvider(
+    navigator: AppNavigator,
+    activity: Activity?,
+): (NavKey) -> NavEntry<NavKey> {
+    val openLogin = { navigator.navigateOnce(LoginKey) }
+    return entryProvider {
+        vnListEntries(
+            onOpenLogin = openLogin,
+            onOpenDetails = { navigator.navigateOnce(VnDetailsKey(it)) },
+        )
+        vnDetailsEntries(
+            // The page of a link from outside goes up to My VN list (ARCH-NAV-15).
+            onBack = { if (navigator.state.atLink) activity?.openStart() else navigator.goBack() },
+            onOpenLogin = openLogin,
+            onOpenPage = navigator::openLink,
+        )
+        searchEntries()
+        exploreEntries()
+        settingsEntries(
+            onOpenLogin = openLogin,
+            onOpenPreferences = { navigator.navigateOnce(PreferencesKey) },
+        )
+        loginEntries(onBack = { navigator.goBack() })
+        preferencesEntries(onBack = { navigator.goBack() })
+    }
 }

@@ -31,6 +31,16 @@ class AppNavigator(
     }
 
     /**
+     * Opens the page of the app for [link] and returns true, or returns false and changes nothing when the app has no
+     * page for it (ARCH-NAV-15).
+     */
+    fun openLink(link: String): Boolean {
+        val key = deepLinkKey(link) ?: return false
+        navigateOnce(key)
+        return true
+    }
+
+    /**
      * Back pops the current stack, then goes to the start destination, then returns `false`: nothing is left to pop
      * and the caller lets the Activity finish (ARCH-NAV-3).
      */

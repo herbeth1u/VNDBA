@@ -8,7 +8,7 @@ Every address that the code of VNDB serves ([sources](../specs/LP/references.md#
 The rule: a lot that opens an address in the app updates its line here, in the same pull request. An address goes to the intent filter only in the pull request that opens it in the app (`ARCH-NAV-15` in [navigation and adaptive](../architecture/navigation-and-adaptive.md), [ADR 0039](../decisions/0039-formatted-descriptions-and-vndb-links.md)).
 
 ## Lot LP
-Its pull request 4 opens the page of the visual novel, on Summary ([specification](../specs/LP/behaviour.md#opening-a-link-of-the-app)): `/v<id>` and `/v<id>/`, with any query and any fragment. The fragment (`#main`, `#staff`, `#stats`, `#screenshots`) is ignored until lot L9.
+Done: these addresses open the page of the visual novel, on Summary ([specification](../specs/LP/behaviour.md#opening-a-link-of-the-app)): `/v<id>` and `/v<id>/`, with any query and any fragment. The fragment (`#main`, `#staff`, `#stats`, `#screenshots`) is ignored until lot L9.
 
 ## Lot L9
 Each one with its tab:

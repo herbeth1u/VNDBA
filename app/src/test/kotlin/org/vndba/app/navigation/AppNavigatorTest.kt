@@ -23,9 +23,9 @@ class AppNavigatorTest {
 
     private val topLevel: List<NavKey> = listOf(VnListKey, SearchKey, ExploreKey, SettingsKey)
 
-    private fun navigator(): AppNavigator {
+    private fun navigator(isFromLink: Boolean = false): AppNavigator {
         val stacks: Map<NavKey, MutableList<NavKey>> = topLevel.associateWith { mutableListOf(it) }
-        return AppNavigator(NavigationState(VnListKey, mutableStateOf<NavKey>(VnListKey), stacks))
+        return AppNavigator(NavigationState(VnListKey, mutableStateOf<NavKey>(VnListKey), stacks, isFromLink))
     }
 
     private fun AppNavigator.displayed(): List<NavKey> = state.stacksInUse.flatMap { state.backStacks.getValue(it) }
@@ -143,6 +143,49 @@ class AppNavigatorTest {
         assertEquals(listOf(VnListKey, a), stack)
         assertTrue(navigator.goBack())
         assertTrue(navigator.state.atBase)
+    }
+
+    /** `ARCH-NAV-5`, `ARCH-NAV-15`. */
+    @Test
+    fun aLinkOfTheAppStacksItsPageOnce() {
+        val v17 = VnDetailsKey(VnId(17))
+        val v18 = VnDetailsKey(VnId(18))
+        val navigator = navigator()
+        navigator.navigate(SearchKey)
+        val stack = navigator.state.backStacks.getValue(SearchKey)
+
+        assertTrue(navigator.openLink("https://vndb.org/v17"))
+        assertEquals(listOf(SearchKey, v17), stack)
+        assertTrue(navigator.openLink("https://vndb.org/v17"))
+        assertEquals(listOf(SearchKey, v17), stack)
+        assertTrue(navigator.openLink("https://vndb.org/v18"))
+        assertEquals(listOf(SearchKey, v17, v18), stack)
+
+        assertFalse(navigator.openLink("https://vndb.org/c17"))
+        assertEquals(SearchKey, navigator.state.topLevelKey)
+        assertEquals(listOf(VnListKey, SearchKey, v17, v18), navigator.displayed())
+    }
+
+    /** `ARCH-NAV-15`. */
+    @Test
+    fun onlyThePageOfALinkIsAtTheLink() {
+        val navigator = navigator(isFromLink = true)
+        assertFalse(navigator.state.atLink)
+
+        navigator.navigate(VnDetailsKey(VnId(17)))
+        assertTrue(navigator.state.atLink)
+
+        navigator.navigate(VnDetailsKey(VnId(18)))
+        assertFalse(navigator.state.atLink)
+        navigator.goBack()
+        assertTrue(navigator.state.atLink)
+
+        navigator.navigate(SearchKey)
+        assertFalse(navigator.state.atLink)
+
+        val withoutALink = navigator()
+        withoutALink.navigate(VnDetailsKey(VnId(17)))
+        assertFalse(withoutALink.state.atLink)
     }
 
     @Test
