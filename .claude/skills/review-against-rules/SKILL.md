@@ -10,7 +10,7 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 ## Rule IDs to verify, by area
 - Modules and dependencies (`docs/architecture/dependency-rules.md`, `docs/architecture/modules.md`): `ARCH-OVR-1`, `ARCH-DEP-1` to `ARCH-DEP-11`, `ARCH-MOD-1` to `ARCH-MOD-12`.
 - State and Compose (`docs/architecture/state-and-viewmodels.md`): `ARCH-STATE-1` to `ARCH-STATE-24`.
-- Navigation and adaptive (`docs/architecture/navigation-and-adaptive.md`): `ARCH-NAV-1` to `ARCH-NAV-14`.
+- Navigation and adaptive (`docs/architecture/navigation-and-adaptive.md`): `ARCH-NAV-1` to `ARCH-NAV-15`.
 - UI (`docs/product/ui-principles.md`): `UI-1` to `UI-14`.
 - Data layer (`docs/architecture/data-layer.md`): `ARCH-DATA-1` to `ARCH-DATA-18`.
 - API use (`docs/api/`): `API-OVR-*`, `API-CLI-*`, `API-FLD-*`, `API-FLT-*`, `API-PIT-*`, `API-SYNC-*`, `API-RNK-*`, `API-EDIT-*`, `API-TEST-*`.

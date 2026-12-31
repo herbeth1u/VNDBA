@@ -19,6 +19,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | UI ideas, flaws to avoid, adaptive and edge-to-edge rules | [docs/product/ui-principles.md](docs/product/ui-principles.md) |
 | What the previous UI looked like (screenshots per screen and per lot) | [docs/product/ui-reference/README.md](docs/product/ui-reference/README.md) |
 | Preferences, remote config, defaults, startup rule | [docs/product/preferences.md](docs/product/preferences.md) |
+| Which addresses of VNDB open in the app, and in which lot | [docs/product/vndb-links.md](docs/product/vndb-links.md) |
 | VNDB and project vocabulary | [docs/product/glossary.md](docs/product/glossary.md) |
 | Layers and data flow | [docs/architecture/overview.md](docs/architecture/overview.md) |
 | Modules, naming, what goes where | [docs/architecture/modules.md](docs/architecture/modules.md) |
@@ -64,7 +65,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 | Compose stability: every composable parameter is `stable`; `ImmutableList`, not `List`. `@Immutable` only on an immutable class that is not `stable` because it is in another module. | `ARCH-STATE-12` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
 | Every lazy list considers `key` (a stable one for data) and `contentType` (one per layout when the list mixes several). | `ARCH-STATE-23` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
 | Flows and coroutines run on the injected IO dispatcher (`AppDispatchers`, never `Dispatchers.IO`), and every scope has the exception handler that reports to `ErrorReporter`. | `ARCH-STATE-18`, `ARCH-STATE-19` | [state and ViewModels](docs/architecture/state-and-viewmodels.md) |
-| Navigation: per-stack back stacks, Material list-detail with `PopLatest` and the base `BackHandler`, 600 dp rule. | `ARCH-NAV-1`, `ARCH-NAV-6`, `ARCH-NAV-8` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
+| Navigation: per-stack back stacks, Material list-detail with `PopLatest` and the base `BackHandler`, 600 dp rule. A link to a page of VNDB that the app has opens it in the app, through `deepLinkKey` only. | `ARCH-NAV-1`, `ARCH-NAV-6`, `ARCH-NAV-8`, `ARCH-NAV-15` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
 | Every screen is edge-to-edge and handles its insets. | `ARCH-NAV-10`, `UI-1` | [navigation and adaptive](docs/architecture/navigation-and-adaptive.md) |
 | No direct colour: a literal is an internal primitive of `:domain:designsystem`, a token uses the primitive, and the code uses the token. | `UI-12` | [UI principles](docs/product/ui-principles.md) |
 | An element that floats over moving content uses the shared glass (`glassSurface`), never its own blur. No glass on the status bar and the panels. | `UI-13` | [UI principles](docs/product/ui-principles.md) |
