@@ -5,6 +5,7 @@ package org.vndba.feature.vndetails
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import org.vndba.core.common.formatInteger
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
@@ -19,7 +20,12 @@ import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.data.vnlist.model.VnListStatus
 import org.vndba.data.vnlist.model.WishlistGroup
 import org.vndba.domain.descriptionparser.DescriptionPart
+import org.vndba.domain.descriptionparser.DescriptionStyle
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.text.FormattedTextUi
+import org.vndba.domain.designsystem.text.TextPassageUi
+import org.vndba.domain.designsystem.text.TextRunUi
+import org.vndba.domain.designsystem.text.TextStyleUi
 import org.vndba.domain.designsystem.vote.VoteTone
 import org.vndba.domain.vnformatting.nameText
 import org.vndba.domain.vnformatting.toUi
@@ -146,24 +152,49 @@ private fun summaryOf(
                 votesTile(summary),
                 popularityTile(summary),
             ),
-        description = descriptionText(description),
+        description = descriptionUi(description),
         platforms = summary.platforms.map { it.toUi() }.toImmutableList(),
         languages = summary.languages.map { it.toUi() }.toImmutableList(),
         links = linksOf(details.extlinks),
     )
 }
 
-/** The word "(spoiler)" stands in the place of each hidden passage. Null without a part. */
-private fun descriptionText(parts: List<DescriptionPart>): UiText? {
-    val texts =
-        parts.map { part ->
-            when (part) {
-                is DescriptionPart.Text -> UiText.Plain(part.text)
-                is DescriptionPart.Spoiler -> UiText.Resource(R.string.vndetails_spoiler)
+/** The texts between two spoilers are one passage, and each spoiler is another one. Null without a part. */
+internal fun descriptionUi(parts: List<DescriptionPart>): FormattedTextUi? {
+    val passages = mutableListOf<TextPassageUi>()
+    val runs = mutableListOf<TextRunUi>()
+
+    fun endPassage() {
+        if (runs.isNotEmpty()) passages += TextPassageUi(runs.toImmutableList())
+        runs.clear()
+    }
+    for (part in parts) {
+        when (part) {
+            is DescriptionPart.Text -> {
+                runs += part.toRun()
+            }
+
+            is DescriptionPart.Spoiler -> {
+                endPassage()
+                passages += TextPassageUi(part.texts.map { it.toRun() }.toImmutableList(), isSpoiler = true)
             }
         }
-    return if (texts.size > 1) UiText.Joined(texts.toImmutableList()) else texts.firstOrNull()
+    }
+    endPassage()
+    return if (passages.isEmpty()) null else FormattedTextUi(passages.toImmutableList())
 }
+
+private fun DescriptionPart.Text.toRun() = TextRunUi(text, styles.map { it.toUi() }.toImmutableSet(), link)
+
+private fun DescriptionStyle.toUi(): TextStyleUi =
+    when (this) {
+        DescriptionStyle.Bold -> TextStyleUi.Bold
+        DescriptionStyle.Italic -> TextStyleUi.Italic
+        DescriptionStyle.Underline -> TextStyleUi.Underline
+        DescriptionStyle.Strikethrough -> TextStyleUi.Strikethrough
+        DescriptionStyle.Quote -> TextStyleUi.Quote
+        DescriptionStyle.Code -> TextStyleUi.Code
+    }
 
 /** Null when nothing is left without the blank texts. */
 private fun List<String>.joined(separator: String = ", "): String? =

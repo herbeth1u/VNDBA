@@ -30,7 +30,9 @@ import org.vndba.core.media.DownloadImageUseCase
 import org.vndba.core.media.ShareImageUseCase
 import org.vndba.core.network.NetworkException
 import org.vndba.data.preferences.PreferencesRepository
+import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.UserPreferences
+import org.vndba.data.preferences.model.spoilerLevelFor
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Session
 import org.vndba.data.vndetails.VnDetailsRepository
@@ -42,6 +44,7 @@ import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.domain.descriptionparser.ParseDescriptionUseCase
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.vndetails.RefreshVnDetailsUseCase
+import org.vndba.support.vndbmodel.LabelId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -116,12 +119,19 @@ class VnDetailsViewModel(
             ::panelOf,
         ).onStart { emit(null) }
 
+    /** Only "Spoil me!" shows them: VNDB gives no level to a spoiler of a text (`PREF-5`). */
+    private val areSpoilersShown: Flow<Boolean> =
+        combine(preferencesRepository.preferences, vnListRepository.observeEntry(key.id)) { preferences, entry ->
+            val isFinished = LabelId.BuiltIn.Finished in entry?.labels.orEmpty()
+            preferences.spoilerLevelFor(isFinished) == SpoilerLevel.All
+        }.onStart { emit(false) }.distinctUntilChanged()
+
     private val request: Flow<RequestState> = combine(loading, refreshing, failure, isMissing, ::RequestState)
 
     private val events: Flow<EventState> = combine(message, sharedImage, ::EventState)
 
     val uiState: StateFlow<VnDetailsUiState> =
-        combine(page, panel, request, events) { page, panel, request, events ->
+        combine(page, areSpoilersShown, panel, request, events) { page, areSpoilersShown, panel, request, events ->
             val status = statusOf(page, request)
             val content = page.content.takeIf { status == VnDetailsStatus.Content }
             VnDetailsUiState(
@@ -131,6 +141,7 @@ class VnDetailsViewModel(
                 failure = request.failure?.toUi(hasCopy = page.content != null),
                 images = content?.images ?: persistentListOf(),
                 summary = content?.summary,
+                areSpoilersShown = areSpoilersShown,
                 panel = panel,
                 message = events.message,
                 sharedImage = events.sharedImage,

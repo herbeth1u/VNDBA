@@ -7,6 +7,7 @@ import io.mockk.just
 import io.mockk.mockkClass
 import io.mockk.runs
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
@@ -48,6 +49,7 @@ import org.vndba.data.config.RemoteConfigRepository
 import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.preferences.PreferencesRepository
 import org.vndba.data.preferences.model.SexualLevel
+import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.session.SessionRepository
@@ -62,6 +64,10 @@ import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.data.vnlist.model.VnListSyncState
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.text.FormattedTextUi
+import org.vndba.domain.designsystem.text.TextPassageUi
+import org.vndba.domain.designsystem.text.TextRunUi
+import org.vndba.domain.designsystem.text.TextStyleUi
 import org.vndba.domain.vnformatting.toUi
 import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.VnId
@@ -482,10 +488,42 @@ class VnDetailsViewModelTest : KoinTest {
             database.value = Copy(details.copy(summary = summary))
             val viewModel = collectedViewModel()
 
-            val spoiler = UiText.Resource(R.string.vndetails_spoiler)
-            val parts = persistentListOf(UiText.Plain("a"), UiText.Plain(" "), spoiler)
+            val bold = TextRunUi("a", persistentSetOf(TextStyleUi.Bold))
+            val expected =
+                FormattedTextUi(
+                    persistentListOf(
+                        TextPassageUi(persistentListOf(bold, TextRunUi(" "))),
+                        TextPassageUi(persistentListOf(TextRunUi("secret")), isSpoiler = true),
+                    ),
+                )
             val shown = viewModel.uiState.value.summary
-            assertEquals(UiText.Joined(parts), shown?.description)
+            assertEquals(expected, shown?.description)
+        }
+
+    /** `LP-I6`, `PREF-5`. */
+    @Test
+    fun theSpoilersStartShownAtSpoilMeOnly() =
+        runTest(UnconfinedTestDispatcher()) {
+            database.value = Copy(details)
+            val viewModel = collectedViewModel()
+
+            fun areShown() = viewModel.uiState.value.areSpoilersShown
+
+            fun entryWith(label: LabelId) = VnListEntry(vote = null, notes = null, labels = listOf(label))
+            for (level in SpoilerLevel.entries) {
+                preferences.value = UserPreferences.Default.copy(spoilerLevel = level, spoilIfFinished = false)
+                assertEquals("$level", level == SpoilerLevel.All, areShown())
+            }
+
+            preferences.value = UserPreferences.Default.copy(spoilerLevel = SpoilerLevel.Hide, spoilIfFinished = true)
+            assertFalse(areShown())
+            entry.value = entryWith(LabelId.BuiltIn.Playing)
+            assertFalse(areShown())
+            entry.value = entryWith(LabelId.BuiltIn.Finished)
+            assertTrue(areShown())
+            entry.value = entryWith(LabelId.BuiltIn.Playing)
+            assertFalse(areShown())
+            assertRequests(1)
         }
 
     @Test

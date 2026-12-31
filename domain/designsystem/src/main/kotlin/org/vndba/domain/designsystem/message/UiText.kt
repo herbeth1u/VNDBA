@@ -40,11 +40,6 @@ sealed interface UiText {
         @param:StringRes val id: Int,
         val args: ImmutableList<UiText>,
     ) : UiText
-
-    /** The [parts], one after the other and with nothing between them. */
-    data class Joined(
-        val parts: ImmutableList<UiText>,
-    ) : UiText
 }
 
 /** Looks the text up in the resources of the current configuration. */
@@ -63,5 +58,4 @@ fun UiText.asString(resources: Resources): String =
         is UiText.Resource -> resources.getString(id, *args.toTypedArray())
         is UiText.Plural -> resources.getQuantityString(id, quantity, *args.toTypedArray())
         is UiText.Composed -> resources.getString(id, *args.map { it.asString(resources) }.toTypedArray())
-        is UiText.Joined -> parts.joinToString(separator = "") { it.asString(resources) }
     }
