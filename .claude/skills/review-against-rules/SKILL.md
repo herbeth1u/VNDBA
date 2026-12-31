@@ -19,6 +19,7 @@ Read first: `AGENTS.md` (hard rules), then the documents of the areas the diff t
 - Quality (`docs/architecture/quality-gates.md`): `QUAL-1` to `QUAL-11`.
 - Security and privacy (`docs/architecture/security-and-privacy.md`): `SEC-1` to `SEC-12`.
 - Product and preferences (`docs/product/overview.md`, `docs/product/preferences.md`): `PROD-1` to `PROD-8`, `PREF-1` to `PREF-6`.
+- Updates of versions (`docs/process/dependency-updates.md`): `UPD-1` to `UPD-10`.
 - Process (`docs/process/`): `PROC-*`, `TEST-*`, `REL-*`, `FDR-*`, `SPEC-*`, `ROAD-*`.
 
 ## What to look at first

@@ -1,6 +1,6 @@
 ---
 name: add-dependency
-description: Use when adding, upgrading or removing a library, plugin or version in VNDBA (anything in `gradle/libs.versions.toml`), or when a task seems to need a library that is not in the validated stack. Do not use for changing application code that uses an existing library.
+description: Use when adding or removing a library or a plugin in VNDBA (anything in `gradle/libs.versions.toml`), or when a task seems to need a library that is not in the validated stack. Do not use to change the version of a library that VNDBA already uses (use update-dependencies), nor for changing application code that uses an existing library.
 ---
 
 # Add a dependency
