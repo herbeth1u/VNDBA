@@ -2,6 +2,7 @@ package org.vndba.data.vnlist
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -55,13 +56,16 @@ class VnListRepositoryTest {
                 harness.local.saveEntries(listOf(syntheticEntry(7)))
                 val entries = Channel<VnListEntry?>(Channel.UNLIMITED)
                 val queries = Channel<VnListEntryRow?>(Channel.UNLIMITED)
-                backgroundScope.launch(Dispatchers.Default) { harness.repository.observeEntry(VnId(7)).collect(entries::send) }
-                backgroundScope.launch(Dispatchers.Default) {
-                    harness.database
-                        .vnListDao()
-                        .observeEntry(7)
-                        .collect(queries::send)
-                }
+                val collectors =
+                    listOf(
+                        backgroundScope.launch(Dispatchers.Default) { harness.repository.observeEntry(VnId(7)).collect(entries::send) },
+                        backgroundScope.launch(Dispatchers.Default) {
+                            harness.database
+                                .vnListDao()
+                                .observeEntry(7)
+                                .collect(queries::send)
+                        },
+                    )
                 assertEquals(VnListEntry(vote = null, notes = "note 7", labels = listOf(LabelId.BuiltIn.Dropped, LabelId.Custom(12))), entries.next())
                 queries.next()
 
@@ -71,6 +75,8 @@ class VnListRepositoryTest {
                 harness.local.saveEntries(listOf(syntheticEntry(7).copy(vote = 90)))
 
                 assertEquals(VnListEntry(vote = 90, notes = "note 7", labels = listOf(LabelId.BuiltIn.Dropped, LabelId.Custom(12))), entries.next())
+                // The harness closes the database: a query that still runs would fail.
+                collectors.forEach { it.cancelAndJoin() }
             }
         }
 
