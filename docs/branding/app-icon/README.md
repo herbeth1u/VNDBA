@@ -9,7 +9,9 @@ Purpose: keep the reference images of the app icon and the 512 by 512 store imag
 | `ic_launcher_playstore_512.png` | The store image of the icon, 512 by 512 px, opaque |
 
 ## Licence
-Open: is the icon under the licence of the repository, GPL-3.0-only, and does the owner hold its rights? To answer before the F-Droid release.
+The owner holds the rights on the icon (owner, 2026-12-31).
+
+Open: is the icon under the licence of the repository, GPL-3.0-only? To answer before the F-Droid release.
 
 ## How the app uses the icon
 - `mipmap-anydpi/ic_launcher.xml` and `ic_launcher_round.xml`, in `app/src/main/res`, reference the three layers `@drawable/ic_launcher_{background,foreground,monochrome}`.
