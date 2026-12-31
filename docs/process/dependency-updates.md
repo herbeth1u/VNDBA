@@ -110,7 +110,7 @@ Every `adb` command names the emulator ([machine setup](machine-setup.md)). Noth
 ## By type of update
 ### Gradle and AGP
 - Update Gradle first, then AGP, in two pull requests, unless the new AGP requires the new Gradle.
-- Update the wrapper with its own task, twice, so that the JAR and the scripts follow. Compare the SHA-256 of `gradle-wrapper.jar` with the one that Gradle publishes. `gradlew.bat` stays CRLF (`QUAL-3`).
+- Update the wrapper with its own task, twice, so that the JAR and the scripts follow. Compare the SHA-256 of `gradle-wrapper.jar` with the one that Gradle publishes, and check that `distributionSha256Sum` changed with the version. `gradlew.bat` stays CRLF (`QUAL-3`).
 - Run `./gradlew help --warning-mode all` and `assembleRelease --warning-mode all` on both versions. A deprecation that the next major version removes gets its own pull request, **before** the major version.
 - A major version is planned: the preparatory pull requests, each green on the old version, then the change of version. Read the upgrade guide of Gradle or AGP whole.
 - Check the configuration cache (two runs, the second one reuses it), the tests of `build-logic`, and that no repository was added (`BUILD-4`).
@@ -215,6 +215,3 @@ The body of each pull request has these sections. An empty one says why.
 
 ## What this process does not prove
 No list of checks removes every risk. No physical phone is available for these tests, the foldables are not verified, and a regression that depends on a device or on a manufacturer is not seen. `UPD-8` makes these limits visible instead of hiding them.
-
-## Open points
-- Whether `distributionSha256Sum` is added to the Gradle wrapper.
