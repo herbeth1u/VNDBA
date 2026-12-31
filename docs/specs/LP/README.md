@@ -42,7 +42,7 @@ No edge and no library is added. Any other module or library: stop.
 - API: `API-PIT-10`, `API-TEST-3`, `API-TEST-4`, `API-TEST-8`. Owners: [pitfalls](../../api/pitfalls.md), [fixtures and tests](../../api/fixtures-and-tests.md).
 - Modules: `ARCH-DEP-1`, `ARCH-DEP-3`, `ARCH-DEP-5`, `ARCH-DEP-11`, `ARCH-MOD-7`, `ARCH-MOD-9`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
 - State: `ARCH-STATE-2`, `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-9` to `ARCH-STATE-13`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21`, `ARCH-STATE-22`, `ARCH-STATE-24`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
-- Navigation and security: `ARCH-NAV-3`, `ARCH-NAV-5`, `ARCH-NAV-6`, `ARCH-NAV-11`, `SEC-12`. Step 1 creates ARCH-NAV-15 and amends `SEC-12`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [security and privacy](../../architecture/security-and-privacy.md).
+- Navigation and security: `ARCH-NAV-3`, `ARCH-NAV-5`, `ARCH-NAV-6`, `ARCH-NAV-11`, `SEC-12`. Step 1 creates ARCH-NAV-15 and SPEC-21, and amends `SEC-12`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [security and privacy](../../architecture/security-and-privacy.md), [writing specs](../../process/writing-specs.md).
 - Tests: `TEST-8`, `TEST-9`, `TEST-11`, `TEST-12`, `TEST-13`, `TEST-14`, `QUAL-10`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md).
 
 ## Questions answered
