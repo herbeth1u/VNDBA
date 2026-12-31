@@ -38,13 +38,15 @@ private val ContentMaxWidth = 640.dp
  * Every change is saved at once, so there is no Save button. The labels of a control are in the order of the entries of
  * its enum.
  */
-@Suppress("LongParameterList") // The parameters that the specifications of the lots L6 and LT list.
+@Suppress("LongParameterList") // The parameters that the specifications of the lots L6, LT and LP list.
 @Composable
 fun PreferencesScreen(
     uiState: PreferencesUiState,
     dynamicColorsAvailable: Boolean,
+    appLinkSettingsAvailable: Boolean,
     onChange: (PreferenceChange) -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
+    onOpenAppLinkSettings: () -> Unit,
     onMessageShown: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -62,20 +64,25 @@ fun PreferencesScreen(
             PreferencesContent(
                 choices = uiState.choices,
                 dynamicColorsAvailable = dynamicColorsAvailable,
+                appLinkSettingsAvailable = appLinkSettingsAvailable,
                 onChange = onChange,
                 onOpenPrivacyPolicy = onOpenPrivacyPolicy,
+                onOpenAppLinkSettings = onOpenAppLinkSettings,
                 innerPadding = innerPadding,
             )
         }
     }
 }
 
+@Suppress("LongParameterList") // The parameters of the screen that its content needs.
 @Composable
 private fun PreferencesContent(
     choices: PreferencesChoices,
     dynamicColorsAvailable: Boolean,
+    appLinkSettingsAvailable: Boolean,
     onChange: (PreferenceChange) -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
+    onOpenAppLinkSettings: () -> Unit,
     innerPadding: PaddingValues,
 ) {
     Column(
@@ -94,6 +101,7 @@ private fun PreferencesContent(
         SpoilersSection(choices = choices, onChange = onChange)
         ImagesSection(choices = choices, onChange = onChange)
         ListSection(choices = choices, onChange = onChange)
+        if (appLinkSettingsAvailable) LinksSection(onOpenAppLinkSettings = onOpenAppLinkSettings)
         PrivacySection(choices = choices, onChange = onChange, onOpenPrivacyPolicy = onOpenPrivacyPolicy)
     }
 }
@@ -219,6 +227,17 @@ private fun ListSection(
     )
 }
 
+/** The row stores nothing and shows no state: only the system knows which links the user allows. */
+@Composable
+private fun LinksSection(onOpenAppLinkSettings: () -> Unit) {
+    PreferenceSection(stringResource(R.string.preferences_section_links))
+    LinkPreference(
+        title = stringResource(R.string.preferences_vndb_links),
+        description = stringResource(R.string.preferences_vndb_links_description),
+        onClick = onOpenAppLinkSettings,
+    )
+}
+
 @Composable
 private fun PrivacySection(
     choices: PreferencesChoices,
@@ -258,7 +277,8 @@ private fun PreferencesScreenDefaults() = PreviewOf(PreviewChoices)
 
 @PreviewLightDark
 @Composable
-private fun PreferencesScreenWithoutDynamicColors() = PreviewOf(PreviewChoices, dynamicColorsAvailable = false)
+private fun PreferencesScreenWithoutDynamicColors() =
+    PreviewOf(PreviewChoices, dynamicColorsAvailable = false, appLinkSettingsAvailable = false)
 
 @PreviewLightDark
 @Composable
@@ -285,13 +305,16 @@ private fun PreferencesScreenLargeFont() =
 private fun PreviewOf(
     choices: PreferencesChoices?,
     dynamicColorsAvailable: Boolean = true,
+    appLinkSettingsAvailable: Boolean = true,
 ) {
     VndbaTheme(dynamicColor = false) {
         PreferencesScreen(
             uiState = PreferencesUiState(choices = choices, privacyPolicyUrl = "", message = null),
             dynamicColorsAvailable = dynamicColorsAvailable,
+            appLinkSettingsAvailable = appLinkSettingsAvailable,
             onChange = {},
             onOpenPrivacyPolicy = {},
+            onOpenAppLinkSettings = {},
             onMessageShown = {},
             onBack = {},
         )
