@@ -402,10 +402,57 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 **Gates.** None.
 **Known risks.** None recorded.
 
+## L21 - Analysis of the missing features
+**Scope.** A deep analysis of what 5.0.0 does not do and could do, before L20 and L16. It delivers a document and decisions, no code. Its sources are:
+- the kana API: every endpoint, field and filter that the app does not use;
+- the source code of VNDB: what the website does and the app does not;
+- other API sources, if any is useful;
+- features computed on the device, such as recommendations.
+
+Each finding gets a verdict of the owner: a lot of 5.0.0, later, or rejected with its reason.
+**Modules touched.** None: documents only.
+**Needs.** LP. It is finished before L20 starts.
+
+**To specify before starting.**
+- The scope above is a first version: does the owner confirm it?
+- Which criteria decide between 5.0.0, later and rejected (value, cost, number of requests, size of the data)?
+- What may a "local-only" feature store? `PROD-2` forbids data that the VNDB account does not hold. A result computed from the list respects it; a private note or a private collection does not, and would need a decision of the owner.
+- Which non-goals of the [scope](../product/scope.md#non-goals-of-500) may be reopened (database dumps, collaborative recommender, background synchronisation)?
+- Is a second API source acceptable, given its licence, its terms, what it learns about the user, the privacy policy and the anti-features of [F-Droid](fdroid.md)?
+- How does it share the work on recommendations with L15, which prototypes votes combined with tags?
+
+**Acceptance criteria.** Every endpoint of the kana API is listed as used, planned in a lot, or with a verdict. Every finding names its source and its verdict. The features kept for 5.0.0 have their lot in the [roadmap](../roadmap.md), and the others are recorded in the [scope](../product/scope.md).
+**Tests required.** None: no code. A request to the API made for the analysis is read-only.
+**Gates.** None.
+**Known risks.** Each feature kept for 5.0.0 delays the delivery.
+
+## L20 - UI and UX optimisations
+**Scope.** A first version, which the specification analyses and the owner confirms:
+- shared transitions when the page of a visual novel opens;
+- space gained on a narrow screen or with a large font scale. Ideas to study: hide the labels of the bottom bar, and shorten the titles of the panels ("Edit your lists" becomes "Edit", "Advanced filters" becomes "Filters");
+- a deep analysis of the UI and of the workflows of the whole app, to find what can be better.
+
+**Modules touched.** To specify. At least `:app` (`AppShell`), `:core:ui` (`FloatingPanel`), `:feature:vnlist` and `:feature:vndetails`.
+**Needs.** L10, L11, L12, L13, L14, L17, L18, L19, L21.
+
+**To specify before starting.**
+- Shared transitions: which elements are shared (the cover, the title), and from which screens (My VN list, Search, Explore, the relations)? What happens from 600 dp, where the list stays beside the page, on the page of a link from outside, which has no card (`ARCH-NAV-15`), and when the system animations are off?
+- Do the shared transitions work with `ListDetailSceneStrategy` and with the predictive back, which is not verified yet ([navigation and adaptive](../architecture/navigation-and-adaptive.md#open-points))? To prototype, and to measure on a release build (`TEST-8`).
+- Bottom bar: are the labels hidden always, or only below a width or above a font scale, and does the selected destination keep its own? The bar is 136 dp high at a font scale of 2 on 320 x 640 dp, and 80 dp at a font scale of 1 ([L6](../specs/L6/references.md)). The content descriptions stay (`UI-10`).
+- Titles of the panels: short everywhere, or only when the space is missing? The summary goes under the title below 380 dp multiplied by the font scale, so also on a phone of 360 dp at a font scale of 1. Can a shorter title lower this threshold?
+- Do the short titles stay true? The panel of the list also sorts, and "Edit" is also the title when the panel is read-only (offline, or without the permission to write).
+- Analysis: which screens, sizes, font scales and workflows does it cover, and how is a finding ranked? Which findings are done in this lot, and which go later?
+- Where is the limit with the accessibility of L16, which also owns the font scale (`UI-10`)?
+
+**Acceptance criteria.** To specify. Every finding of the analysis has a verdict of the owner. The two adaptive cases stay (`UI-2`).
+**Tests required.** To specify, with a decision for every test level (`SPEC-15`). Previews on a narrow screen and at a font scale of 2.
+**Gates.** None.
+**Known risks.** The behaviour of shared transitions with the list-detail scene is not known.
+
 ## L16 - Delivery of 5.0.0
 **Scope.** Accessibility, performance, the F-Droid listing (texts, screenshots, a 512 by 512 icon), the final version, the release by CI, reproducibility on the real app, the `fdroiddata` submission, the category, the creation of `main`, and the tag. See [release](release.md) and [fdroid](fdroid.md).
 **Modules touched.** `:app`, fastlane metadata, and any module that accessibility touches.
-**Needs.** L10, L17, L18, L19, LT.
+**Needs.** L10, L11, L12, L13, L14, L17, L18, L19, L20, L21, LT.
 
 **To specify before starting.**
 - Accessibility (TalkBack, content descriptions, font scale, contrast), `UI-10`.
