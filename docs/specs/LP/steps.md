@@ -24,8 +24,8 @@ Status: draft, last reviewed 2026-12-30
    `AppShell` passes `onOpenPage = navigator::openLink` to `vnDetailsEntries`.
    Done when: `./gradlew :app:testDebugUnitTest` passes, and on an emulator `adb -s <emulator> shell am start -a android.intent.action.VIEW -d https://vndb.org/v17 org.vndba.app` opens the page of v17.
 5. The row of Preferences. Pull request 4.
-   Files: `domain/web/src/main/kotlin/org/vndba/domain/web/AppLinks.kt` (created), `feature/preferences/src/main/kotlin/org/vndba/feature/preferences/PreferencesScreen.kt` and `PreferencesRoute.kt` in the same folder (changed), `feature/preferences/src/main/res/values/strings.xml` (changed).
-   Symbols: `areAppLinkSettingsAvailable`, `openAppLinkSettings`, `PreferencesScreen`, defined in [contracts, block 5](contracts.md#5-the-system-page-of-the-links-domainweb) and [block 6](contracts.md#6-the-row-of-preferences-featurepreferences).
+   Files: `core/ui/src/main/kotlin/org/vndba/core/ui/applinks/AppLinks.kt` (created), `feature/preferences/src/main/kotlin/org/vndba/feature/preferences/PreferencesScreen.kt` and `PreferencesRoute.kt` in the same folder (changed), `feature/preferences/src/main/res/values/strings.xml` (changed).
+   Symbols: `areAppLinkSettingsAvailable`, `openAppLinkSettings`, `PreferencesScreen`, defined in [contracts, block 5](contracts.md#5-the-system-page-of-the-links-coreui) and [block 6](contracts.md#6-the-row-of-preferences-featurepreferences).
    The section is a private composable `LinksSection(onOpenAppLinkSettings: () -> Unit)`. The previews pass `appLinkSettingsAvailable = true`, except `PreferencesScreenWithoutDynamicColors`, which passes false: both come with API 31.
    Done when: on an emulator with API 37.2, a tap on the row opens the system page about the links of the app.
 6. The instrumented tests, the journey and the closing. Pull request 5.
@@ -49,7 +49,7 @@ ADR 0039 has the title "A description is formatted as on VNDB, and a link to a p
 | `docs/product/navigation-and-screens.md` | the line of the Summary tab: a formatted description, lots L8 and LP. The line of Preferences: a section "Links" before "Privacy", from API 31, lots L6, LT and LP |
 | `docs/product/preferences.md`, notes | the row of the section "Links" opens a system page and stores nothing; it is not a preference |
 | `docs/architecture/navigation-and-adaptive.md` | a new rule ARCH-NAV-15: "A link to a page of VNDB that the app has opens it in the app, from a description and from outside. `deepLinkKey` of `:app` is the only function that knows these addresses. A lot that adds a page of VNDB adds its case and its paths in the intent filter, with their tests." Status: Decided (owner, 2026-12-30) |
-| `docs/architecture/modules.md`, `ARCH-MOD-7` and the tree | the component that draws a formatted text is in `:domain:designsystem`; `:domain:web` also opens the system page of the links |
+| `docs/architecture/modules.md`, `ARCH-MOD-7` and the tree | the component that draws a formatted text is in `:domain:designsystem`; `:core:ui` also has the functions that open the system page about the links of an app |
 | `docs/architecture/security-and-privacy.md`, `SEC-12` | "External links open in a custom tab (`androidx.browser`), except the pages of VNDB that the app has (ARCH-NAV-15). `LinkActivity` is exported and shows nothing: the text it receives only goes through `deepLinkKey`." |
 | `docs/specs/L8/README.md`, "Out" | "the formatted description: lot LP" in the place of lot L9 |
 | `AGENTS.md`, "Hard rules" | the line of the navigation also names the links to the pages of the app and ARCH-NAV-15 |

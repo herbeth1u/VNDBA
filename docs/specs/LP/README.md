@@ -29,9 +29,9 @@ Out:
 |---|---|---|
 | `:domain:descriptionparser` | the parser | none. `kotlinx-serialization-json`, already in the catalog, for its tests only |
 | `:domain:designsystem` | `FormattedText`, its types, two strings; `UiText.Joined` leaves | none |
-| `:domain:web` | the system page of the links | none |
+| `:core:ui` | the functions that open the system page about the links of an app | none |
 | `:feature:vndetails` | the description, the start of its spoilers, `onOpenPage` | none |
-| `:feature:preferences` | the section "Links" | none: it already uses `:domain:web` |
+| `:feature:preferences` | the section "Links" | none: it already uses `:core:ui` |
 | `:app` | `LinkActivity`, the deep links, the tests | none |
 
 No edge and no library is added. Any other module or library: stop.
@@ -39,7 +39,7 @@ No edge and no library is added. Any other module or library: stop.
 ## Rules applied
 - Product and UI: `PROD-5`, `PREF-5`, `UI-8`, `UI-9`, `UI-12`, `UI-13`, `UI-14`. Owners: [overview](../../product/overview.md), [preferences](../../product/preferences.md), [UI principles](../../product/ui-principles.md).
 - API: `API-PIT-10`, `API-TEST-3`, `API-TEST-4`, `API-TEST-8`. Owners: [pitfalls](../../api/pitfalls.md), [fixtures and tests](../../api/fixtures-and-tests.md).
-- Modules: `ARCH-DEP-1`, `ARCH-DEP-5`, `ARCH-DEP-11`, `ARCH-MOD-7`, `ARCH-MOD-9`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
+- Modules: `ARCH-DEP-1`, `ARCH-DEP-3`, `ARCH-DEP-5`, `ARCH-DEP-11`, `ARCH-MOD-7`, `ARCH-MOD-9`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md).
 - State: `ARCH-STATE-2`, `ARCH-STATE-5`, `ARCH-STATE-6`, `ARCH-STATE-8` to `ARCH-STATE-13`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21`, `ARCH-STATE-22`, `ARCH-STATE-24`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - Navigation and security: `ARCH-NAV-3`, `ARCH-NAV-5`, `ARCH-NAV-11`, `SEC-12`. Step 1 creates ARCH-NAV-15 and amends `SEC-12`. Owners: [navigation and adaptive](../../architecture/navigation-and-adaptive.md), [security and privacy](../../architecture/security-and-privacy.md).
 - Tests: `TEST-8`, `TEST-9`, `TEST-11`, `TEST-12`, `TEST-13`, `TEST-14`, `QUAL-10`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md).

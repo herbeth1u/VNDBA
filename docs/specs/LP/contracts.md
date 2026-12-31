@@ -188,8 +188,8 @@ Guarantees:
 2. A lot that adds a page of VNDB adds its case to `deepLinkKey` and its paths to the intent filter, in the same pull request, with a line in `DeepLinksTest` and in `DeepLinkFlowTest.theAppClaimsThePagesOfVisualNovelsOnly`. For example lot L9 for the characters.
 3. `openLink` never stacks the page that is already on top (`ARCH-NAV-5`).
 
-### 5. The system page of the links: `:domain:web`
-File `domain/web/src/main/kotlin/org/vndba/domain/web/AppLinks.kt`.
+### 5. The system page of the links: `:core:ui`
+File `core/ui/src/main/kotlin/org/vndba/core/ui/applinks/AppLinks.kt`. The two functions hold nothing of VNDB, and another app could use them as they are (`ARCH-DEP-3`).
 ```kotlin
 fun areAppLinkSettingsAvailable(): Boolean
 
