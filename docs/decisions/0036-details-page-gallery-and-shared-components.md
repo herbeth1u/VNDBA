@@ -1,7 +1,7 @@
 # ADR 0036: The details page folds under its tabs, and its parts are shared
 
 Purpose: record how the page of a visual novel is built, how it reads and refreshes its data, how an original image is saved and shared, and which components the later lots reuse.
-Status: Accepted. Amends [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) and [0033](0033-my-vn-list-selection-panel-and-covers.md)
+Status: Accepted. Amends [0024](0024-local-sorting-and-filtering-and-the-details-cache.md) and [0033](0033-my-vn-list-selection-panel-and-covers.md). Amended by [0039](0039-formatted-descriptions-and-vndb-links.md)
 Date: 2026-12-29
 
 ## Context
@@ -87,7 +87,8 @@ Measured with throwaway prototypes, which are not in the repository, on emulator
 - Not tested: TalkBack, the versions from API 27 to API 37.1, two panes on a device, and the predictive animation of Back.
 
 ## Open points
-- What do the five other tabs show, and how is the description formatted? Lot L9.
+- What do the five other tabs show? Lot L9.
+- How is the description formatted? Answered by [ADR 0039](0039-formatted-descriptions-and-vndb-links.md).
 - How are the controls of the panel edited, how is a vote removed, and what do the minus and plus buttons do without a vote and at the bounds? Lot L10.
 - Do the tones of the votes need a contrast of 4.5, and how does TalkBack read the whole page? Lot L16.
 - Do the pull gesture and the share sheet behave on API 26 as on API 37.2? Lot L8, with its instrumented tests and its journeys.
