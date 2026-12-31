@@ -236,23 +236,23 @@ The first reactions come from other lots: the telemetry consent (LT, `Preference
 **Known risks.** A details response is 31 to 50 KB. External links: AniDB appears only if VNDB provides it.
 
 ## LP - Description parser
-**Scope.** A pure JVM use case: `[b] [i] [u] [s] [url=] [spoiler] [quote] [raw] [code]`. The module and its `ParseDescriptionUseCase` exist since lot L8, where they remove the tags and hide the spoilers: this lot extends them (`DescriptionPart`).
-**Modules touched.** `:domain:descriptionparser`.
-**Needs.** L0 (can start as soon as L0 is merged).
+**Scope.** The parser of the texts of VNDB, a pure JVM use case: `[b] [i] [u] [s] [url=] [spoiler] [quote] [raw] [code]`, bare ids and bare addresses. The module and its `ParseDescriptionUseCase` exist since lot L8, where they remove the tags and hide the spoilers: this lot extends them (`DescriptionPart`). The formatted description in Summary, with a button to show and to hide each spoiler. The links to visual novels that open in the app, from inside and, from Android 12, from another app. The row of Preferences that lets the user allow these links ([ADR 0039](../decisions/0039-formatted-descriptions-and-vndb-links.md)).
+**Modules touched.** `:domain:descriptionparser`, `:domain:designsystem`, `:core:ui`, `:feature:vndetails`, `:feature:preferences`, `:app`.
+**Needs.** L8.
 
 **To specify before starting.** Specified in [docs/specs/LP](../specs/LP/README.md).
 
-**Acceptance criteria.** Evaluated on a corpus of 300 VN and 100 characters: never an exception; unclosed tags degrade to text; literal brackets are kept; relative links such as `/c200` are handled.
-**Tests required.** Corpus tests on public fixtures; property-style tests for unclosed and nested tags.
+**Acceptance criteria.** Listed in the [tests of the specification](../specs/LP/tests.md#acceptance-criteria).
+**Tests required.** Listed in the [tests of the specification](../specs/LP/tests.md#test-list).
 **Gates.** None.
-**Known risks.** None recorded beyond the corpus criteria.
+**Known risks.** Listed in the [specification](../specs/LP/README.md#known-risks).
 
 ## LL - Privacy policy
 Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because merged specifications link to it.
 
 
 ## L9 - VN details: tabs
-**Scope.** Tags (Genres, Popular, Content, Technical, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Staff.
+**Scope.** Tags (Genres, Popular, Content, Technical, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Staff. The links to the tabs, `/v<id>/chars`, `/v<id>/tags`, `/v<id>/releases` and `/v<id>/staff`, open the page on their tab, from inside and from outside, and each one is registered with its tab (`ARCH-NAV-15`).
 **UI reference.** Images 06 to 08 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:descriptionparser`.
 **Needs.** L8, LP.
@@ -263,6 +263,7 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 - Whether a tag shown in Genres or Popular is also shown in Content or Technical.
 - Where tags of category `ero` go.
 - The Releases cache lifetime, between 24 and 72 hours.
+- The questions of lot L9 in [the addresses of VNDB](../product/vndb-links.md#lot-l9).
 
 **Acceptance criteria.** The Genres rule (tags sorted by rating, kept when in the `genres` list compared without case) and the Popular rule (the first 10 tags) from [navigation and screens](../product/navigation-and-screens.md). Tabs load one after the other, lazily (`API-CLI-5`).
 **Tests required.** Genres and Popular computations; tab loading order; previews.
@@ -295,7 +296,10 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 **Modules touched.** `:feature:search`, a search `:data` module, `:data:vnlist` (read).
 **Needs.** L1, L2.
 
-**To specify before starting.** The search filters beyond `search` and their request members ([filters and sorting](../api/filters-and-sorting.md)).
+**To specify before starting.**
+- The search filters beyond `search` and their request members ([filters and sorting](../api/filters-and-sorting.md)).
+- Does the address of a search on VNDB, `/v?q=<text>&f=<filters>`, open Search ([the addresses of VNDB](../product/vndb-links.md#lot-l11))?
+
 **Acceptance criteria.** To specify. The server sorts only for Search and rankings (`API-FLT-3`).
 **Tests required.** ViewModel tests; filter builder JSON tests. The typing regression test is not rerun (owner decision, 2026-12-16, see [ADR 0006](../decisions/0006-state-management.md#typing-regression-test-lot-l1)).
 **Gates.** None.

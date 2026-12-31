@@ -18,7 +18,8 @@ In, in order:
 6. Seven instrumented tests, one of them in step 3, two journeys, the replay of one measurement of lot L3, the closing (steps 6 and 7).
 
 Out:
-- The content of Tags, Relations, Characters, Releases and Staff, and the formatted description: lot L9.
+- The content of Tags, Relations, Characters, Releases and Staff: lot L9.
+- The formatted description: lot LP.
 - The edit of an entry: lot L10. This lot writes nothing to VNDB.
 - The results of the search, which reuse the card and the names: lot L11.
 - The full accessibility pass: lot L16.
