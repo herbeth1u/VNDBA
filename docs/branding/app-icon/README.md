@@ -1,20 +1,21 @@
-# App icon originals
+# App icon
 
-Purpose: keep the original artwork of the app icon, so that lot L16 can produce the 512 by 512 store image for the F-Droid listing without asking for the files again.
+Purpose: keep the reference images of the app icon and the 512 by 512 store image for the F-Droid listing (lot L16). Nothing in this folder is in the APK.
 
 ## Files
 | File | What it is |
 |---|---|
-| `icon-foreground-1024.png` | The foreground, 1024 by 1024 px, with a transparent background |
-| `icon-background-1024.jpg` | The background, 1024 by 1024 px, an opaque gradient |
+| `vndba_icon_apercus.png` | The reference of the icon: launcher shapes, themed icons, real sizes, home screens. The icon in the app must look like it |
+| `ic_launcher_playstore_512.png` | The store image of the icon, 512 by 512 px, opaque |
 
 ## Licence
-The icon is licensed under the same licence as the rest of the repository, GPL-3.0-only (owner, 2026-12-15). The owner holds the rights.
+Open: is the icon under the licence of the repository, GPL-3.0-only, and does the owner hold its rights? To answer before the F-Droid release.
 
-## How the app uses them
-- `app/src/main/res/drawable-nodpi/ic_launcher_{background,foreground,monochrome}.png`, 432 by 432 px (108 dp at xxxhdpi), referenced by `mipmap-anydpi/ic_launcher.xml` and `ic_launcher_round.xml`.
-- The foreground is cropped to its visible pixels and scaled so that its larger side is 66 dp of the 108 dp canvas (the adaptive icon safe zone), then centred. The background is scaled to the whole canvas.
-- The monochrome layer (Android 13 themed icons) is derived from the scaled foreground: pixels darker than a luminance of 125 are kept, pixels lighter than 165 are removed, with a linear ramp between. The face, the bow, the lettering and the petals become holes.
+## How the app uses the icon
+- `mipmap-anydpi/ic_launcher.xml` and `ic_launcher_round.xml`, in `app/src/main/res`, reference the three layers `@drawable/ic_launcher_{background,foreground,monochrome}`.
+- The foreground and the monochrome layer are the files of the owner, unchanged: `drawable-nodpi/ic_launcher_{foreground,monochrome}.png`, 432 by 432 px (108 dp at xxxhdpi). Do not crop, scale or centre them again: the drawing touches the right edge of the visible 72 dp on purpose.
+- The monochrome layer (Android 13 themed icons) stores its tones in the alpha channel, because a launcher replaces its colours.
+- The background is one colour, `@color/ic_launcher_background` (`#FFF0D6`), drawn by the vector `drawable/ic_launcher_background.xml`. It is a vector and not the colour itself because the welcome screen loads the layer with `painterResource`, which does not accept a colour resource.
 
 ## For lot L16
-The 512 by 512 store image: composite the background and the foreground at 1024 px (the foreground fitted as above, or full size if the listing allows it), then scale to 512 by 512 px. The listing path and metadata are in [fdroid](../../process/fdroid.md).
+The store image is `ic_launcher_playstore_512.png`. The listing path and metadata are in [fdroid](../../process/fdroid.md).
