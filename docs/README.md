@@ -59,7 +59,7 @@ Conventions used in all documents:
 ## Roadmap and process
 | Document | Answers |
 |---|---|
-| [roadmap.md](roadmap.md) | The ordered lots L0 to L16, LP, LA, LE and LT, dependencies, critical path, gates and their status |
+| [roadmap.md](roadmap.md) | The ordered lots L0 to L19, LP, LA, LE and LT, dependencies, critical path, gates and their status |
 | [process/workflow.md](process/workflow.md) | Hybrid workflow, discussions per lot, branches, commits, pull requests, review checklist, definition of done |
 | [process/lots.md](process/lots.md) | Per lot: scope, modules, questions to specify, acceptance criteria, tests, gates, risks |
 | [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written and stored (one folder of seven files per lot), the determinism rules and checks, corrections during a lot, the start-of-lot prompt |

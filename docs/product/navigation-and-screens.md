@@ -37,6 +37,9 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Statistics | Seven global counters | No | L13 |
 | Explore hub | Previews leading to Rankings, Statistics, Recommendations | No | L14 |
 | Recommendations | Suggestions from votes and tags | No (cut candidate) | L15 |
+| Quotes | The quotes of a visual novel, and of all of them | No | L17 |
+| Producer | A producer, its visual novels, its releases, its relations | No | L18 |
+| Tag, trait | A tag and its visual novels, a trait and its characters | No | L19 |
 | Settings hub | Entry to Preferences and VNDB account | Yes ([L6 specification](../specs/L6/behaviour.md)) | L4 and L6 |
 | Preferences | See [preferences](preferences.md). Its last section is "Privacy". Before it, from API 31, a section "Links" | Yes ([L6 specification](../specs/L6/behaviour.md), section "Privacy": [LT specification](../specs/LT/behaviour.md#the-preferences-screen), section "Links": [LP specification](../specs/LP/behaviour.md#the-row-of-the-links)) | L6, LT and LP |
 | Login | Token entry, permissions, logout, warnings | Yes ([L4 specification](../specs/L4/behaviour.md)) | L4 |
@@ -108,4 +111,7 @@ Result cards look like My VN list cards. The state line reads "No labels" when t
 | Statistics screen | L13 |
 | Explore hub form | L14 |
 | Empty, error, offline and loading states | L1 |
+| Quotes: a tab, a section or a screen | L17 |
+| Producer page | L18 |
+| Tag and trait pages | L19 |
 | Accessibility | L16 |

@@ -47,7 +47,10 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | `/release` | POST | none | Releases tab | [field sets](field-sets.md) |
 | `/stats` | GET | none | The seven global counters | [rankings and stats](rankings-and-stats.md) |
 | `/schema` | GET | none | Enumerations and field names. Not used at runtime by any specified feature | see Open points |
-| `/producer`, `/staff` | POST | none | Detail screens for a producer or a staff member. Not in 5.0.0 | - |
+| `/quote` | POST | none | Quotes of visual novels | lot L17 |
+| `/producer` | POST | none | Page of a producer | lot L18 |
+| `/tag`, `/trait` | POST | none | Pages of a tag and of a trait | lot L19 |
+| `/staff` | POST | none | Page of a staff member, if lot L9 decides that there is one | lot L9 |
 | `/rlist/<id>` | PATCH, DELETE | token with `listwrite` | Release list. No screen of 5.0.0 uses it | [list editing](list-editing.md) |
 
 ## Query model

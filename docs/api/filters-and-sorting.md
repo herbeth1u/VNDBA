@@ -63,7 +63,8 @@ Evidence: see "How to read the evidence" in [overview](overview.md). `Live` mean
 | `/ulist` | `id`, `title`, `released`, `rating`, `votecount`, `voted`, `vote`, `added`, `lastmod`, `started`, `finished`, `searchrank` | Live results below |
 | `/release` | `id`, `title`, `released`, `searchrank` | |
 | `/character` | `id`, `name`, `searchrank` | |
-| `/producer`, `/staff`, `/tag`, `/trait`, `/quote` | see the VNDB docs | Not used by 5.0.0 |
+| `/producer`, `/tag`, `/trait`, `/quote` | see the VNDB docs | To specify in lots L17 (`/quote`), L18 (`/producer`) and L19 (`/tag`, `/trait`) |
+| `/staff` | see the VNDB docs | Lot L9 decides whether a staff member has a page |
 
 `/ulist` sorts, Live:
 | Key | Result |

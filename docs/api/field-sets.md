@@ -81,7 +81,7 @@ Six sets, measured separately and then all together. Three VNs: v4 (in the test 
 - Characters of the VN have `image.url` but no `image.thumbnail` (`Field 'thumbnail' not found`).
 - Relations: each relation is a VN-like object. `relation` was `seq`, `preq`, `set`, `char` or `side` on v4; the documentation does not list the values, so others are possible. `relation_official` is a boolean (2 true and 17 false on v4). The Relations tab shows VN relations only (no anime, see [pitfalls](pitfalls.md)).
 - Tags: `category` is `cont`, `ero` or `tech`. `spoiler` is 0, 1 or 2 and `lie` is a flag. The Genres and Popular rules are in [navigation and screens](../product/navigation-and-screens.md). A tag carries only directly applied tags: parents are not included.
-- Staff and voice actors come inline from `/vn`. Producer and staff detail screens (`POST /producer` 1.9 KB 232 ms cold, `POST /staff` 1.1 KB 78 ms, works of a developer 28 results 3.9 KB, works of a staff member 43 results 6.3 KB) were measured and are not in 5.0.0.
+- Staff and voice actors come inline from `/vn`. The detail screen of a producer is lot L18, and lot L9 decides whether a staff member has one. Their requests (`POST /producer` 1.9 KB 232 ms cold, `POST /staff` 1.1 KB 78 ms, works of a developer 28 results 3.9 KB, works of a staff member 43 results 6.3 KB) were measured.
 
 ## Characters (`POST /character`, filter `["vn","=",["id","=","<vid>"]]`)
 ```
