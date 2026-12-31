@@ -8,6 +8,7 @@ The section "Description" keeps its title, its place and its fold of lot L8 ([th
 - The text is a `FormattedText`: styles, links and spoilers.
 - `Description` takes `text: FormattedTextUi`, `areSpoilersShown: Boolean` and `onOpenLink: (String) -> Unit`. `SummaryContent` takes `areSpoilersShown` after `summary`, and passes its `onOpenLink`.
 - A tap on "Show spoiler" also unfolds the description (`onShowSpoiler = { isExpanded = true }`), so that the passage is never cut by the fold. "Hide spoiler" folds nothing.
+- "Show more", "Show less" and both buttons of a spoiler change the height with an animation ([the formatted text](#the-formatted-text)).
 - A description without a visible character has no section, as before.
 
 | Collapsed, light | Collapsed, dark | Spoiler shown, light | Spoiler shown, dark |
@@ -47,7 +48,13 @@ The button of a spoiler has the look of `ChoiceChip`, in `error`, inside the lin
 
 The placeholder of the button is 24 sp high, centred on the line (`PlaceholderVerticalAlign.Center`), and as wide as the measured label plus 1 dp, two paddings of 8 dp and two margins of 2 dp, converted to sp. Its alternate text is one space. When the text holds a spoiler, the line height of the whole text is 26 sp; without one it stays that of `bodyMedium`.
 
-The background of a shown passage covers each of its lines from the first to the last visible character, 4 dp wider on each side, from the top to the bottom of the line. The rectangles of one passage are one path (`PathOperation.Union`) with corners rounded at 6 dp (`PathEffect.cornerPathEffect`), drawn behind the text (`drawWithCache`, `onDrawBehind`). Nothing is drawn before the first layout, or for a passage that ends after the end of the text of the last layout.
+The background of a shown passage covers each of its lines from the first to the last visible character, 4 dp wider on each side, from the top to the bottom of the line. The rectangles of one passage are one path (`PathOperation.Union`) with corners rounded at 6 dp (`PathEffect.cornerPathEffect`), drawn behind the text (`drawWithCache`, `onDrawWithContent`). Nothing is drawn before the first layout, or for a passage that ends after the end of the text of the last layout.
+
+The text takes the whole width. Its changes are animated (E6):
+- A change of its height is animated with the default spring of `animateContentSize`: "Show more", "Show less", "Show spoiler" and "Hide spoiler". The clip of the animation leaves 4 dp on each side for the backgrounds.
+- When `maxLines` gets smaller, the text keeps its lines until the end of the animation, and the ellipsis comes then. So `onTextLayout` can give more lines than `maxLines`: `Description` shows its button when `hasVisualOverflow` is true or when there are more than six lines.
+- A passage that the user shows fades in with its background, from 0 to 1, with `spring(stiffness = Spring.StiffnessMediumLow)`. The other passages do not fade, and a passage that is shown at the start, or again after a recreation of the Activity, has no fade. Only the drawing reads the opacity: the text is not laid out again on each frame.
+- Without the animations of the system, both changes are immediate.
 
 ### A link of a description
 1. The tap calls `onOpenLink` of `VnDetailsRoute` with the address.

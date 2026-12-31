@@ -228,7 +228,8 @@ private fun Description(
         onOpenLink = onOpenLink,
         maxLines = if (isExpanded) Int.MAX_VALUE else DESCRIPTION_LINES,
         onShowSpoiler = { isExpanded = true },
-        onTextLayout = { if (!isExpanded) isCut = it.hasVisualOverflow },
+        // While it folds, the text still has all its lines.
+        onTextLayout = { isCut = it.hasVisualOverflow || it.lineCount > DESCRIPTION_LINES },
     )
     if (isCut || isExpanded) {
         TextButton(onClick = { isExpanded = !isExpanded }, contentPadding = PaddingValues(vertical = 8.dp)) {
