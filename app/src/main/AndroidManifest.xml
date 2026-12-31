@@ -30,6 +30,29 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+
+    <!--
+      ARCH-NAV-15: the links to VNDB from other apps. An alias carries the filter, because an alias can be switched off
+      for a version of Android and a filter cannot. The filter claims only addresses that `deepLinkKey` opens. The
+      project does not own vndb.org, so there is no `autoVerify`.
+    -->
+    <activity-alias
+      android:name=".VndbLinks"
+      android:enabled="@bool/vndb_links_enabled"
+      android:exported="true"
+      android:targetActivity=".MainActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" />
+        <data android:scheme="http" />
+        <data android:host="vndb.org" />
+        <data android:host="www.vndb.org" />
+        <data android:pathAdvancedPattern="/v[1-9][0-9]{0,6}" />
+        <data android:pathAdvancedPattern="/v[1-9][0-9]{0,6}/" />
+      </intent-filter>
+    </activity-alias>
   </application>
 
 </manifest>

@@ -169,7 +169,7 @@ class NavigationState(
 }
 
 @Composable
-fun rememberNavigationState(linkKey: NavKey?): NavigationState
+fun rememberNavigationState(link: String?): NavigationState
 ```
 The other members of `NavigationState` do not change.
 

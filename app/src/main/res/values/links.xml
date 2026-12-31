@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!--
+    Whether Android can offer the app for the links of VNDB. Before API 31, Android ignores `pathAdvancedPattern`, and
+    the filter of the alias `.VndbLinks` would claim every page of vndb.org (ARCH-NAV-15).
+  -->
+  <bool name="vndb_links_enabled">false</bool>
+</resources>

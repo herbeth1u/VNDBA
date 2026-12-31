@@ -278,10 +278,9 @@ internal fun deepLinkKey(link: String): NavKey? {
 1. `AppShell` reads the link in the intent of its Activity. It exists only on `AppScreen.Main`, so the link waits on the Welcome screen.
 ```kotlin
 val activity = LocalActivity.current
-val linkKey = remember { activity?.intent?.dataString?.let(::deepLinkKey) }
-val state = rememberNavigationState(linkKey)
+val state = rememberNavigationState(link = activity?.intent?.dataString)
 ```
-2. `rememberNavigationState` starts the stack of My VN list with `rememberNavBackStack(StartKey, linkKey)` when `linkKey` is not null. The stacks are saved, so a recreated Activity restores them and does not open the link again. `isFromLink` is `rememberSaveable { linkKey != null }`.
+2. In `rememberNavigationState`, `linkKey` is `remember { link?.let(::deepLinkKey) }`. It starts the stack of My VN list with `rememberNavBackStack(StartKey, linkKey)` when `linkKey` is not null. The stacks are saved, so a recreated Activity restores them and does not open the link again. `isFromLink` is `rememberSaveable { linkKey != null }`.
 3. `NavigationState` knows when the page of the link is on top. The details are stacked (`ARCH-NAV-5`), so the size of the stack is enough:
 ```kotlin
 val atLink: Boolean

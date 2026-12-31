@@ -29,6 +29,7 @@ class NavigationState(
     val startKey: NavKey,
     currentTopLevelKey: MutableState<NavKey>,
     val backStacks: Map<NavKey, MutableList<NavKey>>,
+    val isFromLink: Boolean = false,
 ) {
     var topLevelKey: NavKey by currentTopLevelKey
 
@@ -42,11 +43,25 @@ class NavigationState(
     /** `atBase` of ARCH-NAV-6: the start destination with a stack of one entry. */
     val atBase: Boolean
         get() = topLevelKey == startKey && backStacks.getValue(startKey).size == 1
+
+    /**
+     * The page of a link from outside is on top of the start destination (ARCH-NAV-15). The details are stacked
+     * (ARCH-NAV-5), so the size of the stack is enough.
+     */
+    val atLink: Boolean
+        get() = isFromLink && topLevelKey == startKey && backStacks.getValue(startKey).size == 2
 }
 
-/** The top-level destinations, saved by their position in [TopLevelKeys] (a key itself is not saved here). */
+/**
+ * The top-level destinations, saved by their position in [TopLevelKeys] (a key itself is not saved here).
+ *
+ * [link] is the address of a link from outside. Its page, when the app has one, starts on top of the start destination.
+ * A recreated Activity restores its stacks, so the link is not opened again. The address is the parameter, and not its
+ * key, because a `NavKey` is not stable (ARCH-STATE-12).
+ */
 @Composable
-fun rememberNavigationState(): NavigationState {
+fun rememberNavigationState(link: String?): NavigationState {
+    val linkKey = remember { link?.let(::deepLinkKey) }
     val currentTopLevelKey =
         rememberSaveable(
             saver =
@@ -56,8 +71,12 @@ fun rememberNavigationState(): NavigationState {
                 ),
         ) { mutableStateOf(StartKey) }
     // `rememberNavBackStack` serializes the keys, which therefore are `@Serializable` (ARCH-NAV-1).
-    val backStacks: Map<NavKey, MutableList<NavKey>> = TopLevelKeys.associateWith { rememberNavBackStack(it) }
-    return remember { NavigationState(StartKey, currentTopLevelKey, backStacks) }
+    val backStacks: Map<NavKey, MutableList<NavKey>> =
+        TopLevelKeys.associateWith { key ->
+            if (key == StartKey && linkKey != null) rememberNavBackStack(key, linkKey) else rememberNavBackStack(key)
+        }
+    val isFromLink = rememberSaveable { linkKey != null }
+    return remember { NavigationState(StartKey, currentTopLevelKey, backStacks, isFromLink) }
 }
 
 /**
