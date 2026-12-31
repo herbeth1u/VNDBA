@@ -30,6 +30,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | JDK, Gradle, versions, release pipeline | [docs/architecture/build-and-toolchain.md](docs/architecture/build-and-toolchain.md) |
 | Checks, test stack, gates | [docs/architecture/quality-gates.md](docs/architecture/quality-gates.md) |
 | Which libraries are allowed, how to add one | [docs/architecture/dependencies.md](docs/architecture/dependencies.md) |
+| How to update a version (library, Gradle, JDK, `compileSdk`, `targetSdk`) and verify it | [docs/process/dependency-updates.md](docs/process/dependency-updates.md) |
 | Token, backups, telemetry, secrets | [docs/architecture/security-and-privacy.md](docs/architecture/security-and-privacy.md) |
 | The VNDB API: endpoints, limits, field sets, filters, pitfalls | [docs/api/overview.md](docs/api/overview.md), [client rules](docs/api/client-rules.md), [pitfalls](docs/api/pitfalls.md) |
 | Sync, list editing, rankings and statistics, API tests | [sync](docs/api/sync.md), [list editing](docs/api/list-editing.md), [rankings and stats](docs/api/rankings-and-stats.md), [fixtures and tests](docs/api/fixtures-and-tests.md) |
@@ -71,6 +72,7 @@ Each rule has an ID. The linked document explains it and gives the evidence. Do 
 | An element that floats over moving content uses the shared glass (`glassSurface`), never its own blur. No glass on the status bar and the panels. | `UI-13` | [UI principles](docs/product/ui-principles.md) |
 | Dependencies and versions only in the version catalog. | `BUILD-6`, `DEPS-3` | [dependencies](docs/architecture/dependencies.md) |
 | Stable library versions only. Experimental APIs are allowed. | `DEPS-1` | [dependencies](docs/architecture/dependencies.md) |
+| An update of a version is alone in its pull request, compared with the release build of its base, and ready only when every check of its risk level is verified. No guard is weakened for it. | `UPD-4`, `UPD-6` to `UPD-9` | [dependency updates](docs/process/dependency-updates.md) |
 | F-Droid constraints: free software only, no Google proprietary library, literal `versionCode` and `versionName`, reproducible release build. | `DEPS-2`, `DEPS-8`, `BUILD-7`, `BUILD-9` | [build and toolchain](docs/architecture/build-and-toolchain.md) |
 | Edits to the VNDB list are online only. No local-only data. | `PROD-2`, `PROD-3`, `ARCH-DATA-1` | [overview](docs/product/overview.md) |
 | Startup is never blocked by preferences or remote config. Every preference has a default, and `UserPreferences.Default` of `:data:preferences` is the only place that defines it. | `PROD-7`, `PREF-1`, `PREF-6` | [preferences](docs/product/preferences.md) |

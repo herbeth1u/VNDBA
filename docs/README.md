@@ -65,11 +65,12 @@ Conventions used in all documents:
 | [process/writing-specs.md](process/writing-specs.md) | How a lot specification is written and stored (one folder of seven files per lot), the determinism rules and checks, corrections during a lot, the start-of-lot prompt |
 | [specs/_template/](specs/_template/README.md) | The skeleton of a lot specification: seven files, copied for each new lot. The specifications themselves are `specs/<lot-id>/` (folders) and, for L0, L1 and LA, single files |
 | [process/testing.md](process/testing.md) | Test pyramid, which tests run when, Koin and Robolectric policies, emulator, journeys, measurement rules |
+| [process/dependency-updates.md](process/dependency-updates.md) | How versions are kept up to date, and what is verified before an update is merged: libraries, Gradle, JDK, `compileSdk`, `targetSdk` |
 | [process/release.md](process/release.md) | Tag flow, version literals, workflows, reproducibility job, secrets and keystore, changelog texts, roll back |
 | [branding/app-icon/README.md](branding/app-icon/README.md) | The reference images of the app icon, their licence, how the app uses the icon, and the store image of lot L16 |
 | [process/fdroid.md](process/fdroid.md) | Signing path B, metadata fields, how F-Droid verifies the APK, the `fdroiddata` procedure, known unknowns |
 | [process/machine-setup.md](process/machine-setup.md) | Developer machine checklist: JDK 21, Android Studio, emulator, Linux environment for fdroidserver, `VNDB_TOKEN`, shell pitfalls |
-| [../.claude/skills/README.md](../.claude/skills/README.md) | The project skills (`new-module`, `new-screen`, `vndb-api`, `add-dependency`, `lot-workflow`, `review-against-rules`, `resolve-review-threads`, `vndba-specs`) and how they are kept in sync |
+| [../.claude/skills/README.md](../.claude/skills/README.md) | The project skills (`new-module`, `new-screen`, `vndb-api`, `add-dependency`, `update-dependencies`, `lot-workflow`, `review-against-rules`, `resolve-review-threads`, `vndba-specs`) and how they are kept in sync |
 
 ## Telemetry
 The telemetry is one lot, LT.
