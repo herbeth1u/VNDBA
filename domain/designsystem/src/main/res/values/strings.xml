@@ -3,4 +3,6 @@
   <!-- Content and state descriptions of the shared components. Screen texts belong to the features. -->
   <string name="ds_navigate_back">Navigate back</string>
   <string name="ds_clear_text">Clear text</string>
+  <string name="ds_show_spoiler">Show spoiler</string>
+  <string name="ds_hide_spoiler">Hide spoiler</string>
 </resources>
