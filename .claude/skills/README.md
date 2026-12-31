@@ -4,7 +4,7 @@ Purpose: explain what the project skills in this folder are, how they are kept i
 Status: draft for 5.0.0, last reviewed 2026-12-23
 
 ## What these files are
-- Eight project skills for work on VNDBA: [new-module](new-module/SKILL.md), [new-screen](new-screen/SKILL.md), [vndb-api](vndb-api/SKILL.md), [add-dependency](add-dependency/SKILL.md), [lot-workflow](lot-workflow/SKILL.md), [review-against-rules](review-against-rules/SKILL.md), [resolve-review-threads](resolve-review-threads/SKILL.md) and [vndba-specs](vndba-specs/SKILL.md).
+- Nine project skills for work on VNDBA: [new-module](new-module/SKILL.md), [new-screen](new-screen/SKILL.md), [vndb-api](vndb-api/SKILL.md), [add-dependency](add-dependency/SKILL.md), [update-dependencies](update-dependencies/SKILL.md), [lot-workflow](lot-workflow/SKILL.md), [review-against-rules](review-against-rules/SKILL.md), [resolve-review-threads](resolve-review-threads/SKILL.md) and [vndba-specs](vndba-specs/SKILL.md).
 - `resolve-review-threads` starts by itself when the owner says that a pull request has been reviewed. `review-against-rules` writes a review; `resolve-review-threads` answers one.
 - Claude loads project skills from `.claude/skills/<name>/SKILL.md`. This folder is that location.
 - An agent edits a skill itself, in the pull request that makes the change necessary, in a commit of type `docs(skills)`. The owner reviews it there (owner, 2026-12-25).
