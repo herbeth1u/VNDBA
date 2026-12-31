@@ -1,0 +1,106 @@
+// Renovate proposes the updates, and never merges one: an agent verifies each pull request first
+// (docs/process/dependency-updates.md, ADR 0040). The Android platforms and the JDK are in `platform-updates.yml`.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:recommended',
+    // The issues of the repository are disabled, so the dashboard cannot exist.
+    ':disableDependencyDashboard',
+    ':semanticCommits',
+    ':semanticCommitTypeAll(build)',
+    'schedule:weekly',
+  ],
+  labels: ['dependencies'],
+  // A release that is withdrawn or replaced is replaced in its first days. A security update does not wait.
+  minimumReleaseAge: '7 days',
+  automerge: false,
+  prConcurrentLimit: 5,
+  prHourlyLimit: 0,
+  // One library family for each pull request: a regression then has one cause. The exceptions are never in the APK.
+  packageRules: [
+    {
+      // Renovate stops at the first repository that has the library. Google Maven has a copy of KSP that ends in 2021,
+      // so without this rule no update of KSP is ever proposed (measured on 2026-12-31).
+      description: 'Google Maven serves the libraries of Android only',
+      matchDatasources: ['maven'],
+      matchPackageNames: ['!androidx.**', '!com.android.**'],
+      registryUrls: ['https://repo.maven.apache.org/maven2'],
+    },
+    {
+      // Renovate never looks for a plugin marker on Maven Central. KSP is only declared by its marker, so its versions
+      // are read from the artifact behind it, which has the same version.
+      description: 'KSP is followed by its artifact',
+      matchPackageNames: ['com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin'],
+      overridePackageName: 'com.google.devtools.ksp:symbol-processing-gradle-plugin',
+    },
+    {
+      // The same limit. These plugins share their version with a library of the catalog, which is followed.
+      description: 'The markers of the plugins of Maven Central are not followed',
+      matchPackageNames: [
+        'org.jetbrains.kotlin.jvm:**',
+        'org.jetbrains.kotlin.plugin.**',
+        'com.diffplug.spotless:com.diffplug.spotless.gradle.plugin',
+        'io.gitlab.arturbosch.detekt:io.gitlab.arturbosch.detekt.gradle.plugin',
+      ],
+      enabled: false,
+    },
+    {
+      description: 'The tools of the tests',
+      groupName: 'test tools',
+      matchPackageNames: [
+        'junit:junit',
+        'com.lemonappdev:konsist',
+        'app.cash.turbine:turbine',
+        'io.mockk:mockk',
+        'androidx.test:**',
+        'androidx.test.ext:**',
+      ],
+    },
+    {
+      description: 'The formatting and the static analysis',
+      groupName: 'quality tools',
+      matchPackageNames: ['com.diffplug.spotless:**', 'com.pinterest.ktlint:**', 'io.gitlab.arturbosch.detekt:**'],
+    },
+    {
+      description: 'The actions of the workflows, pinned by commit',
+      groupName: 'GitHub Actions',
+      matchManagers: ['github-actions'],
+      semanticCommitType: 'ci',
+    },
+    {
+      description: 'The image of the runners changes the JDK, the SDK and Python: it is not one more action',
+      groupName: 'CI runner image',
+      matchDatasources: ['github-runners'],
+    },
+    {
+      description: 'The tools of the F-Droid jobs',
+      groupName: 'F-Droid tools',
+      matchPackageNames: ['fdroidserver', 'apksigcopier'],
+      semanticCommitType: 'ci',
+    },
+  ],
+  customManagers: [
+    {
+      // ktlint is a version without a library in the catalog, so the Gradle manager does not see it.
+      customType: 'regex',
+      managerFilePatterns: ['/^gradle/libs\\.versions\\.toml$/'],
+      matchStrings: ['ktlint = "(?<currentValue>[^"]+)"'],
+      depNameTemplate: 'com.pinterest.ktlint:ktlint-cli',
+      datasourceTemplate: 'maven',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/release(-build)?\\.yml$/'],
+      matchStrings: ['FDROIDSERVER_VERSION: (?<currentValue>[\\d.]+)'],
+      depNameTemplate: 'fdroidserver',
+      datasourceTemplate: 'pypi',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/release\\.yml$/'],
+      matchStrings: ['APKSIGCOPIER_VERSION: (?<currentValue>[\\d.]+)'],
+      depNameTemplate: 'apksigcopier',
+      datasourceTemplate: 'pypi',
+    },
+  ],
+}

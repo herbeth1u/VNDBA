@@ -1,0 +1,27 @@
+# Every week: is there a new stable Android platform or a new LTS version of the JDK (UPD-2)? Renovate follows the rest.
+# The run fails when there is one, and GitHub notifies the owner: the issues of the repository are disabled.
+# To silence a version, write it with the reason in config/updates/postponed.json.
+# No secret is used, and nothing is written. This is not a required check.
+name: platform-updates
+
+on:
+  schedule:
+    # Monday morning, not on the hour, when GitHub delays the scheduled runs.
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-updates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the project with the latest stable versions
+        run: python3 -I config/updates/check_platforms.py .

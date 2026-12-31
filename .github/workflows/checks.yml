@@ -51,6 +51,12 @@ jobs:
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2"'
 
       # The cheap guards first: they need no compilation.
+      # UPD-3: a pull request of Renovate is red until the URL of the release notes and the documents are updated too.
+      - name: Version catalog and scripts of the updates
+        run: |
+          python3 -B -m unittest discover -s config/updates
+          python3 -I config/updates/check_catalog.py .
+
       - name: Formatting, static analysis and module graph
         run: ./gradlew --no-build-cache --console=plain spotlessCheck detekt checkModuleGraph
 
