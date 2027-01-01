@@ -62,7 +62,7 @@ No library and no module is added. Any other module or library: stop.
 | Q3 | How are the traits grouped? | Under the root group that the API gives | owner, 2026-12-31 |
 | Q4 | Where do the sexual tags go? | In their own section, the last one, closed. A preference, off by default, opens it. Never in Popular | owner, 2026-12-31 |
 | Q5 | How is the spoiler level changed on the page? | One level for the whole page, forgotten with it, applied before the sections. A round button and the word "Change" of each tab open the sheet "Page options", inside the detail pane | owner, 2026-12-31 |
-| Q6 | How is a false tag shown? | Struck through, with a dashed outline, at "Spoil me!" only. The same for a trait | owner, 2026-12-31 |
+| Q6 | How is a false tag shown? | As on VNDB: only its own spoiler level hides it. Below "Spoil me!" it is shown without a mark. At "Spoil me!" it is struck through, with a dashed outline. The same for a trait | owner, 2026-12-31 |
 | Q7 | Which colours for the accuracy? | Five equal steps, from green at 2.4 to red below 0.6 | owner, 2026-12-31 |
 | Q8 | Which sections of tags are open? | Genres, Popular, Content and Technical | owner, 2026-12-31 |
 | Q9 | How are the relations shown? | By type, with the card of My VN list, its vote and its labels | owner, 2026-12-31 |

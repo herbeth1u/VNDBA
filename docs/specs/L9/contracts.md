@@ -537,6 +537,7 @@ sealed interface SectionUi<out T> {
 data class SpoilerLineUi(val text: UiText, val areAllShown: Boolean)
 
 enum class AccuracyUi { Highest, High, Medium, Low, Lowest, Unknown }
+/** [isFalse] is true at "Spoil me!" only: below it, a false tag has no mark. The same for [TraitUi]. */
 data class TagUi(val id: String, val name: String, val accuracy: AccuracyUi, val isFalse: Boolean)
 enum class TagSectionKind { Genres, Popular, Content, Technical, Sexual }
 data class TagSectionUi(
