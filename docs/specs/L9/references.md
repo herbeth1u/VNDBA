@@ -40,6 +40,8 @@ P3, the volumes, on the same dates:
 
 P4, the screens. Every image of `images/` comes from Compose previews of the same worktree, with `VndbaTheme(dynamicColor = false)`. The prototype is deleted.
 
+P7, `@Immutable` on `SectionUi`. `checkComposeStability --strict` on a throwaway composable with such a parameter, 2027-01-01: a sealed interface whose nested classes are all stable fails without the annotation, and passes with it.
+
 P5, the saved choices. A JVM test in the same worktree, 2027-01-01: a ViewModel created by Koin with `parametersOf(key, SavedStateHandle())` and `getMutableStateFlow` gives back a nullable enum and a nullable `Set<String>` from the same handle, with lifecycle 2.11.1 and without a converter. The end of a real process is checked by the journey.
 
 P6, the sexual content in the API. `POST /character` answers `traits.sexual`, 2027-01-01: on v7, 113 sexual traits, of which 2 are outside the groups named "(Sexual)", so the flag is read and not the name. c190 has 68 traits and none is sexual. v4 has no sexual tag, v17 has 1, v7 has 36. None is among the ten best rated of v4, v17, v11, v7, v97, v67 and v2002.

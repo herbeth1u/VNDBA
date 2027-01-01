@@ -790,6 +790,8 @@ data class ReleaseContentUi(
     val links: ImmutableList<LinkUi>,
 )
 ```
+`SectionUi` has `@Immutable` because the compiler never infers the stability of an interface. Its three nested classes are stable without it, which the step 1 makes a condition of `ARCH-STATE-12`.
+
 Every `id` is a `String`, the text of the identifier as VNDB writes it, because a UI class takes no type of `:support` (`ARCH-STATE-24`).
 
 Guarantees:
