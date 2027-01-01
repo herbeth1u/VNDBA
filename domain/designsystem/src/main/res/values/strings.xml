@@ -5,4 +5,39 @@
   <string name="ds_clear_text">Clear text</string>
   <string name="ds_show_spoiler">Show spoiler</string>
   <string name="ds_hide_spoiler">Hide spoiler</string>
+  <string name="ds_false">false</string>
+
+  <!-- The gallery. -->
+  <string name="ds_counter">%1$s / %2$s</string>
+  <string name="ds_counter_description">Image %1$s of %2$s</string>
+  <string name="ds_hidden_image">This image is hidden by your content preferences.</string>
+  <string name="ds_show_image">Show image</string>
+  <string name="ds_download">Save the image</string>
+  <string name="ds_share">Share the image</string>
+  <string name="ds_zoom">Zoom %1$s %%</string>
+  <string name="ds_image_saved">Image saved</string>
+  <string name="ds_open_saved_image">Open</string>
+  <string name="ds_open_failed">No app can open the image</string>
+  <string name="ds_save_failed">The image could not be saved</string>
+  <string name="ds_share_failed">The image could not be shared</string>
+
+  <!-- The parts of a page. -->
+  <string name="ds_retry">Retry</string>
+  <string name="ds_change">Change</string>
+  <string name="ds_visual_novels">Visual novels</string>
+  <string name="ds_loading_part">Loading</string>
+  <string name="ds_options">Page options</string>
+  <string name="ds_spoilers">Spoilers</string>
+  <string name="ds_spoilers_hide">Hide</string>
+  <string name="ds_spoilers_minor">Minor</string>
+  <string name="ds_spoilers_all">Spoil me!</string>
+  <string name="ds_sexual">Sexual content</string>
+  <string name="ds_sexual_hint">Images above this level are blurred. “Explicit” also shows the sexual tags and traits.</string>
+  <string name="ds_sexual_suggestive">Suggestive</string>
+  <string name="ds_sexual_explicit">Explicit</string>
+  <string name="ds_violence">Violent content</string>
+  <string name="ds_violence_hint">Images above this level are blurred.</string>
+  <string name="ds_violence_violent">Violent</string>
+  <string name="ds_violence_brutal">Brutal</string>
+  <string name="ds_level_safe">Safe</string>
 </resources>

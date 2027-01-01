@@ -13,6 +13,9 @@ dependencies {
     api(projects.core.ui)
     // `UiText` exposes ImmutableList in its public API.
     api(libs.kotlinx.collections.immutable)
+    // The gallery: the document of a saved image, and the bars of its window.
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.ktx)
 
     testImplementation(libs.kotlinx.coroutines.test)
 }

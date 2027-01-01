@@ -66,6 +66,19 @@ class ColorSchemesTest {
     fun darkSchemeTextPairsAreReadable() = assertAllPairsReadable("dark", DarkColors)
 
     @Test
+    fun theAccuracyColoursAreReadable() {
+        val themes = listOf(LightColors to LightExtendedColors, DarkColors to DarkExtendedColors)
+        for ((scheme, colors) in themes) {
+            val tokens =
+                with(colors) { listOf(accuracyHighest, accuracyHigh, accuracyMedium, accuracyLow, accuracyLowest) }
+            tokens.forEachIndexed { index, color ->
+                val value = contrast(color, scheme.surface)
+                assertTrue("accuracy token $index on ${scheme.surface}: $value", value >= MIN_TEXT_CONTRAST)
+            }
+        }
+    }
+
+    @Test
     fun contrastFunctionKnowsTheExtremes() {
         assertEquals(21f, contrast(Color.Black, Color.White), 0.01f)
         assertEquals(1f, contrast(Color.White, Color.White), 0.001f)

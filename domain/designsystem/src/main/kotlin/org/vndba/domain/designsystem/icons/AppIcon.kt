@@ -41,6 +41,7 @@ enum class AppIcon(
     Plus(R.drawable.ds_ic_plus),
     Download(R.drawable.ds_ic_download),
     Share(R.drawable.ds_ic_share),
+    Tune(R.drawable.ds_ic_tune),
     ;
 
     @Composable
