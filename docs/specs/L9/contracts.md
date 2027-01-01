@@ -241,7 +241,7 @@ class VnDetailsRepository {            // it loses its four functions on the cha
 ```
 `refreshVnsOfCharacter` keeps, in `voices`, the entries of `va` whose character is `id`. `LogInUseCase` and `LogOutUseCase` of `:domain:session` call the three functions that clear a cache where they call `clearDetailsCache` today.
 
-`:domain:vndetails`, which gets the two new data modules with `api`:
+`:domain:vndetails`, which gets the two new data modules with `api`, because it asks for the three parts of the page of a visual novel:
 ```kotlin
 // VnDetailsPart.kt
 /** What is asked from VNDB, and stored, in one go. */
@@ -249,28 +249,39 @@ enum class VnDetailsPart { Details, Characters, Releases }
 
 // RefreshVnDetailsUseCase.kt (changed)
 suspend operator fun invoke(id: VnId, part: VnDetailsPart, force: Boolean)
-
-// CharacterPage.kt and ReleasePage.kt
+```
+Two JVM modules are created for the two other pages, with the plugins of `:domain:vndetails`: `:domain:character`, which gets `:data:character`, `:data:vndetails` and `:data:config` with `api`, and `:domain:release`, which gets `:data:release` and the two same ones. Neither knows `:domain:vndetails`. In `:domain:character`:
+```kotlin
+// CharacterPage.kt
 /** [visualNovels] is null without a copy of them. */
 data class CharacterPage(
     val character: VnCharacter,
     val visualNovels: List<LinkedVn>?,
     val voices: List<CharacterVoice>,
 )
-data class ReleasePage(val release: VnRelease, val visualNovels: List<LinkedVn>?)
 
-// ObserveCharacterPageUseCase.kt and ObserveReleasePageUseCase.kt
+// ObserveCharacterPageUseCase.kt
 /** Null without a copy. Until the character has its own copy, the one of the visual novel [from] takes its place. */
 operator fun invoke(id: CharacterId, from: VnId?): Flow<CharacterPage?>
+
+// RefreshCharacterPageUseCase.kt
+suspend operator fun invoke(id: CharacterId, force: Boolean)
+```
+In `:domain:release`, with the same guarantees:
+```kotlin
+// ReleasePage.kt
+/** [visualNovels] is null without a copy of them. */
+data class ReleasePage(val release: VnRelease, val visualNovels: List<LinkedVn>?)
+
+// ObserveReleasePageUseCase.kt
 operator fun invoke(id: ReleaseId, from: VnId?): Flow<ReleasePage?>
 
-// RefreshCharacterPageUseCase.kt and RefreshReleasePageUseCase.kt
-suspend operator fun invoke(id: CharacterId, force: Boolean)
+// RefreshReleasePageUseCase.kt
 suspend operator fun invoke(id: ReleaseId, force: Boolean)
 ```
 A `Refresh*PageUseCase` runs its two requests at the same time, in a `supervisorScope`: the one of the entity, and the one of its visual novels. Each Repository stores its own answer. When both have ended, it throws the failure of the entity, otherwise the one of the visual novels.
 
-The maximal age is 0 with `force`. Without it, it is `detailsFreshSeconds` for `Details`, `Characters` and the page of a character, and `releasesFreshSeconds` for `Releases` and the page of a release. `vnDetailsDomainModule` includes the two new Koin modules and declares the five use cases with `factoryOf`.
+The maximal age is 0 with `force`. Without it, it is `detailsFreshSeconds` for `Details`, `Characters` and the page of a character, and `releasesFreshSeconds` for `Releases` and the page of a release. `vnDetailsDomainModule` also includes `characterDataModule` and `releaseDataModule`. `characterDomainModule` and `releaseDomainModule` each include the Koin modules of their three data modules, and declare their two use cases with `factoryOf`.
 
 ### 7. The age of the releases: `:data:config`
 The remote key `vndb_releases_fresh_seconds`, an integer of at least 3,600, default 259,200 (72 hours). `RemoteConfig` and `ConfigValues` get `releasesFreshSeconds` after `detailsFreshSeconds`, in the same places and with the same shape as [L8, block 1](../L8/contracts.md#1-the-age-of-the-details-dataconfig). The comments that count the keys count one more.
@@ -574,7 +585,7 @@ fun EntryProviderScope<NavKey>.releaseEntries(
     onOpenVn: (VnId) -> Unit,
 )
 ```
-`:app` passes `navigator.navigateOnce(…)` with the key. `characterFeatureModule` and `releaseFeatureModule` declare their ViewModel with `viewModelOf`, and include the Koin modules that it needs. `koinViewModel` takes the key with `parametersOf(key)`, and Koin adds the `SavedStateHandle`.
+`:app` passes `navigator.navigateOnce(…)` with the key. `characterFeatureModule` and `releaseFeatureModule` declare their ViewModel with `viewModelOf`, and include the Koin modules that it needs, `characterDomainModule` and `releaseDomainModule` among them. `koinViewModel` takes the key with `parametersOf(key)`, and Koin adds the `SavedStateHandle`.
 
 The constructor of `VnDetailsViewModel` gets four parameters: `characterRepository`, `releaseRepository` and `remoteConfigRepository` (for the genres) after `preferencesRepository`, and `savedStateHandle: SavedStateHandle` after `key`. Its new functions, called by the Route:
 ```kotlin

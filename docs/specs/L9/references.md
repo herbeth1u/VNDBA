@@ -64,7 +64,7 @@ P6, the sexual content in the API. `POST /character` answers `traits.sexual`, 20
 - `/cv` and `/rg` in the browser. Rejected by the owner (Q18).
 - Robolectric. Rejected by the owner (Q20).
 - The other instances of a character found by their name. Rejected: namesakes would be shown, an instance with another name would be missed, and an instance can be a spoiler whose level the API does not give.
-- The pages of a character and of a release in `:feature:vndetails`, and their requests in `:data:vndetails`. Rejected by the owner (Q21): each one has its module. What they share, the gallery, the options and the rows of facts, is in `:domain:designsystem`.
+- The pages of a character and of a release in `:feature:vndetails`, their use cases in `:domain:vndetails`, and their requests in `:data:vndetails`. Rejected by the owner (Q21): each one has its feature, domain and data module. What they share, the gallery, the options and the rows of facts, is in `:domain:designsystem`.
 - One table of blobs shared by the three data modules. Rejected: a module owns its entities (`ARCH-DEP-7`), and a shared database module is not allowed.
 - The requests of a page one after the other, with a `Mutex`. Rejected by the owner (Q22): no reason was recorded for it in `API-CLI-5`, the client already keeps the limits of VNDB, and a pull was ignored while another part was loading.
 - The grids of cards at most 640 dp wide. Rejected by the owner (Q23): most of a large pane stayed empty.

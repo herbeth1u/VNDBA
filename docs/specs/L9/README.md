@@ -11,7 +11,7 @@ Status: draft, last reviewed 2027-01-01
 ## Scope
 In, in order:
 1. ADR 0041 and the documents (step 1).
-2. The data modules of the characters and of the releases, with their typed identifiers, their requests, their caches and the age of the releases (step 2).
+2. The data modules and the domain modules of the characters and of the releases, with their typed identifiers, their requests, their caches and the age of the releases (step 2).
 3. The two preferences, the shared card, the shared gallery, the sheet and the components (step 3).
 4. The requests by part, the sheets "Page options" and "Release options", Tags and Relations (step 4).
 5. Releases with its filters, Covers, Characters and Staff (step 5).
@@ -37,19 +37,21 @@ Out:
 | `:data:config` | one key | none |
 | `:data:preferences` | two preferences | adds `:support:vndbmodel` (`api`) |
 | `:data:vnlist` | the entries of a set | none |
-| `:domain:vndetails` | the parts, four use cases | adds `:data:character` and `:data:release` (`api`) |
+| `:domain:vndetails` | the parts | adds `:data:character` and `:data:release` (`api`) |
+| `:domain:character` (new) | the page of a character: its model and its two use cases | `:data:character`, `:data:vndetails` and `:data:config` (`api`) |
+| `:domain:release` (new) | the page of a release: its model and its two use cases | `:data:release`, `:data:vndetails` and `:data:config` (`api`) |
 | `:domain:session` | the login and the logout clear three caches | adds `:data:character` and `:data:release` |
 | `:domain:vnformatting` | the shared card, the dates, the texts that two features show | adds `:data:preferences`, `:data:character`, `:data:release` (`api`) and `:core:network` |
 | `:domain:designsystem` | the gallery, the options and the parts of a page, four components, an icon, five colours | none |
 | `:core:ui` | `PaneSheet`, `FastScroller` for the grids | none |
 | `:feature:vndetails` | the tabs | adds `:data:character`, `:data:release`, `:data:config` |
-| `:feature:character` (new) | the page of a character | `:domain:vndetails`, `:domain:vnformatting`, `:domain:designsystem`, `:domain:descriptionparser`, `:data:vnlist`, `:data:preferences`, `:core:common`, `:core:logging`, `:core:media`, `:core:ui` |
-| `:feature:release` (new) | the page of a release | the same |
+| `:feature:character` (new) | the page of a character | `:domain:character`, `:domain:vnformatting`, `:domain:designsystem`, `:domain:descriptionparser`, `:data:vnlist`, `:data:preferences`, `:core:common`, `:core:logging`, `:core:media`, `:core:ui` |
+| `:feature:release` (new) | the page of a release | the same, with `:domain:release` in place of `:domain:character` |
 | `:feature:vnlist` | the card that moves | none |
 | `:feature:preferences` | one section | adds `:domain:vnformatting` |
-| `:app` | the entities, the Koin modules, the navigation, the addresses, the tests | adds the four new modules |
+| `:app` | the entities, the Koin modules, the navigation, the addresses, the tests | adds the two new data modules and the two new features |
 
-The four new modules are in `settings.gradle.kts`. No library is added. Any other module or library: stop.
+The six new modules are in `settings.gradle.kts`. No library is added. Any other module or library: stop.
 
 ## Rules applied
 - Product and UI: `PROD-5`, `PROD-7`, `PREF-1`, `PREF-4`, `PREF-5`, `PREF-6`, `UI-1`, `UI-5` to `UI-9`, `UI-12`, `UI-13`, `UI-14`. Owners: [overview](../../product/overview.md), [preferences](../../product/preferences.md), [UI principles](../../product/ui-principles.md).
@@ -82,7 +84,7 @@ The four new modules are in `settings.gradle.kts`. No library is added. Any othe
 | Q18 | Which addresses open in the app? | All those of the tabs, of a character and of a release | owner, 2027-01-01 |
 | Q19 | Is there a tab Covers? | Yes, between Releases and Staff, from the images of the releases, in their own shape, in cards | owner, 2027-01-01 |
 | Q20 | Which tests on a device? | Instrumented Compose tests and journeys. No Robolectric | owner, 2027-01-01 |
-| Q21 | Where does the code of a character and of a release live? | `/character` in `:data:character` and `/release` in `:data:release`; the requests on `/vn` stay in `:data:vndetails`, and a use case combines them. No rule for the other endpoints. Each page has its feature module, and the gallery is shared. A tap on a portrait opens it | owner, 2027-01-01 |
+| Q21 | Where does the code of a character and of a release live? | `/character` in `:data:character` and `/release` in `:data:release`; the requests on `/vn` stay in `:data:vndetails`, and a use case combines them. No rule for the other endpoints. Each page has its feature module, and its use cases have theirs, `:domain:character` and `:domain:release`, and the gallery is shared. A tap on a portrait opens it | owner, 2027-01-01 |
 | Q22 | Can two requests of a page run together? | Yes, for different parts. A pull is then never ignored because another part is loading. `API-CLI-5` is amended | owner, 2027-01-01 |
 | Q23 | How wide are the tabs on a large screen? | The grids take the whole detail pane, with as many columns as it can hold. The texts keep their 640 dp. In a narrow pane, the portrait of a character is 56 dp wide | owner, 2027-01-01 |
 
