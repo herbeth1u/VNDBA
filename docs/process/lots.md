@@ -252,18 +252,13 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 
 
 ## L9 - VN details: tabs
+**Specification.** [docs/specs/L9/](../specs/L9/README.md).
 **Scope.** Tags (Genres, Popular, Content, Technical, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Staff. The links to the tabs, `/v<id>/chars`, `/v<id>/tags`, `/v<id>/releases` and `/v<id>/staff`, open the page on their tab, from inside and from outside, and each one is registered with its tab (`ARCH-NAV-15`).
 **UI reference.** Images 06 to 08 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:descriptionparser`.
 **Needs.** L8, LP.
 
-**To specify before starting.**
-- The Characters, Releases and Staff screens, and which fields each shows ([field sets](../api/field-sets.md)).
-- Whether the spoiler filter applies before or after the Genres and Popular computations.
-- Whether a tag shown in Genres or Popular is also shown in Content or Technical.
-- Where tags of category `ero` go.
-- The Releases cache lifetime, between 24 and 72 hours.
-- The questions of lot L9 in [the addresses of VNDB](../product/vndb-links.md#lot-l9).
+**To specify before starting.** Specified in [docs/specs/L9](../specs/L9/README.md).
 
 **Acceptance criteria.** The Genres rule (tags sorted by rating, kept when in the `genres` list compared without case) and the Popular rule (the first 10 tags) from [navigation and screens](../product/navigation-and-screens.md). Tabs load one after the other, lazily (`API-CLI-5`).
 **Tests required.** Genres and Popular computations; tab loading order; previews.
@@ -342,11 +337,14 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 **Known risks.** None recorded.
 
 ## L15 - Recommendations (candidate for a cut)
-**Scope.** The idea of votes combined with tags. Method: hypotheses, prototype, measurement, then an opinion, before any specification.
+**Scope.** Two ideas: votes combined with tags, and "also liked", the visual novels that the users who liked this one also liked (owner, 2026-12-31). Method: hypotheses, prototype, measurement, then an opinion, before any specification.
 **Modules touched.** `:feature:recommendations`, a data module if kept.
 **Needs.** L14.
 
-**To specify before starting.** Whether the lot is cut: decided after the prototype. Data seen: 6 requests, about 1.5 MB for 527 VN.
+**To specify before starting.**
+- Whether the lot is cut: decided after the prototype. Data seen for votes combined with tags: 6 requests, about 1.5 MB for 527 VN.
+- "Also liked": the kana API gives no vote of the other users. The [votes dump of VNDB](https://vndb.org/d14) does, every day: 2,089,125 public votes of 98,325 users on 39,058 visual novels, 14.4 MB compressed and 54 MB unpacked (measured, 2026-12-31). To analyse: where the result is computed (on the device, or before, in a small file published for the app), its size, its age, its quality on a visual novel with few votes, and the licence of the data (ODbL).
+- "Also liked" needs two non-goals of the [scope](../product/scope.md#non-goals-of-500) to be reopened, "Database dumps" and "Collaborative recommender": a decision of the owner, shared with [L21](#l21---analysis-of-the-missing-features).
 **Acceptance criteria.** To specify after the prototype.
 **Tests required.** To specify after the prototype.
 **Gates.** None.
@@ -368,14 +366,15 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 **Gates.** None.
 **Known risks.** None recorded.
 
-## L18 - Producer pages
-**Scope.** The page of a producer, with its visual novels, its releases and its relations, read with `POST /producer`. `/p<id>`, `/p<id>/vn`, `/p<id>/rel` and `/p<id>/rg` open in the app (`ARCH-NAV-15`).
+## L18 - Producer and staff pages
+**Scope.** The page of a producer, with its visual novels, its releases and its relations, read with `POST /producer`, and the page of a staff member, with the visual novels they worked on by role and the characters they voiced, read with `POST /staff` and `POST /vn` (owner, 2027-01-01). `/p<id>`, `/p<id>/vn`, `/p<id>/rel`, `/p<id>/rg` and `/s<id>` open in the app (`ARCH-NAV-15`). The names that lot L9 shows as plain text become links to these pages: the staff and the voice actors of the tab Staff, "Voiced by" on the page of a character, and the developers and publishers on the page of a release.
 **Modules touched.** To specify.
 **Needs.** L9.
 
 **To specify before starting.**
-- The screen, its fields, and whether the visual novels, the releases and the relations are tabs.
-- From where the user reaches the page: the developers of Summary, the producers of the tab Releases, a link of a description.
+- The two screens, their fields, the layout that they share, and whether the visual novels, the releases and the relations are tabs.
+- From where else the user reaches the pages: the developers of Summary, a link of a description.
+- In the tab Staff, a tap on the card of a voice actor opens the page of the character since lot L9: how the same card also gives access to the page of the voice actor.
 - Whether the API gives the relations between producers.
 - The sort, the paging and the cache lifetime.
 

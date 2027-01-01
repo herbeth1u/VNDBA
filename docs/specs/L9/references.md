@@ -1,0 +1,63 @@
+# Lot L9 - References
+Purpose: keep the evidence behind the lot (hypotheses, prototypes, measurements, rejected options, sources), read only on demand.
+Status: draft, last reviewed 2027-01-01
+
+## Hypotheses
+| ID | Hypothesis (a sentence that can be false) | Confirmed if | Result |
+|---|---|---|---|
+| H1 | A Material 3 `BottomSheet` drawn in the tree stays in the detail pane and handles Back | it closes with Back, a swipe and a tap outside, and the page stays | Measured: confirmed (P1). With two panes, only rendered |
+| H2 | The covers of VNDB can be rebuilt from the images of the releases | the main image of a visual novel is among them | Measured: 8 of 8 (P2) |
+| H3 | The API gives who voices a character | a request returns it | Measured: not on `/character`; yes through `POST /vn` filtered on the character, with `va` (P2) |
+| H4 | The API gives the other instances of a character | a field returns them | Measured: refuted. `main`, `main_spoil` and `instances` answer 400, and the documentation lists them as missing |
+| H5 | The releases of a visual novel fit in one page of 100 for nearly every visual novel | the share above 100 | Measured: 3 of the 60 most voted, 0 of 60 taken at random |
+| H6 | The sheet still closes before the page after a recreation on a page opened by a link | Back closes the sheet first | Open: to confirm in step 4 |
+
+## Prototypes and measurements
+P1, the sheet. A throwaway worktree outside the project, debug build, emulator `Pixel_10_Pro_XL`, API 37.2, 2027-01-01. It opens with the round button, and closes with a tap on the scrim, the Back key, the Back gesture and a swipe down. Its content scrolls without closing it, it stays open after a choice and after a rotation, and it covers the expanded panel "Edit your lists". A second Back reaches the page. A debug build is enough: nothing is timed.
+
+P2, the API. Anonymous requests on 2026-12-31 and 2027-01-01, one run each, the size being the one of the body:
+
+| Request | Result |
+|---|---|
+| `POST /vn`, the visual novels of the release r711, fields of a card | 271 B, 178 ms |
+| `POST /vn`, the visual novels of the character c190, with `va` | 5.3 KB, 147 ms |
+| `POST /character`, c190 | 134 B, 150 ms |
+| `POST /character`, c9999999 | an empty list, 715 ms |
+| `POST /release`, r711, with its images | 363 B, 138 ms |
+| `POST /vn`, the lengths of the relations of v4 | 2.1 KB, 144 ms; a value can be null |
+| `POST /release`, the images of every release of one visual novel | 6 to 44 KB, 76 to 244 ms, 8 visual novels |
+
+P3, the volumes, on the same dates:
+
+| What | Figures |
+|---|---|
+| Releases | v4 71, v17 58, v11 79, v2002 171, v7 45. The 60 most voted: median 48.5, p90 71, maximum 171. 60 at random: median 3, p90 12, maximum 26 |
+| Covers | v4 20, v17 16, v11 14, v97 11, v2002 69, v7 7, v67 34, v71586 1 |
+| Tags | v4 130 (spoilers 0, 1, 2: 96, 20, 14), v17 203 with 5 false ones, v11 195 |
+| Characters | v4 30, 8 of them with a spoiler level above 0, up to 94 traits |
+| Relations | v4 19, v11 50 |
+| Staff | v4 168 entries in 27 editions of which one is official, and 23 voices; v2002 242 entries |
+
+P4, the screens. Every image of `images/` comes from Compose previews of the same worktree, with `VndbaTheme(dynamicColor = false)`. The prototype is deleted.
+
+## Rejected options
+- Spoilers: a button "Show N spoilers", a capsule in place, a panel under the button, a backdrop, a side sheet, an icon of an eye. Rejected by the owner (Q5): they do not hold the filters of the releases too.
+- The categories and the order of the database dumps, for the tags. Rejected by the owner (Q2): a different order does not justify a dump.
+- Accuracy in three colours, or in a continuous gradient. Rejected by the owner (Q7).
+- Relations in one flat list, and cards of their own. Rejected by the owner (Q9): one card everywhere.
+- Characters in cards that unfold, or in a grid. Rejected by the owner (Q11): an address needs a page.
+- Releases in sections by language, chips of languages on the page, the complete table of filters of VNDB. Rejected by the owner (Q12, Q13).
+- Every release shown when none matches the filters. Rejected by the owner (Q14).
+- Staff by person. Rejected by the owner (Q15).
+- Releases kept 24 hours. Rejected by the owner (Q17): they change less often than the votes.
+- Covers in equal cropped tiles, or with a caption outside a card. Rejected by the owner (Q19): the caption seemed to belong to the next cover.
+- `/cv` and `/rg` in the browser. Rejected by the owner (Q18).
+- Robolectric. Rejected by the owner (Q20).
+- The other instances of a character found by their name. Rejected: namesakes would be shown, an instance with another name would be missed, and an instance can be a spoiler whose level the API does not give.
+- A module for each page. Rejected: the two pages share their data, their sheet and their gallery with the page of a visual novel, and a feature cannot use another one (`ARCH-DEP-1`).
+- The pages in `vn_details_blob`. Rejected: its key is a visual novel, and its ceiling counts visual novels.
+
+## Sources
+- The API of VNDB: https://api.vndb.org/kana
+- The source code of VNDB, for the texts, the orders and the addresses: https://code.blicky.net/yorhel/vndb
+- Bottom sheets of Material 3 for Compose: https://developer.android.com/develop/ui/compose/components/bottom-sheets

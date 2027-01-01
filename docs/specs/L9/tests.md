@@ -1,0 +1,153 @@
+# Lot L9 - Tests and acceptance
+Purpose: list the tests, the edge cases, the acceptance criteria, the measurements and the gates of lot L9.
+Status: draft, last reviewed 2027-01-01
+
+## Tests
+### Test levels
+| Level | Decision | Tests and step, or reason |
+|---|---|---|
+| Architecture tests | Planned | The existing rules run on the new classes without a change: `ArchitectureTest` (step 2, step 3, step 4, step 5 and step 6). Test 4 proves that `EntityPageBlobEntity` is in `AppDatabase` (step 2) |
+| Guards | Planned | `checkModuleGraph` accepts the three new edges (step 3), `checkComposeStability --strict` the new composables (step 3, step 4, step 5 and step 6), `AppDatabaseSchemaTest` the new `1.json` (step 2) |
+| JVM unit tests | Planned | The identifiers, the filters, the requests, the cache, the ages (step 2), the preferences, the texts, the card, the colours (step 3), the ViewModels and the presentation of each tab and page (step 4, step 5 and step 6), the addresses (step 7) |
+| DAO tests on the JVM | Planned | `EntityPageCacheTest` and `VnDetailsDaoTest` (step 2), `VnListDaoTest.observeEntriesReadsASet` (step 3) |
+| Koin tests | Planned | `AppModuleTest` resolves the two use cases and the three ViewModels with their keys (step 2, step 4 and step 6) |
+| Contract tests | Planned | `VnDetailsContractTest` reads the new fields and the four new requests on the real API (step 2) |
+| Robolectric tests | Not planned | Owner decision (Q20). The instrumented Compose tests run the same screens on a real Android runtime, in a blocking CI job |
+| Instrumented Compose tests | Planned | The six tests of `VnDetailsTabsFlowTest`, one new test and one changed test of `DeepLinkFlowTest`, one changed test of `PreferencesFlowTest` (step 8) |
+| Journeys | Planned | `vndetails_tabs`, new, and `vndetails_browse` and `deep_links`, changed (step 8). They cover what the fake server cannot: the real data and the real images of VNDB |
+
+### Test list
+The conventions are those of [testing](../../process/testing.md) and of lot L8. The ViewModels come from `vnDetailsFeatureModule` with `parametersOf(key)` (`TEST-13`), the Repositories are mocks over `MutableStateFlow`s, and the use cases are the real ones. In every table below, "the same" is the file of the row above.
+
+The data and the domain:
+
+| Test | File | Verifies | Cites |
+|---|---|---|---|
+| `EntityIdTest.theTextsOfTheIdentifiers` | `support/vndbmodel/src/test/kotlin/org/vndba/support/vndbmodel/EntityIdTest.kt` | For both types: "c17" and "r17" are read and written; "C17", "c0", "c017", "v17", "c", "" and "c2147483648" give null; the serializer refuses them | `ARCH-DATA-18` |
+| `VndbFilterJsonTest.theFiltersOfAnEntity` | `support/vndbclient/src/test/kotlin/org/vndba/support/vndbclient/VndbFilterJsonTest.kt` | The exact JSON of the four filters, and their number of predicates | `API-CLI-8` |
+| `VndbFilterRulesTest.theEndpointsOfTheFiltersOfAnEntity` | `support/vndbclient/src/test/kotlin/org/vndba/support/vndbclient/VndbFilterRulesTest.kt` | Each filter is refused by another endpoint than its own | `API-CLI-8` |
+| `VnDetailsCodesTest.everyCodeIsFoundAndAnUnknownOneIsKept` (changed) | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsCodesTest.kt` | The ten relation types, the six image types, and an unknown code that is kept | `ARCH-DATA-18` |
+| `VnDetailsFieldSetsTest.eachSetEqualsTheDocumentedString` (changed) | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsFieldSetsTest.kt` | The new fields, and that no set selects `vns` or `tags` of a related entity | `API-CLI-7` |
+| `VnDetailsMappingTest.theImagesOfARelease` and `theLengthOfARelation` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsMappingTest.kt` | The members of both, each one absent in turn | `ARCH-DATA-18` |
+| `VnDetailsRecordMappersTest.thePagesComeBackUnchanged` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/database/VnDetailsRecordMappersTest.kt` | A complete and an empty `CharacterPage` and `ReleasePage` come back equal | `ARCH-DATA-18` |
+| `VnDetailsRemoteDataSourceTest.theRequestsOfThePages` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsRemoteDataSourceTest.kt` | The endpoint, the filter, the fields, the sort and the number of results of the four requests; an empty answer gives null | `API-CLI-8` |
+| `EntityPageCacheTest.theOldestPagesLeave` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/EntityPageCacheTest.kt` | 99, 100 and 101 rows, both kinds together; the least recently read row leaves | `L9-I11` |
+| `EntityPageCacheTest.theAgeDecidesTheRequest` | the same | maxAge - 1 s: no request; maxAge: a request; a clock that goes back: a request | `API-CLI-10` |
+| `EntityPageCacheTest.nothingIsStoredBeforeBothAnswers` | the same | A failure of the second request leaves the stored page as it was | `L9-I7` |
+| `EntityPageCacheTest.anUnknownIdentifier` | the same | The two exceptions, and no row | `API-CLI-8` |
+| `EntityPageCacheTest.aCorruptPageIsAMissReportedOnce` | the same | The row is deleted, the report is made once | `ARCH-DATA-5` |
+| `EntityPageCacheTest.theVoicesOfTheCharacterOnly` | the same | `voices` holds the entries of this character | `API-CLI-7` |
+| `EntityPageCacheTest.clearingTheCacheErasesThePages` | the same | `clearDetailsCache` empties both tables | `SEC-9` |
+| `VnDetailsDaoTest.everyQueryOfThePages` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsDaoTest.kt` | Each function of the block 4, and the order of `trimEntityPages` on a tie | `ARCH-DATA-5` |
+| `VnDetailsContractTest.theRequestsOfThePages` and `theNewFields` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsContractTest.kt` | On the real API, c190, r711, the relations of v4 and the releases of v4 are decoded, with at least one image of a release | `ARCH-DATA-18` |
+| `ConfigValuesTest.theBoundsOfEachFlag`, `ConfigRemoteDataSourceTest.eachFlagIsReadWithItsKeyAndItsType`, `RemoteConfigRepositoryTest.theDefaults` and `aRefreshStoresEachFlagAlone` (changed) | the three files of [L8](../L8/tests.md#test-list) | `releasesFreshSeconds`: 3,599, 0 and -1 are refused, 3,600 is kept, 259,200 without a file | `SPEC-16` |
+| `RefreshVnDetailsUseCaseTest.eachPartHasItsAge` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/RefreshVnDetailsUseCaseTest.kt` | The function called and the age, for the three parts, with and without `force` | `SPEC-16` |
+| `RefreshPagesUseCaseTest.eachPageHasItsAge` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/RefreshPagesUseCaseTest.kt` | The same for the two pages | `SPEC-16` |
+| `PreferencesRepositoryTest.withoutAFileEveryPreferenceHasItsDefault`, `everyValueSurvivesARestart` and `aSetterWritesOnlyItsKey` (changed) | `data/preferences/src/test/kotlin/org/vndba/data/preferences/PreferencesRepositoryTest.kt` | The three defaults; a set, an empty set and an unknown code are read back | `PREF-6` |
+| `VnListDaoTest.observeEntriesReadsASet` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListDaoTest.kt` | The entries of two ids out of three, one of the three not being in the list | `ARCH-DATA-15` |
+| `VnListRepositoryTest.observeEntriesEmitsOnlyRealChanges` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListRepositoryTest.kt` | An empty set gives an empty map; a write to another entry gives no new value | `ARCH-DATA-1` |
+| `VnCardsTest.theCard` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/VnCardsTest.kt` | The cases of `cardUi`, moved from `VnListPresentationTest`, and the note at the end of both information lines | `ARCH-STATE-11` |
+| `ReleaseDatesTest.theDateTexts` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/ReleaseDatesTest.kt` | "28 April 2004", "April 2004", "2004", "TBA", null; "13 May", "May", and null for the months 0 and 13 | `UI-14` |
+| `ColorSchemesTest.theAccuracyColoursAreReadable` | `domain/designsystem/src/test/kotlin/org/vndba/domain/designsystem/theme/ColorSchemesTest.kt` | A contrast of at least 4.5 of the five tokens on `surface`, in both themes | `UI-12` |
+
+The page of a visual novel, in `feature/vndetails/src/test/kotlin/org/vndba/feature/vndetails/`:
+
+| Test | File | Verifies | Cites |
+|---|---|---|---|
+| `VnDetailsViewModelTest.theRequestsFollowEachOther` | `VnDetailsViewModelTest.kt` | With the first request held open, no second one starts; it starts once the first has ended, after a success and after a failure | `L9-I1`, `API-CLI-5` |
+| `VnDetailsViewModelTest.aTabAsksForItsPartOnly` | the same | Summary, Tags and Relations ask for nothing; Characters then Staff ask once; Releases then Covers ask once; a tab shown again after a failure asks again | `L9-I2`, `L9-I3` |
+| `VnDetailsViewModelTest.thePullAsksForThePartOfTheTab` | the same | On each of the seven tabs, the parts asked with `force`, and the indicator until both have ended | `UI-6` |
+| `VnDetailsViewModelTest.aFailureOfATabKeepsItsContent` | the same | With a copy: content and banner. Without: `Failed` on its tabs only, and Summary unchanged. "Retry" asks for this part only | `L9-I7` |
+| `VnDetailsViewModelTest.theUpdatingTabs` | the same | The set for each part that runs, empty during a pull | `UI-9` |
+| `VnDetailsViewModelTest.theChoicesStayInThePage` | the same | A level and a filter change the state, call no setter of the preferences, and a new ViewModel starts from the preferences | `L9-I6` |
+| `VnDetailsViewModelTest.aChosenLevelStaysWhenTheVnIsFinished` | the same | With "Spoil me if finished", the entry becoming Finished changes the level only without a choice | `PREF-5` |
+| `TagsPresentationTest.theLevelComesFirst` | `TagsPresentationTest.kt` | The three levels with the spoilers 0, 1, 2, null and 3 and with a false tag; the text of the line; a hidden tag is not in Popular | `L9-I4` |
+| `TagsPresentationTest.aTagAppearsOnce` | the same | The five sections, their order, the 10 of Popular with 9, 10 and 11 candidates, a genre of the category Sexual, an unknown and a null category | `L9-I5` |
+| `TagsPresentationTest.theAccuracy` | the same | 3, 2.4, 2.39, 1.8, 1.79, 1.2, 1.19, 0.6, 0.59, 0, -1 and null | `UI-12` |
+| `RelationsPresentationTest.theGroups` | `RelationsPresentationTest.kt` | The order of the types, the unknown one last, the order inside a group, "Unofficial", a card with and without an entry | `ARCH-STATE-11` |
+| `CharactersPresentationTest.theLevelHidesACharacter` | `CharactersPresentationTest.kt` | The [role of a character](behaviour.md#the-role-of-a-character) with zero, one and two entries, and the count of the line | `L9-I4` |
+| `CharactersPresentationTest.theOrderAndTheFacts` | the same | The groups, the names without regard to case, in both languages of titles; the sex at the three levels with `[m]`, `[f, m]` and `[null, b]` | `ARCH-STATE-11` |
+| `CharactersPresentationTest.thePortrait` | the same | Absent, without a size, below and above the image levels | `L9-I12`, `PREF-4` |
+| `ReleasesPresentationTest.theLine` | `ReleasesPresentationTest.kt` | 9 and 10 releases without a filter, 9 with one, the two texts, the detail with one and two groups and with one, two and three values in a group, "0 of 71 releases" | `L9-I8` |
+| `ReleasesPresentationTest.theFilters` | the same | Or inside a group, and between the groups, "All", the counts, a selected value without a release, the two orders | `ARCH-STATE-11` |
+| `ReleasesPresentationTest.theItem` | the same | The marks and their order, the publishers, then the developers, then neither; the ages null, 0 and 18; the years of the fast scroller | `UI-5` |
+| `ReleasesPresentationTest.theCovers` | the same | The types, the `vn`, the duplicates by id and by address, the languages, the blur | `L9-I12` |
+| `StaffPresentationTest.theEditionsAndTheRoles` | `StaffPresentationTest.kt` | The order, the distinct people, the title and the detail of an edition without a name and without a language | `ARCH-STATE-11` |
+| `StaffPresentationTest.aHiddenCharacterHidesTheVoice` | the same | The five branches of [the voices](behaviour.md#the-voices) and their order | `L9-I4` |
+| `CharacterViewModelTest.everyStatus` | `CharacterViewModelTest.kt` | The shimmer, the copy of the visual novel, the stored page, the failure with and without a copy, not found | `L9-I7` |
+| `CharacterViewModelTest.theFirstLevel` | the same | From the key, then from the preferences, then a choice | `L9-I6` |
+| `CharacterViewModelTest.theLevelHidesTraitsVisualNovelsAndVoices` | the same | The three are held back together, and counted once each | `L9-I4` |
+| `ReleaseViewModelTest.everyStatus` | `ReleaseViewModelTest.kt` | The same five cases | `L9-I7` |
+| `ReleasePresentationTest.theFacts` | `ReleasePresentationTest.kt` | Each fact present and absent, the quantities 0, 1 and 2, the four texts of the erotic content, the images and their types | `ARCH-STATE-11` |
+| `PreferencesViewModelTest.theDefaultsOfTheReleases` | `feature/preferences/src/test/kotlin/org/vndba/feature/preferences/PreferencesViewModelTest.kt` | The summaries, the order of the options, each change stored, "Clear" | `PREF-6` |
+| `DeepLinksTest.everyAddressHasItsKey` (replaces `onlyThePagesOfVisualNovelsHaveAKey`) | `app/src/test/kotlin/org/vndba/app/navigation/DeepLinksTest.kt` | Each row of [the addresses](behaviour.md#the-addresses), with and without `/`, a query and a fragment; null for `/s17`, `/v17/quotes`, `/c17/hist`, `/c17.3`, `/v17//`, `/v17/chars/x`, `/c0` | `ARCH-NAV-15` |
+
+On a device, in `app/src/androidTest/kotlin/org/vndba/app/`:
+
+| Test | File | Verifies | Cites |
+|---|---|---|---|
+| `VnDetailsTabsFlowTest.theSheetClosesInThreeWays` (`@MinSdkTest`) | `VnDetailsTabsFlowTest.kt` | Opened by the round button, it closes with a tap outside, a swipe and Back, and the page is still shown; a second Back leaves it | `L9-I10` |
+| `VnDetailsTabsFlowTest.theLevelAppliesToEveryTab` | the same | "Spoil me!" chosen on Tags shows the hidden character on Characters and its voice on Staff; after Back and a new opening, they are hidden | `L9-I6` |
+| `VnDetailsTabsFlowTest.theDefaultFiltersGiveTheEmptyState` | the same | A default language that no release has: "0 of 10 releases", the empty state, its button opens the sheet, "All" shows the ten | `L9-I8` |
+| `VnDetailsTabsFlowTest.aCharacterOpensItsPageAndBackReturns` (`@MinSdkTest`) | the same | The page, its visual novels, a tap on one of them, then Back twice, on the tab Characters | `ARCH-NAV-5` |
+| `VnDetailsTabsFlowTest.aReleaseOpensItsPage` | the same | The page, its facts, its image in the gallery, Back closes the gallery first | `ARCH-NAV-5` |
+| `VnDetailsTabsFlowTest.aCoverOpensInTheGallery` | the same | The cover that was tapped, and its counter | `L9-I3` |
+| `DeepLinkFlowTest.everyAddressOpensItsPage` | `DeepLinkFlowTest.kt` | The seven tabs, a character and a release, each from an intent | `ARCH-NAV-15` |
+| `DeepLinkFlowTest.theAppClaimsItsPagesOnly` (`@MinSdkTest`, renamed from `theAppClaimsThePagesOfVisualNovelsOnly`) | the same | Every address of the table is claimed, `/s17`, `/v17/quotes` and `/c17/hist` are not | `L9-I9` |
+| `PreferencesFlowTest.everyChoiceSurvivesARecreatedActivity` (changed) | `PreferencesFlowTest.kt` | The three new preferences too | `PREF-6` |
+
+`FakeVndb` learns `POST /character`, `POST /release` and the two filters of `POST /vn`, and `FakeVndb.Details` gets `tags`, `relations`, `characters`, `releases`, `staff` and `voices`, empty by default, each one a small class of the file with the members that the tests read. `characterRequests` and `releaseRequests` count as `detailsRequests` does.
+
+The journey `vndetails_tabs` opens `https://vndb.org/v4` with an intent, without an account, then: goes through the seven tabs and finds content on each one; opens the sheet on Tags, chooses "Spoil me!" and finds "Spoilers shown"; filters the releases on "English"; opens a character, then one of its visual novels, and comes back; opens a release and its image; opens a cover. `vndetails_browse`: its action 5 expects the tags in place of "Not available yet". `deep_links`: its action 8 expects `/v17/chars` and `/c17` in the app, and `/s17` in the browser.
+
+## Edge cases
+| Case | Expected behaviour | Test |
+|---|---|---|
+| A tab without an element | its empty state | the previews of the step of the tab |
+| Every tag hidden by the level | the line and "Everything here is a spoiler at the level of this page." | `TagsPresentationTest.theLevelComesFirst` |
+| A spoiler level that VNDB adds later | shown at "Spoil me!" only | `TagsPresentationTest.theLevelComesFirst` |
+| 9, 10 and 11 tags for Popular | 9, 10 and 10 tags | `TagsPresentationTest.aTagAppearsOnce` |
+| The genres of the remote configuration are empty | no section Genres | `TagsPresentationTest.aTagAppearsOnce` |
+| A character with two roles in the same visual novel | the first role that the level allows | `CharactersPresentationTest.theLevelHidesACharacter` |
+| A character opened by a link, itself a spoiler of its visual novel | its page is shown, and this visual novel is held back | `CharacterViewModelTest.theLevelHidesTraitsVisualNovelsAndVoices` |
+| 9 releases, then a filter | the line appears | `ReleasesPresentationTest.theLine` |
+| A default platform that the visual novel does not have | the chip "PlayStation 4 (0)", selected | `ReleasesPresentationTest.theFilters` |
+| More than 100 releases or characters | every page is asked, one after the other | `VnDetailsRepositoryTest`, unchanged |
+| A release date in an unknown form | no date, "?" in the bubble | `ReleasesPresentationTest.theItem` |
+| The same cover on two releases | one cover, of the oldest release | `ReleasesPresentationTest.theCovers` |
+| A cover without a size | the ratio of 2:3 | `ReleasesPresentationTest.theCovers` |
+| No connection, with a character of a stored visual novel | the character without its visual novels, and the banner | `CharacterViewModelTest.everyStatus` |
+| The second request of a page fails | the stored page stays, nothing is half written | `EntityPageCacheTest.nothingIsStoredBeforeBothAnswers` |
+| A row written by lot L8 | a miss, asked again, without a report | `VnDetailsBlobCodecTest`, unchanged |
+| A tab changed during a request | the request goes on, the next one waits | `VnDetailsViewModelTest.theRequestsFollowEachOther` |
+| A pull during a request | ignored | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` |
+| The same character tapped twice fast | one page | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` |
+| A link to the tab that is already shown | nothing is stacked | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` |
+| A rotation with the sheet open | the sheet stays open | none: accepted, checked on the prototype ([references](references.md#prototypes-and-measurements)) |
+| A logout with a page open | the page stays, the cards lose their vote and their labels | `VnDetailsViewModelTest.aClearedCacheKeepsThePage` |
+| The font scale 2 on 320 x 640 dp | no cut control, the sheet scrolls, the label of a fact is above its value | the images with `font-scale-2` |
+
+## Acceptance criteria
+Criteria 1, 2 and 7 are commands. The others are replayed on `emulator-5554`, with every `adb` command pinned to it.
+1. `./gradlew spotlessCheck detekt checkModuleGraph` passes, then `./gradlew clean`, then `./gradlew --no-build-cache checkComposeStability --strict test assembleDebug`, as separate invocations ([testing](../../process/testing.md#commands)).
+2. `python3 -I config/specs/lint_specs.py . docs/specs/L9` gives no finding after the lot.
+3. In one PowerShell command, `$env:ANDROID_SERIAL = "emulator-5554"; ./gradlew :app:connectedDebugAndroidTest` passes the 48 instrumented tests, three runs in a row, on API 37.2. On API 26, the same command with `"-Pandroid.testInstrumentationRunnerArguments.annotation=org.vndba.core.uitesting.MinSdkTest"` at its end passes 22 tests, three runs in a row. The number of tests is read in the report.
+4. On the last pull request, the CI job `instrumented-tests` passes with 48 tests run and none skipped, and `instrumented-tests-min-sdk` with 22 tests run. Both durations are reported in the pull request.
+5. The journeys `vndetails_tabs`, `vndetails_browse` and `deep_links` pass on API 37.2, and `vndetails_tabs` on API 26 too. The pull request gives the results.
+6. The previews of [steps](steps.md#steps) render without a cut control, and match the images of this folder: same order, same texts, same colours.
+7. `git grep -n "vndetails_not_available" -- "*.kt" "*.xml"` finds nothing.
+8. At 840 x 900 dp on API 37.2: the sheet and its scrim stay in the detail pane, a character opens over the page in the same pane, and one Back returns to the page on the same tab.
+9. With the airplane mode on, the tabs of a page already opened show their content, and a character of this page opens.
+10. M1 is in the pull request, with the unit and "emulator, indicative".
+
+## Measurements
+The method is the one of lot L3: 30 warm-up runs then 100 measured runs, median and p95 in milliseconds, on a release build (`TEST-8`), on the emulators API 37.2 and API 26, "emulator, indicative". The code is a throwaway that is not committed. A p95 above the threshold does not block the lot: it is reported to the owner in the pull request, before the merge.
+
+| Measurement | Method | Threshold | Replayed in step |
+|---|---|---|---|
+| M1, the releases with their images | `writeReleases`, then the first value of `observeReleases`, of v2002 with its 171 releases, through `VnDetailsDatabaseDataSource` | p95 of 100 ms for each | 9 |
+
+## Gates
+| Gate | Check | Fallback |
+|---|---|---|
+| Not applicable: `docs/roadmap.md` gives no gate to L9 | - | - |
