@@ -83,6 +83,12 @@ internal val red100 = Color(0xFFFFDAD6)
 internal val coral600 = Color(0xFFB3261E)
 internal val coral300 = Color(0xFFFF8A65)
 
+internal val crimson600 = Color(0xFFB3261E)
+internal val crimson320 = Color(0xFFFF7A70)
+
+internal val orange600 = Color(0xFF984700)
+internal val orange240 = Color(0xFFFFA25C)
+
 internal val amber600 = Color(0xFF745B00)
 internal val amber180 = Color(0xFFFFC400)
 

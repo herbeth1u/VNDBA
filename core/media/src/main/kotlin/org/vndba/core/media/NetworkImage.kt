@@ -3,6 +3,7 @@ package org.vndba.core.media
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
@@ -21,12 +22,14 @@ private const val BLUR_HEIGHT_PX = 15
 private const val BLURRED_KEY_SUFFIX = "#blurred"
 
 /**
- * An image of the network, placed by [contentScale] in the size given by [modifier]. Nothing is drawn while it loads,
- * when [url] is null and when it cannot be loaded: the caller draws the background. With [isBlurred], the image is
- * decoded on 10 x 15 pixels and enlarged, so it never exists in detail on the screen or in the memory cache.
+ * An image of the network, placed by [contentScale] and [alignment] in the size given by [modifier]. Nothing is drawn
+ * while it loads, when [url] is null and when it cannot be loaded: the caller draws the background. With [isBlurred],
+ * the image is decoded on 10 x 15 pixels and enlarged, so it never exists in detail on the screen or in the memory
+ * cache.
  *
  * Without a [contentDescription], the text beside it names what it shows.
  */
+@Suppress("LongParameterList") // What a caller of an image chooses: the last four have a default.
 @Composable
 fun NetworkImage(
     url: String?,
@@ -34,6 +37,7 @@ fun NetworkImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     contentDescription: String? = null,
+    alignment: Alignment = Alignment.Center,
 ) {
     if (url == null) {
         Box(modifier)
@@ -45,6 +49,7 @@ fun NetworkImage(
         model = request,
         contentDescription = contentDescription,
         modifier = modifier,
+        alignment = alignment,
         contentScale = contentScale,
         filterQuality = if (isBlurred) FilterQuality.High else FilterQuality.Low,
     )

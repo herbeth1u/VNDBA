@@ -101,6 +101,7 @@ fun PanelChipRow(content: @Composable () -> Unit) {
 fun FilterPanelChip(
     text: String,
     isSelected: Boolean,
+    modifier: Modifier = Modifier,
     minTextWidth: Dp = Dp.Unspecified,
     onClick: () -> Unit,
 ) {
@@ -110,7 +111,7 @@ fun FilterPanelChip(
         label = {
             Box(modifier = Modifier.widthIn(min = minTextWidth), contentAlignment = Alignment.Center) { ChipText(text) }
         },
-        modifier = Modifier.height(panelChipHeight()),
+        modifier = modifier.height(panelChipHeight()),
     )
 }
 
