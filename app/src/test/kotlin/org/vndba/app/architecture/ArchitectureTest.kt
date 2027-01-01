@@ -242,4 +242,11 @@ class ArchitectureTest {
         )
         assertNone(ArchitectureRules.formattingInTheUi(scope))
     }
+
+    // Test 27 (ARCH-STATE-25)
+    @Test
+    fun aFailedSourceNeverFreezesAState() {
+        assertFound("ViewModel with a state", ArchitectureRules.viewModelsWithAState(scope).size)
+        assertNone(ArchitectureRules.viewModelsThatCanFreeze(scope))
+    }
 }

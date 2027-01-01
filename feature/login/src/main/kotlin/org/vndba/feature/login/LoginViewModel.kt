@@ -22,7 +22,10 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.ReadResult
 import org.vndba.core.logging.errorReportingExceptionHandler
+import org.vndba.core.logging.orDefaultReporting
+import org.vndba.core.logging.readReporting
 import org.vndba.core.network.NetworkException
 import org.vndba.data.config.RemoteConfigRepository
 import org.vndba.data.config.model.RemoteConfig
@@ -60,12 +63,15 @@ class LoginViewModel(
     private val operation = MutableStateFlow(LoginOperation.Idle)
     private val failure = MutableStateFlow<LoginFailure?>(null)
 
+    /** Each change reads again a source that has failed (`ARCH-STATE-25`). */
+    private val retries = MutableStateFlow(0)
+
     val uiState: StateFlow<LoginUiState> =
         combine(
-            sessionRepository.session,
+            sessionRepository.session.readReporting(errorReporter, retries),
             snapshotFlow { token.value.text.isNotBlank() },
             combine(tokenVisible, operation, failure, ::LoginForm),
-            remoteConfigRepository.config,
+            remoteConfigRepository.config.orDefaultReporting(errorReporter, RemoteConfig.Default),
             ::toUiState,
         ).flowOn(dispatchers.io)
             .stateIn(
@@ -80,6 +86,9 @@ class LoginViewModel(
             snapshotFlow { token.value.text.toString() }.drop(1).collect { failure.update { null } }
         }
     }
+
+    /** The "Retry" buttons of a session that could not be read. */
+    fun onRetry() = retries.update { it + 1 }
 
     fun onToggleTokenVisible() = tokenVisible.update { !it }
 
@@ -166,14 +175,19 @@ private fun loginFailureOf(exception: Exception): LoginFailure =
     }
 
 private fun toUiState(
-    session: Session,
+    session: ReadResult<Session>,
     hasToken: Boolean,
     form: LoginForm,
     config: RemoteConfig,
 ): LoginUiState {
     val status: LoginStatus
     val account: Account?
-    when (session) {
+    when (val stored = session.value) {
+        null -> {
+            status = LoginStatus.Unreadable
+            account = null
+        }
+
         Session.NotConnected -> {
             status = LoginStatus.NotConnected
             account = null
@@ -181,12 +195,12 @@ private fun toUiState(
 
         is Session.Connected -> {
             status = LoginStatus.Connected
-            account = session.account
+            account = stored.account
         }
 
         is Session.Expired -> {
             status = LoginStatus.Expired
-            account = session.account
+            account = stored.account
         }
     }
     return LoginUiState(
@@ -200,5 +214,6 @@ private fun toUiState(
         operation = form.operation,
         failure = form.failure,
         tokenPageUrl = config.tokenPageUrl,
+        hasReadFailed = session.failure != null,
     )
 }

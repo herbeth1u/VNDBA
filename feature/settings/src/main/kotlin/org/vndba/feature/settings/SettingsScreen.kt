@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import org.vndba.domain.designsystem.components.AppTopBar
+import org.vndba.domain.designsystem.state.ReadFailedBanner
 import org.vndba.domain.designsystem.theme.VndbaTheme
 
 /** Text screens cap their content width (`UI-7`). */
@@ -28,6 +29,7 @@ private val ContentMaxWidth = 640.dp
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
+    onRetry: () -> Unit,
     onOpenLogin: () -> Unit,
     onOpenPreferences: () -> Unit,
     modifier: Modifier = Modifier,
@@ -44,6 +46,7 @@ fun SettingsScreen(
                     .wrapContentWidth(Alignment.CenterHorizontally)
                     .widthIn(max = ContentMaxWidth),
         ) {
+            if (uiState.hasReadFailed) ReadFailedBanner(onRetry, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             AccountRow(uiState = uiState, onClick = onOpenLogin)
             PreferencesRow(onClick = onOpenPreferences)
         }
@@ -79,6 +82,7 @@ private fun PreferencesRow(onClick: () -> Unit) {
 private fun accountStatusText(uiState: SettingsUiState): String? =
     when (uiState.accountStatus) {
         AccountRowStatus.Loading -> null
+        AccountRowStatus.Unreadable -> stringResource(R.string.settings_account_unreadable)
         AccountRowStatus.NotConnected -> stringResource(R.string.settings_account_not_connected)
         AccountRowStatus.Connected -> stringResource(R.string.settings_account_connected, uiState.username)
         AccountRowStatus.LimitedAccess -> stringResource(R.string.settings_account_limited, uiState.username)
@@ -101,11 +105,19 @@ private fun SettingsScreenLimitedAccess() = PreviewOf(AccountRowStatus.LimitedAc
 @Composable
 private fun SettingsScreenExpired() = PreviewOf(AccountRowStatus.Expired)
 
+@PreviewLightDark
 @Composable
-private fun PreviewOf(status: AccountRowStatus) {
+private fun SettingsScreenUnreadable() = PreviewOf(AccountRowStatus.Unreadable, hasReadFailed = true)
+
+@Composable
+private fun PreviewOf(
+    status: AccountRowStatus,
+    hasReadFailed: Boolean = false,
+) {
     VndbaTheme(dynamicColor = false) {
         SettingsScreen(
-            uiState = SettingsUiState(status, username = "alice"),
+            uiState = SettingsUiState(status, username = "alice", hasReadFailed),
+            onRetry = {},
             onOpenLogin = {},
             onOpenPreferences = {},
         )

@@ -7,9 +7,24 @@ import org.vndba.domain.designsystem.card.VnCardUi
 import org.vndba.domain.designsystem.message.UiText
 
 /** What the body of the screen shows. */
-enum class VnListScreenStatus { Loading, NotConnected, TokenRejected, FirstSync, FirstSyncFailed, Empty, Content }
+enum class VnListScreenStatus {
+    Loading,
+    NotConnected,
+    TokenRejected,
+    FirstSync,
+    FirstSyncFailed,
 
-/** The failure of the last synchronisation, ready to be shown. */
+    /** The data of the device cannot be read, and nothing was on the screen (ARCH-STATE-25). */
+    ReadFailed,
+    Empty,
+    Content,
+    ;
+
+    /** The failure is the body of the screen, not a banner. */
+    val isFailure: Boolean get() = this == FirstSyncFailed || this == ReadFailed
+}
+
+/** The failure of the last synchronisation or of a read of the device, ready to be shown. */
 data class VnListFailureUi(
     val isOffline: Boolean,
     val title: UiText,

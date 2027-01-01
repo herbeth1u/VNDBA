@@ -6,11 +6,13 @@ import kotlinx.collections.immutable.toImmutableSet
 import org.vndba.domain.designsystem.message.MessageUiState
 import org.vndba.domain.designsystem.message.UiText
 
-/** What the Screen shows (ARCH-STATE-7). [choices] is null until the store has answered. */
+/** What the Screen shows (ARCH-STATE-7). [choices] is null until the store has given them. */
 data class PreferencesUiState(
     val choices: PreferencesChoices?,
     val privacyPolicyUrl: String,
     val message: PreferencesMessageUiState?,
+    /** The store could not be read: an error screen without [choices], a banner above them (ARCH-STATE-25). */
+    val hasReadFailed: Boolean = false,
 )
 
 /** The stored value of each control. */

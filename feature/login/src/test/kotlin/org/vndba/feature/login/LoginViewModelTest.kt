@@ -33,6 +33,7 @@ import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.BreakableSource
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
@@ -78,6 +79,8 @@ class LoginViewModelTest : KoinTest {
 
     /** Null until the store gives its first value. */
     private val session = MutableStateFlow<Session?>(null)
+    private val sessionStore = BreakableSource()
+    private val configStore = BreakableSource(IllegalStateException("config"))
     private val remoteConfig = MutableStateFlow<RemoteConfig?>(RemoteConfig.Default)
 
     private lateinit var logIn: LogInUseCase
@@ -85,9 +88,9 @@ class LoginViewModelTest : KoinTest {
 
     @Before
     fun setUp() {
-        val sessions = session.filterNotNull()
+        val sessions = sessionStore.flowOf(session.filterNotNull())
         declareMock<SessionRepository> { every { session } returns sessions }
-        declareMock<RemoteConfigRepository> { every { config } returns remoteConfig.filterNotNull() }
+        declareMock<RemoteConfigRepository> { every { config } returns configStore.flowOf(remoteConfig.filterNotNull()) }
         logIn = declareMock { coEvery { this@declareMock.invoke(any()) } returns ACCOUNT }
         logOut = declareMock { coEvery { this@declareMock.invoke() } just runs }
     }
@@ -126,6 +129,40 @@ class LoginViewModelTest : KoinTest {
             val writeOnly = ACCOUNT.copy(permissions = Permissions(listRead = false, listWrite = true))
             session.value = Session.Connected(writeOnly)
             assertEquals(connected.copy(canReadList = false, canEditList = true), viewModel.uiState.value)
+        }
+
+    /** `ARCH-STATE-25`. */
+    @Test
+    fun anUnreadableSessionIsAnErrorThenABanner() =
+        runTest(UnconfinedTestDispatcher()) {
+            session.value = Session.Connected(ACCOUNT)
+            sessionStore.breakDown()
+            val viewModel = collectedViewModel()
+            assertEquals(LOADING.copy(status = LoginStatus.Unreadable, hasReadFailed = true), viewModel.uiState.value)
+
+            sessionStore.repair()
+            viewModel.onRetry()
+            val connected = viewModel.uiState.value
+            assertEquals(LoginStatus.Connected, connected.status)
+            assertFalse(connected.hasReadFailed)
+
+            sessionStore.breakDown()
+            assertEquals(connected.copy(hasReadFailed = true), viewModel.uiState.value)
+            sessionStore.repair()
+            viewModel.onRetry()
+            assertEquals(connected, viewModel.uiState.value)
+            assertEquals(List(2) { "${sessionStore.failure}" }, errorReporter.captured.map { "$it" })
+        }
+
+    /** `ARCH-STATE-25`: the configuration has a default. */
+    @Test
+    fun anUnreadableConfigurationChangesNothing() =
+        runTest(UnconfinedTestDispatcher()) {
+            configStore.breakDown()
+            session.value = Session.NotConnected
+            val viewModel = collectedViewModel()
+            assertEquals(LOADING.copy(status = LoginStatus.NotConnected), viewModel.uiState.value)
+            assertEquals(listOf("${configStore.failure}"), errorReporter.captured.map { "$it" })
         }
 
     @Test

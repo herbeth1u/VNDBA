@@ -16,8 +16,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.ReadResult
 import org.vndba.core.logging.errorReportingExceptionHandler
 import org.vndba.core.logging.onEachReporting
+import org.vndba.core.logging.orDefaultReporting
+import org.vndba.core.logging.readReporting
 import org.vndba.data.preferences.PreferencesRepository
 import org.vndba.data.preferences.model.Consent
 import org.vndba.data.preferences.model.UserPreferences
@@ -46,6 +49,10 @@ private const val STOP_TIMEOUT_MS = 5_000L
  *
  * Everything upstream of [uiState] runs on the IO dispatcher (ARCH-STATE-18), so an effect never blocks the main
  * thread, and an exception that nothing caught is reported and does not crash the app (ARCH-STATE-19).
+ *
+ * A store that cannot be read never holds the splash (ARCH-STATE-25, PROD-7): the preferences keep their last values or
+ * take their defaults, and the app opens without the synchronisation of the session. The stores are read again at a
+ * return to the foreground, and each screen shows its own failure.
  */
 @Suppress("LongParameterList") // One repository or use case per startup reaction.
 class AppViewModel(
@@ -69,6 +76,7 @@ class AppViewModel(
      */
     private val screen: Flow<AppScreen> =
         preferencesRepository.preferences
+            .orDefaultReporting(errorReporter, UserPreferences.Default)
             .map { it.crashReports }
             .distinctUntilChanged()
             .onEachReporting(errorReporter) { consent ->
@@ -80,15 +88,17 @@ class AppViewModel(
             }.map { if (it == Consent.Unknown) AppScreen.Welcome else AppScreen.Main }
 
     /** The effect only starts the synchronisation, so the gate never waits for the network (ARCH-STATE-17). */
-    private val sessionReaction: Flow<Session> =
-        sessionRepository.session.onEachReporting(errorReporter) { session ->
-            if (session is Session.Connected) {
-                viewModelScope.launch(exceptionHandler + dispatchers.io) { syncVnList(VnListSyncTrigger.Automatic) }
-            }
-        }
+    private val sessionReaction: Flow<ReadResult<Session>> =
+        sessionRepository.session
+            .onEachReporting(errorReporter) { session ->
+                if (session is Session.Connected) {
+                    viewModelScope.launch(exceptionHandler + dispatchers.io) { syncVnList(VnListSyncTrigger.Automatic) }
+                }
+            }.readReporting(errorReporter)
 
     private val theme: Flow<AppTheme> =
         preferencesRepository.preferences
+            .orDefaultReporting(errorReporter, UserPreferences.Default)
             .distinctUntilChangedBy { it.themeMode to it.dynamicColors }
             .onEachReporting(errorReporter) { systemNightMode.setMode(it.themeMode) }
             .map { it.toAppTheme() }

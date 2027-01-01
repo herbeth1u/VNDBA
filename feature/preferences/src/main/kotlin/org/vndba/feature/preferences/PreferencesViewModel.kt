@@ -21,7 +21,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.ReadResult
 import org.vndba.core.logging.errorReportingExceptionHandler
+import org.vndba.core.logging.orDefaultReporting
+import org.vndba.core.logging.readReporting
 import org.vndba.data.config.RemoteConfigRepository
 import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.preferences.PreferencesRepository
@@ -49,13 +52,23 @@ class PreferencesViewModel(
 
     private val message = MutableStateFlow<PreferencesMessageUiState?>(null)
 
-    private val choices: Flow<PreferencesChoices> = repository.preferences.map { it.toChoices() }
+    /** Each change reads again a source that has failed (`ARCH-STATE-25`). */
+    private val retries = MutableStateFlow(0)
 
-    private val privacyPolicyUrl: Flow<String> = remoteConfigRepository.config.map { it.privacyPolicyUrl }
+    private val choices: Flow<ReadResult<PreferencesChoices>> =
+        repository.preferences.map { it.toChoices() }.readReporting(errorReporter, retries)
+
+    private val privacyPolicyUrl: Flow<String> =
+        remoteConfigRepository.config
+            .orDefaultReporting(
+                errorReporter,
+                RemoteConfig.Default,
+            ).map { it.privacyPolicyUrl }
 
     val uiState: StateFlow<PreferencesUiState> =
-        combine(choices, privacyPolicyUrl, message, ::PreferencesUiState)
-            .flowOn(dispatchers.io)
+        combine(choices, privacyPolicyUrl, message) { choices, privacyPolicyUrl, message ->
+            PreferencesUiState(choices.value, privacyPolicyUrl, message, hasReadFailed = choices.failure != null)
+        }.flowOn(dispatchers.io)
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -79,6 +92,9 @@ class PreferencesViewModel(
             }
         }
     }
+
+    /** The "Retry" buttons of preferences that could not be read. */
+    fun onRetry() = retries.update { it + 1 }
 
     fun onMessageShown() = message.update { null }
 

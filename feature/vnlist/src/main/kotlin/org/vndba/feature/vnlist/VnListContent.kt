@@ -299,7 +299,7 @@ internal fun StayAtTopWhenBannersChange(
 
 /**
  * The banners above the cards. The screens of lots L4 and L5 also use them, with their own padding in
- * [bannerModifier]. The failure of a first synchronisation is the body of its screen, not a banner.
+ * [bannerModifier]. A failure without any content is the body of its screen, not a banner.
  */
 internal fun LazyListScope.banners(
     uiState: VnListUiState,
@@ -331,7 +331,7 @@ internal fun LazyListScope.banners(
             )
         }
     }
-    if (uiState.failure != null && uiState.status != VnListScreenStatus.FirstSyncFailed) {
+    if (uiState.failure != null && !uiState.status.isFailure) {
         item(key = "failure", contentType = ListContentType.Banner) {
             StatusBanner(
                 title = uiState.failure.title.asString(),

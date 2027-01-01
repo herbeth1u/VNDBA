@@ -24,6 +24,7 @@ fun PreferencesRoute(
         uiState = uiState,
         dynamicColorsAvailable = areDynamicColorsAvailable(),
         appLinkSettingsAvailable = areAppLinkSettingsAvailable(),
+        onRetry = viewModel::onRetry,
         onChange = viewModel::onChange,
         onOpenPrivacyPolicy = { context.openCustomTab(uiState.privacyPolicyUrl) },
         onOpenAppLinkSettings = { context.openAppLinkSettings() },

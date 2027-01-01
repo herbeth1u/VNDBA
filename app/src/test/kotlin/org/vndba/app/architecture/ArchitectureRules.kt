@@ -525,6 +525,20 @@ object ArchitectureRules {
             "${it.path}: only a ViewModel and the functions it calls use $FORMATTING_PACKAGE (ARCH-STATE-11, ARCH-STATE-13)"
         }
 
+    // Test 27 (ARCH-STATE-25): a ViewModel that builds a state turns the failures of its sources into values. The check is by
+    // name and by class: it cannot tell that every source of the class goes through one of the two functions.
+    private val readsSafely = Regex("""\b(?:readReporting|orDefaultReporting)\s*\(""")
+
+    fun viewModelsWithAState(scope: KoScope): List<Pair<String, KoClassDeclaration>> =
+        productionFiles(scope).flatMap { file ->
+            file.viewModels().filter { "stateIn(" in it.text.withoutComments() }.map { file.path to it }
+        }
+
+    fun viewModelsThatCanFreeze(scope: KoScope): List<String> =
+        viewModelsWithAState(scope).filterNot { (_, viewModel) -> readsSafely.containsMatchIn(viewModel.text.withoutComments()) }.map { (path, viewModel) ->
+            "$path: ${viewModel.name} uses stateIn without readReporting or orDefaultReporting, a source that throws freezes its state (ARCH-STATE-25)"
+        }
+
     // What the rules look at, so that a test can assert that a scope is not empty: a rule must not pass vacuously.
     fun classesOf(scope: KoScope): List<KoClassDeclaration> = productionFiles(scope).flatMap { it.allClasses() }
 

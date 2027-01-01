@@ -20,6 +20,7 @@ fun SettingsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreen(
         uiState = uiState,
+        onRetry = viewModel::onRetry,
         onOpenLogin = onOpenLogin,
         onOpenPreferences = onOpenPreferences,
         modifier = modifier,

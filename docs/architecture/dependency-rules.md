@@ -77,6 +77,7 @@ Each rule must be proven to fail on a violating sample (gate G5) and to pass on 
 | 24 | A colour literal is only in `ColorPrimitives.kt`, and a primitive is used only by the tokens (`ColorSchemes.kt`, `ExtendedColors.kt`) | `UI-12` |
 | 25 | A file with a composable, a `*UiState` or a `*Ui` class, and every file of `:domain:designsystem`, use no type of `:data` or `:support` | `ARCH-STATE-24` |
 | 26 | The same files do not use `:domain:vnformatting` | `ARCH-STATE-11`, `ARCH-STATE-13` |
+| 27 | A ViewModel with a `stateIn` uses `readReporting` or `orDefaultReporting` (by name: it does not check every source) | `ARCH-STATE-25` |
 
 `WITHOUT ROWID` on pure junction tables is not an architecture test: each `:data` module that owns such a table asserts it in a DAO test on its own test database (`ARCH-DATA-6`, `ARCH-DATA-5`).
 

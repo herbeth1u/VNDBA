@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.errorReportingExceptionHandler
+import org.vndba.core.logging.orDefaultReporting
 import org.vndba.data.config.RemoteConfigRepository
 import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.preferences.PreferencesRepository
@@ -44,8 +46,11 @@ class WelcomeViewModel(
     private val saving = MutableStateFlow(false)
     private val message = MutableStateFlow<WelcomeMessageUiState?>(null)
 
+    private val config: Flow<RemoteConfig> =
+        remoteConfigRepository.config.orDefaultReporting(errorReporter, RemoteConfig.Default)
+
     val uiState: StateFlow<WelcomeUiState> =
-        combine(remoteConfigRepository.config, saving, message) { config, saving, message ->
+        combine(config, saving, message) { config, saving, message ->
             WelcomeUiState(privacyPolicyUrl = config.privacyPolicyUrl, canChoose = !saving, message = message)
         }.flowOn(dispatchers.io)
             .stateIn(
