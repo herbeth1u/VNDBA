@@ -815,7 +815,7 @@ data class ChoiceOptionUi(val code: String, val text: UiText, val isSelected: Bo
 ## Invariants
 | ID | Invariant (always true) | Tested by |
 |---|---|---|
-| L9-I1 | Two requests of one page are never in flight together | `VnDetailsViewModelTest.theRequestsFollowEachOther` in [tests](tests.md#test-list) |
+| L9-I1 | Two requests for the same part are never in flight together, and a part never waits for another one | `VnDetailsViewModelTest.thePartsLoadTogether` in [tests](tests.md#test-list) |
 | L9-I2 | The characters and the releases are not asked before a tab that needs them is shown | `VnDetailsViewModelTest.aTabAsksForItsPartOnly` in [tests](tests.md#test-list) |
 | L9-I3 | Releases and Covers share one request, and so do Characters and the voices of Staff | `VnDetailsViewModelTest.aTabAsksForItsPartOnly` in [tests](tests.md#test-list) |
 | L9-I4 | No element above the levels of the page reaches the UI state, and the line counts once every element that is held back | `TagsPresentationTest.theLevelComesFirst`, `TagsPresentationTest.theSexualTagsNeedExplicit`, `CharacterPresentationTest.theTraits`, `CharactersPresentationTest.theLevelHidesACharacter` and `StaffPresentationTest.aHiddenCharacterHidesTheVoice` in [tests](tests.md#test-list) |

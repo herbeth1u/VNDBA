@@ -82,6 +82,7 @@ The four new modules are in `settings.gradle.kts`. No library is added. Any othe
 | Q18 | Which addresses open in the app? | All those of the tabs, of a character and of a release | owner, 2027-01-01 |
 | Q19 | Is there a tab Covers? | Yes, between Releases and Staff, from the images of the releases, in their own shape, in cards | owner, 2027-01-01 |
 | Q20 | Which tests on a device? | Instrumented Compose tests and journeys. No Robolectric | owner, 2027-01-01 |
+| Q22 | Can two requests of a page run together? | Yes, for different parts. A pull is then never ignored because another part is loading. `API-CLI-5` is amended | owner, 2027-01-01 |
 | Q21 | Where does the code of a character and of a release live? | `/character` in `:data:character` and `/release` in `:data:release`; the requests on `/vn` stay in `:data:vndetails`, and a use case combines them. No rule for the other endpoints. Each page has its feature module, and the gallery is shared. A tap on a portrait opens it | owner, 2027-01-01 |
 
 ## Reading order

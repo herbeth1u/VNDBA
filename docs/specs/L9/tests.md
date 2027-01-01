@@ -60,9 +60,9 @@ The page of a visual novel, in `feature/vndetails/src/test/kotlin/org/vndba/feat
 
 | Test | File | Verifies | Cites |
 |---|---|---|---|
-| `VnDetailsViewModelTest.theRequestsFollowEachOther` | `VnDetailsViewModelTest.kt` | With the first request held open, no second one starts; it starts once the first has ended, after a success and after a failure | `L9-I1`, `API-CLI-5` |
+| `VnDetailsViewModelTest.thePartsLoadTogether` | `VnDetailsViewModelTest.kt` | With the details held open, the characters start when their tab is shown; a second request for the details does not; a failure of one part leaves the other one | `L9-I1`, `API-CLI-5` |
 | `VnDetailsViewModelTest.aTabAsksForItsPartOnly` | the same | Summary, Tags and Relations ask for nothing; Characters then Staff ask once; Releases then Covers ask once; a tab shown again after a failure asks again | `L9-I2`, `L9-I3` |
-| `VnDetailsViewModelTest.thePullAsksForThePartOfTheTab` | the same | On each of the seven tabs, the parts asked with `force`, and the indicator until both have ended | `UI-6` |
+| `VnDetailsViewModelTest.thePullAsksForThePartOfTheTab` | the same | On each of the seven tabs, the parts asked with `force`, and the indicator until both have ended. During a request of another part: the pull is done. During a request of the same part: the indicator waits for it, and no second one starts | `UI-6` |
 | `VnDetailsViewModelTest.aFailureOfATabKeepsItsContent` | the same | With a copy: content and banner. Without: `Failed` on its tabs only, and Summary unchanged. "Retry" asks for this part only | `L9-I7` |
 | `VnDetailsViewModelTest.theUpdatingTabs` | the same | The set for each part that runs, empty during a pull | `UI-9` |
 | `VnDetailsViewModelTest.theChoicesStayInThePage` | the same | The three levels and each release option change the state and call no setter of the preferences. A new ViewModel with the same `SavedStateHandle` gives them back, and one with a new handle starts from the preferences | `L9-I6` |
@@ -132,8 +132,9 @@ The journey `vndetails_tabs` opens `https://vndb.org/v4` with an intent, without
 | A cover without a size | the ratio of 2:3 | `ReleasesPresentationTest.theCovers` |
 | No connection, with a character of a stored visual novel | the character without its visual novels, and the banner | `CharacterViewModelTest.everyStatus` |
 | One of the two requests of a page fails | the other answer is stored and shown, under the banner | `RefreshPagesUseCaseTest.theTwoRequestsRunTogether` |
-| A tab changed during a request | the request goes on, the next one waits | `VnDetailsViewModelTest.theRequestsFollowEachOther` |
-| A pull during a request | ignored | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` |
+| A tab changed during a request | the request goes on, and the one of the new tab starts | `VnDetailsViewModelTest.thePartsLoadTogether` |
+| A pull while another part loads | done at once | `VnDetailsViewModelTest.thePullAsksForThePartOfTheTab` |
+| A pull during a pull | ignored | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` |
 | The same character tapped twice fast | one page | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` |
 | A link to the tab that is already shown | nothing is stacked | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` |
 | A rotation with the sheet open | the sheet stays open | none: accepted, checked on the prototype ([references](references.md#prototypes-and-measurements)) |
