@@ -15,21 +15,9 @@
   <string name="vndetails_not_available_staff">The staff of this visual novel will come in a later version.</string>
 
   <!-- The images. -->
-  <string name="vndetails_counter">%1$s / %2$s</string>
-  <string name="vndetails_counter_description">Image %1$s of %2$s</string>
   <string name="vndetails_cover">Cover</string>
   <string name="vndetails_screenshot">Screenshot %1$s</string>
   <string name="vndetails_open_image">View the image</string>
-  <string name="vndetails_hidden_image">This image is hidden by your content preferences.</string>
-  <string name="vndetails_show_image">Show image</string>
-  <string name="vndetails_download">Save the image</string>
-  <string name="vndetails_share">Share the image</string>
-  <string name="vndetails_zoom">Zoom %1$s %%</string>
-  <string name="vndetails_image_saved">Image saved</string>
-  <string name="vndetails_open_saved_image">Open</string>
-  <string name="vndetails_open_failed">No app can open the image</string>
-  <string name="vndetails_save_failed">The image could not be saved</string>
-  <string name="vndetails_share_failed">The image could not be shared</string>
 
   <!-- The Summary tab. -->
   <string name="vndetails_aliases">Also known as: %1$s</string>
@@ -58,15 +46,7 @@
   <string name="vndetails_languages">Languages</string>
   <string name="vndetails_links">External links</string>
 
-  <!-- The failures. -->
-  <string name="vndetails_offline_title">No connection</string>
-  <string name="vndetails_rate_limited_title">VNDB receives too many requests</string>
-  <string name="vndetails_server_title">VNDB has a problem</string>
-  <string name="vndetails_unexpected_title">This page could not be loaded</string>
-  <string name="vndetails_offline_message">This visual novel is not saved on this device. Connect to the internet to load it.</string>
-  <string name="vndetails_failed_message">This visual novel is not saved on this device. Try again later.</string>
-  <string name="vndetails_outdated_message">This page may be out of date.</string>
-  <string name="vndetails_retry">Retry</string>
+  <!-- A visual novel that VNDB does not have. -->
   <string name="vndetails_not_found_title">Visual novel not found</string>
   <string name="vndetails_not_found_message">VNDB has no visual novel with this identifier.</string>
 

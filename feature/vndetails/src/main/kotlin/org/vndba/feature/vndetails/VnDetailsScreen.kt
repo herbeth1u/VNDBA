@@ -63,10 +63,17 @@ import org.vndba.domain.designsystem.catalog.PlatformFamily
 import org.vndba.domain.designsystem.catalog.PlatformUi
 import org.vndba.domain.designsystem.components.RoundIconButton
 import org.vndba.domain.designsystem.components.TopFade
+import org.vndba.domain.designsystem.gallery.GalleryActions
+import org.vndba.domain.designsystem.gallery.GalleryImageUi
+import org.vndba.domain.designsystem.gallery.GalleryMessageEffect
+import org.vndba.domain.designsystem.gallery.ImageGallery
+import org.vndba.domain.designsystem.gallery.rememberImageSaver
 import org.vndba.domain.designsystem.icons.AppIcon
-import org.vndba.domain.designsystem.message.MessageEffect
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.message.asString
+import org.vndba.domain.designsystem.page.LinkUi
+import org.vndba.domain.designsystem.page.PageFailureUi
+import org.vndba.domain.designsystem.page.PageStatus
 import org.vndba.domain.designsystem.state.EmptyState
 import org.vndba.domain.designsystem.state.ErrorState
 import org.vndba.domain.designsystem.state.OfflineState
@@ -118,9 +125,9 @@ fun VnDetailsScreen(
         modifier = modifier,
     )
     if (galleryPage == null) {
-        DetailsMessageEffect(uiState.message, snackbarHostState, onMessageShown, onOpenSavedImage)
+        GalleryMessageEffect(uiState.message, snackbarHostState, onMessageShown, onOpenSavedImage)
     } else {
-        VnDetailsGallery(
+        ImageGallery(
             images = uiState.images,
             initialPage = galleryPage,
             message = uiState.message,
@@ -137,19 +144,6 @@ fun VnDetailsScreen(
             onMessageShown = onMessageShown,
             onOpenSavedImage = onOpenSavedImage,
         )
-    }
-}
-
-/** The page and the gallery each have a host, and the messages are the same. */
-@Composable
-internal fun DetailsMessageEffect(
-    message: VnDetailsMessageUiState?,
-    snackbarHostState: SnackbarHostState,
-    onMessageShown: () -> Unit,
-    onOpenSavedImage: (address: String) -> Unit,
-) {
-    MessageEffect(message, snackbarHostState, onMessageShown) { shown ->
-        if (shown is VnDetailsMessageUiState.ImageSaved) onOpenSavedImage(shown.address)
     }
 }
 
@@ -244,7 +238,7 @@ private fun FoldingPage(
             }
             Cover(
                 images = uiState.images,
-                isLoading = uiState.status == VnDetailsStatus.Loading,
+                isLoading = uiState.status == PageStatus.Loading,
                 pagerState = carousel,
                 place = place,
                 onOpenImage = onOpenImage,
@@ -314,7 +308,7 @@ private fun TabPage(
             }
         }
 
-        uiState.status == VnDetailsStatus.Loading -> {
+        uiState.status == PageStatus.Loading -> {
             TextPage(scroll, sizes) { SummarySkeleton(it) }
         }
 
@@ -393,10 +387,10 @@ private fun StatePage(
 /** Without a [failure], VNDB has answered that the VN does not exist. */
 @Composable
 private fun MissingPage(
-    failure: VnDetailsFailureUi?,
+    failure: PageFailureUi?,
     onRetry: () -> Unit,
 ) {
-    val retry = StateAction(stringResource(R.string.vndetails_retry), onRetry)
+    val retry = StateAction(stringResource(DesignSystemR.string.ds_retry), onRetry)
     when {
         failure == null -> {
             ErrorState(
@@ -427,7 +421,7 @@ private fun RefreshableBox(
     val state = rememberPullToRefreshState()
     val scope = rememberCoroutineScope()
     // The other refreshes have their own sign, the shimmer or the bar: `isRefreshing` stays false.
-    val keepsIndicator = uiState.status == VnDetailsStatus.Content && !uiState.isUpdating
+    val keepsIndicator = uiState.status == PageStatus.Content && !uiState.isUpdating
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
         onRefresh = {
@@ -514,30 +508,30 @@ private val previewSummary =
             ),
     )
 
-private val previewImages: ImmutableList<VnDetailsImageUi> =
+private val previewImages: ImmutableList<GalleryImageUi> =
     List(size = 11) {
-        VnDetailsImageUi("", "", UiText.Resource(R.string.vndetails_cover), aspectRatio = 1f, isHidden = false)
+        GalleryImageUi("", "", UiText.Resource(R.string.vndetails_cover), aspectRatio = 1f, isHidden = false)
     }.toImmutableList()
 
 private val previewContent =
     VnDetailsUiState(
-        status = VnDetailsStatus.Content,
+        status = PageStatus.Content,
         images = previewImages,
         summary = previewSummary,
         panel = previewListed,
     )
 
-private fun previewOffline(messageId: Int) =
-    VnDetailsFailureUi(
+private fun previewOffline(message: String) =
+    PageFailureUi(
         isOffline = true,
-        title = UiText.Resource(R.string.vndetails_offline_title),
-        message = UiText.Resource(messageId),
+        title = UiText.Plain("No connection"),
+        message = UiText.Plain(message),
     )
 
 /** No image and no value. */
 private val previewBare =
     VnDetailsUiState(
-        status = VnDetailsStatus.Content,
+        status = PageStatus.Content,
         summary =
             VnDetailsSummaryUi(
                 title = "A visual novel without anything",
@@ -583,15 +577,15 @@ private fun VnDetailsScreenBare() = PreviewOfPage(previewBare)
 @PreviewLightDark
 @Composable
 private fun VnDetailsScreenLoading() =
-    PreviewOfPage(VnDetailsUiState(status = VnDetailsStatus.Loading, panel = previewListed))
+    PreviewOfPage(VnDetailsUiState(status = PageStatus.Loading, panel = previewListed))
 
 @PreviewLightDark
 @Composable
 private fun VnDetailsScreenOffline() =
     PreviewOfPage(
         VnDetailsUiState(
-            status = VnDetailsStatus.Failed,
-            failure = previewOffline(R.string.vndetails_offline_message),
+            status = PageStatus.Failed,
+            failure = previewOffline("This visual novel is not saved on this device."),
             panel = previewListed,
         ),
     )
@@ -599,12 +593,12 @@ private fun VnDetailsScreenOffline() =
 @PreviewLightDark
 @Composable
 private fun VnDetailsScreenOfflineWithCopy() =
-    PreviewOfPage(previewContent.copy(failure = previewOffline(R.string.vndetails_outdated_message)))
+    PreviewOfPage(previewContent.copy(failure = previewOffline("This page may be out of date.")))
 
 @PreviewLightDark
 @Composable
 private fun VnDetailsScreenNotFound() =
-    PreviewOfPage(VnDetailsUiState(status = VnDetailsStatus.NotFound, panel = previewListed))
+    PreviewOfPage(VnDetailsUiState(status = PageStatus.NotFound, panel = previewListed))
 
 @Preview(name = "Light", widthDp = 248, heightDp = 800)
 @Preview(name = "Dark", widthDp = 248, heightDp = 800, uiMode = PREVIEW_NIGHT)

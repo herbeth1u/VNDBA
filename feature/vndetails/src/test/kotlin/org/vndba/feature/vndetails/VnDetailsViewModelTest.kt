@@ -65,7 +65,10 @@ import org.vndba.data.vnlist.VnListRepository
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.data.vnlist.model.VnListSyncState
+import org.vndba.domain.designsystem.gallery.GalleryMessageUiState
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.page.PageFailureUi
+import org.vndba.domain.designsystem.page.PageStatus
 import org.vndba.domain.designsystem.text.FormattedTextUi
 import org.vndba.domain.designsystem.text.TextPassageUi
 import org.vndba.domain.designsystem.text.TextRunUi
@@ -75,6 +78,7 @@ import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.VnId
 import java.io.IOException
 import java.time.Instant
+import org.vndba.domain.vnformatting.R as FormattingR
 
 private val V17 = VnId(17)
 private val ACCOUNT = Account("u1", "alice", Permissions(listRead = true, listWrite = true))
@@ -183,10 +187,10 @@ class VnDetailsViewModelTest : KoinTest {
     /** Each failure, its title and whether it is offline. */
     private val failures =
         listOf(
-            Triple(NetworkException.Offline("POST /vn", IOException("down")), R.string.vndetails_offline_title, true),
-            Triple(NetworkException.RateLimited("POST /vn", null), R.string.vndetails_rate_limited_title, false),
-            Triple(NetworkException.Server("POST /vn", 500), R.string.vndetails_server_title, false),
-            Triple(IllegalStateException("boom"), R.string.vndetails_unexpected_title, false),
+            Triple(NetworkException.Offline("POST /vn", IOException("down")), FormattingR.string.vnformatting_offline_title, true),
+            Triple(NetworkException.RateLimited("POST /vn", null), FormattingR.string.vnformatting_rate_limited_title, false),
+            Triple(NetworkException.Server("POST /vn", 500), FormattingR.string.vnformatting_server_title, false),
+            Triple(IllegalStateException("boom"), FormattingR.string.vnformatting_unexpected_title, false),
         )
 
     /** `L8-I1`. */
@@ -209,7 +213,7 @@ class VnDetailsViewModelTest : KoinTest {
             val viewModel = viewModel()
             val collection = launch { viewModel.uiState.collect {} }
             val shown = viewModel.uiState.value
-            assertEquals(VnDetailsStatus.Content, shown.status)
+            assertEquals(PageStatus.Content, shown.status)
 
             database.value = Copy(null)
             assertEquals(shown, viewModel.uiState.value)
@@ -225,7 +229,7 @@ class VnDetailsViewModelTest : KoinTest {
     @Test
     fun everyStatus() =
         runTest(UnconfinedTestDispatcher()) {
-            fun VnDetailsViewModel.assertNothingShownBut(status: VnDetailsStatus) {
+            fun VnDetailsViewModel.assertNothingShownBut(status: PageStatus) {
                 assertEquals(status, uiState.value.status)
                 assertTrue(uiState.value.images.isEmpty())
                 assertNull(uiState.value.summary)
@@ -233,35 +237,35 @@ class VnDetailsViewModelTest : KoinTest {
             database.value = null
             val answer = refreshStaysOpen()
             val viewModel = collectedViewModel()
-            viewModel.assertNothingShownBut(VnDetailsStatus.Loading)
+            viewModel.assertNothingShownBut(PageStatus.Loading)
 
             // A failure is known, but the database has not answered.
             answer.completeExceptionally(NetworkException.Server("POST /vn", 500))
-            viewModel.assertNothingShownBut(VnDetailsStatus.Loading)
+            viewModel.assertNothingShownBut(PageStatus.Loading)
             database.value = Copy(null)
-            viewModel.assertNothingShownBut(VnDetailsStatus.Failed)
+            viewModel.assertNothingShownBut(PageStatus.Failed)
 
             for ((failure, title, isOffline) in failures) {
                 refreshFailsWith(failure)
                 if (failure is IllegalStateException) expectedReports += failure
                 viewModel.onRefresh()
-                viewModel.assertNothingShownBut(VnDetailsStatus.Failed)
-                val message = if (isOffline) R.string.vndetails_offline_message else R.string.vndetails_failed_message
-                val expected = VnDetailsFailureUi(isOffline, UiText.Resource(title), UiText.Resource(message))
+                viewModel.assertNothingShownBut(PageStatus.Failed)
+                val message = if (isOffline) FormattingR.string.vnformatting_offline_message else FormattingR.string.vnformatting_failed_message
+                val expected = PageFailureUi(isOffline, UiText.Resource(title), UiText.Resource(message))
                 assertEquals(expected, viewModel.uiState.value.failure)
             }
 
             refreshFailsWith(VnNotFoundException(V17))
             viewModel.onRefresh()
-            viewModel.assertNothingShownBut(VnDetailsStatus.NotFound)
+            viewModel.assertNothingShownBut(PageStatus.NotFound)
             assertNull(viewModel.uiState.value.failure)
             database.value = Copy(detailsOf(summaryOf(image = coverOf("cover"))))
-            viewModel.assertNothingShownBut(VnDetailsStatus.NotFound)
+            viewModel.assertNothingShownBut(PageStatus.NotFound)
 
             coEvery { detailsRepository.refreshDetails(any(), any()) } just runs
             viewModel.onRefresh()
             runCurrent()
-            assertEquals(VnDetailsStatus.Content, viewModel.uiState.value.status)
+            assertEquals(PageStatus.Content, viewModel.uiState.value.status)
             assertEquals(1, viewModel.uiState.value.images.size)
             assertNotNull(viewModel.uiState.value.summary)
         }
@@ -280,13 +284,13 @@ class VnDetailsViewModelTest : KoinTest {
                 viewModel.onRefresh()
                 advanceTimeBy(501)
                 val state = viewModel.uiState.value
-                assertEquals(VnDetailsStatus.Content, state.status)
+                assertEquals(PageStatus.Content, state.status)
                 assertEquals(summary, state.summary)
                 assertEquals(
-                    VnDetailsFailureUi(
+                    PageFailureUi(
                         isOffline,
                         UiText.Resource(title),
-                        UiText.Resource(R.string.vndetails_outdated_message),
+                        UiText.Resource(FormattingR.string.vnformatting_outdated_message),
                     ),
                     state.failure,
                 )
@@ -319,7 +323,7 @@ class VnDetailsViewModelTest : KoinTest {
             }
             val opening = refreshStaysOpen()
             val viewModel = collectedViewModel()
-            assertEquals(VnDetailsStatus.Loading, viewModel.uiState.value.status)
+            assertEquals(PageStatus.Loading, viewModel.uiState.value.status)
             viewModel.assertIndicators(isRefreshing = false, isUpdating = false)
 
             // The copy is old: it is shown while the automatic refresh goes on.
@@ -341,11 +345,11 @@ class VnDetailsViewModelTest : KoinTest {
         runTest(UnconfinedTestDispatcher()) {
             refreshFailsWith(NetworkException.Server("POST /vn", 500))
             val viewModel = collectedViewModel()
-            assertEquals(VnDetailsStatus.Failed, viewModel.uiState.value.status)
+            assertEquals(PageStatus.Failed, viewModel.uiState.value.status)
 
             val answer = refreshStaysOpen()
             viewModel.onRefresh()
-            assertEquals(VnDetailsStatus.Loading, viewModel.uiState.value.status)
+            assertEquals(PageStatus.Loading, viewModel.uiState.value.status)
             assertNull(viewModel.uiState.value.failure)
             assertFalse(viewModel.uiState.value.isRefreshing)
 
@@ -354,7 +358,7 @@ class VnDetailsViewModelTest : KoinTest {
             answer.complete(Unit)
             database.value = Copy(details)
             val state = viewModel.uiState.value
-            assertEquals(VnDetailsStatus.Content, state.status)
+            assertEquals(PageStatus.Content, state.status)
             assertFalse(state.isRefreshing)
             assertFalse(state.isUpdating)
         }
@@ -366,7 +370,7 @@ class VnDetailsViewModelTest : KoinTest {
             refreshFailsWith(failure)
             val viewModel = collectedViewModel()
             assertEquals(
-                UiText.Resource(R.string.vndetails_unexpected_title),
+                UiText.Resource(FormattingR.string.vnformatting_unexpected_title),
                 viewModel.uiState.value.failure
                     ?.title,
             )
@@ -537,12 +541,12 @@ class VnDetailsViewModelTest : KoinTest {
 
             viewModel.onSaveImage("https://image", "content://target")
             coVerify(exactly = 1) { downloadImage("https://image", "content://target") }
-            assertEquals(VnDetailsMessageUiState.ImageSaved("content://target"), viewModel.uiState.value.message)
+            assertEquals(GalleryMessageUiState.ImageSaved("content://target"), viewModel.uiState.value.message)
             viewModel.onMessageShown()
             assertNull(viewModel.uiState.value.message)
 
             viewModel.onOpenImageFailed()
-            assertEquals(VnDetailsMessageUiState.OpenFailed, viewModel.uiState.value.message)
+            assertEquals(GalleryMessageUiState.OpenFailed, viewModel.uiState.value.message)
             viewModel.onMessageShown()
 
             viewModel.onShareImage("https://image", "v17-1.jpg")
@@ -556,9 +560,9 @@ class VnDetailsViewModelTest : KoinTest {
             coEvery { downloadImage(any(), any()) } throws failure
             coEvery { shareImage(any(), any()) } throws failure
             viewModel.onSaveImage("https://image", "")
-            assertEquals(VnDetailsMessageUiState.SaveFailed, viewModel.uiState.value.message)
+            assertEquals(GalleryMessageUiState.SaveFailed, viewModel.uiState.value.message)
             viewModel.onShareImage("https://image", "v17-1.jpg")
-            assertEquals(VnDetailsMessageUiState.ShareFailed, viewModel.uiState.value.message)
+            assertEquals(GalleryMessageUiState.ShareFailed, viewModel.uiState.value.message)
             assertNull(viewModel.uiState.value.sharedImage)
         }
 }

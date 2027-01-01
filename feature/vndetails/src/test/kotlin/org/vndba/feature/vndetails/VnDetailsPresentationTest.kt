@@ -18,7 +18,9 @@ import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnSummary
 import org.vndba.domain.descriptionparser.DescriptionPart
 import org.vndba.domain.descriptionparser.DescriptionStyle
+import org.vndba.domain.designsystem.gallery.GalleryImageUi
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.page.LinkUi
 import org.vndba.domain.designsystem.text.TextPassageUi
 import org.vndba.domain.designsystem.text.TextRunUi
 import org.vndba.domain.designsystem.text.TextStyleUi
@@ -317,9 +319,9 @@ class VnDetailsPresentationTest {
 
         assertEquals(
             listOf(
-                VnDetailsImageUi("cover", "v17-1.jpg", coverText, 0.5f, isHidden = true),
-                VnDetailsImageUi("one", "v17-2.jpg", text(R.string.vndetails_screenshot, "1"), 800f / 600f, isHidden = false),
-                VnDetailsImageUi("two", "v17-3.jpg", text(R.string.vndetails_screenshot, "2"), 16f / 9f, isHidden = true),
+                GalleryImageUi("cover", "v17-1.jpg", coverText, 0.5f, isHidden = true),
+                GalleryImageUi("one", "v17-2.jpg", text(R.string.vndetails_screenshot, "1"), 800f / 600f, isHidden = false),
+                GalleryImageUi("two", "v17-3.jpg", text(R.string.vndetails_screenshot, "2"), 16f / 9f, isHidden = true),
             ),
             pageOf(VnId(17), details, noDescription, strict).images,
         )

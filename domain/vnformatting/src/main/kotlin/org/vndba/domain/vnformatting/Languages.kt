@@ -7,6 +7,9 @@ import org.vndba.support.vndbmodel.Language
 /** The code point of the regional indicator symbol of the letter A. Two of them make a flag. */
 private const val REGIONAL_INDICATOR_A = 0x1F1E6
 
+/** The languages in the order of their English names, which is the one of the entries by name (tested). */
+val languagesByName: List<Language.Known> = Language.Known.entries.sortedBy { it.name }
+
 /** A language that the app does not know shows its code, without a flag. */
 fun Language.toUi(): LanguageUi =
     when (this) {

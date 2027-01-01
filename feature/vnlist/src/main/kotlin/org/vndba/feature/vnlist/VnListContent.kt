@@ -59,6 +59,7 @@ import org.vndba.core.ui.panel.FloatingPanelState
 import org.vndba.core.ui.panel.rememberFloatingPanelState
 import org.vndba.core.ui.scroller.FastScroller
 import org.vndba.domain.designsystem.card.VnCard
+import org.vndba.domain.designsystem.card.areCardsCompact
 import org.vndba.domain.designsystem.components.SearchField
 import org.vndba.domain.designsystem.components.StatusBanner
 import org.vndba.domain.designsystem.components.StatusBannerTone
@@ -68,9 +69,6 @@ import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.message.asString
 import org.vndba.domain.designsystem.state.EmptyState
 import org.vndba.domain.designsystem.state.StateAction
-
-/** Below this width of the list, multiplied by the font scale, the cards are compact. */
-private val COMPACT_LIST_WIDTH = 310.dp
 
 /** The space around the field, and between the items of the list. */
 internal val ListSidePadding = 12.dp
@@ -119,7 +117,7 @@ internal fun VnListContent(
                     .imePadding()
                     .clipToBounds(),
         ) {
-            val isCompact = isCompactList(maxWidth)
+            val isCompact = areCardsCompact(maxWidth)
             RefreshableBox(uiState, onRefresh, indicatorTop = top) {
                 LazyColumn(
                     modifier =
@@ -396,6 +394,3 @@ internal fun listPadding(
     bottom: Dp,
 ): PaddingValues =
     PaddingValues(start = ListSidePadding, top = top + ListGap, end = ListSidePadding, bottom = bottom + ListGap)
-
-@Composable
-internal fun isCompactList(width: Dp): Boolean = width < COMPACT_LIST_WIDTH * LocalDensity.current.fontScale

@@ -1,6 +1,5 @@
 package org.vndba.feature.vndetails
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.collections.immutable.persistentListOf
@@ -28,7 +27,6 @@ import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.errorReportingExceptionHandler
 import org.vndba.core.media.DownloadImageUseCase
 import org.vndba.core.media.ShareImageUseCase
-import org.vndba.core.network.NetworkException
 import org.vndba.data.preferences.PreferencesRepository
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.UserPreferences
@@ -42,9 +40,11 @@ import org.vndba.data.vnlist.VnListRepository
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.domain.descriptionparser.ParseDescriptionUseCase
-import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.gallery.GalleryMessageUiState
+import org.vndba.domain.designsystem.page.PageStatus
 import org.vndba.domain.vndetails.RefreshVnDetailsUseCase
 import org.vndba.domain.vndetails.VnDetailsPart
+import org.vndba.domain.vnformatting.pageFailureUi
 import org.vndba.support.vndbmodel.LabelId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -81,8 +81,8 @@ class VnDetailsViewModel(
     private val isMissing = MutableStateFlow(false)
     private val loading = MutableStateFlow(false)
     private val refreshing = MutableStateFlow(false)
-    private val failure = MutableStateFlow<DetailsFailure?>(null)
-    private val message = MutableStateFlow<VnDetailsMessageUiState?>(null)
+    private val failure = MutableStateFlow<Exception?>(null)
+    private val message = MutableStateFlow<GalleryMessageUiState?>(null)
     private val sharedImage = MutableStateFlow<String?>(null)
 
     /** Null until the database has answered. */
@@ -134,12 +134,12 @@ class VnDetailsViewModel(
     val uiState: StateFlow<VnDetailsUiState> =
         combine(page, areSpoilersShown, panel, request, events) { page, areSpoilersShown, panel, request, events ->
             val status = statusOf(page, request)
-            val content = page.content.takeIf { status == VnDetailsStatus.Content }
+            val content = page.content.takeIf { status == PageStatus.Content }
             VnDetailsUiState(
                 status = status,
                 isRefreshing = content != null && request.isRefreshing,
                 isUpdating = content != null && request.isLoading && !request.isRefreshing,
-                failure = request.failure?.toUi(hasCopy = page.content != null),
+                failure = request.failure?.let { pageFailureUi(it, hasCopy = page.content != null) },
                 images = content?.images ?: persistentListOf(),
                 summary = content?.summary,
                 areSpoilersShown = areSpoilersShown,
@@ -151,7 +151,7 @@ class VnDetailsViewModel(
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-                initialValue = VnDetailsUiState(VnDetailsStatus.Loading),
+                initialValue = VnDetailsUiState(PageStatus.Loading),
             )
 
     init {
@@ -165,21 +165,21 @@ class VnDetailsViewModel(
     fun onSaveImage(
         url: String,
         target: String,
-    ) = export(ifFailed = VnDetailsMessageUiState.SaveFailed) {
+    ) = export(ifFailed = GalleryMessageUiState.SaveFailed) {
         downloadImage(url, target)
-        message.update { VnDetailsMessageUiState.ImageSaved(target) }
+        message.update { GalleryMessageUiState.ImageSaved(target) }
     }
 
     fun onShareImage(
         url: String,
         fileName: String,
-    ) = export(ifFailed = VnDetailsMessageUiState.ShareFailed) {
+    ) = export(ifFailed = GalleryMessageUiState.ShareFailed) {
         val address = shareImage(url, fileName)
         sharedImage.update { address }
     }
 
-    /** The action of [VnDetailsMessageUiState.ImageSaved] has found no app. */
-    fun onOpenImageFailed() = message.update { VnDetailsMessageUiState.OpenFailed }
+    /** The action of [GalleryMessageUiState.ImageSaved] has found no app. */
+    fun onOpenImageFailed() = message.update { GalleryMessageUiState.OpenFailed }
 
     /** The share sheet has been asked for. */
     fun onImageShared() = sharedImage.update { null }
@@ -208,7 +208,7 @@ class VnDetailsViewModel(
             } catch (_: VnNotFoundException) {
                 isMissing.update { true }
             } catch (e: Exception) {
-                failure.update { failureOf(e) }
+                failure.update { e }
                 errorReporter.capture(e)
             } finally {
                 withContext(NonCancellable) { indicator?.join() }
@@ -220,7 +220,7 @@ class VnDetailsViewModel(
 
     @Suppress("TooGenericExceptionCaught") // Every failure is shown, and the reporter ignores the expected ones.
     private fun export(
-        ifFailed: VnDetailsMessageUiState,
+        ifFailed: GalleryMessageUiState,
         block: suspend () -> Unit,
     ) {
         viewModelScope.launch(exceptionHandler + dispatchers.io) {
@@ -249,51 +249,23 @@ private class PageState(
 private class RequestState(
     val isLoading: Boolean,
     val isRefreshing: Boolean,
-    val failure: DetailsFailure?,
+    val failure: Exception?,
     val isMissing: Boolean,
 )
 
 private class EventState(
-    val message: VnDetailsMessageUiState?,
+    val message: GalleryMessageUiState?,
     val sharedImage: String?,
 )
-
-private enum class DetailsFailure(
-    @param:StringRes val titleId: Int,
-) {
-    Offline(R.string.vndetails_offline_title),
-    RateLimited(R.string.vndetails_rate_limited_title),
-    Server(R.string.vndetails_server_title),
-    Unexpected(R.string.vndetails_unexpected_title),
-}
-
-private fun failureOf(exception: Exception): DetailsFailure =
-    when (exception) {
-        is NetworkException.Offline -> DetailsFailure.Offline
-        is NetworkException.RateLimited -> DetailsFailure.RateLimited
-        is NetworkException.Server -> DetailsFailure.Server
-        else -> DetailsFailure.Unexpected
-    }
-
-private fun DetailsFailure.toUi(hasCopy: Boolean): VnDetailsFailureUi {
-    val isOffline = this == DetailsFailure.Offline
-    val messageId =
-        when {
-            hasCopy -> R.string.vndetails_outdated_message
-            isOffline -> R.string.vndetails_offline_message
-            else -> R.string.vndetails_failed_message
-        }
-    return VnDetailsFailureUi(isOffline, title = UiText.Resource(titleId), message = UiText.Resource(messageId))
-}
 
 /** A failure waits for the database: the error never flashes before a copy that is about to be read. */
 private fun statusOf(
     page: PageState,
     request: RequestState,
-): VnDetailsStatus =
+): PageStatus =
     when {
-        request.isMissing -> VnDetailsStatus.NotFound
-        page.content != null -> VnDetailsStatus.Content
-        request.failure != null && page.isRead -> VnDetailsStatus.Failed
-        else -> VnDetailsStatus.Loading
+        request.isMissing -> PageStatus.NotFound
+        page.content != null -> PageStatus.Content
+        request.failure != null && page.isRead -> PageStatus.Failed
+        else -> PageStatus.Loading
     }
