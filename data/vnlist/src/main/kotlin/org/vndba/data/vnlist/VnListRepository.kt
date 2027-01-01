@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.transformWhile
@@ -46,6 +47,7 @@ import java.time.Instant
  * Every function and flow runs on the injected IO dispatcher (ARCH-STATE-18). Nothing here writes to VNDB
  * (`API-SYNC-1`).
  */
+@Suppress("TooManyFunctions") // One function per read or update of the list: they are the contracts of the lots.
 class VnListRepository internal constructor(
     private val remote: VnListRemoteDataSource,
     private val local: VnListDatabaseDataSource,
@@ -114,6 +116,17 @@ class VnListRepository internal constructor(
     /** The entry of the VN [id], or null when it is not in the list. A cold flow that emits after every change. */
     fun observeEntry(id: VnId): Flow<VnListEntry?> =
         local.observeEntry(id).distinctUntilChanged().flowOn(dispatchers.io)
+
+    /**
+     * The entries of the visual novels [ids] that are in the list. An id that is absent from the map is not in it. A
+     * cold flow that emits after every change of one of them. An empty set makes no query.
+     */
+    fun observeEntries(ids: Set<VnId>): Flow<Map<VnId, VnListEntry>> =
+        if (ids.isEmpty()) {
+            flowOf(emptyMap())
+        } else {
+            local.observeEntries(ids).distinctUntilChanged().flowOn(dispatchers.io)
+        }
 
     /** Every label with its local count, ordered by id ascending. The label 0 counts as VNDB does (`API-PIT-23`). */
     fun observeLabels(): Flow<List<VnLabel>> = local.observeLabels().flowOn(dispatchers.io)

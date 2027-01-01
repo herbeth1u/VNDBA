@@ -96,6 +96,8 @@ class PreferencesFlowTest {
                 spoilIfFinished = true,
                 sexualLevel = SexualLevel.Explicit,
                 violenceLevel = ViolenceLevel.Brutal,
+                defaultReleaseLanguages = emptySet(),
+                defaultReleasePlatforms = emptySet(),
                 resetFiltersAtStartup = true,
                 crashReports = Consent.Denied,
             )

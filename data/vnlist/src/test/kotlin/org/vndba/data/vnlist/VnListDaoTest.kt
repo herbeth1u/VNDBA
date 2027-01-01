@@ -6,6 +6,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -209,6 +210,32 @@ class VnListDaoTest {
 
             dao.deleteEntries(listOf(1))
             entry.awaitMatching { it == null }
+        }
+
+    @Test
+    fun observeEntriesReadsASet() =
+        runTest {
+            dao.saveEntries(
+                vns = listOf(vn(1), vn(2), vn(3)),
+                entries = listOf(ulist(1, vote = 87).copy(notes = "A note"), ulist(2), ulist(3)),
+                links = listOf(UlistLabelEntity(1, 11), UlistLabelEntity(1, 2), UlistLabelEntity(3, 5)),
+            )
+
+            // 3 is in the list and is not asked; 4 is asked and is not in the list.
+            val rows = dao.observeEntries(listOf(1, 2, 4)).first().associateBy { it.vnId }
+
+            assertEquals(setOf(1, 2), rows.keys)
+            assertEquals(87, rows.getValue(1).vote)
+            assertEquals("A note", rows.getValue(1).notes)
+            assertEquals(
+                setOf("2", "11"),
+                rows
+                    .getValue(1)
+                    .labelIds!!
+                    .split(',')
+                    .toSet(),
+            )
+            assertNull(rows.getValue(2).labelIds)
         }
 
     @Test

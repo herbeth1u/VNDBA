@@ -114,6 +114,17 @@ interface VnListDao {
     )
     fun observeEntry(vnId: Int): Flow<VnListEntryRow?>
 
+    /** The rows of the entries [vnIds] that are in the list. */
+    @Query(
+        """
+        SELECT u.vn_id AS vn_id, u.vote AS vote, u.notes AS notes,
+               (SELECT group_concat(ul.label_id) FROM ulist_label ul WHERE ul.vn_id = u.vn_id) AS label_ids
+        FROM ulist u
+        WHERE u.vn_id IN (:vnIds)
+        """,
+    )
+    fun observeEntries(vnIds: List<Int>): Flow<List<VnListLinkedEntryRow>>
+
     /** The label 0 counts the entries whose only label, if any, is 7, as VNDB does (`API-PIT-23`). */
     @Query(
         """

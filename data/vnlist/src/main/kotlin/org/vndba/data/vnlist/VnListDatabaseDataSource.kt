@@ -25,6 +25,10 @@ internal class VnListDatabaseDataSource(
     /** The entry of the VN [id], or null when it is not in the list. A cold flow that emits again after every write. */
     fun observeEntry(id: VnId): Flow<VnListEntry?> = dao.observeEntry(id.number).map { it?.toModel() }
 
+    /** The entries of the VNs [ids] that are in the list. A cold flow that emits again after every write. */
+    fun observeEntries(ids: Set<VnId>): Flow<Map<VnId, VnListEntry>> =
+        dao.observeEntries(ids.map { it.number }).map { rows -> rows.associate { VnId(it.vnId) to it.toModel() } }
+
     /** Every label with its local count, ordered by id ascending. */
     fun observeLabels(): Flow<List<VnLabel>> = dao.observeLabels().map { rows -> rows.map { it.toModel() } }
 
