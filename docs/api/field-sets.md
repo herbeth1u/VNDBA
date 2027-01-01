@@ -61,10 +61,10 @@ id,title,alttitle,olang,image.thumbnail,image.sexual,image.violence,released,rat
 |---|---|---|
 | Search | `{"filters":["search","=",q],"fields":"<RANK_CARD>","sort":"searchrank","results":20}` | 2.3 KB, median 81 ms (first call 430 ms), 9 matches for the test query, best match first. A Japanese query works |
 | A ranking page | 25 results, see [rankings and stats](rankings-and-stats.md) | 6.2 to 6.9 KB, 92 to 152 ms (top ranking median 105 ms) |
-Search filters beyond `search` are to specify in lot L11. The list state of a result ("No labels", "Not in your list") is composed in memory with `:data:vnlist`, not requested.
+Search filters beyond `search` are to specify in lot L11. The vote and the labels of a result are composed in memory with `:data:vnlist`, not requested. Nothing is shown for a visual novel without a label or outside the list.
 
 ## VN details (`POST /vn`, filter `["id","=","<vid>"]`, one call)
-Six sets, measured separately and then all together. Three VNs: v4 (in the test list, 130 tags, 30 characters, 68 releases), v97 (the most voted) and v71586 (almost empty, 0 votes).
+Six sets of `:data:vndetails`, measured separately and then all together. Three VNs: v4 (in the test list, 130 tags, 30 characters, 68 releases), v97 (the most voted) and v71586 (almost empty, 0 votes).
 
 | Set | Fields | v4 KB, ms | v97 KB, ms | v71586 KB, ms |
 |---|---|---|---|---|
@@ -72,32 +72,56 @@ Six sets, measured separately and then all together. Three VNs: v4 (in the test 
 | `VN_TAGS` | `tags.id,tags.name,tags.rating,tags.spoiler,tags.lie,tags.category` | 13.8, 77 (130 tags) | 13.5, 75 (128) | 0.1, 79 |
 | `VN_SCREENSHOTS` | `screenshots.id,screenshots.url,screenshots.thumbnail,screenshots.dims,screenshots.thumbnail_dims,screenshots.sexual,screenshots.violence,screenshots.votecount,screenshots.release.id,screenshots.release.title` | 2.4, 79 (10) | 2.6, 76 (10) | 0.1, 84 |
 | `VN_STAFF` | `staff.id,staff.aid,staff.eid,staff.name,staff.original,staff.role,staff.note,va.note,va.character.id,va.character.name,va.character.original,va.character.image.url,va.character.image.sexual,va.character.image.violence,va.staff.id,va.staff.aid,va.staff.name,va.staff.original` | 23.8, 247 (168 staff, 23 va) | 9.7, 92 (71, 7) | 0.1, 84 |
-| `VN_RELATIONS` | `relations.id,relations.title,relations.alttitle,relations.relation,relations.relation_official,relations.released,relations.rating,relations.olang,relations.devstatus,relations.image.thumbnail,relations.image.sexual,relations.image.violence` | 5.1, 76 (19) | 0.9, 76 (3) | 0.1, 75 |
+| `VN_RELATIONS` | `relations.id,relations.title,relations.alttitle,relations.relation,relations.relation_official,relations.released,relations.rating,relations.olang,relations.devstatus,relations.image.thumbnail,relations.image.sexual,relations.image.violence,relations.length,relations.length_minutes` | 5.1, 76 (19) | 0.9, 76 (3) | 0.1, 75 |
 | `VN_LINKS` | `extlinks.url,extlinks.label,extlinks.name,extlinks.id,editions.eid,editions.lang,editions.name,editions.official` | 2.2, 74 (16 links, 6 editions) | 2.0, 74 (12, 8) | 0.1, 74 |
 | All six in one call | the six sets joined with commas | 49.5 KB, median 89 ms (max 94) | 31.4 KB, 89 ms | 0.7 KB, 79 ms |
 
+- The sizes of `VN_RELATIONS` were measured without the two lengths, which lot L9 adds for the cards. A request for the lengths of the relations of v4 alone is 2.1 KB, 144 ms (1x). Each one can be null.
 - One call returns everything the five tabs Summary, Tags, Relations, Staff and the screenshots carousel need. The Characters and Releases tabs have their own endpoints below.
 - The summary set was measured with `popularity` (deprecated). The `/vn` field `popularity` still returns a number.
 - Characters of the VN have `image.url` but no `image.thumbnail` (`Field 'thumbnail' not found`).
-- Relations: each relation is a VN-like object. `relation` was `seq`, `preq`, `set`, `char` or `side` on v4; the documentation does not list the values, so others are possible. `relation_official` is a boolean (2 true and 17 false on v4). The Relations tab shows VN relations only (no anime, see [pitfalls](pitfalls.md)).
+- Relations: each relation is a VN-like object. `relation` was `seq`, `preq`, `set`, `char` or `side` on v4; the documentation does not list the values, and the ten types of VNDB are in `RelationType.Known` ([pitfalls](pitfalls.md), `API-PIT-9`). `relation_official` is a boolean (2 true and 17 false on v4). The Relations tab shows VN relations only (no anime, see [pitfalls](pitfalls.md)).
 - Tags: `category` is `cont`, `ero` or `tech`. `spoiler` is 0, 1 or 2 and `lie` is a flag. The Genres and Popular rules are in [navigation and screens](../product/navigation-and-screens.md). A tag carries only directly applied tags: parents are not included.
-- Staff and voice actors come inline from `/vn`. The detail screen of a producer is lot L18, and lot L9 decides whether a staff member has one. Their requests (`POST /producer` 1.9 KB 232 ms cold, `POST /staff` 1.1 KB 78 ms, works of a developer 28 results 3.9 KB, works of a staff member 43 results 6.3 KB) were measured.
+- Staff and voice actors come inline from `/vn`. The pages of a producer and of a person are lot L18. Their requests (`POST /producer` 1.9 KB 232 ms cold, `POST /staff` 1.1 KB 78 ms, works of a developer 28 results 3.9 KB, works of a staff member 43 results 6.3 KB) were measured.
 
 ## Characters (`POST /character`, filter `["vn","=",["id","=","<vid>"]]`)
 ```
-id,name,original,aliases,description,image.url,image.dims,image.sexual,image.violence,sex,gender,age,birthday,blood_type,height,weight,bust,waist,hips,cup,traits.id,traits.name,traits.group_id,traits.group_name,traits.spoiler,traits.lie,vns.id,vns.role,vns.spoiler,vns.release.id
+id,name,original,aliases,description,image.url,image.dims,image.sexual,image.violence,sex,gender,age,birthday,blood_type,height,weight,bust,waist,hips,cup,traits.id,traits.name,traits.group_id,traits.group_name,traits.spoiler,traits.lie,traits.sexual,vns.id,vns.role,vns.spoiler,vns.release.id
 ```
+- Set `CHARACTER_DETAILS` of `:data:character`. `traits.sexual` comes with lot L9: the sizes below were measured without it.
 - Request: `"results": 100`, `"page": N`, paging with `more`.
 - Measured: v4 30 characters, 134.5 KB, median 156 ms (151 to 301 ms), about 4.5 KB per character; v97 9 characters, 36.5 KB; v71586 none.
 - `role` is `main`, `primary`, `side` or `appears`. `traits[]` has `spoiler` 0 to 2 and `lie`. `vns[]` lists all the VNs the character appears in, not only the filtered one: pick the entry whose id is the current VN for the role and spoiler level. `sex` and `gender` are arrays (see [pitfalls](pitfalls.md)).
 
 ## Releases (`POST /release`, filter `["vn","=",["id","=","<vid>"]]`)
 ```
-id,title,alttitle,languages.lang,languages.title,languages.latin,languages.mtl,languages.main,platforms,media.medium,media.qty,released,minage,patch,freeware,uncensored,official,has_ero,voiced,resolution,engine,gtin,catalog,notes,vns.id,vns.rtype,producers.id,producers.name,producers.original,producers.developer,producers.publisher,extlinks.url,extlinks.label,extlinks.name,extlinks.id
+id,title,alttitle,languages.lang,languages.title,languages.latin,languages.mtl,languages.main,platforms,media.medium,media.qty,released,minage,patch,freeware,uncensored,official,has_ero,voiced,resolution,engine,gtin,catalog,notes,vns.id,vns.rtype,producers.id,producers.name,producers.original,producers.developer,producers.publisher,extlinks.url,extlinks.label,extlinks.name,extlinks.id,images.id,images.url,images.dims,images.thumbnail,images.thumbnail_dims,images.sexual,images.violence,images.votecount,images.type,images.photo,images.vn,images.languages
 ```
+- Set `RELEASE_DETAILS` of `:data:release`. The `images` come with lot L9, for the tab Covers and the page of a release: the sizes below were measured without them. The images of every release of one visual novel, asked alone, are 6 to 44 KB, 76 to 244 ms (8 visual novels, 1x).
 - Request: `"sort": "released"`, `"results": 100`, `"page": N`.
 - Measured: v4 68 releases, 67.1 KB, 88 to 98 ms (median 91 ms); v97 54 releases, 51 KB; v71586 1 release, 0.7 KB.
-- Which of these fields the Releases tab shows is to specify in lot L9.
+
+## The page of a character and the page of a release
+Each page makes two requests at the same time: one for the entity, and one on `POST /vn` for its visual novels, as their cards show them. The voices of a character come with the second one, because `/character` has no field for them.
+
+| Request | Module | Filter | Set |
+|---|---|---|---|
+| `POST /character`, 1 result | `:data:character` | `["id","=","c<n>"]` | `CHARACTER_DETAILS` |
+| `POST /release`, 1 result | `:data:release` | `["id","=","r<n>"]` | `RELEASE_DETAILS` |
+| `POST /vn`, the visual novels of a character | `:data:vndetails` | `["character","=",["id","=","c<n>"]]` | `LINKED_VN_VOICES` |
+| `POST /vn`, the visual novels of a release | `:data:vndetails` | `["release","=",["id","=","r<n>"]]` | `LINKED_VN` |
+
+`LINKED_VN`, the fields of a card:
+```
+title,alttitle,released,length,length_minutes,image.id,image.url,image.dims,image.thumbnail,image.thumbnail_dims,image.sexual,image.violence,image.votecount
+```
+`LINKED_VN_VOICES`, the same with the voices:
+```
+title,alttitle,released,length,length_minutes,image.id,image.url,image.dims,image.thumbnail,image.thumbnail_dims,image.sexual,image.violence,image.votecount,va.note,va.character.id,va.staff.name,va.staff.original
+```
+- The two requests on `/vn` have `"sort": "released"`, `"results": 100`, `"page": N`.
+- `va` lists every voice of the visual novel: keep the entries whose character is the one of the page.
+- Measured (1x): the visual novels of r711, 271 B, 178 ms; those of c190 with `va`, 5.3 KB, 147 ms. An unknown identifier gives an empty list.
 
 ## Call matrix
 Offline column: what the app does without a network. The lifetimes are Decided (see [client rules](client-rules.md)).
@@ -110,7 +134,9 @@ Offline column: what the app does without a network. The lifetimes are Decided (
 | My VN list, full read | `POST /ulist`, `LIST_CARD`, sort `id`, filter `id` greater than the last one | 339 KB | 1,331 ms for the 6 pages (one run) | 6 requests | See [sync](sync.md) | Skipped |
 | VN details | `POST /vn`, the six sets | 49.5 KB (v4), 31.4 KB (v97), 0.7 KB (sparse) | 89 ms | no | 24 hours | Cached copy, otherwise "not available offline" |
 | Characters tab | `POST /character` | 134.5 KB for 30 | 156 ms | `page` and `more` | 24 hours | Cached copy |
-| Releases tab | `POST /release` | 67.1 KB for 68 | 91 ms | `page` and `more` | 24 to 72 hours | Cached copy |
+| Releases and Covers tabs | `POST /release` | 67.1 KB for 68, without the images | 91 ms | `page` and `more` | 72 hours | Cached copy |
+| Page of a character | `POST /character`, and `POST /vn` with `LINKED_VN_VOICES` | 5.3 KB for the visual novels of c190 | 147 ms (1x) | `/vn`: `page` and `more` | 24 hours | Cached copy, otherwise the one of the visual novel that opened it |
+| Page of a release | `POST /release`, and `POST /vn` with `LINKED_VN` | 271 B for the visual novels of r711 | 178 ms (1x) | `/vn`: `page` and `more` | 72 hours | The same |
 | Screenshots | No call: `screenshots[]` of the details call, images from `t.vndb.org` | thumbnail 8 KB, full 361 KB | HEAD 35 ms | - | HTTP cache | Cached images only |
 | Search | `POST /vn`, `RANK_CARD`, sort `searchrank` | 2.3 KB | 81 ms | `page` and `more` | Session only | Unavailable (the local list can still be filtered) |
 | Search with filters | the same with `and` of the filters | 2 to 7 KB | 80 to 125 ms (1x) | the same | Session only | Unavailable |
@@ -121,6 +147,4 @@ Offline column: what the app does without a network. The lifetimes are Decided (
 `id,tags.id,tags.rating,tags.spoiler,tags.lie` for up to 100 VNs per request (an `or` of ids): 292 KB per 100 VNs (54 tags per VN on average, 195 at most), 294 ms (1x). 6 requests and about 1.5 MB for 527 VNs. This is only a measurement for a cut candidate; nothing is decided.
 
 ## Open points
-- Which fields the Characters, Releases and Staff tabs show: lot L9.
 - Search filters and their request members: lot L11.
-- Whether `relation` has values other than the five seen: not verified.
