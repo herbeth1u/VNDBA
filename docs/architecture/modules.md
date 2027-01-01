@@ -27,23 +27,27 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 ```
 :app                         Activity, root Koin module, @Database + builder + driver, NavigationSuiteScaffold,
                              wiring of navigation entries, architecture tests (src/test)
-:feature:vnlist  :feature:vndetails  :feature:search  :feature:explore
+:feature:vnlist  :feature:vndetails  :feature:character  :feature:release
+:feature:search  :feature:explore
 :feature:rankings  :feature:statistics  :feature:recommendations
 :feature:settings  :feature:preferences  :feature:login  :feature:welcome
-:domain:designsystem         theme, icons, cards, components of VNDBA, FormattedText, GlassStyle, empty/error/loading states, Explore previews
+:domain:designsystem         theme, icons, cards, components of VNDBA, FormattedText, GlassStyle, the image gallery, the options and the parts of a page, empty/error/loading states, Explore previews
 :domain:descriptionparser    use case parsing the VNDB BBCode (pure JVM)
 :domain:telemetry            UpdateTrackingWithConsentUseCase (dispatches the consent to the telemetry SDKs), AppTelemetrySettings
 :domain:session              LogInUseCase and LogOutUseCase (pure JVM)
 :domain:web                  openCustomTab (Android, without Compose)
 :domain:vnlist               SyncVnListUseCase (pure JVM)
-:domain:vndetails            RefreshVnDetailsUseCase (pure JVM)
-:domain:vnformatting         labels, lengths, votes, release dates, platforms and languages of VNDB as UI types, for ViewModels only
+:domain:vndetails            RefreshVnDetailsUseCase, by part of the page (pure JVM)
+:domain:character            the page of a character: its model, ObserveCharacterPageUseCase, RefreshCharacterPageUseCase (pure JVM)
+:domain:release              the page of a release: its model, ObserveReleasePageUseCase, RefreshReleasePageUseCase (pure JVM)
+:domain:vnformatting         labels, lengths, votes, release dates, platforms and languages of VNDB as UI types, the shared card of a VN, the texts of a page that two features show, for ViewModels only
 :domain:...                  use cases, created when a feature has logic (otherwise :feature -> :data directly)
 :data:session  :data:stats   /authinfo and /stats each have their own module
 :data:vncards                Search and the four rankings (one card set, one DTO)
-:data:vnlist  :data:vndetails  :data:preferences  :data:config  :data:telemetry ...
+:data:vnlist  :data:vndetails  :data:character  :data:release
+:data:preferences  :data:config  :data:telemetry ...
                              each = Repository + DataSource (+ the Room entities and DAOs it owns)
-:support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models, LabelId, LengthBand, Platform, Language
+:support:vndbmodel           VNDB vocabulary: VnId, Released, DisplayTitles, ReleasedFilterValue, Page, image and title DTOs and models, LabelId, LengthBand, Platform, Language, Spoiler, ExtLink
 :support:vndbclient          VNDB protocol: VndbApi, settings, queries, typed filters, pagination, authentication, reporting, Koin module
 :support:vndbtesting         FakeVndbServer, liveVndbModule, requireToken (test code only)
 :support:...                 other modules on demand, see ARCH-MOD-6
@@ -53,7 +57,7 @@ Names are indicative. The constraints of `ARCH-OVR-5` apply.
 :core:info                   AppInfo (isDebug, versions, device, private directories), implemented in :app
 :core:logging                ErrorReporter, ExpectedFailure and Analytics contracts, onEachReporting, the coroutine exception handler, message masking (generic, no PostHog)
 :core:logging-posthog        PostHog adapter with its own OkHttpClient (the only module that depends on PostHog)
-:core:ui                     generic Compose code: FloatingPanel, FastScroller, LoadingBar, CardShell, withoutAutoFocus, CollapsingHeaderState, ZoomState, GlassBackdrop, glass, system page about the links of an app (Android)
+:core:ui                     generic Compose code: FloatingPanel, PaneSheet, LevelSlider, FastScroller, LoadingBar, CardShell, withoutAutoFocus, CollapsingHeaderState, ZoomState, GlassBackdrop, glass, system page about the links of an app (Android)
 :core:testing                fakes and helpers of the unit tests, generic (test code only)
 :core:uitesting              helpers of the instrumented Compose tests and the annotation MinSdkTest, generic (Android, test code only)
 ```
