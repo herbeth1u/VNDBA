@@ -29,7 +29,7 @@ class ConfigRemoteDataSourceTest : KoinTest {
     @Test
     fun eachFlagIsReadWithItsKeyAndItsType() =
         runTest {
-            assertEquals(23, EVERY_FLAG.size)
+            assertEquals(24, EVERY_FLAG.size)
             flags.answer = EVERY_FLAG
 
             assertEquals(
@@ -44,6 +44,7 @@ class ConfigRemoteDataSourceTest : KoinTest {
                     listFreshSeconds = 103,
                     listFullReadSeconds = 3_604,
                     detailsFreshSeconds = 3_605,
+                    releasesFreshSeconds = 3_606,
                     bucketCapacity = 5,
                     bucketRefillMs = 106,
                     maxRetries = 2,

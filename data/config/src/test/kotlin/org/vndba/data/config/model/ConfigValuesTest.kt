@@ -45,6 +45,15 @@ class ConfigValuesTest {
             0 to null,
             -1 to null,
         )
+        check(
+            { copy(releasesFreshSeconds = it) },
+            { it.releasesFreshSeconds },
+            3_600 to 3_600,
+            Int.MAX_VALUE to Int.MAX_VALUE,
+            3_599 to null,
+            0 to null,
+            -1 to null,
+        )
     }
 
     private fun checkTheTexts() {
@@ -147,6 +156,7 @@ class ConfigValuesTest {
             assertTrue(message, config.genres.isNotEmpty() && config.genres.none { it.isBlank() })
             assertTrue(message, config.listFreshSeconds >= 60 && config.listFullReadSeconds >= 3_600)
             assertTrue(message, config.detailsFreshSeconds >= 3_600)
+            assertTrue(message, config.releasesFreshSeconds >= 3_600)
             assertTrue(message, listOf(client.maxRetries, client.maxRetryAfterSeconds, client.maxErrorBodyChars).all { it >= 0 })
             assertTrue(
                 message,
@@ -193,6 +203,7 @@ class ConfigValuesTest {
             listFreshSeconds = int(),
             listFullReadSeconds = int(),
             detailsFreshSeconds = int(),
+            releasesFreshSeconds = int(),
             bucketCapacity = int(),
             bucketRefillMs = int(),
             maxRetries = int(),

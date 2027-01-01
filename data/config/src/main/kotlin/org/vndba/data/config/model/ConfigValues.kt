@@ -8,6 +8,7 @@ private const val MAX_MESSAGE_CHARS = 1_000
 private const val MIN_FRESH_SECONDS = 60
 private const val MIN_FULL_READ_SECONDS = 3_600
 private const val MIN_DETAILS_FRESH_SECONDS = 3_600
+private const val MIN_RELEASES_FRESH_SECONDS = 3_600
 
 /** One millisecond: a smaller duration becomes zero, which the VNDB client refuses. */
 private const val MIN_SECONDS = 0.001
@@ -19,7 +20,7 @@ private const val MAX_LINK_CHARS = 2_048
 private const val VERSION_PARTS = 3
 private val VERSION = Regex("""\d{1,9}(\.\d{1,9}){0,2}""")
 
-/** The 23 values of an answer or of the file, one per flag. Null: no usable value. */
+/** The 24 values of an answer or of the file, one per flag. Null: no usable value. */
 internal data class ConfigValues(
     val errorSampleRate: Double?,
     val maxMessageChars: Int?,
@@ -31,6 +32,7 @@ internal data class ConfigValues(
     val listFreshSeconds: Int?,
     val listFullReadSeconds: Int?,
     val detailsFreshSeconds: Int?,
+    val releasesFreshSeconds: Int?,
     val bucketCapacity: Int?,
     val bucketRefillMs: Int?,
     val maxRetries: Int?,
@@ -61,6 +63,7 @@ internal data class ConfigValues(
             listFreshSeconds = listFreshSeconds?.atLeast(MIN_FRESH_SECONDS),
             listFullReadSeconds = listFullReadSeconds?.atLeast(MIN_FULL_READ_SECONDS),
             detailsFreshSeconds = detailsFreshSeconds?.atLeast(MIN_DETAILS_FRESH_SECONDS),
+            releasesFreshSeconds = releasesFreshSeconds?.atLeast(MIN_RELEASES_FRESH_SECONDS),
             bucketCapacity = bucketCapacity?.atLeast(1),
             bucketRefillMs = bucketRefillMs?.atLeast(1),
             maxRetries = maxRetries?.atLeast(0),
@@ -90,6 +93,7 @@ internal data class ConfigValues(
             listFreshSeconds = listFreshSeconds ?: default.listFreshSeconds,
             listFullReadSeconds = listFullReadSeconds ?: default.listFullReadSeconds,
             detailsFreshSeconds = detailsFreshSeconds ?: default.detailsFreshSeconds,
+            releasesFreshSeconds = releasesFreshSeconds ?: default.releasesFreshSeconds,
             vndbClient = toVndbClientConfig(default.vndbClient),
         )
     }
@@ -130,6 +134,7 @@ internal data class ConfigValues(
                 listFreshSeconds = null,
                 listFullReadSeconds = null,
                 detailsFreshSeconds = null,
+                releasesFreshSeconds = null,
                 bucketCapacity = null,
                 bucketRefillMs = null,
                 maxRetries = null,

@@ -22,6 +22,7 @@ internal class ConfigRemoteDataSource(
             listFreshSeconds = flags.flag<Int>("vndb_list_fresh_seconds"),
             listFullReadSeconds = flags.flag<Int>("vndb_list_full_read_seconds"),
             detailsFreshSeconds = flags.flag<Int>("vndb_details_fresh_seconds"),
+            releasesFreshSeconds = flags.flag<Int>("vndb_releases_fresh_seconds"),
             bucketCapacity = flags.flag<Int>("vndb_bucket_capacity"),
             bucketRefillMs = flags.flag<Int>("vndb_bucket_refill_ms"),
             maxRetries = flags.flag<Int>("vndb_max_retries"),

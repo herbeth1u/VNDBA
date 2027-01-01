@@ -53,7 +53,7 @@ internal suspend fun <T> TestScope.configLife(
     }
 }
 
-/** An answer with the 23 flags. Every value is valid, and differs from its default and from the others of its type. */
+/** An answer with the 24 flags. Every value is valid, and differs from its default and from the others of its type. */
 internal val EVERY_FLAG: Map<String, Any> =
     mapOf(
         "telemetry_error_sample_rate" to 0.5,
@@ -66,6 +66,7 @@ internal val EVERY_FLAG: Map<String, Any> =
         "vndb_list_fresh_seconds" to 103,
         "vndb_list_full_read_seconds" to 3_604,
         "vndb_details_fresh_seconds" to 3_605,
+        "vndb_releases_fresh_seconds" to 3_606,
         "vndb_bucket_capacity" to 5,
         "vndb_bucket_refill_ms" to 106,
         "vndb_max_retries" to 2,

@@ -72,6 +72,7 @@ class RemoteConfigRepositoryTest {
                     listFreshSeconds = 300,
                     listFullReadSeconds = 86_400,
                     detailsFreshSeconds = 86_400,
+                    releasesFreshSeconds = 259_200,
                     vndbClient =
                         VndbClientConfig(
                             bucketCapacity = 10,
@@ -102,6 +103,7 @@ class RemoteConfigRepositoryTest {
             assertEquals(listOf("Zeta", "Alpha", "Slice of Life"), everything.genres)
             assertEquals(listOf(4.5, 1.0), everything.vndbClient.backoffSeconds)
             assertEquals(3_605, everything.detailsFreshSeconds)
+            assertEquals(3_606, everything.releasesFreshSeconds)
             assertEquals("the next life", everything, withRepository { it.config.first() })
             assertEquals("a key of the file is the key of its flag", EVERY_FLAG.keys, storedKeys())
 

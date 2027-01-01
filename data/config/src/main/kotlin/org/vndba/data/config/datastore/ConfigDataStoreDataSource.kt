@@ -51,6 +51,7 @@ private fun Preferences.toConfigValues(): ConfigValues =
         listFreshSeconds = this[ConfigKeys.LIST_FRESH_SECONDS],
         listFullReadSeconds = this[ConfigKeys.LIST_FULL_READ_SECONDS],
         detailsFreshSeconds = this[ConfigKeys.DETAILS_FRESH_SECONDS],
+        releasesFreshSeconds = this[ConfigKeys.RELEASES_FRESH_SECONDS],
         bucketCapacity = this[ConfigKeys.BUCKET_CAPACITY],
         bucketRefillMs = this[ConfigKeys.BUCKET_REFILL_MS],
         maxRetries = this[ConfigKeys.MAX_RETRIES],
@@ -77,6 +78,7 @@ private fun MutablePreferences.putAll(values: ConfigValues) {
     put(ConfigKeys.LIST_FRESH_SECONDS, values.listFreshSeconds)
     put(ConfigKeys.LIST_FULL_READ_SECONDS, values.listFullReadSeconds)
     put(ConfigKeys.DETAILS_FRESH_SECONDS, values.detailsFreshSeconds)
+    put(ConfigKeys.RELEASES_FRESH_SECONDS, values.releasesFreshSeconds)
     put(ConfigKeys.BUCKET_CAPACITY, values.bucketCapacity)
     put(ConfigKeys.BUCKET_REFILL_MS, values.bucketRefillMs)
     put(ConfigKeys.MAX_RETRIES, values.maxRetries)
