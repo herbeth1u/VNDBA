@@ -211,12 +211,12 @@ Both forms of each address, with and without a final `/`, and any query. An unkn
 
 | Address | Opens in the app |
 |---|---|
-| `/v<id>`, `/v<id>/scr`, `/v<id>#screenshots` | `VnDetailsKey(id)`, on Summary: the screenshots are in its header |
-| `/v<id>/tags` | the tab Tags |
+| `/v<id>`, with or without `#main`, `/v<id>/scr`, `/v<id>#screenshots` | `VnDetailsKey(id)`, on Summary: the screenshots are in its header |
+| `/v<id>/tags`, with or without `#tags` | the tab Tags |
 | `/v<id>/rg` | the tab Relations |
 | `/v<id>/chars`, with or without `#chars` | the tab Characters |
 | `/v<id>/releases` | the tab Releases |
-| `/v<id>/cv` | the tab Covers |
+| `/v<id>/cv`, with or without `#cv` | the tab Covers |
 | `/v<id>/staff`, `/v<id>#staff` | the tab Staff |
 | `/c<id>` | `CharacterKey(id)` |
 | `/r<id>` | `ReleaseKey(id)` |
