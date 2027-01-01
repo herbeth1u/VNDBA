@@ -77,3 +77,27 @@ sealed interface ReleaseType {
         fun of(code: String): ReleaseType = Known.entries.find { it.code == code } ?: Unrecognised(code)
     }
 }
+
+/** What an image of a release shows. */
+sealed interface ReleaseImageType {
+    val code: String
+
+    enum class Known(
+        override val code: String,
+    ) : ReleaseImageType {
+        PackageFront("pkgfront"),
+        PackageBack("pkgback"),
+        PackageContents("pkgcontent"),
+        PackageSide("pkgside"),
+        Media("pkgmed"),
+        Digital("dig"),
+    }
+
+    data class Unrecognised(
+        override val code: String,
+    ) : ReleaseImageType
+
+    companion object {
+        fun of(code: String): ReleaseImageType = Known.entries.find { it.code == code } ?: Unrecognised(code)
+    }
+}

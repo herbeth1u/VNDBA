@@ -1,5 +1,6 @@
 package org.vndba.data.release
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
@@ -49,5 +50,18 @@ class DtoNullabilityTest {
         assertNull(link.label)
         assertNull(link.name)
         assertNull(link.id)
+        val image = release.images.single()
+        assertNull(image.id)
+        assertNull(image.url)
+        assertNull(image.thumbnail)
+        assertNull(image.dims)
+        assertNull(image.thumbnailDims)
+        assertNull(image.sexual)
+        assertNull(image.violence)
+        assertNull(image.votecount)
+        assertNull(image.type)
+        assertNull(image.photo)
+        assertNull(image.vn)
+        assertEquals("a null list is an empty list", emptyList<String>(), image.languages)
     }
 }

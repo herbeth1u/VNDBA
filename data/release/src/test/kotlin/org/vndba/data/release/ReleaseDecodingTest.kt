@@ -22,7 +22,7 @@ class ReleaseDecodingTest {
 
         assertEquals(3, page.results.size)
         assertTrue(page.more)
-        assertTrue(page.results.all { it.id.startsWith("r") && it.title.isNotBlank() })
+        assertTrue(page.results.all { it.title.isNotBlank() })
         assertTrue(page.results.all { release -> release.vns.any { it.id == VnId(4) } })
     }
 

@@ -11,4 +11,6 @@ internal val RELEASE_DETAILS: FieldSet =
         "resolution,engine,gtin,catalog,notes,vns.id,vns.rtype",
         "producers.id,producers.name,producers.original,producers.developer,producers.publisher",
         "extlinks.url,extlinks.label,extlinks.name,extlinks.id",
+        "images.id,images.url,images.dims,images.thumbnail,images.thumbnail_dims,images.sexual,images.violence",
+        "images.votecount,images.type,images.photo,images.vn,images.languages",
     )

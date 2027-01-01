@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import org.vndba.data.release.ReleaseBlobEntity
 import org.vndba.data.release.ReleaseDao
 import org.vndba.data.release.model.VnRelease
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.VnId
 import java.io.IOException
 import java.time.Clock
@@ -20,6 +21,9 @@ internal enum class ReleaseKind(
 ) {
     /** The owner is the visual novel. */
     ReleasesOfVn(0),
+
+    /** The owner is the release. */
+    Release(1),
 }
 
 /** The version of the stored container: a gzip of the compact UTF-8 JSON of the records. Raise it when this changes. */
@@ -40,7 +44,8 @@ internal class ReleaseDatabaseDataSource(
     private val dao: ReleaseDao,
     private val clock: Clock,
 ) {
-    private val releasesSerializer = ListSerializer(VnReleaseRecord.serializer())
+    private val releaseSerializer = VnReleaseRecord.serializer()
+    private val releasesSerializer = ListSerializer(releaseSerializer)
 
     /**
      * The stored releases of the visual novel. Null without a row, with another `format` or `layout_hash`, or with a
@@ -48,6 +53,9 @@ internal class ReleaseDatabaseDataSource(
      */
     fun observeReleases(id: VnId): Flow<List<VnRelease>?> =
         observe(ReleaseKind.ReleasesOfVn, id.number, ::decodeReleases)
+
+    /** The stored copy of the release, by the same rules. */
+    fun observeRelease(id: ReleaseId): Flow<VnRelease?> = observe(ReleaseKind.Release, id.number, ::decodeRelease)
 
     /**
      * The time of the fetch of a row that can be read, or null when a new fetch is needed. It decodes the body, and
@@ -60,6 +68,7 @@ internal class ReleaseDatabaseDataSource(
         val row = dao.blob(kind.code, ownerId)?.takeIf { it.isCurrent(kind) } ?: return null
         when (kind) {
             ReleaseKind.ReleasesOfVn -> decode(kind, row, ::decodeReleases)
+            ReleaseKind.Release -> decode(kind, row, ::decodeRelease)
         }
         return Instant.ofEpochSecond(row.fetchedAt)
     }
@@ -68,6 +77,11 @@ internal class ReleaseDatabaseDataSource(
         id: VnId,
         releases: List<VnRelease>,
     ) = write(ReleaseKind.ReleasesOfVn, id.number, releasesSerializer, releases.map { it.toRecord() })
+
+    suspend fun writeRelease(
+        id: ReleaseId,
+        release: VnRelease,
+    ) = write(ReleaseKind.Release, id.number, releaseSerializer, release.toRecord())
 
     /** Sets the last access of the row to `clock.millis()`; nothing happens without a row. */
     suspend fun touch(
@@ -81,6 +95,8 @@ internal class ReleaseDatabaseDataSource(
     ) = dao.delete(kind.code, ownerId)
 
     suspend fun clearAll() = dao.deleteAll()
+
+    private fun decodeRelease(json: String): VnRelease = Json.decodeFromString(releaseSerializer, json).toModel()
 
     private fun decodeReleases(json: String): List<VnRelease> =
         Json.decodeFromString(releasesSerializer, json).map { it.toModel() }
@@ -124,7 +140,7 @@ internal class ReleaseDatabaseDataSource(
             null
         }
 
-    // `SerializationException` and the check of `VnId` are `IllegalArgumentException`s; a gunzip error is an
+    // `SerializationException` and the check of an id are `IllegalArgumentException`s; a gunzip error is an
     // `IOException`. The cause and the body stay out of the exception (`SEC-6`).
     @Suppress("SwallowedException")
     private fun <T> decode(
