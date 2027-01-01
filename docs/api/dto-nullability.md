@@ -1,7 +1,7 @@
 # DTO nullability
 
 Purpose: record, for every property of every DTO, what the official VNDB API documentation says about its nullability and what the Kotlin class declares, so that a mismatch is found by a test and not by a user.
-Status: draft for 5.0.0, audited on 2026-12-21 (lot L3, step 10), last reviewed 2026-12-21
+Status: draft for 5.0.0, audited on 2026-12-21 (lot L3, step 10), last reviewed 2027-01-01
 
 Source: the official documentation of the kana API, `https://api.vndb.org/kana`, read on 2026-12-21 (the page shows no version number; its latest change log entry is dated 2026-01-10). The rules that this document applies are `API-FLD-2` ([field sets](field-sets.md)) and `API-PIT-2` ([pitfalls](pitfalls.md)). The test `DtoNullabilityDocumentTest` of `:app` reads the table below: every property of every `@Serializable` class of a `remote` package, of `Dtos.kt` of `:support:vndbmodel` and of `VndbPage.kt` of `:support:vndbclient` must have a row, and no row may have the verdict `mismatch`.
 
@@ -187,7 +187,7 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `ScreenshotDto` | `violence` | `screenshots[].violence` | Number 0 to 2 | not marked | `Double? = null` | ok |
 | `ScreenshotDto` | `votecount` | `screenshots[].votecount` | Integer | not marked | `Int? = null` | ok |
 | `ScreenshotDto` | `release` | `screenshots[].release` | Release object | not marked | `ScreenshotReleaseDto? = null` | ok |
-| `ScreenshotReleaseDto` | `id` | `screenshots[].release.id` | Release identifier | not marked | `String` | ok |
+| `ScreenshotReleaseDto` | `id` | `screenshots[].release.id` | Release identifier | not marked | `ReleaseId` | ok |
 | `ScreenshotReleaseDto` | `title` | `screenshots[].release.title` | String | not marked | `String? = null` | ok |
 | `VnStaffDto` | `staff` | `staff` | Array of objects | not marked; elements: not marked | `List<StaffEntryDto> = emptyList()` | ok |
 | `VnStaffDto` | `va` | `va` | Array of objects | not marked; elements: not marked | `List<VoiceActorDto> = emptyList()` | ok |
@@ -201,7 +201,7 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `VoiceActorDto` | `note` | `va[].note` | String | null allowed | `String? = null` | ok |
 | `VoiceActorDto` | `character` | `va[].character` | Object, character fields | not marked | `VoiceActorCharacterDto? = null` | ok |
 | `VoiceActorDto` | `staff` | `va[].staff` | Object, staff fields | not marked | `VoiceActorStaffDto? = null` | ok |
-| `VoiceActorCharacterDto` | `id` | `va[].character.id` | Character identifier | not marked | `String` | ok |
+| `VoiceActorCharacterDto` | `id` | `va[].character.id` | Character identifier | not marked | `CharacterId` | ok |
 | `VoiceActorCharacterDto` | `name` | `va[].character.name` | String | not marked | `String? = null` | ok |
 | `VoiceActorCharacterDto` | `original` | `va[].character.original` | String | null allowed | `String? = null` | ok |
 | `VoiceActorCharacterDto` | `image` | `va[].character.image` | Object | null allowed | `ImageDto? = null` | ok |
@@ -219,6 +219,8 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `RelationDto` | `rating` | `relations[].rating` | Number, null if nobody voted | null allowed | `Double? = null` | ok |
 | `RelationDto` | `olang` | `relations[].olang` | String | not marked | `String? = null` | ok |
 | `RelationDto` | `devstatus` | `relations[].devstatus` | Integer, 0 to 2 | not marked | `Int? = null` | ok |
+| `RelationDto` | `length` | `relations[].length` | Integer, 1 to 5 | null allowed | `Int? = null` | ok |
+| `RelationDto` | `lengthMinutes` | `relations[].length_minutes` | Integer | null allowed | `Int? = null` | ok |
 | `RelationDto` | `image` | `relations[].image` | Object | null allowed | `ImageDto? = null` | ok |
 | `VnLinksDto` | `extlinks` | `extlinks` | Array of objects | not marked; elements: not marked | `List<ExtLinkDto> = emptyList()` | ok |
 | `VnLinksDto` | `editions` | `editions` | Array of objects | not marked; elements: not marked | `List<EditionDto> = emptyList()` | ok |
@@ -226,11 +228,19 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `EditionDto` | `lang` | `editions[].lang` | String | null allowed | `String? = null` | ok |
 | `EditionDto` | `name` | `editions[].name` | String | not marked | `String` | ok |
 | `EditionDto` | `official` | `editions[].official` | Boolean | not marked | `Boolean? = null` | ok |
+| `LinkedVnDto` | `id` | `id` | VN identifier | not marked | `VnId` | ok |
+| `LinkedVnDto` | `title` | `title` | String | not marked | `String` | ok |
+| `LinkedVnDto` | `alttitle` | `alttitle` | String | null allowed | `String? = null` | ok |
+| `LinkedVnDto` | `released` | `released` | Release date | null allowed | `String? = null` | ok |
+| `LinkedVnDto` | `length` | `length` | Integer, 1 to 5 | null allowed | `Int? = null` | ok |
+| `LinkedVnDto` | `lengthMinutes` | `length_minutes` | Integer | null allowed | `Int? = null` | ok |
+| `LinkedVnDto` | `image` | `image` | Object | null allowed | `ImageDto? = null` | ok |
+| `LinkedVnDto` | `va` | `va` | Array of objects | not marked; elements: not marked | `List<VoiceActorDto> = emptyList()` | ok |
 
 ### `POST /character`
 | DTO | Property | JSON path | Official type | Official nullability | Declared | Verdict |
 |---|---|---|---|---|---|---|
-| `CharacterDto` | `id` | `id` | Character identifier | not marked | `String` | ok |
+| `CharacterDto` | `id` | `id` | Character identifier | not marked | `CharacterId` | ok |
 | `CharacterDto` | `name` | `name` | String | not marked | `String` | ok |
 | `CharacterDto` | `original` | `original` | String | null allowed | `String? = null` | ok |
 | `CharacterDto` | `aliases` | `aliases` | Array of strings | not marked; elements: not marked | `List<String> = emptyList()` | ok |
@@ -255,16 +265,17 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `CharacterTraitDto` | `groupName` | `traits[].group_name` | String | not marked | `String? = null` | ok |
 | `CharacterTraitDto` | `spoiler` | `traits[].spoiler` | Integer, 0 to 2 | not marked | `Int? = null` | ok |
 | `CharacterTraitDto` | `lie` | `traits[].lie` | Boolean | not marked | `Boolean? = null` | ok |
+| `CharacterTraitDto` | `sexual` | `traits[].sexual` | Boolean | not marked | `Boolean? = null` | ok |
 | `CharacterVnDto` | `id` | `vns[].id` | VN identifier | not marked | `VnId` | ok |
 | `CharacterVnDto` | `role` | `vns[].role` | String | not marked | `String? = null` | ok |
 | `CharacterVnDto` | `spoiler` | `vns[].spoiler` | Integer | not marked | `Int? = null` | ok |
 | `CharacterVnDto` | `release` | `vns[].release` | Object, usually null | null allowed | `CharacterReleaseRefDto? = null` | ok |
-| `CharacterReleaseRefDto` | `id` | `vns[].release.id` | Release identifier | not marked | `String` | ok |
+| `CharacterReleaseRefDto` | `id` | `vns[].release.id` | Release identifier | not marked | `ReleaseId` | ok |
 
 ### `POST /release`
 | DTO | Property | JSON path | Official type | Official nullability | Declared | Verdict |
 |---|---|---|---|---|---|---|
-| `ReleaseDto` | `id` | `id` | Release identifier | not marked | `String` | ok |
+| `ReleaseDto` | `id` | `id` | Release identifier | not marked | `ReleaseId` | ok |
 | `ReleaseDto` | `title` | `title` | String | not marked | `String` | ok |
 | `ReleaseDto` | `alttitle` | `alttitle` | String | null allowed | `String? = null` | ok |
 | `ReleaseDto` | `languages` | `languages` | Array of objects | not marked; elements: not marked | `List<ReleaseLanguageDto> = emptyList()` | ok |
@@ -286,6 +297,7 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `ReleaseDto` | `vns` | `vns` | Array of objects | not marked; elements: not marked | `List<ReleaseVnDto> = emptyList()` | ok |
 | `ReleaseDto` | `producers` | `producers` | Array of objects | not marked; elements: not marked | `List<ReleaseProducerDto> = emptyList()` | ok |
 | `ReleaseDto` | `extlinks` | `extlinks` | Array of objects | not marked; elements: not marked | `List<ExtLinkDto> = emptyList()` | ok |
+| `ReleaseDto` | `images` | `images` | Array of objects | not marked; elements: not marked | `List<ReleaseImageDto> = emptyList()` | ok |
 | `ReleaseLanguageDto` | `lang` | `languages[].lang` | String | not marked | `String` | ok |
 | `ReleaseLanguageDto` | `title` | `languages[].title` | String | null allowed | `String? = null` | ok |
 | `ReleaseLanguageDto` | `latin` | `languages[].latin` | String | null allowed | `String? = null` | ok |
@@ -300,6 +312,18 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `ReleaseProducerDto` | `original` | `producers[].original` | String | null allowed | `String? = null` | ok |
 | `ReleaseProducerDto` | `developer` | `producers[].developer` | Boolean | not marked | `Boolean? = null` | ok |
 | `ReleaseProducerDto` | `publisher` | `producers[].publisher` | Boolean | not marked | `Boolean? = null` | ok |
+| `ReleaseImageDto` | `id` | `images[].id` | String | not marked | `String? = null` | ok |
+| `ReleaseImageDto` | `url` | `images[].url` | String | not marked | `String? = null` | ok |
+| `ReleaseImageDto` | `thumbnail` | `images[].thumbnail` | String | not marked | `String? = null` | ok |
+| `ReleaseImageDto` | `dims` | `images[].dims` | Array of two integers | not marked; elements: not marked | `List<Int>? = null` | ok |
+| `ReleaseImageDto` | `thumbnailDims` | `images[].thumbnail_dims` | Array of two integers | not marked; elements: not marked | `List<Int>? = null` | ok |
+| `ReleaseImageDto` | `sexual` | `images[].sexual` | Number 0 to 2 | not marked | `Double? = null` | ok |
+| `ReleaseImageDto` | `violence` | `images[].violence` | Number 0 to 2 | not marked | `Double? = null` | ok |
+| `ReleaseImageDto` | `votecount` | `images[].votecount` | Integer | not marked | `Int? = null` | ok |
+| `ReleaseImageDto` | `type` | `images[].type` | String | not marked | `String? = null` | ok |
+| `ReleaseImageDto` | `photo` | `images[].photo` | Boolean | not marked | `Boolean? = null` | ok |
+| `ReleaseImageDto` | `vn` | `images[].vn` | VN identifier | null allowed | `VnId? = null` | ok |
+| `ReleaseImageDto` | `languages` | `images[].languages` | Array of strings, null for every language of the release | null allowed; elements: not marked | `List<String> = emptyList()` | ok |
 
 ## Open points
 - Decided (owner, review of the pull request 178, 2026-12-21): a property that the documentation describes without saying that it can be null is not nullable (`not marked`). Only a property that the documentation does not describe at all is `doc silent`, and it is nullable with a default of `null`. The other reading would make `id`, `title` and the other keys of a row nullable.
