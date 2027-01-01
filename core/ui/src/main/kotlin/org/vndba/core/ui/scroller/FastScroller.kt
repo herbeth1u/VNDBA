@@ -1,6 +1,9 @@
+@file:Suppress("TooManyFunctions") // One public function per kind of list, and one function per part of the scroller.
+
 package org.vndba.core.ui.scroller
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -11,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +60,8 @@ private val HideDelay = 1_500.milliseconds
 /**
  * A fast scroller: a thumb on the end edge of a vertical list that follows the list and can be dragged to jump through
  * it (`UI-5`). Put it in a `Box` on top of the `LazyColumn` that [state] drives, aligned to the end, inside the area
- * that is clear of the system bars (the screen handles its insets, `UI-1`); it fills the height it is given.
+ * that is clear of the system bars (the screen handles its insets, `UI-1`); it fills the height it is given. The two
+ * other functions are the same for the two vertical grids.
  *
  * - The thumb shows while the list scrolls or is dragged, stays 1.5 s after, then fades. It is not shown when the
  *   list fits on the screen. Only the thumb takes touches (and excludes the system back gesture there while shown),
@@ -77,9 +83,50 @@ fun FastScroller(
     indexLabel: (Int) -> String?,
     modifier: Modifier = Modifier,
 ) {
+    val target =
+        remember(state) {
+            ScrollTarget(state, state::scrollFraction, { state.layoutInfo.totalItemsCount }, { state.scrollToItem(it) })
+        }
+    FastScroller(target, indexLabel, modifier)
+}
+
+/** [FastScroller] for a `LazyVerticalGrid`. */
+@Composable
+fun FastScroller(
+    state: LazyGridState,
+    indexLabel: (Int) -> String?,
+    modifier: Modifier = Modifier,
+) {
+    val target =
+        remember(state) {
+            ScrollTarget(state, state::scrollFraction, { state.layoutInfo.totalItemsCount }, { state.scrollToItem(it) })
+        }
+    FastScroller(target, indexLabel, modifier)
+}
+
+/** [FastScroller] for a `LazyVerticalStaggeredGrid`. */
+@Composable
+fun FastScroller(
+    state: LazyStaggeredGridState,
+    indexLabel: (Int) -> String?,
+    modifier: Modifier = Modifier,
+) {
+    val target =
+        remember(state) {
+            ScrollTarget(state, state::scrollFraction, { state.layoutInfo.totalItemsCount }, { state.scrollToItem(it) })
+        }
+    FastScroller(target, indexLabel, modifier)
+}
+
+@Composable
+private fun FastScroller(
+    target: ScrollTarget,
+    indexLabel: (Int) -> String?,
+    modifier: Modifier = Modifier,
+) {
     val thumbPx = with(LocalDensity.current) { ThumbTouchSize.roundToPx() }
-    val scroller = remember(state, thumbPx) { ScrollerState(state, thumbPx) }
-    val shown = rememberThumbShown(state, scroller.dragging)
+    val scroller = remember(target, thumbPx) { ScrollerState(target, thumbPx) }
+    val shown = rememberThumbShown(target, scroller.dragging)
 
     Box(
         modifier =
@@ -89,7 +136,7 @@ fun FastScroller(
                 .onSizeChanged { scroller.trackHeightPx = it.height },
     ) {
         val bubbleLabel by remember(scroller, indexLabel) {
-            derivedStateOf { if (scroller.dragging) indexLabel(state.indexAt(scroller.position)) else null }
+            derivedStateOf { if (scroller.dragging) indexLabel(target.indexAt(scroller.position)) else null }
         }
         bubbleLabel?.let { label ->
             DragBubble(label = label, offsetY = scroller::thumbOffsetPx, modifier = Modifier.align(Alignment.TopEnd))
@@ -103,20 +150,32 @@ fun FastScroller(
     }
 }
 
+/** What a list and the two grids have in common: a position from 0 to 1, a number of items, and a jump to an item. */
+@Stable
+private class ScrollTarget(
+    val state: ScrollableState,
+    val fraction: () -> Float,
+    private val itemCount: () -> Int,
+    val scrollToItem: suspend (Int) -> Unit,
+) {
+    /** The index of the item at [position], from 0 to 1. */
+    fun indexAt(position: Float): Int = ScrollPosition.indexAt(position, itemCount())
+}
+
 /**
  * The UI state of the scroller: whether the thumb is being dragged, where, and the height of the track. [thumbPx] is
  * the height of the touch area of the thumb.
  */
 @Stable
 private class ScrollerState(
-    val list: LazyListState,
+    val target: ScrollTarget,
     private val thumbPx: Int,
 ) {
     var dragging by mutableStateOf(false)
     var dragFraction by mutableFloatStateOf(0f)
     var trackHeightPx by mutableIntStateOf(0)
 
-    private val listFraction by derivedStateOf { list.scrollFraction() }
+    private val listFraction by derivedStateOf { target.fraction() }
 
     /** The position of the thumb from 0 to 1: under the finger while it is dragged, else where the list is. */
     val position: Float get() = if (dragging) dragFraction else listFraction
@@ -137,12 +196,9 @@ private class ScrollerState(
         scope: CoroutineScope,
     ) {
         dragFraction = (dragFraction + deltaPx / travelPx().coerceAtLeast(1)).coerceIn(0f, 1f)
-        scope.scrollToFraction(list, dragFraction)
+        scope.scrollToFraction(target, dragFraction)
     }
 }
-
-/** The index of the item at [position], from 0 to 1. */
-private fun LazyListState.indexAt(position: Float): Int = ScrollPosition.indexAt(position, layoutInfo.totalItemsCount)
 
 /**
  * Whether the thumb is shown: the list can scroll and is scrolling or dragged, or did so less than [HideDelay] ago. It
@@ -150,9 +206,10 @@ private fun LazyListState.indexAt(position: Float): Int = ScrollPosition.indexAt
  */
 @Composable
 private fun rememberThumbShown(
-    state: LazyListState,
+    target: ScrollTarget,
     dragging: Boolean,
 ): Boolean {
+    val state = target.state
     var recentlyActive by remember { mutableStateOf(true) }
     val scrollable by remember(state) { derivedStateOf { state.canScrollForward || state.canScrollBackward } }
     val active = state.isScrollInProgress || dragging
@@ -186,8 +243,8 @@ private fun Thumb(
                     fastScrollerSemantics(
                         description = description,
                         position = scroller.position,
-                        stateText = indexLabel(scroller.list.indexAt(scroller.position)),
-                        onPositionRequested = { requested -> scope.scrollToFraction(scroller.list, requested) },
+                        stateText = indexLabel(scroller.target.indexAt(scroller.position)),
+                        onPositionRequested = { requested -> scope.scrollToFraction(scroller.target, requested) },
                     )
                 }.thumbDrag(shown, scroller, scope),
         contentAlignment = Alignment.CenterEnd,
@@ -225,11 +282,11 @@ internal fun ThumbPill(
 
 /** Moves the list to the item at [fraction] (from 0 to 1) with `scrollToItem`, which also stops a fling. */
 private fun CoroutineScope.scrollToFraction(
-    state: LazyListState,
+    target: ScrollTarget,
     fraction: Float,
 ) {
-    val index = state.indexAt(fraction)
-    launch { state.scrollToItem(index) }
+    val index = target.indexAt(fraction)
+    launch { target.scrollToItem(index) }
 }
 
 /**

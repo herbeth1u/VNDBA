@@ -93,7 +93,49 @@ class ScrollPositionTest {
         assertEquals(1f, previous, 0f)
     }
 
+    /**
+     * A grid whose first item is a header on the full width, scrolled one pixel at a time: the value never moves
+     * backwards, and it reaches both ends.
+     */
+    @Test
+    fun thePositionInAGrid() {
+        assertEquals(0f, fraction(ListPosition(0, 0, 0, 0, itemsInRow = 2)), 0f)
+        // The row of the items 11 and 12 of 101 is half scrolled away: (11 + 0.5 * 2) / 100.
+        assertEquals(0.12f, fraction(ListPosition(11, 50, 100, 101, itemsInRow = 2)), 1e-6f)
+        for (columns in listOf(1, 2, 4)) {
+            val rows = listOf(listOf(0)) + (1 until GRID_TOTAL).chunked(columns)
+            val heights = rows.indices.map { 40 + Random(it).nextInt(0, 360) }
+            val starts = heights.runningFold(0, Int::plus)
+            val maxScroll = starts.last() - VIEWPORT
+            var previous = -1f
+            var row = 0
+            for (scroll in 0..maxScroll) {
+                while (starts[row + 1] <= scroll) row++
+                val value =
+                    fraction(
+                        ListPosition(rows[row].first(), scroll - starts[row], heights[row], GRID_TOTAL, rows[row].size),
+                        atStart = scroll == 0,
+                        atEnd = scroll == maxScroll,
+                    )
+                if (scroll == 0) assertEquals(0f, value, 0f)
+                assertTrue("$columns columns, backwards at $scroll px: $value after $previous", value >= previous)
+                previous = value
+            }
+            assertEquals(1f, previous, 0f)
+        }
+    }
+
+    /** In a staggered grid, the position is that of the visible item with the lowest index, alone. */
+    @Test
+    fun thePositionInAStaggeredGrid() {
+        assertEquals(0f, fraction(ListPosition(0, 0, 0, 0)), 0f)
+        assertEquals(0f, fraction(ListPosition(0, 0, 250, 41), atStart = true), 0f)
+        assertEquals(0.2625f, fraction(ListPosition(10, 125, 250, 41)), 1e-6f)
+        assertEquals(1f, fraction(ListPosition(36, 20, 250, 41), atEnd = true), 0f)
+    }
+
     private companion object {
+        const val GRID_TOTAL = 400
         const val TOTAL = 3_000
         const val VIEWPORT = 2_000
     }
