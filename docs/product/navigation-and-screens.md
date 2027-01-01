@@ -14,7 +14,7 @@ Status: Decided. Four destinations, shown by a bottom bar below 600 dp and a nav
 | Settings | Two entries: Preferences and VNDB account. |
 
 Technical rules for navigation (back stacks, list-detail panes, back handling) are in [navigation and adaptive](../architecture/navigation-and-adaptive.md).
-Behaviour on taps: tapping a VN card while a detail is already on top of the stack (possible only in two panes) replaces that detail. Tapping a relation inside a detail pushes a new detail.
+Behaviour on taps: the details are stacked. A tap on a VN card, or on a relation inside a detail, pushes a new detail, with one pane and with two. Back returns to the previous one. A detail that is already on top is not pushed again (`ARCH-NAV-5`).
 
 ## Screen inventory
 `Specified` means that the product rules are written in this repository. Everything else is an open point and is listed in the last section.
@@ -26,11 +26,14 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | VN details: header and carousel | Cover then screenshots, gallery entry point | Yes ([L8 specification](../specs/L8/behaviour.md#the-header)) | L8 |
 | Full-screen gallery | Zoom, pan, back, download, share | Yes ([L8 specification](../specs/L8/behaviour.md#the-gallery)) | L8 |
 | VN details: Summary tab | Titles, information tiles, formatted description, platforms, languages, External links | Yes ([L8 specification](../specs/L8/behaviour.md#the-summary-tab), description: [LP specification](../specs/LP/behaviour.md#the-description-in-summary)) | L8 and LP |
-| VN details: Tags tab | Tags by category | Yes (see below) | L9 |
-| VN details: Relations tab | Related VNs (VN relations only) | Partly | L9 |
-| VN details: Characters tab | Characters of the VN | No | L9 |
-| VN details: Releases tab | Releases of the VN | No | L9 |
-| VN details: Staff tab | Staff of the VN | No | L9 |
+| VN details: Tags tab | Tags in five sections, coloured by accuracy | Yes (see below, and the [L9 specification](../specs/L9/behaviour.md#tags)) | L9 |
+| VN details: Relations tab | Related VNs (VN relations only) by type, with the card of My VN list | Yes ([L9 specification](../specs/L9/behaviour.md#relations)) | L9 |
+| VN details: Characters tab | One card per character, by role | Yes ([L9 specification](../specs/L9/behaviour.md#characters)) | L9 |
+| VN details: Releases tab | The releases by date, with their filters in the sheet "Release options" | Yes ([L9 specification](../specs/L9/behaviour.md#releases)) | L9 |
+| VN details: Covers tab | The covers of the releases, in their own shape | Yes ([L9 specification](../specs/L9/behaviour.md#covers)) | L9 |
+| VN details: Staff tab | The staff by role for each edition, and the voice actors | Yes ([L9 specification](../specs/L9/behaviour.md#staff)) | L9 |
+| Character | Portrait, facts, description, traits, visual novels by role | Yes ([L9 specification](../specs/L9/behaviour.md#the-page-of-a-character)) | L9 |
+| Release | Images, facts, notes, visual novels, links | Yes ([L9 specification](../specs/L9/behaviour.md#the-page-of-a-release)) | L9 |
 | "Edit your lists" panel | Read the entry state (lot L8), edit it (lot L10) | Yes (see below; lot L8: [L8 specification](../specs/L8/behaviour.md#the-panel-edit-your-lists)) | L8, L10 |
 | Search | Search over all VNs, filters | Partly (result cards decided, filters open) | L11 |
 | Rankings | The four rankings | Queries yes; screen no | L12 |
@@ -39,6 +42,7 @@ Behaviour on taps: tapping a VN card while a detail is already on top of the sta
 | Recommendations | Suggestions from votes and tags | No (cut candidate) | L15 |
 | Quotes | The quotes of a visual novel, and of all of them | No | L17 |
 | Producer | A producer, its visual novels, its releases, its relations | No | L18 |
+| Person | A member of the staff, the visual novels they worked on and the characters they voiced | No | L18 |
 | Tag, trait | A tag and its visual novels, a trait and its characters | No | L19 |
 | Settings hub | Entry to Preferences and VNDB account | Yes ([L6 specification](../specs/L6/behaviour.md)) | L4 and L6 |
 | Preferences | See [preferences](preferences.md). Its last section is "Privacy". Before it, from API 31, a section "Links" | Yes ([L6 specification](../specs/L6/behaviour.md), section "Privacy": [LT specification](../specs/LT/behaviour.md#the-preferences-screen), section "Links": [LP specification](../specs/LP/behaviour.md#the-row-of-the-links)) | L6, LT and LP |
@@ -75,13 +79,15 @@ Status: Decided (product rules from the project owner).
 - The cards scroll behind the filter field and the status bar, under a fade in the colour of the background that covers the status bar and lets the cards show through (owner, 2026-12-30). The field is in glass ([ADR 0037](../decisions/0037-shared-glass-for-floating-elements.md)). The field leaves with the scroll and comes back as soon as the list scrolls the other way (owner, 2026-12-28).
 
 ## VN details: Tags tab
-Status: Decided (product rules from the project owner), including the computation rules of the last paragraph.
-- All tags of the VN, listed by category: "Genres", "Popular", "Content", "Technical". Categories are collapsible.
+Status: Decided (product rules from the project owner). The details are in the [L9 specification](../specs/L9/behaviour.md#tags).
+- The tags of the VN, in five sections that open and close, all open at first: "Genres", "Popular", "Content", "Technical" and "Sexual". A tag is in one section only, the first that takes it.
+- The tags above the spoiler level of the page are left out first, before any section, count or limit.
 - Each tag has a progressive colour according to its accuracy (the value comes from VNDB): green for an accurate tag, through yellow and orange, to red for the least accurate tag. In the previous UI, tags were outlined chips centred in wrapping rows with the accuracy colour on the border.
 - The header collapses on scroll and the tab row stays pinned.
-- Genres: the VN's tags sorted by `rating` descending, kept when their name is in the genres list of the remote configuration (case-insensitive comparison). The default list is in [preferences](preferences.md).
-- Popular: the first 10 tags of the VN sorted by `rating` descending, computed locally.
-- To specify at lot L9: whether the spoiler filter applies before or after these computations; whether a tag shown in Genres or Popular is also shown in Content or Technical; where tags of category `ero` go.
+- Genres: the tags sorted by `rating` descending, kept when their name is in the genres list of the remote configuration (case-insensitive comparison). The default list is in [preferences](preferences.md).
+- Popular: the 10 best rated of the other tags, computed locally, the sexual ones included.
+- Content, Technical and Sexual: the rest, by category of the API (`cont`, `tech` and `ero`).
+- A tag of category `ero` is shown at the level "Explicit" of "Sexual content" only, in every section. It is hidden after Popular has picked its tags, so Popular can show fewer than 10.
 
 ## VN details: "Edit your lists" panel
 Status: Decided (product rules from the project owner), including the online-only rule.
@@ -99,19 +105,17 @@ Status: Decided (product rule and cache lifetimes).
 
 ## Search results
 Status: Decided (result cards only).
-Result cards look like My VN list cards. The state line reads "No labels" when the VN is in the user's list without any label, and "Not in your list" otherwise, with a vote badge when the user voted. Filters are to specify at lot L11.
+Result cards look like My VN list cards. They show the vote when the user voted. Nothing is shown for a visual novel without a label or outside the list. Filters are to specify at lot L11.
 
 ## Open points
 | Open point | Lot |
 |---|---|
-| Characters, Releases and Staff tabs | L9 |
-| Spoiler filter order, tag overlap, tags of category `ero` | L9 |
 | Search filters | L11 |
 | Rankings screen | L12 |
 | Statistics screen | L13 |
 | Explore hub form | L14 |
 | Empty, error, offline and loading states | L1 |
 | Quotes: a tab, a section or a screen | L17 |
-| Producer page | L18 |
+| Producer and staff pages | L18 |
 | Tag and trait pages | L19 |
 | Accessibility | L16 |

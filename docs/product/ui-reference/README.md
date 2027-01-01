@@ -62,7 +62,7 @@ There is no screenshot of: the Characters, Releases and Staff tabs, the filters 
 ![VN details, Tags tab](images/06-vn-details-tags.webp)
 
 - Collapsible categories with a centred, underlined title: Genres, Popular, Content, Technical. The tags are outlined chips, centred in wrapping rows.
-- 3.x showed the same tag in more than one category: "Romance" is in Genres, Popular and Content. Whether 5.0.0 does the same is a question of lot L9.
+- 3.x showed the same tag in more than one category: "Romance" is in Genres, Popular and Content. 5.0.0 shows a tag in one section only ([L9 specification](../../specs/L9/behaviour.md#tags)).
 
 ### 07 - VN details, Tags tab, scrolled
 ![VN details, Tags tab, scrolled](images/07-vn-details-tags-scrolled.webp)
