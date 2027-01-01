@@ -43,14 +43,14 @@ Status: draft for 5.0.0, last reviewed 2026-12-14
 | `/ulist` | POST | token | First sync and incremental sync of the user's list | [sync](sync.md) |
 | `/ulist/<id>` | PATCH, DELETE | token with `listwrite` | Edit or remove a list entry | [list editing](list-editing.md) |
 | `/vn` | POST | none | VN details, Search, rankings, relations | [field sets](field-sets.md), [rankings and stats](rankings-and-stats.md) |
-| `/character` | POST | none | Characters tab | [field sets](field-sets.md) |
-| `/release` | POST | none | Releases tab | [field sets](field-sets.md) |
+| `/character` | POST | none | Characters tab, voices of the Staff tab, page of a character | [field sets](field-sets.md) |
+| `/release` | POST | none | Releases and Covers tabs, page of a release | [field sets](field-sets.md) |
 | `/stats` | GET | none | The seven global counters | [rankings and stats](rankings-and-stats.md) |
-| `/schema` | GET | none | Enumerations and field names. Not used at runtime by any specified feature | see Open points |
+| `/schema` | GET | none | Enumerations and field names. Not used at runtime: the names of the platforms, of the languages, of the media and of the roles of the staff are in the code, and an external link brings its own label | - |
 | `/quote` | POST | none | Quotes of visual novels | lot L17 |
 | `/producer` | POST | none | Page of a producer | lot L18 |
 | `/tag`, `/trait` | POST | none | Pages of a tag and of a trait | lot L19 |
-| `/staff` | POST | none | Page of a staff member, if lot L9 decides that there is one | lot L9 |
+| `/staff` | POST | none | Page of a person | lot L18 |
 | `/rlist/<id>` | PATCH, DELETE | token with `listwrite` | Release list. No screen of 5.0.0 uses it | [list editing](list-editing.md) |
 
 ## Query model
@@ -126,5 +126,4 @@ Mapping to the six client error types (`Offline`, `Unauthorized`, `RateLimited`,
 - The cache policy of the app is in [data layer](../architecture/data-layer.md) (`ARCH-DATA-14`).
 
 ## Open points
-- Whether the app needs the enumerations of `GET /schema` for the media and the staff roles: lot L9. The names of the platforms and of the languages are in the code since lot L8, and an external link brings its own label.
 - Behaviour on a mobile network and on a phone: not measured.

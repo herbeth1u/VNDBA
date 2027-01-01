@@ -12,7 +12,7 @@ Evidence: see "How to read the evidence" in [overview](overview.md). API timings
 | API-CLI-2 | The client throttles itself with a token bucket of capacity 10 that regains one token every 1,600 ms: in any window of 300 seconds at most 10 plus 187 refills, that is 197 requests, under the limit of 200. The bucket is a Koin `single`, so every screen shares it. A retry takes a token like any request, and every `429` drains the bucket. The capacity and the refill interval are members of `VndbClientSettings` (see below). | Decided |
 | API-CLI-3 | The connect timeout is 10 seconds, the socket timeout (the wait for the next bytes, when reading or writing) is 10 seconds and the timeout of a whole request is 15 seconds. They are set by the Ktor `HttpTimeout` plugin, which `:support:vndbclient` configures through `:core:network`. Each attempt of a retry is a new request with its own timeouts. A timeout is an `IOException`, so the error is `Offline`. Measured: the plugin matches the connect, read and call timeouts of OkHttp; it has no separate write timeout ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). | Decided |
 | API-CLI-4 | On `429`, the client retries at most 3 times, after 2, 4 and 8 seconds, or after the `Retry-After` header when it is a whole number of seconds up to 30. A `Retry-After` above 30 seconds, or a fourth `429`, ends the call with `RateLimited`. Nothing else is retried: a `5xx` is final. | Decided |
-| API-CLI-5 | The tabs of the VN details page load one after the other, lazily (when the tab is opened), and each result is cached. Two details requests are never in flight together. | Recommended |
+| API-CLI-5 | The tabs of the VN details page load lazily (when the tab is opened), and each result is cached. Two requests for the same part are never in flight together; different parts load at the same time. | Decided (owner, 2027-01-01) |
 | API-CLI-6 | Responses are compressed with gzip. Exactly one layer negotiates and decodes the compression, and it is the Ktor `ContentEncoding` plugin with `gzip`, which `:support:vndbclient` configures through `:core:network`: it sends `Accept-Encoding: gzip`, which turns off the transparent gzip of OkHttp for this client, and it decodes the body, an error body included (measured). JSON decoding is the standard `ContentNegotiation` plugin with `json(NetworkJson)` ([ADR 0022](../decisions/0022-vndb-client-in-two-support-modules.md)). Brotli is not needed. The test `GzipOnTheWireTest` of lot L2 reads the bytes on the wire. | Decided; Measured (JVM, `mockwebserver3`, 2026-12-20) |
 | API-CLI-7 | A query never selects the `vns` or `tags` of related entities, and never nests entity fields deeper than the sets of [field sets](field-sets.md). | Measured |
 | API-CLI-8 | List queries ask for at most 100 results and use the small field sets. A details request asks for one VN. | Measured |
@@ -79,7 +79,9 @@ Status: Decided. The same table is in [data layer](../architecture/data-layer.md
 |---|---|---|
 | VN details (summary, tags, screenshots, staff, relations, extlinks) | 24 hours, revalidated when the page opens | Pull-to-refresh on the page |
 | Characters | 24 hours | Pull-to-refresh |
-| Releases | 24 to 72 hours, to fix at lot L9 | Pull-to-refresh |
+| Releases | 72 hours, the default of `vndb_releases_fresh_seconds` | Pull-to-refresh |
+| Page of a character, with its visual novels | 24 hours | Pull-to-refresh on the page |
+| Page of a release, with its visual novels | 72 hours | Pull-to-refresh on the page |
 | Rankings | 72 hours | Pull-to-refresh on each ranking |
 | `/stats` | 72 hours | Pull-to-refresh |
 | Labels | At every synchronisation | - |
