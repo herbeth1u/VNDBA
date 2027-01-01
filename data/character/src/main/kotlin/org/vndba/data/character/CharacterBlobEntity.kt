@@ -10,9 +10,9 @@ import androidx.room3.Entity
 @Suppress("LongParameterList") // One parameter per column of the table.
 @Entity(tableName = "character_blob", primaryKeys = ["kind", "owner_id"])
 class CharacterBlobEntity(
-    /** 0: the characters of a visual novel. */
+    /** 0: the characters of a visual novel. 1: one character. */
     val kind: Int,
-    /** The number of what the row is about: for the kind 0, the one of a `VnId`. */
+    /** The number of what the row is about: the one of a `VnId` or of a `CharacterId`, for the kinds 0 and 1. */
     @ColumnInfo(name = "owner_id") val ownerId: Int,
     val format: Int,
     @ColumnInfo(name = "layout_hash") val layoutHash: String,

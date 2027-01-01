@@ -2,7 +2,9 @@ package org.vndba.data.character.remote
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.ImageDto
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.VnId
 
 // The DTOs of a character. A member that the field set does not select is not here (`API-FLD-2`); every member the API
@@ -14,7 +16,7 @@ import org.vndba.support.vndbmodel.VnId
  */
 @Serializable
 internal data class CharacterDto(
-    val id: String,
+    val id: CharacterId,
     val name: String,
     val original: String? = null,
     val aliases: List<String> = emptyList(),
@@ -43,6 +45,7 @@ internal data class CharacterTraitDto(
     @SerialName("group_name") val groupName: String? = null,
     val spoiler: Int? = null,
     val lie: Boolean? = null,
+    val sexual: Boolean? = null,
 )
 
 @Serializable
@@ -55,5 +58,5 @@ internal data class CharacterVnDto(
 
 @Serializable
 internal data class CharacterReleaseRefDto(
-    val id: String,
+    val id: ReleaseId,
 )

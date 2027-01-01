@@ -45,6 +45,7 @@ internal fun CharacterTraitDto.toModel(): CharacterTrait =
         groupName = groupName,
         spoiler = spoiler?.let(Spoiler::of),
         lie = lie,
+        sexual = sexual,
     )
 
 internal fun CharacterVnDto.toModel(): CharacterVn =

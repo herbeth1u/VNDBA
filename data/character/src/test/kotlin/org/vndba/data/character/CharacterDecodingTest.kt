@@ -9,6 +9,7 @@ import org.vndba.core.network.NetworkJson
 import org.vndba.core.testing.fixture
 import org.vndba.data.character.remote.CharacterDto
 import org.vndba.support.vndbclient.VndbPage
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.VnId
 
 class CharacterDecodingTest {
@@ -20,7 +21,7 @@ class CharacterDecodingTest {
 
         assertEquals(3, page.results.size)
         assertTrue(page.more)
-        assertTrue(page.results.all { it.id.startsWith("c") && it.name.isNotBlank() })
+        assertTrue(page.results.all { it.name.isNotBlank() })
         assertTrue(page.results.any { it.vns.isNotEmpty() })
     }
 
@@ -56,6 +57,6 @@ class CharacterDecodingTest {
 
         assertEquals(listOf(VnId(1), VnId(2)), vns.map { it.id })
         assertNull(vns[0].release)
-        assertEquals("r1", vns[1].release?.id)
+        assertEquals(ReleaseId(1), vns[1].release?.id)
     }
 }

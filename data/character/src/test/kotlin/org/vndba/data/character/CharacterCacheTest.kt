@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -17,7 +18,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -38,7 +38,9 @@ import org.vndba.data.character.database.CorruptCharacterCacheException
 import org.vndba.data.character.database.VnCharacterRecord
 import org.vndba.data.character.database.nullCharacter
 import org.vndba.data.character.database.toRecord
+import org.vndba.data.character.model.CharacterNotFoundException
 import org.vndba.data.character.model.VnCharacter
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.VnId
 import java.io.IOException
 import java.time.Instant
@@ -50,7 +52,8 @@ import kotlin.time.Duration.Companion.seconds
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CharacterCacheTest {
-    private val v4 = VnId(4)
+    private val v4 = VnId(OWNER)
+    private val c4 = CharacterId(OWNER)
     private val kind = CharacterKind.CharactersOfVn
     private val written = Instant.ofEpochSecond(1_700_000_000L)
     private var opened: CharacterHarness? = null
@@ -58,6 +61,9 @@ class CharacterCacheTest {
     /** Two different answers of one page. */
     private val firstAnswer = fixture("edge-characters-shapes.json")
     private val secondAnswer = NO_RESULT
+
+    /** [firstAnswer] with another name: an answer that differs for both kinds. */
+    private val anotherAnswer = firstAnswer.replace("Char One", "Another name")
 
     @After
     fun tearDown() {
@@ -80,17 +86,54 @@ class CharacterCacheTest {
             opened = it
         }
 
+    /** One kind of row: how it is brought up to date and observed, and the shape of its body. */
+    private class Subject(
+        val kind: CharacterKind,
+        val refresh: suspend CharacterRepository.(Long) -> Unit,
+        val observe: CharacterRepository.() -> Flow<Any?>,
+        val anotherShape: String,
+        val bodyOf: (record: String) -> String,
+    )
+
+    private val subjects =
+        listOf(
+            Subject(
+                CharacterKind.CharactersOfVn,
+                refresh = { refreshCharacters(v4, it) },
+                observe = { observeCharacters(v4) },
+                anotherShape = "{}",
+                bodyOf = { "[$it]" },
+            ),
+            Subject(
+                CharacterKind.Character,
+                refresh = { refreshCharacter(c4, it) },
+                observe = { observeCharacter(c4) },
+                anotherShape = "[]",
+                bodyOf = { it },
+            ),
+        )
+
+    /** Runs [block] once for each kind, each time with its own database. */
+    private fun eachKind(block: suspend TestScope.(Subject) -> Unit) {
+        for (subject in subjects) {
+            runTest { block(subject) }
+            opened?.close()
+            opened = null
+        }
+    }
+
     @Suppress("LongParameterList") // One parameter per column that a test changes, each with a default.
     private fun row(
         ownerId: Int,
         body: ByteArray,
-        kind: Int = this.kind.code,
+        kind: CharacterKind = CharacterKind.CharactersOfVn,
+        code: Int = kind.code,
         format: Int = CHARACTER_BLOB_FORMAT,
-        hash: String = CharacterBlobCodec.layoutHash(this.kind),
+        hash: String = CharacterBlobCodec.layoutHash(kind),
         accessedAt: Long = written.toEpochMilli(),
-    ) = CharacterBlobEntity(kind, ownerId, format, hash, fetchedAt = written.epochSecond, lastAccessedAt = accessedAt, body = body)
+    ) = CharacterBlobEntity(code, ownerId, format, hash, fetchedAt = written.epochSecond, lastAccessedAt = accessedAt, body = body)
 
-    private suspend fun CharacterHarness.stored(): CharacterBlobEntity? = dao.blob(kind.code, v4.number)
+    private suspend fun CharacterHarness.stored(kind: CharacterKind = CharacterKind.CharactersOfVn): CharacterBlobEntity? = dao.blob(kind.code, OWNER)
 
     /** The number of requests that [block] sends. */
     private suspend fun CharacterHarness.requestsOf(block: suspend () -> Unit): Int {
@@ -125,12 +168,12 @@ class CharacterCacheTest {
             // Page 1 has three characters and page 2 has two (`c1`, `c2`).
             val characters = harness.repository.observeCharacters(v4).first()!!
             assertEquals(5, characters.size)
-            assertEquals(listOf("c1", "c2"), characters.takeLast(2).map { it.id })
+            assertEquals(listOf(CharacterId(1), CharacterId(2)), characters.takeLast(2).map { it.id })
         }
 
     @Test
     fun theAgeDecidesTheRequest() =
-        runTest {
+        eachKind { subject ->
             val harness = newHarness { jsonResponse(firstAnswer) }
             val repository = harness.repository
 
@@ -139,12 +182,12 @@ class CharacterCacheTest {
                 maxAge: Long,
             ): Int {
                 harness.clock.instant = CACHE_EPOCH
-                repository.refreshCharacters(v4, ALWAYS)
+                subject.refresh(repository, ALWAYS)
                 harness.clock.instant = CACHE_EPOCH.plusSeconds(age)
-                return harness.requestsOf { repository.refreshCharacters(v4, maxAge) }
+                return harness.requestsOf { subject.refresh(repository, maxAge) }
             }
 
-            assertEquals("no copy", 1, harness.requestsOf { repository.refreshCharacters(v4, ONE_DAY) })
+            assertEquals("no copy", 1, harness.requestsOf { subject.refresh(repository, ONE_DAY) })
             assertEquals("age 0", 0, requestsAtAge(0, ONE_DAY))
             assertEquals("age 86,399", 0, requestsAtAge(86_399, ONE_DAY))
             assertEquals("age 86,400", 1, requestsAtAge(86_400, ONE_DAY))
@@ -188,26 +231,26 @@ class CharacterCacheTest {
 
     @Test
     fun anAccessDecodesNothing() =
-        runTest {
+        eachKind { subject ->
             val harness = newHarness { jsonResponse(firstAnswer) }
             val repository = harness.repository
-            repository.refreshCharacters(v4, ALWAYS)
+            subject.refresh(repository, ALWAYS)
             val values = Channel<Any?>(Channel.UNLIMITED)
             val queries = Channel<Any?>(Channel.UNLIMITED)
-            backgroundScope.launch(Dispatchers.Default) { repository.observeCharacters(v4).collect(values::send) }
-            backgroundScope.launch(Dispatchers.Default) { harness.dao.observeBlob(kind.code, v4.number).collect(queries::send) }
+            backgroundScope.launch(Dispatchers.Default) { subject.observe(repository).collect(values::send) }
+            backgroundScope.launch(Dispatchers.Default) { harness.dao.observeBlob(subject.kind.code, OWNER).collect(queries::send) }
             val first = values.next()
             assertNotNull(first)
             queries.next()
 
             // The same `fetched_at` and the same body, as after `touch`, with a format that a second reading would refuse:
             // the flow would then give null.
-            val stored = harness.stored()!!
-            harness.dao.upsert(row(v4.number, stored.body, format = 0, accessedAt = stored.lastAccessedAt + 1))
+            val stored = harness.stored(subject.kind)!!
+            harness.dao.upsert(row(OWNER, stored.body, subject.kind, format = 0, accessedAt = stored.lastAccessedAt + 1))
             queries.next()
 
-            harness.respond = { jsonResponse(secondAnswer) }
-            repository.refreshCharacters(v4, ALWAYS)
+            harness.respond = { jsonResponse(anotherAnswer) }
+            subject.refresh(repository, ALWAYS)
             val second = values.next()
             assertNotNull("the row was read again after an access", second)
             assertNotEquals(first, second)
@@ -279,30 +322,32 @@ class CharacterCacheTest {
         }
 
     @Test
-    fun theOldestRowsLeave() =
-        runTest {
-            for (count in listOf(99, 100, 101)) {
+    fun theOldestRowsLeave() {
+        for (count in listOf(99, 100, 101)) {
+            eachKind { subject ->
+                val code = subject.kind.code
                 val harness = newHarness { jsonResponse(firstAnswer) }
                 // The owners 101, 102, ... with a later access each time, then the owner 101 is read again.
-                for (index in 1 until count) harness.dao.upsert(row(100 + index, byteArrayOf(1), accessedAt = index.toLong()))
-                harness.dao.touch(kind.code, 101, now = 1_000L)
-                harness.dao.upsert(row(102, byteArrayOf(1), kind = OTHER_KIND, accessedAt = 0L))
+                for (index in 1 until count) {
+                    harness.dao.upsert(row(100 + index, byteArrayOf(1), subject.kind, accessedAt = index.toLong()))
+                }
+                harness.dao.touch(code, 101, now = 1_000L)
+                harness.dao.upsert(row(102, byteArrayOf(1), code = OTHER_KIND, accessedAt = 0L))
 
-                harness.repository.refreshCharacters(v4, ALWAYS)
+                subject.refresh(harness.repository, ALWAYS)
 
-                assertEquals("$count rows", minOf(count, 100).toLong(), harness.rowCount(kind.code))
-                assertEquals("$count rows: the oldest one", count <= 100, harness.dao.blob(kind.code, 102) != null)
-                assertNotNull("$count rows: the one that was read again", harness.dao.blob(kind.code, 101))
-                assertNotNull("$count rows: the new one", harness.stored())
+                assertEquals("$count rows", minOf(count, 100).toLong(), harness.rowCount(code))
+                assertEquals("$count rows: the oldest one", count <= 100, harness.dao.blob(code, 102) != null)
+                assertNotNull("$count rows: the one that was read again", harness.dao.blob(code, 101))
+                assertNotNull("$count rows: the new one", harness.stored(subject.kind))
                 assertEquals("$count rows: the other kind", 1L, harness.rowCount(OTHER_KIND))
-                harness.close()
-                opened = null
             }
         }
+    }
 
     @Test
     fun aCorruptRowIsAMissReportedOnce() =
-        runTest {
+        eachKind { subject ->
             val harness = newHarness()
             val repository = harness.repository
             val truncated = CharacterBlobCodec.encode("[" + " ".repeat(2_000) + "]").let { it.copyOf(it.size / 2) }
@@ -311,38 +356,41 @@ class CharacterCacheTest {
                     "not gzip" to byteArrayOf(1, 2, 3, 4, 5),
                     "truncated gzip" to truncated,
                     "text that is not JSON" to CharacterBlobCodec.encode("this is not json"),
-                    "a root of another shape" to CharacterBlobCodec.encode("{}"),
-                    "a record that lacks a property" to CharacterBlobCodec.encode("""[{"id":"c1"}]"""),
-                    "an invalid VN number" to CharacterBlobCodec.encode(withAnInvalidVnNumber()),
+                    "a root of another shape" to CharacterBlobCodec.encode(subject.anotherShape),
+                    "a record that lacks a property" to CharacterBlobCodec.encode(subject.bodyOf("""{"id":1}""")),
+                    "an invalid number" to CharacterBlobCodec.encode(subject.bodyOf(withAnInvalidNumber())),
+                    "an invalid VN number" to CharacterBlobCodec.encode(subject.bodyOf(withAnInvalidVnNumber())),
                 )
 
             for ((name, body) in corrupt) {
                 harness.reporter.captured.clear()
-                harness.dao.upsert(row(v4.number, body))
+                harness.dao.upsert(row(OWNER, body, subject.kind))
 
-                assertNull(name, repository.observeCharacters(v4).first())
+                assertNull(name, subject.observe(repository).first())
                 assertTrue("$name: the flow reports nothing", harness.reporter.captured.isEmpty())
 
                 // VNDB is asked and the request fails, so that the deletion is seen.
                 harness.respond = { throw IOException("offline") }
-                val failure = runCatching { repository.refreshCharacters(v4, ONE_DAY) }.exceptionOrNull()
+                val failure = runCatching { subject.refresh(repository, ONE_DAY) }.exceptionOrNull()
                 assertTrue("$name: expected Offline, got $failure", failure is NetworkException.Offline)
                 assertEquals("$name: one report", 1, harness.reporter.captured.size)
                 assertTrue(name, harness.reporter.captured.single() is CorruptCharacterCacheException)
-                assertNull("$name: the row is deleted", harness.stored())
+                assertNull("$name: the row is deleted", harness.stored(subject.kind))
 
                 harness.respond = { jsonResponse(firstAnswer) }
-                repository.refreshCharacters(v4, ONE_DAY)
-                assertNotNull(name, repository.observeCharacters(v4).first())
+                subject.refresh(repository, ONE_DAY)
+                assertNotNull(name, subject.observe(repository).first())
                 assertEquals("$name: no second report", 1, harness.reporter.captured.size)
             }
         }
 
-    /** `VnId` rejects the number 0 when the row becomes a model. */
+    /** An identifier rejects the number 0 when the row becomes a model. */
+    private fun withAnInvalidNumber(): String = Json.encodeToString(VnCharacterRecord.serializer(), nullCharacter().toRecord().copy(id = 0))
+
     private fun withAnInvalidVnNumber(): String =
         Json.encodeToString(
-            ListSerializer(VnCharacterRecord.serializer()),
-            listOf(nullCharacter().toRecord().copy(vns = listOf(CharacterVnRecord(0, null, null, null)))),
+            VnCharacterRecord.serializer(),
+            nullCharacter().toRecord().copy(vns = listOf(CharacterVnRecord(0, null, null, null))),
         )
 
     @Test
@@ -432,14 +480,35 @@ class CharacterCacheTest {
     fun clearingTheCacheErasesEveryRow() =
         runTest {
             val harness = newHarness { jsonResponse(firstAnswer) }
-            harness.repository.refreshCharacters(v4, ALWAYS)
-            harness.repository.refreshCharacters(VnId(5), ALWAYS)
-            harness.dao.upsert(row(1, byteArrayOf(1), kind = OTHER_KIND))
-            assertEquals(3L, harness.rowCount())
+            for (subject in subjects) subject.refresh(harness.repository, ALWAYS)
+            harness.dao.upsert(row(1, byteArrayOf(1), code = OTHER_KIND))
+            assertEquals(subjects.size + 1L, harness.rowCount())
 
             harness.repository.clearCharacterCache()
 
             assertEquals(0L, harness.rowCount())
+        }
+
+    @Test
+    fun anUnknownIdentifier() =
+        runTest {
+            val harness = newHarness { jsonResponse(NO_RESULT) }
+            val repository = harness.repository
+
+            suspend fun failure() = runCatching { repository.refreshCharacter(c4, ALWAYS) }.exceptionOrNull()
+
+            assertTrue("without a copy", failure() is CharacterNotFoundException)
+            assertEquals("no row is written", 0L, harness.rowCount())
+
+            harness.respond = { jsonResponse(firstAnswer) }
+            repository.refreshCharacter(c4, ALWAYS)
+            val stored = repository.observeCharacter(c4).first()
+            assertNotNull(stored)
+            harness.respond = { jsonResponse(NO_RESULT) }
+
+            assertTrue("with a copy", failure() is CharacterNotFoundException)
+            assertEquals("the copy stays", stored, repository.observeCharacter(c4).first())
+            assertTrue("an expected failure is not reported here", harness.reporter.captured.isEmpty())
         }
 
     @Test
@@ -460,6 +529,8 @@ class CharacterCacheTest {
 
             assertDispatched("refreshCharacters") { repository.refreshCharacters(v4, ALWAYS) }
             assertDispatched("observeCharacters") { repository.observeCharacters(v4).first() }
+            assertDispatched("refreshCharacter") { repository.refreshCharacter(c4, ALWAYS) }
+            assertDispatched("observeCharacter") { repository.observeCharacter(c4).first() }
             assertDispatched("clearCharacterCache") { repository.clearCharacterCache() }
         }
 
@@ -468,7 +539,10 @@ class CharacterCacheTest {
         const val ALWAYS = 0L
         const val ONE_DAY = 86_400L
 
-        /** A kind that is not the one under test. */
+        /** The number of the owner of every row under test. */
+        const val OWNER = 4
+
+        /** A kind that the module does not have. */
         const val OTHER_KIND = 9
 
         const val NO_RESULT = """{"results":[],"more":false}"""

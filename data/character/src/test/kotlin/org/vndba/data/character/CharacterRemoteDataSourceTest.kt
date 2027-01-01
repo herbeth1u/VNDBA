@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -15,6 +16,7 @@ import org.vndba.core.testing.fixture
 import org.vndba.core.testing.jsonResponse
 import org.vndba.data.character.remote.CHARACTER_DETAILS
 import org.vndba.data.character.remote.CharacterRemoteDataSource
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbtesting.FakeVndbServer
 
@@ -53,6 +55,26 @@ class CharacterRemoteDataSourceTest : KoinTest {
             assertEquals(listOf(true, false), pages.map { it.more })
             assertEquals(listOf("/kana/character", "/kana/character"), server.requests.map { it.url.encodedPath })
             assertEquals(listOf(expected(page = 1), expected(page = 2)), server.requests.map { it.bodyJson() })
+        }
+
+    @Test
+    fun theRequestOfACharacter() =
+        runTest {
+            server.answer = { jsonResponse(fixture("edge-characters-shapes.json")) }
+
+            assertEquals(CharacterId(1), remote.fetchCharacter(CharacterId(1))?.id)
+
+            val request = server.requests.single()
+            assertEquals("/kana/character", request.url.encodedPath)
+            assertEquals(
+                Json.parseToJsonElement(
+                    """{"filters":["id","=","c1"],"fields":"${CHARACTER_DETAILS.value}","sort":"id","reverse":false,"results":1,"page":1}""",
+                ),
+                request.bodyJson(),
+            )
+
+            server.answer = { jsonResponse("""{"results":[],"more":false}""") }
+            assertNull(remote.fetchCharacter(CharacterId(1)))
         }
 
     @Test

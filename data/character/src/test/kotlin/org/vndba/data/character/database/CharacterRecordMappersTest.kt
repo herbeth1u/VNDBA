@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.vndba.data.character.model.VnCharacter
+import org.vndba.support.vndbmodel.CharacterId
 
 /**
  * `L3-I13`: model, record and JSON text lose nothing. The records are encoded and decoded as JSON text between the two
@@ -26,7 +27,7 @@ class CharacterRecordMappersTest {
 
     @Test
     fun aFilledCharacterRoundTrips() {
-        assertEquals(listOf(fullCharacter(), fullCharacter().copy(id = "c2")), characters(listOf(fullCharacter(), fullCharacter().copy(id = "c2"))))
+        assertEquals(listOf(fullCharacter(), fullCharacter().copy(id = CharacterId(2))), characters(listOf(fullCharacter(), fullCharacter().copy(id = CharacterId(2)))))
     }
 
     @Test

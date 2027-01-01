@@ -9,7 +9,9 @@ import org.vndba.data.character.model.CharacterSex
 import org.vndba.data.character.model.CharacterTrait
 import org.vndba.data.character.model.CharacterVn
 import org.vndba.data.character.model.VnCharacter
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.Spoiler
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -30,7 +32,7 @@ internal fun fullImage(seed: Int = 1) =
 
 internal fun fullCharacter() =
     VnCharacter(
-        id = "c1",
+        id = CharacterId(1),
         name = "Nagisa",
         original = "渚",
         aliases = listOf("Nagi"),
@@ -47,13 +49,13 @@ internal fun fullCharacter() =
         waist = 55,
         hips = 82,
         cup = "b",
-        traits = listOf(CharacterTrait("i1", "Shy", "g1", "Personality", Spoiler.Known.None, lie = false)),
-        vns = listOf(CharacterVn(VnId(4), CharacterRole.Known.Protagonist, Spoiler.Unrecognised(9), CharacterReleaseRef("r1"))),
+        traits = listOf(CharacterTrait("i1", "Shy", "g1", "Personality", Spoiler.Known.None, lie = false, sexual = true)),
+        vns = listOf(CharacterVn(VnId(4), CharacterRole.Known.Protagonist, Spoiler.Unrecognised(9), CharacterReleaseRef(ReleaseId(1)))),
     )
 
 internal fun nullCharacter() =
     VnCharacter(
-        id = "c1",
+        id = CharacterId(1),
         name = "Nagisa",
         original = null,
         aliases = emptyList(),
@@ -70,6 +72,6 @@ internal fun nullCharacter() =
         waist = null,
         hips = null,
         cup = null,
-        traits = listOf(CharacterTrait("i1", "Shy", null, null, null, null)),
+        traits = listOf(CharacterTrait("i1", "Shy", null, null, null, null, null)),
         vns = listOf(CharacterVn(VnId(4), null, null, null)),
     )

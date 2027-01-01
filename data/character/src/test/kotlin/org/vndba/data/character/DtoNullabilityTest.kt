@@ -37,6 +37,7 @@ class DtoNullabilityTest {
         assertNull(trait.groupName)
         assertNull(trait.spoiler)
         assertNull(trait.lie)
+        assertNull(trait.sexual)
         val vn = character.vns.single()
         assertNull(vn.role)
         assertNull(vn.spoiler)
