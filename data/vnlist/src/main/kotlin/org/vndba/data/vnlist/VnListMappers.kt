@@ -86,6 +86,9 @@ internal fun VnListRow.toCard(): VnListCard =
 internal fun VnListEntryRow.toModel(): VnListEntry =
     VnListEntry(vote = vote, notes = notes, labels = labelIds.toLabels())
 
+internal fun VnListLinkedEntryRow.toModel(): VnListEntry =
+    VnListEntry(vote = vote, notes = notes, labels = labelIds.toLabels())
+
 /** The image, or null when the five stored values are null. The size is null unless both dimensions are known. */
 private fun VnListRow.image(): VnImage? =
     if (listOf(imageThumbnail, imageWidth, imageHeight, imageSexual, imageViolence).all { it == null }) {

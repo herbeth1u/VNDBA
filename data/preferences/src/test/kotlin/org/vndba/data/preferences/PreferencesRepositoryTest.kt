@@ -30,6 +30,8 @@ import org.vndba.data.preferences.model.ThemeMode
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -77,6 +79,8 @@ class PreferencesRepositoryTest {
                     spoilIfFinished = false,
                     sexualLevel = SexualLevel.Safe,
                     violenceLevel = ViolenceLevel.Safe,
+                    defaultReleaseLanguages = emptySet(),
+                    defaultReleasePlatforms = emptySet(),
                     resetFiltersAtStartup = false,
                     crashReports = Consent.Unknown,
                 )
@@ -117,6 +121,13 @@ class PreferencesRepositoryTest {
             }
             ViolenceLevel.entries.reversed().forEach { value ->
                 check(expected.copy(violenceLevel = value)) { it.setViolenceLevel(value) }
+            }
+            // The empty set comes last, as the default. An unknown code is kept.
+            listOf(setOf(Language.Known.ChineseSimplified, Language.Unrecognised("xx")), emptySet()).forEach { value ->
+                check(expected.copy(defaultReleaseLanguages = value)) { it.setDefaultReleaseLanguages(value) }
+            }
+            listOf(setOf(Platform.Known.Windows, Platform.Unrecognised("zzz")), emptySet()).forEach { value ->
+                check(expected.copy(defaultReleasePlatforms = value)) { it.setDefaultReleasePlatforms(value) }
             }
             Consent.entries.reversed().forEach { value ->
                 check(expected.copy(crashReports = value)) { it.setCrashReports(value) }
@@ -161,6 +172,12 @@ class PreferencesRepositoryTest {
             check("violence_level", "safe") { it.setViolenceLevel(ViolenceLevel.Safe) }
             check("violence_level", "violent") { it.setViolenceLevel(ViolenceLevel.Violent) }
             check("violence_level", "brutal") { it.setViolenceLevel(ViolenceLevel.Brutal) }
+            check("release_languages", setOf("ja", "pt-br")) {
+                it.setDefaultReleaseLanguages(setOf(Language.Known.Japanese, Language.Known.PortugueseBrazil))
+            }
+            check("release_platforms", setOf("win", "lin")) {
+                it.setDefaultReleasePlatforms(setOf(Platform.Known.Windows, Platform.Known.Linux))
+            }
             check("reset_filters_at_startup", true) { it.setResetFiltersAtStartup(true) }
             check("crash_reports", "unknown") { it.setCrashReports(Consent.Unknown) }
             check("crash_reports", "granted") { it.setCrashReports(Consent.Granted) }

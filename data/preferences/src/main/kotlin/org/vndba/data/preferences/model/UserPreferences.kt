@@ -1,5 +1,8 @@
 package org.vndba.data.preferences.model
 
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
+
 enum class ThemeMode { System, Light, Dark }
 
 enum class TitlesLanguage { Romanized, Original }
@@ -34,6 +37,9 @@ data class UserPreferences(
     val spoilIfFinished: Boolean,
     val sexualLevel: SexualLevel,
     val violenceLevel: ViolenceLevel,
+    /** The languages and the platforms that the tab Releases keeps when a page opens. Empty: all of them. */
+    val defaultReleaseLanguages: Set<Language>,
+    val defaultReleasePlatforms: Set<Platform>,
     val resetFiltersAtStartup: Boolean,
     val crashReports: Consent,
 ) {
@@ -51,6 +57,8 @@ data class UserPreferences(
                 spoilIfFinished = false,
                 sexualLevel = SexualLevel.Safe,
                 violenceLevel = ViolenceLevel.Safe,
+                defaultReleaseLanguages = emptySet(),
+                defaultReleasePlatforms = emptySet(),
                 resetFiltersAtStartup = false,
                 crashReports = Consent.Unknown,
             )

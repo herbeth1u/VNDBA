@@ -11,12 +11,15 @@ import org.vndba.data.preferences.model.ThemeMode
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 
 /**
  * The preferences of the user. A setter stores its value even when it equals the default: it is a choice of the user,
  * and a later change of the default does not touch it. A setter throws an `IOException` when the file cannot be
  * written, and the caller shows the failure.
  */
+@Suppress("TooManyFunctions") // One setter per preference.
 class PreferencesRepository internal constructor(
     private val local: PreferencesDataStoreDataSource,
 ) {
@@ -36,6 +39,14 @@ class PreferencesRepository internal constructor(
     suspend fun setSexualLevel(value: SexualLevel) = local.save(PreferenceKeys.SEXUAL_LEVEL, value.storedValue)
 
     suspend fun setViolenceLevel(value: ViolenceLevel) = local.save(PreferenceKeys.VIOLENCE_LEVEL, value.storedValue)
+
+    /** The stored values are the codes of VNDB. */
+    suspend fun setDefaultReleaseLanguages(value: Set<Language>) =
+        local.save(PreferenceKeys.RELEASE_LANGUAGES, value.map { it.code }.toSet())
+
+    /** The stored values are the codes of VNDB. */
+    suspend fun setDefaultReleasePlatforms(value: Set<Platform>) =
+        local.save(PreferenceKeys.RELEASE_PLATFORMS, value.map { it.code }.toSet())
 
     suspend fun setResetFiltersAtStartup(value: Boolean) = local.save(PreferenceKeys.RESET_FILTERS, value)
 

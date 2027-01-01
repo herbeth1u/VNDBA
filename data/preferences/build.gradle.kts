@@ -6,6 +6,8 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.info)
     implementation(projects.core.logging)
+    // `api`: `UserPreferences` has a set of `Language` and a set of `Platform`.
+    api(projects.support.vndbmodel)
     // `api`: `Flow` is in the public signatures.
     api(libs.kotlinx.coroutines.core)
 

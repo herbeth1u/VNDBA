@@ -34,6 +34,14 @@ data class VnListEntryRow(
     @ColumnInfo(name = "label_ids") val labelIds: String?,
 )
 
+/** The same as [VnListEntryRow], for one entry of a set. */
+data class VnListLinkedEntryRow(
+    @ColumnInfo(name = "vn_id") val vnId: Int,
+    val vote: Int?,
+    val notes: String?,
+    @ColumnInfo(name = "label_ids") val labelIds: String?,
+)
+
 data class LabelRow(
     val id: Int,
     @ColumnInfo(name = "is_private") val isPrivate: Boolean,

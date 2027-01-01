@@ -8,6 +8,8 @@ import org.vndba.data.preferences.model.ThemeMode
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 
 // A stored value never changes, and it is never the name of the entry: a rename in Kotlin does not change the file.
 
@@ -77,6 +79,11 @@ internal fun Preferences.toUserPreferences(): UserPreferences {
         violenceLevel =
             ViolenceLevel.entries.find { it.storedValue == this[PreferenceKeys.VIOLENCE_LEVEL] }
                 ?: default.violenceLevel,
+        // A code that the app does not know is kept: it filters, and the user can remove it.
+        defaultReleaseLanguages =
+            this[PreferenceKeys.RELEASE_LANGUAGES]?.map(Language::of)?.toSet() ?: default.defaultReleaseLanguages,
+        defaultReleasePlatforms =
+            this[PreferenceKeys.RELEASE_PLATFORMS]?.map(Platform::of)?.toSet() ?: default.defaultReleasePlatforms,
         resetFiltersAtStartup = this[PreferenceKeys.RESET_FILTERS] ?: default.resetFiltersAtStartup,
         crashReports =
             Consent.entries.find { it.storedValue == this[PreferenceKeys.CRASH_REPORTS] }
