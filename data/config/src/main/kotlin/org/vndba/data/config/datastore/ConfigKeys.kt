@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 /**
- * The 23 keys of the file, each with the name of its flag. A key and its type never change: they are in the files of
+ * The 24 keys of the file, each with the name of its flag. A key and its type never change: they are in the files of
  * the users. The two lists are texts with one entry per line.
  */
 internal object ConfigKeys {
@@ -19,6 +19,7 @@ internal object ConfigKeys {
     val LIST_FRESH_SECONDS = intPreferencesKey("vndb_list_fresh_seconds")
     val LIST_FULL_READ_SECONDS = intPreferencesKey("vndb_list_full_read_seconds")
     val DETAILS_FRESH_SECONDS = intPreferencesKey("vndb_details_fresh_seconds")
+    val RELEASES_FRESH_SECONDS = intPreferencesKey("vndb_releases_fresh_seconds")
     val BUCKET_CAPACITY = intPreferencesKey("vndb_bucket_capacity")
     val BUCKET_REFILL_MS = intPreferencesKey("vndb_bucket_refill_ms")
     val MAX_RETRIES = intPreferencesKey("vndb_max_retries")
