@@ -105,7 +105,7 @@ Status: Decided (product rule and cache lifetimes).
 
 ## Search results
 Status: Decided (result cards only).
-Result cards look like My VN list cards. They show the vote when the user voted. Nothing is shown for a visual novel without a label or outside the list. Filters are to specify at lot L11.
+Result cards look like My VN list cards. They show the vote when the user voted. The card of a visual novel without a label, or outside the list, is shown as usual: no chip and no text says so. Filters are to specify at lot L11.
 
 ## Open points
 | Open point | Lot |

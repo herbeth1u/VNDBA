@@ -73,7 +73,7 @@ The six new modules are in `settings.gradle.kts`. No library is added. Any other
 | Q7 | Which colours for the accuracy? | Five equal steps, from green at 2.4 to red below 0.6 | owner, 2026-12-31 |
 | Q8 | Which sections of tags are open? | Genres, Popular, Content and Technical | owner, 2026-12-31 |
 | Q9 | How are the relations shown? | By type, with the card of My VN list, its vote and its labels | owner, 2026-12-31 |
-| Q10 | What does a card say of a visual novel that is not in the list? | Nothing, in this lot and in lot L11 | owner, 2026-12-31 |
+| Q10 | What does a card say of a visual novel that is not in the list? | The card is shown as usual, and no chip and no text says that it is not in the list, in this lot and in lot L11 | owner, 2026-12-31 |
 | Q11 | How is a character shown? | A card by role in the tab, and a page per character | owner, 2026-12-31 |
 | Q12 | How are the releases shown? | One list by date, and a page per release with everything that the API gives, images included | owner, 2027-01-01 |
 | Q13 | Where are the filters of the releases? | In their own sheet, "Release options", opened by a line that is always shown, and two preferences for the default languages and platforms | owner, 2027-01-01 |
