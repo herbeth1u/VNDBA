@@ -8,7 +8,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-23
 |---|---|---|
 | ARCH-DATA-1 | Offline-first, one-way sync from VNDB to the local database. No column and no table holds data that the VNDB account does not hold. Cache bookkeeping (`fetched_at`, `last_accessed_at`, the row of `list_sync`) is not data of the account and is allowed. | Decided |
 | ARCH-DATA-2 | Room 3.0.3 with KSP 2.3.16 and the bundled SQLite driver (`androidx.sqlite` 2.7.1). The framework SQLite is not used. | Decided |
-| ARCH-DATA-3 | `:data` modules that use Room are pure JVM modules with `api("androidx.room3:room3-runtime")` and no KSP and no Room plugin. KSP, the Room plugin and `schemaDirectory` are applied only in `:app`. The one exception is the `ksp` plugin with `kspTest` in `:data:vnlist` and `:data:vndetails`, for the tests of the DAOs. | Decided; Measured |
+| ARCH-DATA-3 | `:data` modules that use Room are pure JVM modules with `api("androidx.room3:room3-runtime")` and no KSP and no Room plugin. KSP, the Room plugin and `schemaDirectory` are applied only in `:app`. The one exception is the `ksp` plugin with `kspTest` in `:data:vnlist`, `:data:vndetails`, `:data:character` and `:data:release`, for the tests of the DAOs. | Decided; Measured |
 | ARCH-DATA-4 | The `@Database` class, the builder and the driver are in `:app`. `*_Impl` classes are generated in `:app`. Koin provides the DAOs to the DataSources. | Decided; Measured |
 | ARCH-DATA-5 | Every `:data` module that owns entities tests its DAOs on a small test database of its own, with `kspTest`, the JVM bundled driver and no Android dependency. | Decided; Measured |
 | ARCH-DATA-6 | Every pure junction table is declared `@Entity(withoutRowId = true)`, and a test reads `sqlite_master` and asserts `WITHOUT ROWID`. | Measured |
@@ -94,11 +94,13 @@ Facts:
 | Module | Persists | Notes |
 |---|---|---|
 | `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` and `list_sync` are in the same module |
-| `:data:vndetails` | gzip blobs per VN and section of the JSON text of database records, with `fetched_at`, a format version and a hash of the layout of the records | Any VN that was visited; least recently accessed evicted above 100 VNs |
+| `:data:vndetails` | Table `vn_details_blob`: gzip blobs of the JSON text of database records, with `fetched_at`, a format version and a hash of the layout of the records. Three kinds: the details of a VN, the VNs of a character with its voices, the VNs of a release | 100 rows for each kind; the least recently accessed leaves first |
+| `:data:character` | Table `character_blob`, of the same shape. Two kinds: the characters of a VN, a character | 100 rows for each kind; the least recently accessed leaves first |
+| `:data:release` | Table `release_blob`, of the same shape. Two kinds: the releases of a VN, a release | 100 rows for each kind; the least recently accessed leaves first |
 | `:data:vncards` | ranking pages (Search results are not persisted) | Replaces the indicative `:data:rankings`. In lot L2 it has no table: the remote DataSource and the Repository only |
 | `:data:session` | The remote `/authinfo` call (lot L2), and the session in the encrypted DataStore file `session.preferences_pb`: the token, the account, the permissions, the `expired` flag and the list owner (lot L4) | Token encryption in [security](security-and-privacy.md); the six keys are in [ADR 0025](../decisions/0025-session-token-storage-and-logout.md) |
 | `:data:stats` | The remote `/stats` call (lot L2). Its cache is a question of the lot that builds the Statistics screen | |
-| `:data:preferences` | The nine preferences, the consent included, in the DataStore file `preferences.preferences_pb`, not encrypted (lot L6) | [ADR 0031](../decisions/0031-preferences-image-levels-and-theme-at-startup.md). An absent key is read from `UserPreferences.Default` (PREF-6). An `IOException` of a read is not reported, because the report reads these files |
+| `:data:preferences` | The eleven preferences, the consent included, in the DataStore file `preferences.preferences_pb`, not encrypted (lot L6, and lot L9 for the two of the releases) | [ADR 0031](../decisions/0031-preferences-image-levels-and-theme-at-startup.md). An absent key is read from `UserPreferences.Default` (PREF-6). An `IOException` of a read is not reported, because the report reads these files |
 | `:data:vnlist` (sort and filters) | The sort and the filters of My VN list, in the DataStore file `vnlist.preferences_pb`, not encrypted (lot L7). The filters are erased at the first use of a process when "Reset filters at startup" is on | [ADR 0033](../decisions/0033-my-vn-list-selection-panel-and-covers.md). An `IOException` of a read is not reported, like those of the other files |
 | `:data:config` | The remote configuration, in the DataStore file `config.preferences_pb`, not encrypted: one key per flag, whose name is the key of the flag (lot LT) | [LT](../specs/LT/behaviour.md#the-stored-configuration). An `IOException` of a read is not reported, because the report reads these files |
 | `:data:telemetry` | The anonymous identifier, in the DataStore file `telemetry.preferences_pb`, not encrypted: the key `anonymous_id`, a random UUID (lot LT) | [LT](../specs/LT/behaviour.md#the-stored-identifier). An `IOException` of a read is not reported, because the report reads these files |
@@ -195,13 +197,15 @@ Status: Decided.
 | Data | Lifetime |
 |---|---|
 | VN details | 24 hours, the default of the remote key `vndb_details_fresh_seconds`, revalidated when the page opens |
-| Characters | 24 hours |
-| Releases | 24 to 72 hours, to fix at lot L9 |
+| Characters | 24 hours, with the same key |
+| Releases | 72 hours, the default of the remote key `vndb_releases_fresh_seconds` |
+| Page of a character, with its visual novels | 24 hours, with the key of the details |
+| Page of a release, with its visual novels | 72 hours, with the key of the releases |
 | Rankings | 72 hours |
 | `/stats` | 72 hours |
 | Labels | refreshed at every sync |
 
-`VnDetailsRepository` exposes one flow per section, `observe*`, and `refresh*(id, maxAgeSeconds)`, which returns nothing: it asks VNDB when the copy is missing or too old. A use case of `:domain:vndetails` gives the age ([ADR 0036](../decisions/0036-details-page-gallery-and-shared-components.md)).
+`VnDetailsRepository`, `CharacterRepository` and `ReleaseRepository` expose one flow per kind, `observe*`, and `refresh*(id, maxAgeSeconds)`, which returns nothing: it asks VNDB when the copy is missing or too old. A use case of `:domain:vndetails`, `:domain:character` or `:domain:release` gives the age ([ADR 0036](../decisions/0036-details-page-gallery-and-shared-components.md), [ADR 0041](../decisions/0041-tabs-entity-pages-and-the-sheet-of-a-pane.md)).
 
 Every screen backed by a cache has a targeted pull-to-refresh that forces the refresh of its own data. Offline, the cached copy is shown, and the last ranking page stays available.
 
@@ -227,6 +231,5 @@ Nine sort orders, ascending or descending: id, title (romanised), title (origina
 - Memory (emulator, indicative): a three-column grid of 60 thumbnails raised the app's total PSS from 22.3 MB to 29.7 MB on API 26 and from 22.9 MB to 75.6 MB on API 36.1 after scrolling the whole grid. The two figures are not comparable (different Android versions, screens and bitmap handling) and each is a single run.
 
 ## Open points
-- Releases lifetime: lot L9.
 - Image id reuse: not verified.
 - A migration test on the real `AppDatabase`, at the first schema change after 5.0.0: lot L16.
