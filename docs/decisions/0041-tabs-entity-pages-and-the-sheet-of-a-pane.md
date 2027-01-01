@@ -43,7 +43,7 @@ Status: Decided by the project owner from 2026-12-31 to 2027-01-01 (Q1 to Q23 of
 **The tests.** Instrumented Compose tests and journeys. No Robolectric (Q20).
 
 Status: Decided, by the merge of the specification, for the choices of the architect.
-- Each of the three data modules has one table of blobs of its own, with a kind and the number of what the row is about, and keeps 100 rows for each kind.
+- Each of the three data modules has one table of blobs of its own, with a kind and the number of what the row is about, and keeps 100 rows for each kind. The cleanup never evicts the row just written (`ARCH-DATA-19`, owner, 2027-01-01).
 - The gallery, the options and the parts of a page are in `:domain:designsystem`, because three features use them.
 - `PaneSheet`, a sheet drawn in the tree of its caller, and `LevelSlider`, the slider that leaves the screen Preferences, are in `:core:ui`: another app could use them (`ARCH-MOD-7`).
 - The shared card of a visual novel is built by `vnCardUi` of `:domain:vnformatting`, which gets an edge to `:data:preferences`: a card depends on the language of the titles and on the image levels.
