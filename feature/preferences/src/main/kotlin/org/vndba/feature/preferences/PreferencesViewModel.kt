@@ -26,6 +26,8 @@ import org.vndba.data.config.RemoteConfigRepository
 import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.preferences.PreferencesRepository
 import org.vndba.data.preferences.model.Consent
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
@@ -94,15 +96,53 @@ class PreferencesViewModel(
 
     private suspend fun store(change: PreferenceChange) =
         when (change) {
-            is PreferenceChange.Theme -> repository.setThemeMode(change.mode.toData())
-            is PreferenceChange.DynamicColors -> repository.setDynamicColors(change.enabled)
-            is PreferenceChange.Titles -> repository.setTitlesLanguage(change.language.toData())
-            is PreferenceChange.Spoilers -> repository.setSpoilerLevel(change.level.toData())
-            is PreferenceChange.SpoilIfFinished -> repository.setSpoilIfFinished(change.enabled)
-            is PreferenceChange.Sexual -> repository.setSexualLevel(change.level.toData())
-            is PreferenceChange.Violence -> repository.setViolenceLevel(change.level.toData())
-            is PreferenceChange.ResetFilters -> repository.setResetFiltersAtStartup(change.enabled)
-            is PreferenceChange.CrashReports -> repository.setCrashReports(consentOf(change.enabled))
+            is PreferenceChange.Theme -> {
+                repository.setThemeMode(change.mode.toData())
+            }
+
+            is PreferenceChange.DynamicColors -> {
+                repository.setDynamicColors(change.enabled)
+            }
+
+            is PreferenceChange.Titles -> {
+                repository.setTitlesLanguage(change.language.toData())
+            }
+
+            is PreferenceChange.Spoilers -> {
+                repository.setSpoilerLevel(change.level.toData())
+            }
+
+            is PreferenceChange.SpoilIfFinished -> {
+                repository.setSpoilIfFinished(change.enabled)
+            }
+
+            is PreferenceChange.Sexual -> {
+                repository.setSexualLevel(change.level.toData())
+            }
+
+            is PreferenceChange.Violence -> {
+                repository.setViolenceLevel(change.level.toData())
+            }
+
+            is PreferenceChange.ReleaseLanguages -> {
+                repository.setDefaultReleaseLanguages(
+                    change.codes.map(Language::of).toSet(),
+                )
+            }
+
+            is PreferenceChange.ReleasePlatforms -> {
+                repository.setDefaultReleasePlatforms(
+                    change.codes.map(Platform::of).toSet(),
+                )
+            }
+
+            is PreferenceChange.ResetFilters -> {
+                repository.setResetFiltersAtStartup(change.enabled)
+            }
+
+            is PreferenceChange.CrashReports -> {
+                repository.setCrashReports(consentOf(change.enabled))
+            }
         }
 
     private fun consentOf(enabled: Boolean): Consent = if (enabled) Consent.Granted else Consent.Denied

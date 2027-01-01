@@ -3,12 +3,14 @@ package org.vndba.feature.preferences
 import androidx.lifecycle.ViewModelStore
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockkClass
 import io.mockk.runs
 import io.mockk.verify
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +48,12 @@ import org.vndba.data.preferences.model.ThemeMode
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
+import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.vnformatting.languagesByName
+import org.vndba.domain.vnformatting.listed
+import org.vndba.domain.vnformatting.toUi
+import org.vndba.support.vndbmodel.Language
+import org.vndba.support.vndbmodel.Platform
 import java.io.IOException
 
 /** TEST-3 and TEST-12: the two Repositories are mocks, everything else is a fake. */
@@ -91,6 +99,8 @@ class PreferencesViewModelTest : KoinTest {
                 coEvery { setSpoilIfFinished(any()) } just runs
                 coEvery { setSexualLevel(any()) } just runs
                 coEvery { setViolenceLevel(any()) } just runs
+                coEvery { setDefaultReleaseLanguages(any()) } just runs
+                coEvery { setDefaultReleasePlatforms(any()) } just runs
                 coEvery { setResetFiltersAtStartup(any()) } just runs
                 coEvery { setCrashReports(any()) } just runs
             }
@@ -110,7 +120,7 @@ class PreferencesViewModelTest : KoinTest {
             val viewModel = collectedViewModel()
             assertEquals(stateOf(choices = null), viewModel.uiState.value)
 
-            stored.value =
+            val preferences =
                 UserPreferences(
                     themeMode = ThemeMode.Dark,
                     dynamicColors = false,
@@ -121,7 +131,10 @@ class PreferencesViewModelTest : KoinTest {
                     violenceLevel = ViolenceLevel.Brutal,
                     resetFiltersAtStartup = true,
                     crashReports = Consent.Unknown,
+                    defaultReleaseLanguages = emptySet(),
+                    defaultReleasePlatforms = emptySet(),
                 )
+            stored.value = preferences
 
             val choices =
                 PreferencesChoices(
@@ -132,6 +145,9 @@ class PreferencesViewModelTest : KoinTest {
                     spoilIfFinished = true,
                     sexualLevel = SexualOption.Suggestive,
                     violenceLevel = ViolenceOption.Brutal,
+                    // `theDefaultsOfTheReleases` checks the content of these two.
+                    releaseLanguages = preferences.toChoices().releaseLanguages,
+                    releasePlatforms = preferences.toChoices().releasePlatforms,
                     resetFiltersAtStartup = true,
                     sendCrashReports = false,
                 )
@@ -244,6 +260,66 @@ class PreferencesViewModelTest : KoinTest {
                 assertEquals(value.name, option.name)
                 viewModel.onChange(PreferenceChange.Violence(option))
                 coVerify(exactly = 1) { repository.setViolenceLevel(value) }
+            }
+        }
+
+    @Test
+    fun theDefaultsOfTheReleases() =
+        runTest(UnconfinedTestDispatcher()) {
+            stored.value = UserPreferences.Default
+            val viewModel = collectedViewModel()
+
+            fun choices() = checkNotNull(viewModel.uiState.value.choices)
+
+            fun MultiChoiceUi.selected() = options.filter { it.isSelected }.map { it.code }
+
+            val noLanguage = choices().releaseLanguages
+            assertEquals(UiText.Resource(R.string.preferences_all_languages), noLanguage.summary)
+            assertEquals(languagesByName.map { it.code }, noLanguage.options.map { it.code })
+            assertEquals(emptyList<String>(), noLanguage.selected())
+            assertFalse(noLanguage.hasSelection)
+            val noPlatform = choices().releasePlatforms
+            assertEquals(UiText.Resource(R.string.preferences_all_platforms), noPlatform.summary)
+            assertEquals(Platform.Known.entries.map { it.code }, noPlatform.options.map { it.code })
+            assertEquals(emptyList<String>(), noPlatform.selected())
+
+            // The order is the one of the sheet, not the one of the taps, and an unknown code is the last one.
+            val languages = setOf(Language.of("xyz"), Language.Known.Japanese, Language.Known.English)
+            val platforms = setOf(Platform.Known.PlayStation2, Platform.Known.Windows)
+            stored.value =
+                UserPreferences.Default.copy(defaultReleaseLanguages = languages, defaultReleasePlatforms = platforms)
+            val names = listOf(Language.Known.English, Language.Known.Japanese, Language.of("xyz")).map { it.toUi().name }
+            assertEquals(listed(names), choices().releaseLanguages.summary)
+            with(choices().releaseLanguages) {
+                assertEquals(listOf("en", "ja", "xyz"), selected())
+                assertTrue(hasSelection)
+                assertEquals(setOf("en", "xyz"), codesAfterTap("ja"))
+                assertEquals(setOf("en", "fr", "ja", "xyz"), codesAfterTap("fr"))
+            }
+            assertEquals(
+                listed(
+                    listOf(
+                        Platform.Known.Windows
+                            .toUi()
+                            .name,
+                        Platform.Known.PlayStation2
+                            .toUi()
+                            .name,
+                    ),
+                ),
+                choices().releasePlatforms.summary,
+            )
+            assertEquals(listOf("win", "ps2"), choices().releasePlatforms.selected())
+
+            viewModel.onChange(PreferenceChange.ReleaseLanguages(persistentSetOf("en", "xyz")))
+            viewModel.onChange(PreferenceChange.ReleasePlatforms(persistentSetOf("win")))
+            viewModel.onChange(PreferenceChange.ReleaseLanguages(persistentSetOf()))
+            viewModel.onChange(PreferenceChange.ReleasePlatforms(persistentSetOf()))
+            coVerifyOrder {
+                repository.setDefaultReleaseLanguages(setOf(Language.Known.English, Language.of("xyz")))
+                repository.setDefaultReleasePlatforms(setOf(Platform.Known.Windows))
+                repository.setDefaultReleaseLanguages(emptySet())
+                repository.setDefaultReleasePlatforms(emptySet())
             }
         }
 
