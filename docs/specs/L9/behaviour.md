@@ -344,6 +344,9 @@ The prefix of a name says its module: `vndetails_` is `:feature:vndetails`, `cha
 | `vndetails_no_match_title`, `vndetails_no_match_message`, `vndetails_no_match_action` | No release found; No release of this visual novel matches the filters.; Change the filters |
 | `vndetails_all_hidden_message` | Everything here is hidden by the options of this page. |
 | `vndetails_part_offline_message`, `vndetails_part_failed_message` | This part is not saved on this device. Connect to the internet to load it.; This part is not saved on this device. Try again later. |
+| `vnformatting_vn_offline_message`, `vnformatting_vn_failed_message` | This visual novel is not saved on this device. Connect to the internet to load it.; This visual novel is not saved on this device. Try again later. |
+| `vnformatting_character_offline_message`, `vnformatting_character_failed_message` | This character is not saved on this device. Connect to the internet to load it.; This character is not saved on this device. Try again later. |
+| `vnformatting_release_offline_message`, `vnformatting_release_failed_message` | This release is not saved on this device. Connect to the internet to load it.; This release is not saved on this device. Try again later. |
 | `character_not_found_title`, `character_not_found_message` | Character not found; VNDB has no character with this identifier. |
 | `release_not_found_title`, `release_not_found_message` | Release not found; VNDB has no release with this identifier. |
 | `ds_loading_part` | Loading |

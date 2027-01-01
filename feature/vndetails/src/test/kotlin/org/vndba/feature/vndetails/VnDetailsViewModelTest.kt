@@ -250,7 +250,7 @@ class VnDetailsViewModelTest : KoinTest {
                 if (failure is IllegalStateException) expectedReports += failure
                 viewModel.onRefresh()
                 viewModel.assertNothingShownBut(PageStatus.Failed)
-                val message = if (isOffline) FormattingR.string.vnformatting_offline_message else FormattingR.string.vnformatting_failed_message
+                val message = if (isOffline) FormattingR.string.vnformatting_vn_offline_message else FormattingR.string.vnformatting_vn_failed_message
                 val expected = PageFailureUi(isOffline, UiText.Resource(title), UiText.Resource(message))
                 assertEquals(expected, viewModel.uiState.value.failure)
             }

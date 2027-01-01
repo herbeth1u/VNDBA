@@ -14,9 +14,20 @@ private enum class PageFailure(
     Unexpected(R.string.vnformatting_unexpected_title),
 }
 
-/** What a page says when its request has failed. With [hasCopy], the page shows what the device holds. */
+/** The page that fails: each one has its own texts for what the device does not hold. */
+enum class FailedPage(
+    @param:StringRes internal val offlineId: Int,
+    @param:StringRes internal val failedId: Int,
+) {
+    VisualNovel(R.string.vnformatting_vn_offline_message, R.string.vnformatting_vn_failed_message),
+    Character(R.string.vnformatting_character_offline_message, R.string.vnformatting_character_failed_message),
+    Release(R.string.vnformatting_release_offline_message, R.string.vnformatting_release_failed_message),
+}
+
+/** What a [page] says when its request has failed. With [hasCopy], it shows what the device holds. */
 fun pageFailureUi(
     exception: Exception,
+    page: FailedPage,
     hasCopy: Boolean,
 ): PageFailureUi {
     val failure = failureOf(exception)
@@ -24,8 +35,8 @@ fun pageFailureUi(
     val messageId =
         when {
             hasCopy -> R.string.vnformatting_outdated_message
-            isOffline -> R.string.vnformatting_offline_message
-            else -> R.string.vnformatting_failed_message
+            isOffline -> page.offlineId
+            else -> page.failedId
         }
     return PageFailureUi(
         isOffline = isOffline,

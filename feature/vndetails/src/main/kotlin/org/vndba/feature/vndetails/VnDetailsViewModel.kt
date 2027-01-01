@@ -44,6 +44,7 @@ import org.vndba.domain.designsystem.gallery.GalleryMessageUiState
 import org.vndba.domain.designsystem.page.PageStatus
 import org.vndba.domain.vndetails.RefreshVnDetailsUseCase
 import org.vndba.domain.vndetails.VnDetailsPart
+import org.vndba.domain.vnformatting.FailedPage
 import org.vndba.domain.vnformatting.pageFailureUi
 import org.vndba.support.vndbmodel.LabelId
 import kotlin.time.Duration
@@ -139,7 +140,10 @@ class VnDetailsViewModel(
                 status = status,
                 isRefreshing = content != null && request.isRefreshing,
                 isUpdating = content != null && request.isLoading && !request.isRefreshing,
-                failure = request.failure?.let { pageFailureUi(it, hasCopy = page.content != null) },
+                failure =
+                    request.failure?.let { failure ->
+                        pageFailureUi(failure, FailedPage.VisualNovel, hasCopy = page.content != null)
+                    },
                 images = content?.images ?: persistentListOf(),
                 summary = content?.summary,
                 areSpoilersShown = areSpoilersShown,
