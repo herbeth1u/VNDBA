@@ -1,7 +1,7 @@
 # ADR 0039: A description is formatted as on VNDB, and a link to a page of VNDB opens in the app
 
 Purpose: record how the texts of VNDB are read and shown, which links open in the app, and how a link from another app enters it and leaves it.
-Status: Accepted. Amends [0036](0036-details-page-gallery-and-shared-components.md)
+Status: Accepted. Amends [0036](0036-details-page-gallery-and-shared-components.md). Amended by [0041](0041-tabs-entity-pages-and-the-sheet-of-a-pane.md)
 Date: 2026-12-31
 
 ## Context
@@ -81,6 +81,6 @@ Measured with throwaway prototypes, which are not in the repository, on emulator
 
 ## Open points
 - What does the card of the recent apps open after Back on the page of a link? Lot LP, in its pull requests.
-- Which tabs of a visual novel, and which pages of characters, releases and staff, open in the app? Lot L9.
+- Which tabs of a visual novel, and which pages of characters, releases and staff, open in the app? Answered by [ADR 0041](0041-tabs-entity-pages-and-the-sheet-of-a-pane.md).
 - Does the address of a search on VNDB open Search? Lot L11.
 - What do the pages of quotes, producers, tags and traits show, and how does the user reach them? Lots L17, L18 and L19.
