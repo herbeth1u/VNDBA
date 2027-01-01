@@ -844,7 +844,7 @@ Every `id` is a `String`, the text of the identifier as VNDB writes it, because 
 Guarantees:
 1. Lot L10 finds the panel, the entry and the page as lot L8 left them: this lot changes nothing in `EntryPanel.kt`.
 2. Lot L18 replaces the plain names of `StaffPersonUi`, `VoiceUi`, the fact "Voiced by" and the facts "Developer" and "Publisher" by links. Lot L19 does it for `TagUi` and `TraitUi`, which already carry their identifier.
-3. Lot L11 uses `vnCardUi`, and shows nothing for a visual novel without a label or outside the list (Q10).
+3. Lot L11 uses `vnCardUi`. The card of a visual novel without a label, or outside the list, is shown as usual: no chip and no text says so (Q10).
 
 ### 13. The links: `:app`
 `deepLinkKey(link: String): NavKey?` keeps its signature, and answers as [the table of the addresses](behaviour.md#the-addresses) says. `VndbLinks` of the manifest gets the paths of the same table.

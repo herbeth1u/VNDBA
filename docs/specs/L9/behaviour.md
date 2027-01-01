@@ -139,7 +139,7 @@ Only its own spoiler level hides a false tag (`lie`), as for any tag. Below "Spo
 |---|---|
 | ![Relations on a tablet](images/relations-large.png) | ![Relations on a desktop](images/relations-extra-large.png) |
 
-One section per type, in the order of `RelationType.Known`, an unknown type last under "Other relations", all open. The cards are `VnCard`, the one of My VN list with its vote and its labels, compact when `areCardsCompact` says so for the width of a column. With two columns or more it never does, because a column has at least 320 dp multiplied by the font scale. A visual novel that is not in the list, or has no label, shows nothing in their place (Q10). "Unofficial" ends the information line of a relation that is not official. In a section, the official ones come first, then the release date, oldest first, a date that is unknown last, then the title. A tap opens the page of the visual novel over this one (`ARCH-NAV-5`).
+One section per type, in the order of `RelationType.Known`, an unknown type last under "Other relations", all open. The cards are `VnCard`, the one of My VN list with its vote and its labels, compact when `areCardsCompact` says so for the width of a column. With two columns or more it never does, because a column has at least 320 dp multiplied by the font scale. The card of a visual novel that is not in the list, or has no label, is shown as usual, without a chip or a text in their place (Q10). "Unofficial" ends the information line of a relation that is not official. In a section, the official ones come first, then the release date, oldest first, a date that is unknown last, then the title. A tap opens the page of the visual novel over this one (`ARCH-NAV-5`).
 
 ### Characters
 | Characters | In a narrow pane |

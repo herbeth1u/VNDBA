@@ -286,7 +286,7 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 **Known risks.** No write call was made during the analysis: none of the `PATCH` and `DELETE` behaviour was run live.
 
 ## L11 - Search
-**Scope.** `["search","=",q]` sorted by `searchrank`, and filters. The vote and the labels of a result are composed in memory with `:data:vnlist` (`ARCH-DEP-6`), and nothing is shown for a visual novel without a label or outside the list.
+**Scope.** `["search","=",q]` sorted by `searchrank`, and filters. The vote and the labels of a result are composed in memory with `:data:vnlist` (`ARCH-DEP-6`). The card of a visual novel without a label, or outside the list, is shown as usual: no chip and no text says so.
 **UI reference.** Images 09 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:search`, a search `:data` module, `:data:vnlist` (read).
 **Needs.** L1, L2.

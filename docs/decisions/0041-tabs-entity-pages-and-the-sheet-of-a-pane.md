@@ -26,7 +26,7 @@ Status: Decided by the project owner from 2026-12-31 to 2027-01-01 (Q1 to Q23 of
 - The filters of the releases have their own sheet, "Release options", opened by a line that is always shown, and two preferences give the default languages and platforms (Q13). When no release matches, the line stays and the empty state has a button that opens the filters (Q14).
 
 **The other tabs.**
-- The relations are grouped by type, with the card of My VN list, its vote and its labels (Q9). A card says nothing of a visual novel that is not in the list, in lot L11 too (Q10).
+- The relations are grouped by type, with the card of My VN list, its vote and its labels (Q9). The card of a visual novel that is not in the list is shown as usual, and no chip and no text says that it is not in it, in lot L11 too (Q10).
 - The characters are cards by role (Q11). The releases are one list by date (Q12). The staff is grouped by role, for each edition (Q15).
 - A tab Covers, between Releases and Staff, shows the images of the releases in their own shape (Q19).
 - On a large screen, the grids take the whole detail pane, with as many columns as it can hold. The texts keep their 640 dp (Q23).

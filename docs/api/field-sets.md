@@ -61,7 +61,7 @@ id,title,alttitle,olang,image.thumbnail,image.sexual,image.violence,released,rat
 |---|---|---|
 | Search | `{"filters":["search","=",q],"fields":"<RANK_CARD>","sort":"searchrank","results":20}` | 2.3 KB, median 81 ms (first call 430 ms), 9 matches for the test query, best match first. A Japanese query works |
 | A ranking page | 25 results, see [rankings and stats](rankings-and-stats.md) | 6.2 to 6.9 KB, 92 to 152 ms (top ranking median 105 ms) |
-Search filters beyond `search` are to specify in lot L11. The vote and the labels of a result are composed in memory with `:data:vnlist`, not requested. Nothing is shown for a visual novel without a label or outside the list.
+Search filters beyond `search` are to specify in lot L11. The vote and the labels of a result are composed in memory with `:data:vnlist`, not requested. The card of a visual novel without a label, or outside the list, is shown as usual: no chip and no text says so.
 
 ## VN details (`POST /vn`, filter `["id","=","<vid>"]`, one call)
 Six sets of `:data:vndetails`, measured separately and then all together. Three VNs: v4 (in the test list, 130 tags, 30 characters, 68 releases), v97 (the most voted) and v71586 (almost empty, 0 votes).
