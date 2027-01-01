@@ -61,7 +61,7 @@ The caller holds `isOpen` in a `rememberSaveable` value, so that a rotation keep
 ### The level of the spoilers
 One level for the whole page, and for the texts of Summary (`PREF-5`): the choice made in the sheet, otherwise `spoilerLevelFor(isFinished)`. The choice is in the ViewModel: it is forgotten with the page, and it changes no preference.
 
-Tags, Characters and Staff have a `NoticeLine` at their top when they hold at least one spoiler or one false element, at any level: `AppIcon.VisibilityOff`, the text, "Change". The text is "1 spoiler hidden" or "13 spoilers hidden", or "Spoilers shown" when nothing is held back. `NoticeLine`: `surfaceContainerHigh`, radius 12 dp, 48 dp high at least, padding 12 x 8 dp, gaps of 12 dp, the icon of 24 dp in `onSurfaceVariant`, the text in `bodyMedium`, the detail in `bodySmall`, the action in `labelLarge`, `primary`.
+Tags, Characters and Staff have a `NoticeLine` at their top when they hold at least one spoiler, an element whose own level is neither null nor 0, whatever the level of the page. A false element that is not a spoiler does not count. The line: `AppIcon.VisibilityOff`, the text, "Change". The text is "1 spoiler hidden" or "13 spoilers hidden", or "Spoilers shown" when nothing is held back. `NoticeLine`: `surfaceContainerHigh`, radius 12 dp, 48 dp high at least, padding 12 x 8 dp, gaps of 12 dp, the icon of 24 dp in `onSurfaceVariant`, the text in `bodyMedium`, the detail in `bodySmall`, the action in `labelLarge`, `primary`.
 
 ### Tags
 ![Tags](images/tags.png)
@@ -87,7 +87,7 @@ A tag is an `OutlinedTextChip`: outline of 1 dp, radius 8 dp, padding 12 x 7 dp,
 | below 0.6 | `accuracyLowest` | "Accuracy: very low" |
 | null | `onSurfaceVariant` | nothing |
 
-A false tag (`lie`) is shown only at "Spoil me!": its name is struck through, its outline is dashed (dash 4 dp, gap 3 dp), and TalkBack adds "false". The chips are not buttons: lot L19 opens the page of a tag.
+Only its own spoiler level hides a false tag (`lie`), as for any tag. Below "Spoil me!" it is shown like the others, without a mark. At "Spoil me!" its name is struck through, its outline is dashed (dash 4 dp, gap 3 dp), and TalkBack adds "false". The chips are not buttons: lot L19 opens the page of a tag.
 
 ### Relations
 ![Relations](images/relations.png)
@@ -404,11 +404,11 @@ Each tab has its intermediate flow (`ARCH-STATE-21`), built by pure functions in
 ### The level applied to an element
 ```
 level   = chosen ?: spoilerLevelFor(isFinished)
-isShown = if lie: level == All
-          else when spoiler:
+isShown = when spoiler:
               null         -> true
               Known        -> its value <= level.value
               Unrecognised -> level == All
+isFalse = lie and level == All          // a tag or a trait; it never hides the element
 ```
 The level comes first, before any section, count or limit: a hidden tag never takes a place in Popular. `isFinished` is read from the entry of the visual novel, so a choice made by hand stays when the entry becomes Finished.
 

@@ -61,7 +61,7 @@ The page of a visual novel, in `feature/vndetails/src/test/kotlin/org/vndba/feat
 | `VnDetailsViewModelTest.theUpdatingTabs` | the same | The set for each part that runs, empty during a pull | `UI-9` |
 | `VnDetailsViewModelTest.theChoicesStayInThePage` | the same | A level and a filter change the state, call no setter of the preferences, and a new ViewModel starts from the preferences | `L9-I6` |
 | `VnDetailsViewModelTest.aChosenLevelStaysWhenTheVnIsFinished` | the same | With "Spoil me if finished", the entry becoming Finished changes the level only without a choice | `PREF-5` |
-| `TagsPresentationTest.theLevelComesFirst` | `TagsPresentationTest.kt` | The three levels with the spoilers 0, 1, 2, null and 3 and with a false tag; the text of the line; a hidden tag is not in Popular | `L9-I4` |
+| `TagsPresentationTest.theLevelComesFirst` | `TagsPresentationTest.kt` | The three levels with the spoilers 0, 1, 2, null and 3; a false tag of level 0 is shown at the three levels and has its mark at "Spoil me!" only, and one of level 2 is hidden below "Spoil me!"; the text of the line, and no line with a false tag of level 0 alone; a hidden tag is not in Popular | `L9-I4` |
 | `TagsPresentationTest.aTagAppearsOnce` | the same | The five sections, their order, the 10 of Popular with 9, 10 and 11 candidates, a genre of the category Sexual, an unknown and a null category | `L9-I5` |
 | `TagsPresentationTest.theAccuracy` | the same | 3, 2.4, 2.39, 1.8, 1.79, 1.2, 1.19, 0.6, 0.59, 0, -1 and null | `UI-12` |
 | `RelationsPresentationTest.theGroups` | `RelationsPresentationTest.kt` | The order of the types, the unknown one last, the order inside a group, "Unofficial", a card with and without an entry | `ARCH-STATE-11` |
@@ -106,6 +106,7 @@ The journey `vndetails_tabs` opens `https://vndb.org/v4` with an intent, without
 | A tab without an element | its empty state | the previews of the step of the tab |
 | Every tag hidden by the level | the line and "Everything here is a spoiler at the level of this page." | `TagsPresentationTest.theLevelComesFirst` |
 | A spoiler level that VNDB adds later | shown at "Spoil me!" only | `TagsPresentationTest.theLevelComesFirst` |
+| A false tag that is not a spoiler | shown at every level; its mark at "Spoil me!" only; not counted by the line | `TagsPresentationTest.theLevelComesFirst` |
 | 9, 10 and 11 tags for Popular | 9, 10 and 10 tags | `TagsPresentationTest.aTagAppearsOnce` |
 | The genres of the remote configuration are empty | no section Genres | `TagsPresentationTest.aTagAppearsOnce` |
 | A character with two roles in the same visual novel | the first role that the level allows | `CharactersPresentationTest.theLevelHidesACharacter` |
