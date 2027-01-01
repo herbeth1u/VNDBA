@@ -44,6 +44,7 @@ import org.vndba.data.vnlist.model.VnListEntry
 import org.vndba.domain.descriptionparser.ParseDescriptionUseCase
 import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.vndetails.RefreshVnDetailsUseCase
+import org.vndba.domain.vndetails.VnDetailsPart
 import org.vndba.support.vndbmodel.LabelId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -201,7 +202,7 @@ class VnDetailsViewModel(
             try {
                 failure.update { null }
                 isMissing.update { false }
-                refreshVnDetails(key.id, force = isManual)
+                refreshVnDetails(key.id, VnDetailsPart.Details, force = isManual)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: VnNotFoundException) {

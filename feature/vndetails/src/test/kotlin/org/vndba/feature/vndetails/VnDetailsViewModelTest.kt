@@ -45,6 +45,7 @@ import org.vndba.core.network.NetworkException
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
+import org.vndba.data.character.CharacterRepository
 import org.vndba.data.config.RemoteConfigRepository
 import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.preferences.PreferencesRepository
@@ -52,6 +53,7 @@ import org.vndba.data.preferences.model.SexualLevel
 import org.vndba.data.preferences.model.SpoilerLevel
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
+import org.vndba.data.release.ReleaseRepository
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
@@ -132,6 +134,8 @@ class VnDetailsViewModelTest : KoinTest {
         declareMock<RemoteConfigRepository> {
             every { config } returns MutableStateFlow(RemoteConfig.Default.copy(detailsFreshSeconds = 7_200))
         }
+        declareMock<CharacterRepository>()
+        declareMock<ReleaseRepository>()
         declareMock<VnListRepository> {
             every { syncState } returns sync
             every { observeEntry(V17) } returns entry
