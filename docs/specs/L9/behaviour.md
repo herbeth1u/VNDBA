@@ -59,7 +59,7 @@ Box(Modifier.fillMaxSize()) {
 The caller holds `isOpen` in a `rememberSaveable` value, so that a rotation keeps the sheet.
 
 ### The level of the spoilers
-One level for the whole page, and for the texts of Summary (`PREF-5`): the choice made in the sheet, otherwise `spoilerLevelFor(isFinished)`. The choice is in the ViewModel: it is forgotten with the page, and it changes no preference.
+One level for the whole page, and for the texts of Summary (`PREF-5`). It starts at the level of the preferences, `spoilerLevelFor(isFinished)`: with "Spoil me!" in the preferences, the page opens at "Spoil me!", and the sheet shows this segment selected. It follows the preferences until the user makes a choice in the sheet, which then replaces it. The choice is in the ViewModel: it is forgotten with the page, and it changes no preference.
 
 Tags, Characters and Staff have a `NoticeLine` at their top when they hold at least one spoiler, an element whose own level is neither null nor 0, whatever the level of the page. A false element that is not a spoiler does not count. The line: `AppIcon.VisibilityOff`, the text, "Change". The text is "1 spoiler hidden" or "13 spoilers hidden", or "Spoilers shown" when nothing is held back. `NoticeLine`: `surfaceContainerHigh`, radius 12 dp, 48 dp high at least, padding 12 x 8 dp, gaps of 12 dp, the icon of 24 dp in `onSurfaceVariant`, the text in `bodyMedium`, the detail in `bodySmall`, the action in `labelLarge`, `primary`.
 
