@@ -6,18 +6,18 @@ Status: draft, last reviewed 2027-01-01
 ### Test levels
 | Level | Decision | Tests and step, or reason |
 |---|---|---|
-| Architecture tests | Planned | The existing rules run on the new classes without a change: `ArchitectureTest` (step 2, step 3, step 4, step 5 and step 6). Test 4 proves that `EntityPageBlobEntity` is in `AppDatabase` (step 2) |
-| Guards | Planned | `checkModuleGraph` accepts the three new edges (step 3), `checkComposeStability --strict` the new composables (step 3, step 4, step 5 and step 6), `AppDatabaseSchemaTest` the new `1.json` (step 2) |
+| Architecture tests | Planned | The existing rules run on the new classes without a change: `ArchitectureTest` (step 2, step 3, step 4, step 5 and step 6). Test 4 proves that the three tables of blobs are in `AppDatabase` (step 2) |
+| Guards | Planned | `checkModuleGraph` accepts the new modules and edges (step 2, step 3 and step 6), `checkComposeStability --strict` the new composables (step 3, step 4, step 5 and step 6), `AppDatabaseSchemaTest` the new `1.json` (step 2) |
 | JVM unit tests | Planned | The identifiers, the filters, the requests, the cache, the ages (step 2), the preferences, the texts, the card, the colours (step 3), the ViewModels and the presentation of each tab and page (step 4, step 5 and step 6), the addresses (step 7) |
-| DAO tests on the JVM | Planned | `EntityPageCacheTest` and `VnDetailsDaoTest` (step 2), `VnListDaoTest.observeEntriesReadsASet` (step 3) |
-| Koin tests | Planned | `AppModuleTest` resolves the two use cases and the three ViewModels with their keys (step 2, step 4 and step 6) |
-| Contract tests | Planned | `VnDetailsContractTest` reads the new fields and the four new requests on the real API (step 2) |
+| DAO tests on the JVM | Planned | The cache test and the DAO test of each of the three modules (step 2), `VnListDaoTest.observeEntriesReadsASet` (step 3) |
+| Koin tests | Planned | `AppModuleTest` resolves the use cases, the Repositories and the three ViewModels with their keys (step 2, step 4 and step 6). Each new module has the control of its includes, a copy of `VnDetailsKoinControlTest` (step 2) |
+| Contract tests | Planned | The contract test of each of the three modules reads its new fields and its new requests on the real API (step 2) |
 | Robolectric tests | Not planned | Owner decision (Q20). The instrumented Compose tests run the same screens on a real Android runtime, in a blocking CI job |
 | Instrumented Compose tests | Planned | The six tests of `VnDetailsTabsFlowTest`, one new test and one changed test of `DeepLinkFlowTest`, one changed test of `PreferencesFlowTest` (step 8) |
 | Journeys | Planned | `vndetails_tabs`, new, and `vndetails_browse` and `deep_links`, changed (step 8). They cover what the fake server cannot: the real data and the real images of VNDB |
 
 ### Test list
-The conventions are those of [testing](../../process/testing.md) and of lot L8. The ViewModels come from `vnDetailsFeatureModule` with `parametersOf(key)` (`TEST-13`), the Repositories are mocks over `MutableStateFlow`s, and the use cases are the real ones. In every table below, "the same" is the file of the row above.
+The conventions are those of [testing](../../process/testing.md) and of lot L8. The ViewModels come from the Koin module of their feature with `parametersOf(key)` (`TEST-13`), the Repositories are mocks over `MutableStateFlow`s, and the use cases are the real ones. In every table below, "the same" is the file of the row above.
 
 The data and the domain:
 
@@ -26,24 +26,28 @@ The data and the domain:
 | `EntityIdTest.theTextsOfTheIdentifiers` | `support/vndbmodel/src/test/kotlin/org/vndba/support/vndbmodel/EntityIdTest.kt` | For both types: "c17" and "r17" are read and written; "C17", "c0", "c017", "v17", "c", "" and "c2147483648" give null; the serializer refuses them | `ARCH-DATA-18` |
 | `VndbFilterJsonTest.theFiltersOfAnEntity` | `support/vndbclient/src/test/kotlin/org/vndba/support/vndbclient/VndbFilterJsonTest.kt` | The exact JSON of the four filters, and their number of predicates | `API-CLI-8` |
 | `VndbFilterRulesTest.theEndpointsOfTheFiltersOfAnEntity` | `support/vndbclient/src/test/kotlin/org/vndba/support/vndbclient/VndbFilterRulesTest.kt` | Each filter is refused by another endpoint than its own | `API-CLI-8` |
-| `VnDetailsCodesTest.everyCodeIsFoundAndAnUnknownOneIsKept` (changed) | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsCodesTest.kt` | The ten relation types, the six image types, and an unknown code that is kept | `ARCH-DATA-18` |
-| `VnDetailsFieldSetsTest.eachSetEqualsTheDocumentedString` (changed) | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsFieldSetsTest.kt` | The new fields, and that no set selects `vns` or `tags` of a related entity | `API-CLI-7` |
-| `VnDetailsMappingTest.theImagesOfARelease` and `theLengthOfARelation` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsMappingTest.kt` | The members of both, each one absent in turn | `ARCH-DATA-18` |
-| `VnDetailsRecordMappersTest.thePagesComeBackUnchanged` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/database/VnDetailsRecordMappersTest.kt` | A complete and an empty `CharacterPage` and `ReleasePage` come back equal | `ARCH-DATA-18` |
-| `VnDetailsRemoteDataSourceTest.theRequestsOfThePages` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsRemoteDataSourceTest.kt` | The endpoint, the filter, the fields, the sort and the number of results of the four requests; an empty answer gives null | `API-CLI-8` |
-| `EntityPageCacheTest.theOldestPagesLeave` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/EntityPageCacheTest.kt` | 99, 100 and 101 rows, both kinds together; the least recently read row leaves | `L9-I11` |
-| `EntityPageCacheTest.theAgeDecidesTheRequest` | the same | maxAge - 1 s: no request; maxAge: a request; a clock that goes back: a request | `API-CLI-10` |
-| `EntityPageCacheTest.nothingIsStoredBeforeBothAnswers` | the same | A failure of the second request leaves the stored page as it was | `L9-I7` |
-| `EntityPageCacheTest.anUnknownIdentifier` | the same | The two exceptions, and no row | `API-CLI-8` |
-| `EntityPageCacheTest.aCorruptPageIsAMissReportedOnce` | the same | The row is deleted, the report is made once | `ARCH-DATA-5` |
-| `EntityPageCacheTest.theVoicesOfTheCharacterOnly` | the same | `voices` holds the entries of this character | `API-CLI-7` |
-| `EntityPageCacheTest.clearingTheCacheErasesThePages` | the same | `clearDetailsCache` empties both tables | `SEC-9` |
-| `VnDetailsDaoTest.everyQueryOfThePages` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsDaoTest.kt` | Each function of the block 4, and the order of `trimEntityPages` on a tie | `ARCH-DATA-5` |
-| `VnDetailsContractTest.theRequestsOfThePages` and `theNewFields` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsContractTest.kt` | On the real API, c190, r711, the relations of v4 and the releases of v4 are decoded, with at least one image of a release | `ARCH-DATA-18` |
+| The tests of `:data:vndetails` on the characters and the releases (moved) | `data/character/src/test/kotlin/org/vndba/data/character/` and `data/release/src/test/kotlin/org/vndba/data/release/` | What they verify today, with the same cases and the same fixtures. The pull request gives the number of tests before and after the move | `ARCH-MOD-4` |
+| `VnDetailsCodesTest.everyCodeIsFoundAndAnUnknownOneIsKept` (changed), and the same test of `ReleaseCodesTest` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsCodesTest.kt`, `data/release/src/test/kotlin/org/vndba/data/release/ReleaseCodesTest.kt` | The ten relation types, the six image types, and an unknown code that is kept | `ARCH-DATA-18` |
+| `VnDetailsFieldSetsTest.eachSetEqualsTheDocumentedString` (changed), and the same test of `CharacterFieldSetsTest` and `ReleaseFieldSetsTest` | the folder of the tests of each module | The new fields, and that no set selects `vns` or `tags` of a related entity | `API-CLI-7` |
+| `ReleaseMappingTest.theImagesOfARelease`, `CharacterMappingTest.aSexualTrait` and `VnDetailsMappingTest.theLengthOfARelation` | the same | The new members, each one absent in turn | `ARCH-DATA-18` |
+| `VnDetailsRecordMappersTest.theLinkedVisualNovelsComeBackUnchanged` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/database/VnDetailsRecordMappersTest.kt` | A complete and an empty `CharacterVns` and list of `LinkedVn` come back equal | `ARCH-DATA-18` |
+| `CharacterRemoteDataSourceTest.theRequestOfACharacter`, `ReleaseRemoteDataSourceTest.theRequestOfARelease` and `VnDetailsRemoteDataSourceTest.theRequestsOfTheLinkedVisualNovels` | the folder of the tests of each module | The endpoint, the filter, the fields, the sort and the number of results; an empty answer gives null | `API-CLI-8` |
+| `CharacterCacheTest.theOldestRowsLeave` | `data/character/src/test/kotlin/org/vndba/data/character/CharacterCacheTest.kt`, with the same class in the two other modules, for their kinds | 99, 100 and 101 rows of a kind; the least recently read row leaves, and the other kinds keep theirs | `L9-I11` |
+| `CharacterCacheTest.theAgeDecidesTheRequest` | the same | maxAge - 1 s: no request; maxAge: a request; a clock that goes back: a request | `API-CLI-10` |
+| `CharacterCacheTest.anAccessDecodesNothing` | the same | `touch` gives no new value and reads no body again | `ARCH-DATA-5` |
+| `CharacterCacheTest.anUnknownIdentifier` | the same, and `ReleaseCacheTest` | The exception of the module, and no row | `API-CLI-8` |
+| `CharacterCacheTest.aCorruptRowIsAMissReportedOnce` | the same, in the three modules | The row is deleted, the report is made once | `ARCH-DATA-5` |
+| `CharacterCacheTest.clearingTheCacheErasesEveryRow` | the same, in the three modules | The table is empty | `SEC-9` |
+| `VnDetailsRepositoryCacheTest.theVoicesOfTheCharacterOnly` | `data/vndetails/src/test/kotlin/org/vndba/data/vndetails/VnDetailsRepositoryCacheTest.kt` | `voices` holds the entries of this character | `API-CLI-7` |
+| `CharacterDaoTest.everyQuery`, and the same test of `ReleaseDaoTest` and `VnDetailsDaoTest` | the folder of the tests of each module | Each function of the block 4, and the order of `trim` on a tie | `ARCH-DATA-5` |
+| `CharacterContractTest.aCharacter`, `ReleaseContractTest.aRelease` and `VnDetailsContractTest.theLinkedVisualNovels` | the same | On the real API, c190 with its traits, r711 with an image, the visual novels of both, and the relations of v4 are decoded | `ARCH-DATA-18` |
+| `LogInUseCaseTest` and `LogOutUseCaseTest` (changed) | `domain/session/src/test/kotlin/org/vndba/domain/session/` | The three caches are cleared where one was, and a failure of one does not keep the two others | `SEC-9` |
 | `ConfigValuesTest.theBoundsOfEachFlag`, `ConfigRemoteDataSourceTest.eachFlagIsReadWithItsKeyAndItsType`, `RemoteConfigRepositoryTest.theDefaults` and `aRefreshStoresEachFlagAlone` (changed) | the three files of [L8](../L8/tests.md#test-list) | `releasesFreshSeconds`: 3,599, 0 and -1 are refused, 3,600 is kept, 259,200 without a file | `SPEC-16` |
 | `RefreshVnDetailsUseCaseTest.eachPartHasItsAge` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/RefreshVnDetailsUseCaseTest.kt` | The function called and the age, for the three parts, with and without `force` | `SPEC-16` |
 | `RefreshPagesUseCaseTest.eachPageHasItsAge` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/RefreshPagesUseCaseTest.kt` | The same for the two pages | `SPEC-16` |
-| `PreferencesRepositoryTest.withoutAFileEveryPreferenceHasItsDefault`, `everyValueSurvivesARestart` and `aSetterWritesOnlyItsKey` (changed) | `data/preferences/src/test/kotlin/org/vndba/data/preferences/PreferencesRepositoryTest.kt` | The three defaults; a set, an empty set and an unknown code are read back | `PREF-6` |
+| `RefreshPagesUseCaseTest.theTwoRequestsRunTogether` | the same | Both start before one has ended; a failure of one leaves the other one to its end, then is thrown; with two failures, the one of the entity | `L9-I7` |
+| `ObservePagesUseCaseTest.theCopyOfTheVisualNovelComesFirst` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/ObservePagesUseCaseTest.kt` | For both pages: no copy, the copy of `from`, then its own copy; without `from`; with and without the visual novels | `ARCH-DEP-6` |
+| `PreferencesRepositoryTest.withoutAFileEveryPreferenceHasItsDefault`, `everyValueSurvivesARestart` and `aSetterWritesOnlyItsKey` (changed) | `data/preferences/src/test/kotlin/org/vndba/data/preferences/PreferencesRepositoryTest.kt` | The two defaults; a set, an empty set and an unknown code are read back | `PREF-6` |
 | `VnListDaoTest.observeEntriesReadsASet` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListDaoTest.kt` | The entries of two ids out of three, one of the three not being in the list | `ARCH-DATA-15` |
 | `VnListRepositoryTest.observeEntriesEmitsOnlyRealChanges` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListRepositoryTest.kt` | An empty set gives an empty map; a write to another entry gives no new value | `ARCH-DATA-1` |
 | `VnCardsTest.theCard` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/VnCardsTest.kt` | The cases of `cardUi`, moved from `VnListPresentationTest`, and the note at the end of both information lines | `ARCH-STATE-11` |
@@ -74,11 +78,11 @@ The page of a visual novel, in `feature/vndetails/src/test/kotlin/org/vndba/feat
 | `ReleasesPresentationTest.theCovers` | the same | The types, the `vn`, the duplicates by id and by address, the languages, the blur | `L9-I12` |
 | `StaffPresentationTest.theEditionsAndTheRoles` | `StaffPresentationTest.kt` | The order, the distinct people, the title and the detail of an edition without a name and without a language | `ARCH-STATE-11` |
 | `StaffPresentationTest.aHiddenCharacterHidesTheVoice` | the same | The five branches of [the voices](behaviour.md#the-voices) and their order | `L9-I4` |
-| `CharacterViewModelTest.everyStatus` | `CharacterViewModelTest.kt` | The shimmer, the copy of the visual novel, the stored page, the failure with and without a copy, not found | `L9-I7` |
-| `CharacterViewModelTest.theFirstLevel` | the same | From the key, then from the preferences, then a choice | `L9-I6` |
+| `CharacterViewModelTest.everyStatus` | `feature/character/src/test/kotlin/org/vndba/feature/character/CharacterViewModelTest.kt` | The shimmer, the copy of the visual novel, the stored page, the failure with and without a copy, not found | `L9-I7` |
+| `CharacterViewModelTest.theFirstLevel`, and the same test of `ReleaseViewModelTest` | the same | From the key, then from the preferences, then a choice | `L9-I6` |
 | `CharacterViewModelTest.theLevelHidesTraitsVisualNovelsAndVoices` | the same | The three are held back together, and counted once each | `L9-I4` |
-| `ReleaseViewModelTest.everyStatus` | `ReleaseViewModelTest.kt` | The same five cases | `L9-I7` |
-| `ReleasePresentationTest.theFacts` | `ReleasePresentationTest.kt` | Each fact present and absent, the quantities 0, 1 and 2, the four texts of the erotic content, the images and their types | `ARCH-STATE-11` |
+| `ReleaseViewModelTest.everyStatus` | `feature/release/src/test/kotlin/org/vndba/feature/release/ReleaseViewModelTest.kt` | The same five cases | `L9-I7` |
+| `ReleasePresentationTest.theFacts` | `feature/release/src/test/kotlin/org/vndba/feature/release/ReleasePresentationTest.kt` | Each fact present and absent, the quantities 0, 1 and 2, the four texts of the erotic content, the images and their types | `ARCH-STATE-11` |
 | `PreferencesViewModelTest.theDefaultsOfTheReleases` | `feature/preferences/src/test/kotlin/org/vndba/feature/preferences/PreferencesViewModelTest.kt` | The summaries, the order of the options, each change stored, "Clear" | `PREF-6` |
 | `DeepLinksTest.everyAddressHasItsKey` (replaces `onlyThePagesOfVisualNovelsHaveAKey`) | `app/src/test/kotlin/org/vndba/app/navigation/DeepLinksTest.kt` | Each row of [the addresses](behaviour.md#the-addresses), with and without `/`, a query and a fragment; null for `/s17`, `/v17/quotes`, `/c17/hist`, `/c17.3`, `/v17//`, `/v17/chars/x`, `/c0` | `ARCH-NAV-15` |
 
@@ -89,7 +93,7 @@ On a device, in `app/src/androidTest/kotlin/org/vndba/app/`:
 | `VnDetailsTabsFlowTest.theSheetClosesInThreeWays` (`@MinSdkTest`) | `VnDetailsTabsFlowTest.kt` | Opened by the round button, it closes with a tap outside, a swipe and Back, and the page is still shown; a second Back leaves it | `L9-I10` |
 | `VnDetailsTabsFlowTest.theLevelAppliesToEveryTab` | the same | "Spoil me!" chosen on Tags shows the hidden character on Characters and its voice on Staff; after Back and a new opening, they are hidden | `L9-I6` |
 | `VnDetailsTabsFlowTest.theDefaultFiltersGiveTheEmptyState` | the same | A default language that no release has: "0 of 10 releases", the empty state, its button opens the sheet, "All" shows the ten | `L9-I8` |
-| `VnDetailsTabsFlowTest.aCharacterOpensItsPageAndBackReturns` (`@MinSdkTest`) | the same | The page, its visual novels, a tap on one of them, then Back twice, on the tab Characters | `ARCH-NAV-5` |
+| `VnDetailsTabsFlowTest.aCharacterOpensItsPageAndBackReturns` (`@MinSdkTest`) | the same | The page, its portrait in the gallery, its visual novels, a tap on one of them, then Back twice, on the tab Characters | `ARCH-NAV-5` |
 | `VnDetailsTabsFlowTest.aReleaseOpensItsPage` | the same | The page, its facts, its image in the gallery, Back closes the gallery first | `ARCH-NAV-5` |
 | `VnDetailsTabsFlowTest.aCoverOpensInTheGallery` | the same | The cover that was tapped, and its counter | `L9-I3` |
 | `DeepLinkFlowTest.everyAddressOpensItsPage` | `DeepLinkFlowTest.kt` | The seven tabs, a character and a release, each from an intent | `ARCH-NAV-15` |
@@ -113,13 +117,12 @@ The journey `vndetails_tabs` opens `https://vndb.org/v4` with an intent, without
 | A character opened by a link, itself a spoiler of its visual novel | its page is shown, and this visual novel is held back | `CharacterViewModelTest.theLevelHidesTraitsVisualNovelsAndVoices` |
 | 9 releases, then a filter | the line appears | `ReleasesPresentationTest.theLine` |
 | A default platform that the visual novel does not have | the chip "PlayStation 4 (0)", selected | `ReleasesPresentationTest.theFilters` |
-| More than 100 releases or characters | every page is asked, one after the other | `VnDetailsRepositoryTest`, unchanged |
+| More than 100 releases or characters | every page is asked, one after the other | the tests of `VnDetailsRepositoryTest`, moved and unchanged |
 | A release date in an unknown form | no date, "?" in the bubble | `ReleasesPresentationTest.theItem` |
 | The same cover on two releases | one cover, of the oldest release | `ReleasesPresentationTest.theCovers` |
 | A cover without a size | the ratio of 2:3 | `ReleasesPresentationTest.theCovers` |
 | No connection, with a character of a stored visual novel | the character without its visual novels, and the banner | `CharacterViewModelTest.everyStatus` |
-| The second request of a page fails | the stored page stays, nothing is half written | `EntityPageCacheTest.nothingIsStoredBeforeBothAnswers` |
-| A row written by lot L8 | a miss, asked again, without a report | `VnDetailsBlobCodecTest`, unchanged |
+| One of the two requests of a page fails | the other answer is stored and shown, under the banner | `RefreshPagesUseCaseTest.theTwoRequestsRunTogether` |
 | A tab changed during a request | the request goes on, the next one waits | `VnDetailsViewModelTest.theRequestsFollowEachOther` |
 | A pull during a request | ignored | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` |
 | The same character tapped twice fast | one page | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` |
@@ -146,7 +149,7 @@ The method is the one of lot L3: 30 warm-up runs then 100 measured runs, median 
 
 | Measurement | Method | Threshold | Replayed in step |
 |---|---|---|---|
-| M1, the releases with their images | `writeReleases`, then the first value of `observeReleases`, of v2002 with its 171 releases, through `VnDetailsDatabaseDataSource` | p95 of 100 ms for each | 9 |
+| M1, the releases with their images | `writeReleases`, then the first value of `observeReleases`, of v2002 with its 171 releases, through `ReleaseDatabaseDataSource` | p95 of 100 ms for each | 9 |
 
 ## Gates
 | Gate | Check | Fallback |
