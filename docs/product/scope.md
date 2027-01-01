@@ -9,8 +9,8 @@ Status vocabulary for this table: `Specified` (product rules written in this rep
 | Feature | Content | Status |
 |---|---|---|
 | My VN list | The user's list as cards, local filter field, "Advanced filters" panel, 9 local sorts, status / wishlist / blacklist / vote filters, custom labels as chips, fast scroller, pull-to-refresh. | Specified by [lot L7](../specs/L7/README.md) |
-| VN details | Collapsing header with a carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download, share), tabs Summary, Tags, Relations, Characters, Releases, Staff, "Edit your lists" panel, cache with pull-to-refresh. Formatted description, and links to visual novels that open in the app, from another app from Android 12. | Core and Summary [specified by lot L8](../specs/L8/README.md); the formatted description and the links [specified by lot LP](../specs/LP/README.md); Tags tab Specified; the other tabs at lot L9; the edit of the panel at lot L10 |
-| Search | Search of all VNs (`search` filter, sorted by `searchrank`), filters, result cards with the list state ("No labels", "Not in your list"). | To specify at lot L11 (filters) |
+| VN details | Collapsing header with a carousel (cover, then screenshots), full-screen gallery (zoom, pan, back, download, share), tabs Summary, Tags, Relations, Characters, Releases, Covers, Staff, a page for a character and for a release, "Edit your lists" panel, cache with pull-to-refresh. Formatted description, and links to visual novels, characters and releases that open in the app, from another app from Android 12. | Core and Summary [specified by lot L8](../specs/L8/README.md); the formatted description and the links [specified by lot LP](../specs/LP/README.md); the other tabs and the two pages [specified by lot L9](../specs/L9/README.md); the edit of the panel at lot L10 |
+| Search | Search of all VNs (`search` filter, sorted by `searchrank`), filters, result cards with the list state. | To specify at lot L11 (filters) |
 | Login | Token entry in Settings, validation through `/authinfo`, permissions, read-only mode, logout. | Specified by [lot L4](../specs/L4/README.md) |
 | Welcome and crash reports | The first screen, the consent, the switch in Preferences, the privacy policy page, the crash reports and the remote configuration. | [LT specification](../specs/LT/README.md) |
 | Explore hub | A hub of previews (carousels with "see all") leading to Rankings, Statistics and Recommendations. | To specify at lot L14 |
@@ -18,7 +18,7 @@ Status vocabulary for this table: `Specified` (product rules written in this rep
 | Statistics | Seven global counters from `GET /stats`. | To specify at lot L13 |
 | Recommendations | Idea only: votes combined with tags. | Optional / cut candidate (lot L15) |
 | Quotes | The quotes of a visual novel, and of all of them. | To specify at lot L17 |
-| Producer pages | A producer, its visual novels, its releases, its relations. | To specify at lot L18 |
+| Producer and staff pages | A producer or a person: the visual novels, the releases and the relations of a producer, the visual novels and the voices of a person. | To specify at lot L18 |
 | Tag and trait pages | A tag and its visual novels, a trait and its characters, and the VNDB link to the user's list, which opens My VN list. | To specify at lot L19 |
 | Preferences | Theme, dynamic colours, titles language, default spoiler level, "Spoil me if finished", sexual and violent content of images, "Reset filters at startup". Values and defaults are in [preferences](preferences.md). | [L6 specification](../specs/L6/README.md) |
 | Settings | Hub holding Preferences and Login. | [L6 specification](../specs/L6/README.md) |

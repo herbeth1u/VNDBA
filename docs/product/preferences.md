@@ -23,12 +23,15 @@ Every preference has a default. This table describes the defaults; their source 
 | "Language of titles" | Romanized, Original | Romanized | DataStore, `:data:preferences` |
 | "Default spoiler level" | Hide, Minor, Spoil me! (the levels 0, 1 and 2 of the kana API) | Hide | DataStore, `:data:preferences` |
 | "Spoil me if finished" | on / off (PREF-5) | off | DataStore, `:data:preferences` |
-| "Sexual content" | Safe, Suggestive, Explicit (PREF-4) | Safe | DataStore, `:data:preferences` |
+| "Sexual content" | Safe, Suggestive, Explicit (PREF-4). "Explicit" also shows the sexual tags and traits | Safe | DataStore, `:data:preferences` |
 | "Violent content" | Safe, Violent, Brutal (PREF-4) | Safe | DataStore, `:data:preferences` |
+| "Default languages" | a set of languages of VNDB: the filter of the releases when a page opens | empty, all languages | DataStore, `:data:preferences` |
+| "Default platforms" | a set of platforms of VNDB: the filter of the releases when a page opens | empty, all platforms | DataStore, `:data:preferences` |
 | "Reset filters at startup" | on / off. Description: "Resets all your filters (but not the sort order) in your VN list every time the app starts." When on, the start of the app erases the filters and keeps the sort. A start is a new process. The text of the filter field is never kept. | off | DataStore, `:data:preferences` |
 | "Send crash reports" | unknown, granted, denied (a switch, on when granted) | unknown (no choice made yet) | DataStore, `:data:preferences` |
 
 Notes:
+- The pages of a visual novel, of a character and of a release start with the spoiler level and the two image levels of the preferences. The sheet "Page options" changes them for this page only, and no preference changes ([L9](../specs/L9/behaviour.md#the-levels-of-the-page)).
 - The title rule of the API: romanized title is `title`, original title is `alttitle ?: title`.
 - The consent is first asked on the welcome screen at first launch (`:feature:welcome`), then changed by a switch "Send crash reports" in Settings, Preferences. Both write through `PreferencesRepository`. Their behaviour is in [LT](../specs/LT/behaviour.md) and [ADR 0015](../decisions/0015-consent-flow-and-welcome-screen.md).
 - The row of the section "Links" opens a system page and stores nothing: it is not a preference ([LP](../specs/LP/behaviour.md#the-row-of-the-links)).
@@ -49,7 +52,8 @@ Status: Decided (mechanism, cache and keys).
 | `vndb_token_page_url` | text, an absolute `https` URL on `vndb.org` or one of its subdomains | `https://vndb.org/u/tokens` | The page that creates a VNDB token, opened from Login and My VN list. [LT](../specs/LT/behaviour.md#the-flags) |
 | `vndb_list_fresh_seconds` | integer, at least 60 | 300 | Age from which an automatic synchronisation of the list is due |
 | `vndb_list_full_read_seconds` | integer, at least 3600 | 86400 | Age from which a full read of the list is due |
-| `vndb_details_fresh_seconds` | integer, at least 3600 | 86400 | Age from which the opening of a VN page asks VNDB again |
+| `vndb_details_fresh_seconds` | integer, at least 3600 | 86400 | Age from which the details and the characters of a VN, and the page of a character, are asked again |
+| `vndb_releases_fresh_seconds` | integer, at least 3600 | 259200 | Age from which the releases of a VN, and the page of a release, are asked again |
 | `vndb_bucket_capacity` | integer, at least 1 | 10 | Requests of the burst of the token bucket of the VNDB client (`API-CLI-2`) |
 | `vndb_bucket_refill_ms` | integer, at least 1 | 1600 | Milliseconds to regain one token |
 | `vndb_max_retries` | integer, at least 0 | 3 | Retries after a `429` (`API-CLI-4`) |
