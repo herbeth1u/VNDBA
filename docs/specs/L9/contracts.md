@@ -379,7 +379,9 @@ fun namesOf(name: String?, original: String?, language: TitlesLanguage): Pair<St
 // ReleaseTexts.kt: the age, the marks, the publishers, the platforms and the languages of a release
 
 // PageFailures.kt: `DetailsFailure`, `failureOf` and `toUi` of `VnDetailsViewModel.kt`, with their strings
-fun pageFailureUi(exception: Exception, hasCopy: Boolean): PageFailureUi
+// Each page has its own texts for what is not saved on this device.
+enum class FailedPage { VisualNovel, Character, Release }
+fun pageFailureUi(exception: Exception, page: FailedPage, hasCopy: Boolean): PageFailureUi
 ```
 
 `isCompactList` and `COMPACT_LIST_WIDTH` move from `VnListContent.kt` to `domain/designsystem/src/main/kotlin/org/vndba/domain/designsystem/card/CompactCards.kt`, public, as `@Composable fun areCardsCompact(width: Dp): Boolean`.

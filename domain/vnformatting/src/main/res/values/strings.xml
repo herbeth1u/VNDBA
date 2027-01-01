@@ -198,7 +198,11 @@
   <string name="vnformatting_rate_limited_title">VNDB receives too many requests</string>
   <string name="vnformatting_server_title">VNDB has a problem</string>
   <string name="vnformatting_unexpected_title">This page could not be loaded</string>
-  <string name="vnformatting_offline_message">This visual novel is not saved on this device. Connect to the internet to load it.</string>
-  <string name="vnformatting_failed_message">This visual novel is not saved on this device. Try again later.</string>
+  <string name="vnformatting_vn_offline_message">This visual novel is not saved on this device. Connect to the internet to load it.</string>
+  <string name="vnformatting_vn_failed_message">This visual novel is not saved on this device. Try again later.</string>
+  <string name="vnformatting_character_offline_message">This character is not saved on this device. Connect to the internet to load it.</string>
+  <string name="vnformatting_character_failed_message">This character is not saved on this device. Try again later.</string>
+  <string name="vnformatting_release_offline_message">This release is not saved on this device. Connect to the internet to load it.</string>
+  <string name="vnformatting_release_failed_message">This release is not saved on this device. Try again later.</string>
   <string name="vnformatting_outdated_message">This page may be out of date.</string>
 </resources>

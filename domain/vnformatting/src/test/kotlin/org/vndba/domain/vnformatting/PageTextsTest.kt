@@ -3,6 +3,7 @@ package org.vndba.domain.vnformatting
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.vndba.core.network.NetworkException
 import org.vndba.data.character.model.Birthday
 import org.vndba.data.character.model.BloodType
 import org.vndba.data.character.model.CharacterGender
@@ -23,8 +24,26 @@ import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.VnImage
+import java.io.IOException
 
 class PageTextsTest {
+    @Test
+    fun theFailureOfEachPage() {
+        val names = mapOf(FailedPage.VisualNovel to "visual novel", FailedPage.Character to "character", FailedPage.Release to "release")
+        for (page in FailedPage.entries) {
+            val start = "This ${names[page]} is not saved on this device."
+
+            fun message(
+                exception: Exception,
+                hasCopy: Boolean,
+            ) = pageFailureUi(exception, page, hasCopy).message.inEnglish()
+            val offline = NetworkException.Offline("POST /vn", IOException("down"))
+            assertEquals("$start Connect to the internet to load it.", message(offline, hasCopy = false))
+            assertEquals("$start Try again later.", message(IllegalStateException(), hasCopy = false))
+            assertEquals("This page may be out of date.", message(offline, hasCopy = true))
+        }
+    }
+
     @Test
     fun theTwoNames() {
         fun both(
