@@ -371,7 +371,7 @@ The requests, each with at most 100 results per page (`API-CLI-8`):
 | Page of a character | `fetchCharacter` and `vnsOfCharacter`, at the same time | the page opens |
 | Page of a release | `fetchRelease` and `vnsOfRelease`, at the same time | the page opens |
 
-They follow `API-CLI-5` and `API-CLI-7`. Each data module has [its table of blobs](contracts.md#4-the-caches-one-table-of-blobs-for-each-data-module). Room stays at the version 1 (`ARCH-DATA-10`).
+They follow `API-CLI-5`, which this lot amends, and `API-CLI-7`. Each data module has [its table of blobs](contracts.md#4-the-caches-one-table-of-blobs-for-each-data-module). Room stays at the version 1 (`ARCH-DATA-10`).
 
 | Item | Before | After | Unexpected form |
 |---|---|---|---|
@@ -384,7 +384,7 @@ The errors are those of lot L8: `NetworkException` gives the title, and any othe
 
 ## Specification
 ### The requests of the page
-`VnDetailsViewModel` replaces `loading` by `running: MutableStateFlow<Set<VnDetailsPart>>` and `failure` by `failures: MutableStateFlow<Map<VnDetailsPart, DetailsFailure>>`, and adds `asked: MutableStateFlow<Set<VnDetailsPart>>`, `shownTab: MutableStateFlow<VnDetailsTab>` and a `Mutex`, which is fair.
+`VnDetailsViewModel` replaces `loading` by `running: MutableStateFlow<Set<VnDetailsPart>>` and `failure` by `failures: MutableStateFlow<Map<VnDetailsPart, DetailsFailure>>`, and adds `asked: MutableStateFlow<Set<VnDetailsPart>>` and `shownTab: MutableStateFlow<VnDetailsTab>`. Different parts are asked at the same time, and a part has one request at a time. The limits of VNDB are kept by the client of lot L2, which all the requests share.
 ```
 partOf(tab) = Characters for Characters and Staff
               Releases for Releases and Covers
@@ -401,33 +401,34 @@ onTabShown(tab):                       // LaunchedEffect(pager.settledPage)
     if isFirst or part in failures: load(part, force = false)
 
 onRefresh():                           // the pull, and "Retry" of Summary, Tags and Relations
-    if running is not empty: return
+    if refreshing: return
+    parts = Details + (partOf(shownTab) if not null)
     showsIndicator = a copy of the details is shown
     refreshing = showsIndicator
-    jobs = [load(Details, true)] + [load(partOf(shownTab), true) if not null]
+    for each of parts: load(part, force = true)      // a part that is already in running keeps its request
     launch(exceptionHandler + dispatchers.io) {
         if showsIndicator: delay(REFRESH_INDICATOR_MIN)
-        jobs.joinAll()
+        running.first { it holds none of parts }
         refreshing = false
     }
 
 onRetryTab(tab): part = partOf(tab); if null onRefresh() else load(part, force = true)
 
-load(part, force): Job?
-    if part was already in running (getAndUpdate { it + part }): return null
-    return launch(exceptionHandler + dispatchers.io) {
+load(part, force):
+    if part was already in running (getAndUpdate { it + part }): return
+    launch(exceptionHandler + dispatchers.io) {
         try {
-            mutex.withLock {
-                failures -= part
-                if part == Details: isMissing = false
-                refreshVnDetails(key.id, part, force)
-            }
+            failures -= part
+            if part == Details: isMissing = false
+            refreshVnDetails(key.id, part, force)
         } catch (CancellationException) { throw }
         catch (VnNotFoundException)     { isMissing = true }
         catch (Exception e)             { failures += part to failureOf(e); errorReporter.capture(e) }
         finally                         { running -= part }
     }
 ```
+So a pull always answers: it is no longer ignored because another part is loading.
+
 Every coroutine is in `viewModelScope` with the exception handler of lot L8 and `dispatchers.io` (`ARCH-STATE-18`, `ARCH-STATE-19`). Leaving the page cancels them.
 
 The characters and the releases are read from the database only once their part is in `asked`: `asked.map { part in it }.distinctUntilChanged().flatMapLatest { if (it) observe… else flowOf(null) }`, with the `keepLast` of lot L8. A section is `Content` with a copy, `Failed` without a copy and with a failure, `Loading` otherwise.
