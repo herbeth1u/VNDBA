@@ -1,21 +1,12 @@
 package org.vndba.data.vndetails.remote
 
-import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonObject
-import org.vndba.support.vndbclient.CharacterSort
 import org.vndba.support.vndbclient.IdFilter
-import org.vndba.support.vndbclient.ReleaseSort
-import org.vndba.support.vndbclient.VnOfFilter
 import org.vndba.support.vndbclient.VnSort
 import org.vndba.support.vndbclient.VndbApi
 import org.vndba.support.vndbclient.VndbEndpoint
-import org.vndba.support.vndbclient.VndbPage
-import org.vndba.support.vndbclient.characterQuery
-import org.vndba.support.vndbclient.releaseQuery
 import org.vndba.support.vndbclient.vnQuery
 import org.vndba.support.vndbmodel.VnId
-
-private const val PAGE_SIZE = 100
 
 internal class VnDetailsRemoteDataSource(
     private val api: VndbApi,
@@ -36,16 +27,4 @@ internal class VnDetailsRemoteDataSource(
             links = api.decode<VnLinksDto>(element, VndbEndpoint.Vn),
         )
     }
-
-    /** [CHARACTER_DETAILS], filter `["vn","=",["id","=",id]]`, sort `id`, 100 results per page. */
-    fun characterPages(id: VnId): Flow<VndbPage<CharacterDto>> =
-        api.pages<CharacterDto>(
-            characterQuery(CHARACTER_DETAILS, VnOfFilter(id), CharacterSort.Id, false, PAGE_SIZE, 1),
-        )
-
-    /** [RELEASE_DETAILS], filter `["vn","=",["id","=",id]]`, sort `released`, 100 results per page. */
-    fun releasePages(id: VnId): Flow<VndbPage<ReleaseDto>> =
-        api.pages<ReleaseDto>(
-            releaseQuery(RELEASE_DETAILS, VnOfFilter(id), ReleaseSort.Released, false, PAGE_SIZE, 1),
-        )
 }

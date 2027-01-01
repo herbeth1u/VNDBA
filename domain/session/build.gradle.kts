@@ -7,6 +7,8 @@ dependencies {
     api(projects.data.session)
     implementation(projects.data.vnlist)
     implementation(projects.data.vndetails)
+    implementation(projects.data.character)
+    implementation(projects.data.release)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.koin.core)
 

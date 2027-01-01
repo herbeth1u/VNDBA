@@ -1,52 +1,33 @@
 package org.vndba.data.vndetails.database
 
-import org.vndba.data.vndetails.model.Birthday
-import org.vndba.data.vndetails.model.BloodType
-import org.vndba.data.vndetails.model.CharacterGender
-import org.vndba.data.vndetails.model.CharacterReleaseRef
-import org.vndba.data.vndetails.model.CharacterRole
-import org.vndba.data.vndetails.model.CharacterSex
-import org.vndba.data.vndetails.model.CharacterTrait
-import org.vndba.data.vndetails.model.CharacterVn
 import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
 import org.vndba.data.vndetails.model.DeveloperType
 import org.vndba.data.vndetails.model.Edition
-import org.vndba.data.vndetails.model.ExtLink
-import org.vndba.data.vndetails.model.Medium
 import org.vndba.data.vndetails.model.Relation
 import org.vndba.data.vndetails.model.RelationType
-import org.vndba.data.vndetails.model.ReleaseLanguage
-import org.vndba.data.vndetails.model.ReleaseMedium
-import org.vndba.data.vndetails.model.ReleaseProducer
-import org.vndba.data.vndetails.model.ReleaseType
-import org.vndba.data.vndetails.model.ReleaseVn
-import org.vndba.data.vndetails.model.Resolution
 import org.vndba.data.vndetails.model.Screenshot
 import org.vndba.data.vndetails.model.ScreenshotRelease
-import org.vndba.data.vndetails.model.Spoiler
 import org.vndba.data.vndetails.model.StaffEntry
 import org.vndba.data.vndetails.model.StaffRole
 import org.vndba.data.vndetails.model.TagCategory
-import org.vndba.data.vndetails.model.VnCharacter
 import org.vndba.data.vndetails.model.VnDetails
-import org.vndba.data.vndetails.model.VnRelease
 import org.vndba.data.vndetails.model.VnSummary
 import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
-import org.vndba.data.vndetails.model.Voicing
+import org.vndba.support.vndbmodel.ExtLink
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.Released
+import org.vndba.support.vndbmodel.Spoiler
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
 import org.vndba.support.vndbmodel.VnTitle
 
-// Models for the tests of the records: every property filled, every nullable property null, every list empty. The
-// three variants of one class cover the 27 records of `DetailsRecords.kt`.
+// Models for the tests of the records: every property filled, every nullable property null, every list empty.
 
 /** The five states of `Released` and null (`API-PIT-3`). */
 internal val RELEASED_STATES: List<Released?> =
@@ -191,103 +172,3 @@ internal fun emptyDetails() =
         extlinks = emptyList(),
         editions = emptyList(),
     )
-
-internal fun fullCharacter() =
-    VnCharacter(
-        id = "c1",
-        name = "Nagisa",
-        original = "渚",
-        aliases = listOf("Nagi"),
-        description = "A character.",
-        image = fullImage(),
-        sex = listOf(null, CharacterSex.Known.Female),
-        gender = listOf(CharacterGender.Known.Female),
-        age = 17,
-        birthday = Birthday(12, 24),
-        bloodType = BloodType.Known.A,
-        height = 150,
-        weight = 45,
-        bust = 80,
-        waist = 55,
-        hips = 82,
-        cup = "b",
-        traits = listOf(CharacterTrait("i1", "Shy", "g1", "Personality", Spoiler.Known.None, lie = false)),
-        vns = listOf(CharacterVn(VnId(4), CharacterRole.Known.Protagonist, Spoiler.Unrecognised(9), CharacterReleaseRef("r1"))),
-    )
-
-internal fun nullCharacter() =
-    VnCharacter(
-        id = "c1",
-        name = "Nagisa",
-        original = null,
-        aliases = emptyList(),
-        description = null,
-        image = null,
-        sex = emptyList(),
-        gender = emptyList(),
-        age = null,
-        birthday = null,
-        bloodType = null,
-        height = null,
-        weight = null,
-        bust = null,
-        waist = null,
-        hips = null,
-        cup = null,
-        traits = listOf(CharacterTrait("i1", "Shy", null, null, null, null)),
-        vns = listOf(CharacterVn(VnId(4), null, null, null)),
-    )
-
-internal fun fullRelease(released: Released? = Released.FullDate(2004, 6, 25)) =
-    VnRelease(
-        id = "r1",
-        title = "CLANNAD",
-        alttitle = "クラナド",
-        languages = listOf(ReleaseLanguage(Language.Known.Japanese, "クラナド", "Clannad", mtl = false, main = true)),
-        platforms = listOf(Platform.Known.Windows, Platform.Unrecognised("abc")),
-        media = listOf(ReleaseMedium(Medium.Known.Dvd, 2)),
-        released = released,
-        minage = 18,
-        patch = false,
-        freeware = false,
-        uncensored = true,
-        official = true,
-        hasEro = true,
-        voiced = Voicing.Known.FullyVoiced,
-        resolution = Resolution(1280, 720),
-        engine = "Engine",
-        gtin = "4988000000000",
-        catalog = "KEY-1",
-        notes = "A note.",
-        vns = listOf(ReleaseVn(VnId(4), ReleaseType.Known.Complete)),
-        producers = listOf(ReleaseProducer("p1", "Key", "キー", developer = true, publisher = true)),
-        extlinks = listOf(FULL_LINK),
-    )
-
-internal fun nullRelease() =
-    VnRelease(
-        id = "r1",
-        title = "CLANNAD",
-        alttitle = null,
-        languages = listOf(ReleaseLanguage(Language.Known.Japanese, null, null, null, null)),
-        platforms = emptyList(),
-        media = listOf(ReleaseMedium(Medium.Known.Dvd, null)),
-        released = null,
-        minage = null,
-        patch = null,
-        freeware = null,
-        uncensored = null,
-        official = null,
-        hasEro = null,
-        voiced = null,
-        resolution = null,
-        engine = null,
-        gtin = null,
-        catalog = null,
-        notes = null,
-        vns = listOf(ReleaseVn(VnId(4), null)),
-        producers = listOf(ReleaseProducer("p1", null, null, null, null)),
-        extlinks = listOf(NULL_LINK),
-    )
-
-internal fun emptyRelease() = nullRelease().copy(languages = emptyList(), media = emptyList(), vns = emptyList(), producers = emptyList(), extlinks = emptyList())

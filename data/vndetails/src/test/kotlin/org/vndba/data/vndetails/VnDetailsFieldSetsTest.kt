@@ -3,8 +3,6 @@ package org.vndba.data.vndetails
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
-import org.vndba.data.vndetails.remote.CHARACTER_DETAILS
-import org.vndba.data.vndetails.remote.RELEASE_DETAILS
 import org.vndba.data.vndetails.remote.VN_DETAILS
 import org.vndba.data.vndetails.remote.VN_LINKS
 import org.vndba.data.vndetails.remote.VN_RELATIONS
@@ -37,15 +35,6 @@ class VnDetailsFieldSetsTest {
     private val vnLinks =
         "extlinks.url,extlinks.label,extlinks.name,extlinks.id,editions.eid,editions.lang,editions.name," +
             "editions.official"
-    private val characterDetails =
-        "id,name,original,aliases,description,image.url,image.dims,image.sexual,image.violence,sex,gender,age," +
-            "birthday,blood_type,height,weight,bust,waist,hips,cup,traits.id,traits.name,traits.group_id," +
-            "traits.group_name,traits.spoiler,traits.lie,vns.id,vns.role,vns.spoiler,vns.release.id"
-    private val releaseDetails =
-        "id,title,alttitle,languages.lang,languages.title,languages.latin,languages.mtl,languages.main,platforms," +
-            "media.medium,media.qty,released,minage,patch,freeware,uncensored,official,has_ero,voiced,resolution," +
-            "engine,gtin,catalog,notes,vns.id,vns.rtype,producers.id,producers.name,producers.original," +
-            "producers.developer,producers.publisher,extlinks.url,extlinks.label,extlinks.name,extlinks.id"
 
     private val everySet: Map<String, FieldSet> =
         mapOf(
@@ -56,8 +45,6 @@ class VnDetailsFieldSetsTest {
             "VN_RELATIONS" to VN_RELATIONS,
             "VN_LINKS" to VN_LINKS,
             "VN_DETAILS" to VN_DETAILS,
-            "CHARACTER_DETAILS" to CHARACTER_DETAILS,
-            "RELEASE_DETAILS" to RELEASE_DETAILS,
         )
 
     @Test
@@ -68,8 +55,6 @@ class VnDetailsFieldSetsTest {
         assertEquals(vnStaff, VN_STAFF.value)
         assertEquals(vnRelations, VN_RELATIONS.value)
         assertEquals(vnLinks, VN_LINKS.value)
-        assertEquals(characterDetails, CHARACTER_DETAILS.value)
-        assertEquals(releaseDetails, RELEASE_DETAILS.value)
     }
 
     @Test

@@ -1,58 +1,38 @@
-@file:Suppress("TooManyFunctions") // Two conversions for each of the 27 records: the list is the contract.
+@file:Suppress("TooManyFunctions") // Two conversions for each record: the list is the contract.
 
 package org.vndba.data.vndetails.database
 
-import org.vndba.data.vndetails.model.Birthday
-import org.vndba.data.vndetails.model.BloodType
-import org.vndba.data.vndetails.model.CharacterGender
-import org.vndba.data.vndetails.model.CharacterReleaseRef
-import org.vndba.data.vndetails.model.CharacterRole
-import org.vndba.data.vndetails.model.CharacterSex
-import org.vndba.data.vndetails.model.CharacterTrait
-import org.vndba.data.vndetails.model.CharacterVn
 import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
 import org.vndba.data.vndetails.model.DeveloperType
 import org.vndba.data.vndetails.model.Edition
-import org.vndba.data.vndetails.model.ExtLink
-import org.vndba.data.vndetails.model.Medium
 import org.vndba.data.vndetails.model.Relation
 import org.vndba.data.vndetails.model.RelationType
-import org.vndba.data.vndetails.model.ReleaseLanguage
-import org.vndba.data.vndetails.model.ReleaseMedium
-import org.vndba.data.vndetails.model.ReleaseProducer
-import org.vndba.data.vndetails.model.ReleaseType
-import org.vndba.data.vndetails.model.ReleaseVn
-import org.vndba.data.vndetails.model.Resolution
 import org.vndba.data.vndetails.model.Screenshot
 import org.vndba.data.vndetails.model.ScreenshotRelease
-import org.vndba.data.vndetails.model.Spoiler
 import org.vndba.data.vndetails.model.StaffEntry
 import org.vndba.data.vndetails.model.StaffRole
 import org.vndba.data.vndetails.model.TagCategory
-import org.vndba.data.vndetails.model.VnCharacter
 import org.vndba.data.vndetails.model.VnDetails
-import org.vndba.data.vndetails.model.VnRelease
 import org.vndba.data.vndetails.model.VnSummary
 import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
-import org.vndba.data.vndetails.model.Voicing
+import org.vndba.support.vndbmodel.ExtLink
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.Released
+import org.vndba.support.vndbmodel.Spoiler
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
 import org.vndba.support.vndbmodel.VnTitle
 import org.vndba.support.vndbmodel.toRaw
 
-// Model <-> record, for the 27 classes of `DetailsRecords.kt`. Same members, same order. `VnId` goes through its
+// Model <-> record, for the classes of `DetailsRecords.kt`. Same members, same order. `VnId` goes through its
 // number (`VnId(number)` checks it, and an invalid number makes the row corrupt), and `Released` through its canonical
 // text (`toRaw()` and `Released.parse`).
-
-// Shared.
 
 internal fun ImageSize.toRecord() = ImageSizeRecord(width, height)
 
@@ -68,13 +48,9 @@ internal fun VnTitle.toRecord() = VnTitleRecord(lang.code, title, latin, officia
 
 internal fun VnTitleRecord.toModel() = VnTitle(Language.of(lang), title, latin, official, main)
 
-internal fun ExtLink.toRecord() = ExtLinkRecord(url, label, name, id)
-
 internal fun ExtLinkRecord.toModel() = ExtLink(url, label, name, id)
 
 private fun String?.toReleased(): Released? = this?.let(Released::parse)
-
-// Details.
 
 internal fun VnDetails.toRecord() =
     VnDetailsRecord(
@@ -233,142 +209,4 @@ internal fun Edition.toRecord() = EditionRecord(eid, lang?.code, name, official)
 
 internal fun EditionRecord.toModel() = Edition(eid, lang?.let(Language::of), name, official)
 
-// Characters.
-
-internal fun Birthday.toRecord() = BirthdayRecord(month, day)
-
-internal fun BirthdayRecord.toModel() = Birthday(month, day)
-
-internal fun VnCharacter.toRecord() =
-    VnCharacterRecord(
-        id = id,
-        name = name,
-        original = original,
-        aliases = aliases,
-        description = description,
-        image = image?.toRecord(),
-        sex = sex.map { it?.code },
-        gender = gender.map { it?.code },
-        age = age,
-        birthday = birthday?.toRecord(),
-        bloodType = bloodType?.code,
-        height = height,
-        weight = weight,
-        bust = bust,
-        waist = waist,
-        hips = hips,
-        cup = cup,
-        traits = traits.map { it.toRecord() },
-        vns = vns.map { it.toRecord() },
-    )
-
-internal fun VnCharacterRecord.toModel() =
-    VnCharacter(
-        id = id,
-        name = name,
-        original = original,
-        aliases = aliases,
-        description = description,
-        image = image?.toModel(),
-        sex = sex.map { it?.let(CharacterSex::of) },
-        gender = gender.map { it?.let(CharacterGender::of) },
-        age = age,
-        birthday = birthday?.toModel(),
-        bloodType = bloodType?.let(BloodType::of),
-        height = height,
-        weight = weight,
-        bust = bust,
-        waist = waist,
-        hips = hips,
-        cup = cup,
-        traits = traits.map { it.toModel() },
-        vns = vns.map { it.toModel() },
-    )
-
-internal fun CharacterTrait.toRecord() = CharacterTraitRecord(id, name, groupId, groupName, spoiler?.code, lie)
-
-internal fun CharacterTraitRecord.toModel() =
-    CharacterTrait(id, name, groupId, groupName, spoiler?.let(Spoiler::of), lie)
-
-internal fun CharacterVn.toRecord() = CharacterVnRecord(id.number, role?.code, spoiler?.code, release?.toRecord())
-
-internal fun CharacterVnRecord.toModel() =
-    CharacterVn(VnId(id), role?.let(CharacterRole::of), spoiler?.let(Spoiler::of), release?.toModel())
-
-internal fun CharacterReleaseRef.toRecord() = CharacterReleaseRefRecord(id)
-
-internal fun CharacterReleaseRefRecord.toModel() = CharacterReleaseRef(id)
-
-// Releases.
-
-internal fun Resolution.toRecord() = ResolutionRecord(width, height)
-
-internal fun ResolutionRecord.toModel() = Resolution(width, height)
-
-internal fun VnRelease.toRecord() =
-    VnReleaseRecord(
-        id = id,
-        title = title,
-        alttitle = alttitle,
-        languages = languages.map { it.toRecord() },
-        platforms = platforms.map { it.code },
-        media = media.map { it.toRecord() },
-        released = released.toRaw(),
-        minage = minage,
-        patch = patch,
-        freeware = freeware,
-        uncensored = uncensored,
-        official = official,
-        hasEro = hasEro,
-        voiced = voiced?.code,
-        resolution = resolution?.toRecord(),
-        engine = engine,
-        gtin = gtin,
-        catalog = catalog,
-        notes = notes,
-        vns = vns.map { it.toRecord() },
-        producers = producers.map { it.toRecord() },
-        extlinks = extlinks.map { it.toRecord() },
-    )
-
-internal fun VnReleaseRecord.toModel() =
-    VnRelease(
-        id = id,
-        title = title,
-        alttitle = alttitle,
-        languages = languages.map { it.toModel() },
-        platforms = platforms.map(Platform::of),
-        media = media.map { it.toModel() },
-        released = released.toReleased(),
-        minage = minage,
-        patch = patch,
-        freeware = freeware,
-        uncensored = uncensored,
-        official = official,
-        hasEro = hasEro,
-        voiced = voiced?.let(Voicing::of),
-        resolution = resolution?.toModel(),
-        engine = engine,
-        gtin = gtin,
-        catalog = catalog,
-        notes = notes,
-        vns = vns.map { it.toModel() },
-        producers = producers.map { it.toModel() },
-        extlinks = extlinks.map { it.toModel() },
-    )
-
-internal fun ReleaseLanguage.toRecord() = ReleaseLanguageRecord(lang.code, title, latin, mtl, main)
-
-internal fun ReleaseLanguageRecord.toModel() = ReleaseLanguage(Language.of(lang), title, latin, mtl, main)
-
-internal fun ReleaseMedium.toRecord() = ReleaseMediumRecord(medium.code, qty)
-
-internal fun ReleaseMediumRecord.toModel() = ReleaseMedium(Medium.of(medium), qty)
-
-internal fun ReleaseVn.toRecord() = ReleaseVnRecord(id.number, rtype?.code)
-
-internal fun ReleaseVnRecord.toModel() = ReleaseVn(VnId(id), rtype?.let(ReleaseType::of))
-
-internal fun ReleaseProducer.toRecord() = ReleaseProducerRecord(id, name, original, developer, publisher)
-
-internal fun ReleaseProducerRecord.toModel() = ReleaseProducer(id, name, original, developer, publisher)
+internal fun ExtLink.toRecord() = ExtLinkRecord(url, label, name, id)

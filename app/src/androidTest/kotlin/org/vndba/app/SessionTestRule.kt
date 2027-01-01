@@ -8,6 +8,8 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.loadKoinModules
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.vndba.data.character.CharacterRepository
+import org.vndba.data.release.ReleaseRepository
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
@@ -44,10 +46,14 @@ internal class SessionTestRule : ExternalResource() {
     private fun clearAccount() {
         val vnListRepository = GlobalContext.get().get<VnListRepository>()
         val vnDetailsRepository = GlobalContext.get().get<VnDetailsRepository>()
+        val characterRepository = GlobalContext.get().get<CharacterRepository>()
+        val releaseRepository = GlobalContext.get().get<ReleaseRepository>()
         runBlocking {
             repository.withoutOperations {
                 vnListRepository.clearList()
                 vnDetailsRepository.clearDetailsCache()
+                characterRepository.clearCharacterCache()
+                releaseRepository.clearReleaseCache()
                 repository.clearSession()
             }
         }

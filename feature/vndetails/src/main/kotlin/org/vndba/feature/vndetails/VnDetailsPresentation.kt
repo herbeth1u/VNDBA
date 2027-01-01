@@ -12,7 +12,6 @@ import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.blursImage
 import org.vndba.data.session.model.Session
 import org.vndba.data.vndetails.model.DevStatus
-import org.vndba.data.vndetails.model.ExtLink
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnSummary
 import org.vndba.data.vnlist.model.VnLabel
@@ -32,6 +31,7 @@ import org.vndba.domain.vnformatting.toUi
 import org.vndba.domain.vnformatting.voteTone
 import org.vndba.domain.vnformatting.voteUi
 import org.vndba.domain.vnformatting.yearText
+import org.vndba.support.vndbmodel.ExtLink
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.Released

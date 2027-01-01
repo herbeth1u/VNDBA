@@ -21,11 +21,13 @@ import org.koin.test.KoinTestRule
 import org.koin.test.get
 import org.koin.test.mock.MockProviderRule
 import org.koin.test.mock.declareMock
+import org.vndba.data.character.CharacterRepository
+import org.vndba.data.release.ReleaseRepository
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.vndetails.VnDetailsRepository
 import org.vndba.data.vnlist.VnListRepository
 
-/** `L4-I14` and `L5-I23`. The three Repositories are mocks (TEST-12): a call that is not stubbed, such as a request, throws. */
+/** `L4-I14` and `L5-I23`. The Repositories are mocks (TEST-12): a call that is not stubbed, such as a request, throws. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogOutUseCaseTest : KoinTest {
     @get:Rule
@@ -37,6 +39,8 @@ class LogOutUseCaseTest : KoinTest {
     private lateinit var sessionRepository: SessionRepository
     private lateinit var vnListRepository: VnListRepository
     private lateinit var vnDetailsRepository: VnDetailsRepository
+    private lateinit var characterRepository: CharacterRepository
+    private lateinit var releaseRepository: ReleaseRepository
 
     @Before
     fun setUp() {
@@ -47,14 +51,16 @@ class LogOutUseCaseTest : KoinTest {
             }
         vnListRepository = declareMock { coEvery { clearList() } just runs }
         vnDetailsRepository = declareMock { coEvery { clearDetailsCache() } just runs }
+        characterRepository = declareMock { coEvery { clearCharacterCache() } just runs }
+        releaseRepository = declareMock { coEvery { clearReleaseCache() } just runs }
     }
 
     @Test
-    fun theThreeStepsRunInOrder() =
+    fun theStepsRunInOrder() =
         runTest(UnconfinedTestDispatcher()) {
             get<LogOutUseCase>()()
 
-            verifyTheThreeSteps()
+            verifyEveryStep()
             confirmNothingElseWasCalled()
         }
 
@@ -73,7 +79,7 @@ class LogOutUseCaseTest : KoinTest {
 
             logOut()
 
-            verifyTheThreeSteps()
+            verifyEveryStep()
             confirmNothingElseWasCalled()
         }
 
@@ -87,13 +93,36 @@ class LogOutUseCaseTest : KoinTest {
             assertPropagated(failure, runCatching { logOut() }.exceptionOrNull())
             coVerify(exactly = 1) { vnListRepository.clearList() }
             coVerify(exactly = 1) { vnDetailsRepository.clearDetailsCache() }
+            coVerify(exactly = 1) { characterRepository.clearCharacterCache() }
+            coVerify(exactly = 1) { releaseRepository.clearReleaseCache() }
             confirmNothingElseWasCalled()
 
             coEvery { vnListRepository.clearList() } throws failure
             assertPropagated(failure, runCatching { logOut() }.exceptionOrNull())
             coVerify(exactly = 2) { vnListRepository.clearList() }
             coVerify(exactly = 1) { vnDetailsRepository.clearDetailsCache() }
+            coVerify(exactly = 1) { characterRepository.clearCharacterCache() }
+            coVerify(exactly = 1) { releaseRepository.clearReleaseCache() }
             confirmNothingElseWasCalled()
+        }
+
+    @Test
+    fun aFailureOfACacheDoesNotKeepTheOthers() =
+        runTest(UnconfinedTestDispatcher()) {
+            val failures = List(3) { IllegalStateException("cache $it") }
+            val logOut = get<LogOutUseCase>()
+
+            coEvery { releaseRepository.clearReleaseCache() } throws failures[2]
+            assertPropagated(failures[2], runCatching { logOut() }.exceptionOrNull())
+            coEvery { characterRepository.clearCharacterCache() } throws failures[1]
+            assertPropagated(failures[1], runCatching { logOut() }.exceptionOrNull())
+            coEvery { vnDetailsRepository.clearDetailsCache() } throws failures[0]
+            assertPropagated(failures[0], runCatching { logOut() }.exceptionOrNull())
+
+            coVerify(exactly = 3) { vnDetailsRepository.clearDetailsCache() }
+            coVerify(exactly = 3) { characterRepository.clearCharacterCache() }
+            coVerify(exactly = 3) { releaseRepository.clearReleaseCache() }
+            coVerify(exactly = 0) { sessionRepository.clearSession() }
         }
 
     @Test
@@ -106,12 +135,14 @@ class LogOutUseCaseTest : KoinTest {
             val caller = launch { logOut() }
             coVerify(exactly = 1) { vnListRepository.clearList() }
             coVerify(exactly = 0) { vnDetailsRepository.clearDetailsCache() }
+            coVerify(exactly = 0) { characterRepository.clearCharacterCache() }
+            coVerify(exactly = 0) { releaseRepository.clearReleaseCache() }
             caller.cancel()
             latch.complete(Unit)
             caller.join()
 
             assertTrue("the caller was cancelled", caller.isCancelled)
-            verifyTheThreeSteps()
+            verifyEveryStep()
         }
 
     /**
@@ -123,15 +154,17 @@ class LogOutUseCaseTest : KoinTest {
         actual: Throwable?,
     ) = assertTrue("expected $expected, got $actual", actual === expected || actual?.cause === expected)
 
-    private fun verifyTheThreeSteps() =
+    private fun verifyEveryStep() =
         coVerifyOrder {
             vnListRepository.clearList()
             vnDetailsRepository.clearDetailsCache()
+            characterRepository.clearCharacterCache()
+            releaseRepository.clearReleaseCache()
             sessionRepository.clearSession()
         }
 
     private fun confirmNothingElseWasCalled() {
         coVerify { sessionRepository.withoutOperations(any<suspend () -> Unit>()) }
-        confirmVerified(sessionRepository, vnListRepository, vnDetailsRepository)
+        confirmVerified(sessionRepository, vnListRepository, vnDetailsRepository, characterRepository, releaseRepository)
     }
 }

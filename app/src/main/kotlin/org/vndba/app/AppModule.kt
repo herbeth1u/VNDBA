@@ -12,6 +12,8 @@ import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.posthog.PostHogOptions
 import org.vndba.core.logging.posthog.postHogModule
 import org.vndba.core.network.HttpLogSink
+import org.vndba.data.character.CharacterDao
+import org.vndba.data.release.ReleaseDao
 import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.VnListDao
 import org.vndba.domain.telemetry.telemetryDomainModule
@@ -34,6 +36,8 @@ val databaseModule =
         }
         single<VnListDao> { get<AppDatabase>().vnListDao() }
         single<VnDetailsDao> { get<AppDatabase>().vnDetailsDao() }
+        single<CharacterDao> { get<AppDatabase>().characterDao() }
+        single<ReleaseDao> { get<AppDatabase>().releaseDao() }
     }
 
 /**

@@ -4,10 +4,8 @@ import kotlinx.serialization.Serializable
 
 // The database models of the details (ARCH-DATA-16): one record per model class, with the same properties in the same
 // order and no default value. `VnId` is its number and `Released` is its canonical text (`toRaw()`). A record that
-// gains, loses, renames or retypes a property changes the layout hash of every section that contains it, with nothing
+// gains, loses, renames or retypes a property changes the layout hash of every kind that contains it, with nothing
 // to raise by hand (`VnDetailsBlobCodec.layoutHash`). Derived members of a model (`displayTitles`) are not stored.
-
-// Shared by the three sections.
 
 @Serializable
 internal data class ImageSizeRecord(
@@ -43,8 +41,6 @@ internal data class ExtLinkRecord(
     val name: String?,
     val id: String?,
 )
-
-// The details.
 
 @Serializable
 internal data class VnDetailsRecord(
@@ -172,122 +168,4 @@ internal data class EditionRecord(
     val lang: String?,
     val name: String,
     val official: Boolean?,
-)
-
-// The characters.
-
-@Serializable
-internal data class BirthdayRecord(
-    val month: Int,
-    val day: Int,
-)
-
-@Serializable
-internal data class VnCharacterRecord(
-    val id: String,
-    val name: String,
-    val original: String?,
-    val aliases: List<String>,
-    val description: String?,
-    val image: VnImageRecord?,
-    val sex: List<String?>,
-    val gender: List<String?>,
-    val age: Int?,
-    val birthday: BirthdayRecord?,
-    val bloodType: String?,
-    val height: Int?,
-    val weight: Int?,
-    val bust: Int?,
-    val waist: Int?,
-    val hips: Int?,
-    val cup: String?,
-    val traits: List<CharacterTraitRecord>,
-    val vns: List<CharacterVnRecord>,
-)
-
-@Serializable
-internal data class CharacterTraitRecord(
-    val id: String,
-    val name: String,
-    val groupId: String?,
-    val groupName: String?,
-    val spoiler: Int?,
-    val lie: Boolean?,
-)
-
-@Serializable
-internal data class CharacterVnRecord(
-    val id: Int,
-    val role: String?,
-    val spoiler: Int?,
-    val release: CharacterReleaseRefRecord?,
-)
-
-@Serializable
-internal data class CharacterReleaseRefRecord(
-    val id: String,
-)
-
-// The releases.
-
-@Serializable
-internal data class ResolutionRecord(
-    val width: Int,
-    val height: Int,
-)
-
-@Serializable
-internal data class VnReleaseRecord(
-    val id: String,
-    val title: String,
-    val alttitle: String?,
-    val languages: List<ReleaseLanguageRecord>,
-    val platforms: List<String>,
-    val media: List<ReleaseMediumRecord>,
-    val released: String?,
-    val minage: Int?,
-    val patch: Boolean?,
-    val freeware: Boolean?,
-    val uncensored: Boolean?,
-    val official: Boolean?,
-    val hasEro: Boolean?,
-    val voiced: Int?,
-    val resolution: ResolutionRecord?,
-    val engine: String?,
-    val gtin: String?,
-    val catalog: String?,
-    val notes: String?,
-    val vns: List<ReleaseVnRecord>,
-    val producers: List<ReleaseProducerRecord>,
-    val extlinks: List<ExtLinkRecord>,
-)
-
-@Serializable
-internal data class ReleaseLanguageRecord(
-    val lang: String,
-    val title: String?,
-    val latin: String?,
-    val mtl: Boolean?,
-    val main: Boolean?,
-)
-
-@Serializable
-internal data class ReleaseMediumRecord(
-    val medium: String,
-    val qty: Int?,
-)
-
-@Serializable
-internal data class ReleaseVnRecord(
-    val id: Int,
-    val rtype: String?,
-)
-
-@Serializable
-internal data class ReleaseProducerRecord(
-    val id: String,
-    val name: String?,
-    val original: String?,
-    val developer: Boolean?,
-    val publisher: Boolean?,
 )

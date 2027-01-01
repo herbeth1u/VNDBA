@@ -1,20 +1,17 @@
 package org.vndba.data.vndetails.database
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.vndba.data.vndetails.model.VnCharacter
 import org.vndba.data.vndetails.model.VnDetails
-import org.vndba.data.vndetails.model.VnRelease
 import org.vndba.support.vndbmodel.VnId
 
 /**
  * `L3-I13`: model, record and JSON text lose nothing. The records are encoded and decoded as JSON text between the two
- * conversions, as the DataSource does. The 27 records are covered by the three roots: a filled model, a model whose
- * nullable properties are all null, and a model whose lists are all empty.
+ * conversions, as the DataSource does. The records are covered by a filled model, a model whose nullable
+ * properties are all null, and a model whose lists are all empty.
  */
 class VnDetailsRecordMappersTest {
     private fun <R, T> roundTrip(
@@ -28,10 +25,6 @@ class VnDetailsRecordMappersTest {
     }
 
     private fun details(model: VnDetails) = roundTrip(model, VnDetailsRecord.serializer(), { it.toRecord() }, { it.toModel() })
-
-    private fun characters(model: List<VnCharacter>) = roundTrip(model, ListSerializer(VnCharacterRecord.serializer()), { list -> list.map { it.toRecord() } }, { list -> list.map { it.toModel() } })
-
-    private fun releases(model: List<VnRelease>) = roundTrip(model, ListSerializer(VnReleaseRecord.serializer()), { list -> list.map { it.toRecord() } }, { list -> list.map { it.toModel() } })
 
     @Test
     fun aFilledDetailsModelRoundTrips() {
@@ -49,42 +42,11 @@ class VnDetailsRecordMappersTest {
     }
 
     @Test
-    fun aFilledCharacterRoundTrips() {
-        assertEquals(listOf(fullCharacter(), fullCharacter().copy(id = "c2")), characters(listOf(fullCharacter(), fullCharacter().copy(id = "c2"))))
-    }
-
-    @Test
-    fun aCharacterWithEveryNullablePropertyNullRoundTrips() {
-        assertEquals(listOf(nullCharacter()), characters(listOf(nullCharacter())))
-    }
-
-    @Test
-    fun anEmptyListOfCharactersRoundTrips() {
-        assertEquals(emptyList<VnCharacter>(), characters(emptyList()))
-    }
-
-    @Test
-    fun aFilledReleaseRoundTrips() {
-        assertEquals(listOf(fullRelease()), releases(listOf(fullRelease())))
-    }
-
-    @Test
-    fun aReleaseWithEveryNullablePropertyNullRoundTrips() {
-        assertEquals(listOf(nullRelease()), releases(listOf(nullRelease())))
-    }
-
-    @Test
-    fun aReleaseWithEveryListEmptyRoundTrips() {
-        assertEquals(listOf(emptyRelease()), releases(listOf(emptyRelease())))
-    }
-
-    @Test
     fun everyStateOfReleasedRoundTripsInEveryModelThatHoldsOne() {
         for (released in RELEASED_STATES) {
             val details = fullDetails(released)
             assertEquals("summary $released", details, details(details))
             assertEquals("relation $released", released, details(details).relations.single().released)
-            assertEquals("release $released", listOf(fullRelease(released)), releases(listOf(fullRelease(released))))
         }
     }
 

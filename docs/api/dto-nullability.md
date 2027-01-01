@@ -87,6 +87,10 @@ The documentation gives an example response and no table of members.
 | `TitleDto` | `latin` | `titles[].latin` | String | null allowed | `String? = null` | ok |
 | `TitleDto` | `official` | `titles[].official` | Boolean | not marked | `Boolean = false` | ok |
 | `TitleDto` | `main` | `titles[].main` | Boolean | not marked | `Boolean = false` | ok |
+| `ExtLinkDto` | `url` | `extlinks[].url` | String, URL | not marked | `String` | ok |
+| `ExtLinkDto` | `label` | `extlinks[].label` | String | not marked | `String? = null` | ok |
+| `ExtLinkDto` | `name` | `extlinks[].name` | Internal site identifier | not marked | `String? = null` | ok |
+| `ExtLinkDto` | `id` | `extlinks[].id` | Remote identifier, a number or a string | not marked | `JsonPrimitive? = null` | ok |
 
 ### `GET /ulist_labels`
 | DTO | Property | JSON path | Official type | Official nullability | Declared | Verdict |
@@ -218,10 +222,6 @@ The six parts of one VN are decoded from the one element of `results`. `VnDetail
 | `RelationDto` | `image` | `relations[].image` | Object | null allowed | `ImageDto? = null` | ok |
 | `VnLinksDto` | `extlinks` | `extlinks` | Array of objects | not marked; elements: not marked | `List<ExtLinkDto> = emptyList()` | ok |
 | `VnLinksDto` | `editions` | `editions` | Array of objects | not marked; elements: not marked | `List<EditionDto> = emptyList()` | ok |
-| `ExtLinkDto` | `url` | `extlinks[].url` | String, URL | not marked | `String` | ok |
-| `ExtLinkDto` | `label` | `extlinks[].label` | String | not marked | `String? = null` | ok |
-| `ExtLinkDto` | `name` | `extlinks[].name` | Internal site identifier | not marked | `String? = null` | ok |
-| `ExtLinkDto` | `id` | `extlinks[].id` | Remote identifier, a number or a string | not marked | `JsonPrimitive? = null` | ok |
 | `EditionDto` | `eid` | `editions[].eid` | Integer | not marked | `Int` | ok |
 | `EditionDto` | `lang` | `editions[].lang` | String | null allowed | `String? = null` | ok |
 | `EditionDto` | `name` | `editions[].name` | String | not marked | `String` | ok |

@@ -61,8 +61,10 @@ dependencies {
     // The startup reaction of `AppViewModel` reads the session (ARCH-STATE-17).
     implementation(projects.data.session)
     implementation(projects.data.preferences)
-    // The entities of `:data:vndetails` are listed in `@Database` (ARCH-DEP-7).
+    // The entities of these three modules are listed in `@Database` (ARCH-DEP-7).
     implementation(projects.data.vndetails)
+    implementation(projects.data.character)
+    implementation(projects.data.release)
     implementation(projects.core.common)
     // `HttpLogSink` is bound in `AppModule` (it is read in debug builds only); `NetworkException` is used by tests.
     implementation(projects.core.network)

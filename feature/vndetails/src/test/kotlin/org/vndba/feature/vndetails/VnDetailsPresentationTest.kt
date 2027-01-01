@@ -13,7 +13,6 @@ import org.vndba.data.preferences.model.UserPreferences
 import org.vndba.data.preferences.model.ViolenceLevel
 import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
-import org.vndba.data.vndetails.model.ExtLink
 import org.vndba.data.vndetails.model.Screenshot
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnSummary
@@ -26,6 +25,7 @@ import org.vndba.domain.designsystem.text.TextStyleUi
 import org.vndba.domain.designsystem.vote.VoteTone
 import org.vndba.domain.vnformatting.nameText
 import org.vndba.domain.vnformatting.yearText
+import org.vndba.support.vndbmodel.ExtLink
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.LengthBand

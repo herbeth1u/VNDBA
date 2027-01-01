@@ -5,7 +5,10 @@ import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import org.vndba.data.vndetails.VnDetailsAccessEntity
+import org.vndba.data.character.CharacterBlobEntity
+import org.vndba.data.character.CharacterDao
+import org.vndba.data.release.ReleaseBlobEntity
+import org.vndba.data.release.ReleaseDao
 import org.vndba.data.vndetails.VnDetailsBlobEntity
 import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.LabelEntity
@@ -33,7 +36,8 @@ private const val DATABASE_NAME = "vndba.db"
         UlistLabelEntity::class,
         ListSyncEntity::class,
         VnDetailsBlobEntity::class,
-        VnDetailsAccessEntity::class,
+        CharacterBlobEntity::class,
+        ReleaseBlobEntity::class,
     ],
     version = APP_DATABASE_VERSION,
 )
@@ -41,6 +45,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun vnListDao(): VnListDao
 
     abstract fun vnDetailsDao(): VnDetailsDao
+
+    abstract fun characterDao(): CharacterDao
+
+    abstract fun releaseDao(): ReleaseDao
 }
 
 /**
