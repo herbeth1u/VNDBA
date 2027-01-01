@@ -41,7 +41,7 @@ Group "Critical" means the lot is on the critical path. Group "Parallel" means t
 | L14 | Explore (hub) | L11, L12, L13 as drawn in the graph below | - | Parallel |
 | L15 | Recommendations (candidate for a cut) | L14 | - | Parallel |
 | L17 | Quotes | L9 | - | Critical |
-| L18 | Producer pages | L9 | - | Critical |
+| L18 | Producer and staff pages | L9 | - | Critical |
 | L19 | Tag and trait pages, link to the list of the user | L9 | - | Critical |
 | L21 | Analysis of the missing features | LP | - | Critical |
 | L20 | UI and UX optimisations | L10, L11, L12, L13, L14, L17, L18, L19, L21 | - | Critical |

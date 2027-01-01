@@ -253,15 +253,15 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 
 ## L9 - VN details: tabs
 **Specification.** [docs/specs/L9/](../specs/L9/README.md).
-**Scope.** Tags (Genres, Popular, Content, Technical, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Staff. The links to the tabs, `/v<id>/chars`, `/v<id>/tags`, `/v<id>/releases` and `/v<id>/staff`, open the page on their tab, from inside and from outside, and each one is registered with its tab (`ARCH-NAV-15`).
+**Scope.** Tags (Genres, Popular, Content, Technical, Sexual, with colour by accuracy and spoiler level), Relations (VN only), Characters, Releases, Covers, Staff, and the page of a character and of a release. The links to the tabs and to the two pages open in the app, from inside and from outside ([the addresses](../specs/L9/behaviour.md#the-addresses), `ARCH-NAV-15`).
 **UI reference.** Images 06 to 08 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
-**Modules touched.** `:feature:vndetails`, `:data:vndetails`, `:domain:descriptionparser`.
+**Modules touched.** New: `:data:character`, `:data:release`, `:domain:character`, `:domain:release`, `:feature:character`, `:feature:release`. Changed: `:support:vndbmodel`, `:support:vndbclient`, `:data:vndetails`, `:data:config`, `:data:preferences`, `:data:vnlist`, `:domain:vndetails`, `:domain:session`, `:domain:vnformatting`, `:domain:designsystem`, `:core:ui`, `:feature:vndetails`, `:feature:vnlist`, `:feature:preferences`, `:app`.
 **Needs.** L8, LP.
 
 **To specify before starting.** Specified in [docs/specs/L9](../specs/L9/README.md).
 
-**Acceptance criteria.** The Genres rule (tags sorted by rating, kept when in the `genres` list compared without case) and the Popular rule (the first 10 tags) from [navigation and screens](../product/navigation-and-screens.md). Tabs load one after the other, lazily (`API-CLI-5`).
-**Tests required.** Genres and Popular computations; tab loading order; previews.
+**Acceptance criteria.** The Genres rule (tags sorted by rating, kept when in the `genres` list compared without case) and the Popular rule (the 10 best rated of the others) from [navigation and screens](../product/navigation-and-screens.md). Tabs load lazily (`API-CLI-5`).
+**Tests required.** Genres and Popular computations; lazy loading of the tabs; previews.
 **Gates.** None.
 **Known risks.** The `genres` list comes from remote config, with a local default (`PREF-1`).
 
@@ -286,7 +286,7 @@ Merged into [LT](#lt---telemetry) (owner, 2026-12-26). The heading stays because
 **Known risks.** No write call was made during the analysis: none of the `PATCH` and `DELETE` behaviour was run live.
 
 ## L11 - Search
-**Scope.** `["search","=",q]` sorted by `searchrank`, filters, and the states "No labels" and "Not in your list" (composed in memory with `:data:vnlist`, `ARCH-DEP-6`).
+**Scope.** `["search","=",q]` sorted by `searchrank`, and filters. The vote and the labels of a result are composed in memory with `:data:vnlist` (`ARCH-DEP-6`), and nothing is shown for a visual novel without a label or outside the list.
 **UI reference.** Images 09 of the [UI reference](../product/ui-reference/README.md#by-lot): open them before designing a screen.
 **Modules touched.** `:feature:search`, a search `:data` module, `:data:vnlist` (read).
 **Needs.** L1, L2.
