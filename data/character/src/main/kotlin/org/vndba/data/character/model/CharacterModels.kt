@@ -1,5 +1,7 @@
 package org.vndba.data.character.model
 
+import org.vndba.support.vndbmodel.CharacterId
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.Spoiler
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
@@ -13,7 +15,7 @@ data class Birthday(
 )
 
 data class VnCharacter(
-    val id: String,
+    val id: CharacterId,
     val name: String,
     val original: String?,
     val aliases: List<String>,
@@ -42,6 +44,7 @@ data class CharacterTrait(
     val groupName: String?,
     val spoiler: Spoiler?,
     val lie: Boolean?,
+    val sexual: Boolean?,
 )
 
 data class CharacterVn(
@@ -52,5 +55,5 @@ data class CharacterVn(
 )
 
 data class CharacterReleaseRef(
-    val id: String,
+    val id: ReleaseId,
 )

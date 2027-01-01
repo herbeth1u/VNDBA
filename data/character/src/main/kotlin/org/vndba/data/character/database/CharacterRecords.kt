@@ -3,7 +3,7 @@ package org.vndba.data.character.database
 import kotlinx.serialization.Serializable
 
 // The database models of a character (ARCH-DATA-16): one record per model class, with the same properties in the same
-// order and no default value. `VnId` is its number and `Released` is its canonical text (`toRaw()`). A record that
+// order and no default value. An identifier is its number and `Released` its canonical text (`toRaw()`). A record that
 // gains, loses, renames or retypes a property changes the layout hash of every kind that contains it, with nothing to
 // raise by hand (`CharacterBlobCodec.layoutHash`).
 
@@ -33,7 +33,7 @@ internal data class BirthdayRecord(
 
 @Serializable
 internal data class VnCharacterRecord(
-    val id: String,
+    val id: Int,
     val name: String,
     val original: String?,
     val aliases: List<String>,
@@ -62,6 +62,7 @@ internal data class CharacterTraitRecord(
     val groupName: String?,
     val spoiler: Int?,
     val lie: Boolean?,
+    val sexual: Boolean?,
 )
 
 @Serializable
@@ -74,5 +75,5 @@ internal data class CharacterVnRecord(
 
 @Serializable
 internal data class CharacterReleaseRefRecord(
-    val id: String,
+    val id: Int,
 )

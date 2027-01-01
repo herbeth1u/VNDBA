@@ -15,6 +15,8 @@ internal object CharacterBlobCodec {
         mapOf(
             CharacterKind.CharactersOfVn to
                 serialLayoutHash(ListSerializer(VnCharacterRecord.serializer()).descriptor, LAYOUT_HASH_LENGTH),
+            CharacterKind.Character to
+                serialLayoutHash(VnCharacterRecord.serializer().descriptor, LAYOUT_HASH_LENGTH),
         )
 
     /** The stored bytes of [json]: raise `CHARACTER_BLOB_FORMAT` when this changes. */

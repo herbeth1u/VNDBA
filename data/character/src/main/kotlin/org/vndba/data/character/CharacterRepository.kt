@@ -11,16 +11,19 @@ import org.vndba.core.logging.ErrorReporter
 import org.vndba.data.character.database.CharacterDatabaseDataSource
 import org.vndba.data.character.database.CharacterKind
 import org.vndba.data.character.database.CorruptCharacterCacheException
+import org.vndba.data.character.model.CharacterNotFoundException
 import org.vndba.data.character.model.VnCharacter
 import org.vndba.data.character.remote.CharacterRemoteDataSource
 import org.vndba.data.character.remote.toModel
 import org.vndba.support.vndbclient.toPage
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.Page
 import org.vndba.support.vndbmodel.VnId
 import java.time.Clock
 
 /**
- * The characters of a VN: a local copy to observe, and one function that brings it up to date (ADR 0036, ADR 0041).
+ * The characters of a VN, and one character: for each, a local copy to observe and one function that brings it up to
+ * date (ADR 0036, ADR 0041).
  * Models and [Page] only, never a DTO, an entity or a record (`L2-I16`). The Repository is the only orchestrator of the
  * two sources (ARCH-DATA-16): it converts the DTOs of the remote source to models and hands the models to the database
  * source.
@@ -49,6 +52,21 @@ class CharacterRepository internal constructor(
     ) = refresh(CharacterKind.CharactersOfVn, id.number, maxAgeSeconds) {
         val characters = characterPages(id).toList().flatMap { it.items }
         local.writeCharacters(id, characters)
+    }
+
+    /** The stored copy of the character [id], or null without a copy that can be read. It emits after every change. */
+    fun observeCharacter(id: CharacterId): Flow<VnCharacter?> = local.observeCharacter(id).flowOn(dispatchers.io)
+
+    /**
+     * Brings the stored character up to date, by the rules of [refreshCharacters], with one request. Throws
+     * [CharacterNotFoundException] when VNDB has no character with this id; the copy stays.
+     */
+    suspend fun refreshCharacter(
+        id: CharacterId,
+        maxAgeSeconds: Long,
+    ) = refresh(CharacterKind.Character, id.number, maxAgeSeconds) {
+        val character = remote.fetchCharacter(id) ?: throw CharacterNotFoundException(id)
+        local.writeCharacter(id, character.toModel())
     }
 
     /** Erases the cache. */

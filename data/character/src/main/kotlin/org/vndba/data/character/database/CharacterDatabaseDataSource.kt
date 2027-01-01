@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import org.vndba.data.character.CharacterBlobEntity
 import org.vndba.data.character.CharacterDao
 import org.vndba.data.character.model.VnCharacter
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.VnId
 import java.io.IOException
 import java.time.Clock
@@ -20,6 +21,9 @@ internal enum class CharacterKind(
 ) {
     /** The owner is the visual novel. */
     CharactersOfVn(0),
+
+    /** The owner is the character. */
+    Character(1),
 }
 
 /** The version of the stored container: a gzip of the compact UTF-8 JSON of the records. Raise it when this changes. */
@@ -40,7 +44,8 @@ internal class CharacterDatabaseDataSource(
     private val dao: CharacterDao,
     private val clock: Clock,
 ) {
-    private val charactersSerializer = ListSerializer(VnCharacterRecord.serializer())
+    private val characterSerializer = VnCharacterRecord.serializer()
+    private val charactersSerializer = ListSerializer(characterSerializer)
 
     /**
      * The stored characters of the visual novel. Null without a row, with another `format` or `layout_hash`, or with a
@@ -48,6 +53,10 @@ internal class CharacterDatabaseDataSource(
      */
     fun observeCharacters(id: VnId): Flow<List<VnCharacter>?> =
         observe(CharacterKind.CharactersOfVn, id.number, ::decodeCharacters)
+
+    /** The stored copy of the character, by the same rules. */
+    fun observeCharacter(id: CharacterId): Flow<VnCharacter?> =
+        observe(CharacterKind.Character, id.number, ::decodeCharacter)
 
     /**
      * The time of the fetch of a row that can be read, or null when a new fetch is needed. It decodes the body, and
@@ -60,6 +69,7 @@ internal class CharacterDatabaseDataSource(
         val row = dao.blob(kind.code, ownerId)?.takeIf { it.isCurrent(kind) } ?: return null
         when (kind) {
             CharacterKind.CharactersOfVn -> decode(kind, row, ::decodeCharacters)
+            CharacterKind.Character -> decode(kind, row, ::decodeCharacter)
         }
         return Instant.ofEpochSecond(row.fetchedAt)
     }
@@ -68,6 +78,11 @@ internal class CharacterDatabaseDataSource(
         id: VnId,
         characters: List<VnCharacter>,
     ) = write(CharacterKind.CharactersOfVn, id.number, charactersSerializer, characters.map { it.toRecord() })
+
+    suspend fun writeCharacter(
+        id: CharacterId,
+        character: VnCharacter,
+    ) = write(CharacterKind.Character, id.number, characterSerializer, character.toRecord())
 
     /** Sets the last access of the row to `clock.millis()`; nothing happens without a row. */
     suspend fun touch(
@@ -81,6 +96,8 @@ internal class CharacterDatabaseDataSource(
     ) = dao.delete(kind.code, ownerId)
 
     suspend fun clearAll() = dao.deleteAll()
+
+    private fun decodeCharacter(json: String): VnCharacter = Json.decodeFromString(characterSerializer, json).toModel()
 
     private fun decodeCharacters(json: String): List<VnCharacter> =
         Json.decodeFromString(charactersSerializer, json).map { it.toModel() }
@@ -124,7 +141,7 @@ internal class CharacterDatabaseDataSource(
             null
         }
 
-    // `SerializationException` and the check of `VnId` are `IllegalArgumentException`s; a gunzip error is an
+    // `SerializationException` and the check of an id are `IllegalArgumentException`s; a gunzip error is an
     // `IOException`. The cause and the body stay out of the exception (`SEC-6`).
     @Suppress("SwallowedException")
     private fun <T> decode(

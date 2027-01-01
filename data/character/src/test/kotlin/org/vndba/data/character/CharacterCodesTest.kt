@@ -8,6 +8,7 @@ import org.vndba.data.character.model.CharacterRole
 import org.vndba.data.character.model.CharacterSex
 import org.vndba.data.character.remote.CharacterDto
 import org.vndba.data.character.remote.toModel
+import org.vndba.support.vndbmodel.CharacterId
 
 class CharacterCodesTest {
     private fun <C, T> check(
@@ -68,7 +69,7 @@ class CharacterCodesTest {
             ),
         )
 
-        val sex = CharacterDto(id = "c1", name = "N", sex = listOf(null, "b")).toModel().sex
+        val sex = CharacterDto(id = CharacterId(1), name = "N", sex = listOf(null, "b")).toModel().sex
         assertEquals(listOf(null, CharacterSex.Known.Both), sex)
     }
 }

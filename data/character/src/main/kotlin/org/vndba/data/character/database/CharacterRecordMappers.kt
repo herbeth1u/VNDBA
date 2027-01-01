@@ -11,13 +11,15 @@ import org.vndba.data.character.model.CharacterSex
 import org.vndba.data.character.model.CharacterTrait
 import org.vndba.data.character.model.CharacterVn
 import org.vndba.data.character.model.VnCharacter
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.Spoiler
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.VnImage
 
-// Model <-> record, for the classes of `CharacterRecords.kt`. Same members, same order. `VnId` goes through its number
-// (`VnId(number)` checks it, and an invalid number makes the row corrupt).
+// Model <-> record, for the classes of `CharacterRecords.kt`. Same members, same order. An identifier goes through
+// its number (`VnId(number)` checks it, and an invalid number makes the row corrupt).
 
 internal fun ImageSize.toRecord() = ImageSizeRecord(width, height)
 
@@ -35,7 +37,7 @@ internal fun BirthdayRecord.toModel() = Birthday(month, day)
 
 internal fun VnCharacter.toRecord() =
     VnCharacterRecord(
-        id = id,
+        id = id.number,
         name = name,
         original = original,
         aliases = aliases,
@@ -58,7 +60,7 @@ internal fun VnCharacter.toRecord() =
 
 internal fun VnCharacterRecord.toModel() =
     VnCharacter(
-        id = id,
+        id = CharacterId(id),
         name = name,
         original = original,
         aliases = aliases,
@@ -79,16 +81,16 @@ internal fun VnCharacterRecord.toModel() =
         vns = vns.map { it.toModel() },
     )
 
-internal fun CharacterTrait.toRecord() = CharacterTraitRecord(id, name, groupId, groupName, spoiler?.code, lie)
+internal fun CharacterTrait.toRecord() = CharacterTraitRecord(id, name, groupId, groupName, spoiler?.code, lie, sexual)
 
 internal fun CharacterTraitRecord.toModel() =
-    CharacterTrait(id, name, groupId, groupName, spoiler?.let(Spoiler::of), lie)
+    CharacterTrait(id, name, groupId, groupName, spoiler?.let(Spoiler::of), lie, sexual)
 
 internal fun CharacterVn.toRecord() = CharacterVnRecord(id.number, role?.code, spoiler?.code, release?.toRecord())
 
 internal fun CharacterVnRecord.toModel() =
     CharacterVn(VnId(id), role?.let(CharacterRole::of), spoiler?.let(Spoiler::of), release?.toModel())
 
-internal fun CharacterReleaseRef.toRecord() = CharacterReleaseRefRecord(id)
+internal fun CharacterReleaseRef.toRecord() = CharacterReleaseRefRecord(id.number)
 
-internal fun CharacterReleaseRefRecord.toModel() = CharacterReleaseRef(id)
+internal fun CharacterReleaseRefRecord.toModel() = CharacterReleaseRef(ReleaseId(id))
