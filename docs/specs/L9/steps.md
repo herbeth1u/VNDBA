@@ -64,6 +64,7 @@ In this file, `DETAILS` is `data/vndetails/src/main/kotlin/org/vndba/data/vndeta
 | `docs/architecture/state-and-viewmodels.md`, ADR 0006, `AGENTS.md`, the skill `new-screen` | `ARCH-STATE-12` also allows `@Immutable` on a sealed interface when each of its nested classes is immutable and is reported `stable` without the annotation (owner, 2027-01-01). It still never hides an unstable class |
 | `docs/architecture/data-layer.md` | the same lifetimes; `ARCH-DATA-3` names the four modules with `kspTest`; the table of the caches gets a row for `:data:character` and for `:data:release`, and the three rows say "100 rows for each kind"; `vn_details_access` is no longer named; the open point on the lifetime is deleted |
 | `docs/architecture/modules.md` | the map gets the six new modules; `Spoiler` and `ExtLink` in the line of `:support:vndbmodel`; `PaneSheet` and `LevelSlider` in the one of `:core:ui`; the gallery and the parts of a page in the one of `:domain:designsystem`; the shared card and the texts of a page in the one of `:domain:vnformatting` |
+| ADR 0011, `docs/product/ui-reference/README.md`, and the sentences of the documents above that [the erratum E1](errata.md#errata) names | the sentences that leave a question to lot L9 get its answer, and the lists name the tab Covers, the two pages and the two preferences |
 
 ## Pull requests
 | PR | Steps | Content | Reviewable alone because |
