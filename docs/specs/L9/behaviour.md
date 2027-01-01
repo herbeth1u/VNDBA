@@ -379,6 +379,11 @@ The two ages are remote keys because they are a load on VNDB (SPEC-16). The numb
 
 `NotFound` shows the state of lot L8 on the seven tabs, and no part is asked.
 
+### The empty states
+![The empty states of the tabs](images/tabs-empty.png)
+
+The titles above each state are labels of the image, and not of the app. `EmptyState` takes the place of the content, centred, without a button. On Covers, the state is also the one of a visual novel whose releases have no image. The last one is the tab Tags when the options of the page hide everything: its line opens them. The state of Releases when the filters hide everything is in [Releases](#releases).
+
 ### The shimmers
 ![Loading: Tags, then the page of a character](images/tab-loading.png)
 
