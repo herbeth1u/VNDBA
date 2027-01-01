@@ -54,6 +54,7 @@ The data and the domain:
 | `PageOptionsTest.theLineOfWhatIsHidden` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/PageOptionsTest.kt` | Each row of the table of [the levels](behaviour.md#the-levels-of-the-page), with 0, 1 and 2 of each, for the tags and for the traits; null without a spoiler and a sexual element | `UI-14` |
 | `PageOptionsTest.theLevelsOfAPage` | the same | The options from the preferences, with a finished entry and without; `with` copies the two image levels and nothing else; `isShown` for 0, 1, 2, null and 3 | `PREF-5` |
 | `ReleaseDatesTest.theDateTexts` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/ReleaseDatesTest.kt` | "28 April 2004", "April 2004", "2004", "TBA", null; "13 May", "May", and null for the months 0 and 13 | `UI-14` |
+| `ScrollPositionTest.thePositionInAGrid` and `thePositionInAStaggeredGrid` | `core/ui/src/test/kotlin/org/vndba/core/ui/scroller/ScrollPositionTest.kt` | The position for 1, 2 and 4 columns, with a header of the whole width; it never goes backwards while the grid goes forward by rows; both ends; an empty grid | `UI-5` |
 | `ColorSchemesTest.theAccuracyColoursAreReadable` | `domain/designsystem/src/test/kotlin/org/vndba/domain/designsystem/theme/ColorSchemesTest.kt` | A contrast of at least 4.5 of the five tokens on `surface`, in both themes | `UI-12` |
 
 The page of a visual novel, in `feature/vndetails/src/test/kotlin/org/vndba/feature/vndetails/`:
@@ -139,6 +140,8 @@ The journey `vndetails_tabs` opens `https://vndb.org/v4` with an intent, without
 | A link to the tab that is already shown | nothing is stacked | `AppNavigatorTest.theDetailsAreStackedAndBackReturnsToThePreviousOne` |
 | A rotation with the sheet open | the sheet stays open | none: accepted, checked on the prototype ([references](references.md#prototypes-and-measurements)) |
 | A logout with a page open | the page stays, the cards lose their vote and their labels | `VnDetailsViewModelTest.aClearedCacheKeepsThePage` |
+| A detail pane of 248 dp | one column of compact cards, and one of covers | the images `characters-compact` and the previews of step 5 |
+| The font scale 2 on a tablet | fewer columns, never a compact card beside another one | the previews of step 5 |
 | The font scale 2 on 320 x 640 dp | no cut control, the sheet scrolls, the label of a fact is above its value | the images with `font-scale-2` |
 
 ## Acceptance criteria
@@ -150,7 +153,7 @@ Criteria 1, 2 and 7 are commands. The others are replayed on `emulator-5554`, wi
 5. The journeys `vndetails_tabs`, `vndetails_browse` and `deep_links` pass on API 37.2, and `vndetails_tabs` on API 26 too. The pull request gives the results.
 6. The previews of [steps](steps.md#steps) render without a cut control, and match the images of this folder: same order, same texts, same colours.
 7. `git grep -n "vndetails_not_available" -- "*.kt" "*.xml"` finds nothing.
-8. At 840 x 900 dp on API 37.2: the sheet and its scrim stay in the detail pane, a character opens over the page in the same pane, and one Back returns to the page on the same tab.
+8. At 1280 x 800 dp on API 37.2, Relations, Characters, Releases and Staff have two columns and Covers has five, as on the images with `-large`, and the thumb of the fast scroller reaches the last cover and comes back to the first one. At 840 x 900 dp: the sheet and its scrim stay in the detail pane, a character opens over the page in the same pane, and one Back returns to the page on the same tab.
 9. With the airplane mode on, the tabs of a page already opened show their content, and a character of this page opens.
 10. M1 is in the pull request, with the unit and "emulator, indicative".
 

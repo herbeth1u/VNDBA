@@ -80,6 +80,7 @@ The four new modules are in `settings.gradle.kts`. No library is added. Any othe
 | Q16 | Does a person have a page? | Yes, in lot L18, with the producers. In this lot, "Voiced by" is a plain text | owner, 2027-01-01 |
 | Q17 | How long are the releases kept? | 72 hours, with their own remote key | owner, 2027-01-01 |
 | Q18 | Which addresses open in the app? | All those of the tabs, of a character and of a release | owner, 2027-01-01 |
+| Q23 | How wide are the tabs on a large screen? | The grids take the whole detail pane, with as many columns as it can hold. The texts keep their 640 dp. In a narrow pane, the portrait of a character is 56 dp wide | owner, 2027-01-01 |
 | Q19 | Is there a tab Covers? | Yes, between Releases and Staff, from the images of the releases, in their own shape, in cards | owner, 2027-01-01 |
 | Q20 | Which tests on a device? | Instrumented Compose tests and journeys. No Robolectric | owner, 2027-01-01 |
 | Q22 | Can two requests of a page run together? | Yes, for different parts. A pull is then never ignored because another part is loading. `API-CLI-5` is amended | owner, 2027-01-01 |
