@@ -25,6 +25,8 @@ import org.koin.test.get
 import org.koin.test.mock.MockProviderRule
 import org.koin.test.mock.declareMock
 import org.vndba.core.network.NetworkException
+import org.vndba.data.character.CharacterRepository
+import org.vndba.data.release.ReleaseRepository
 import org.vndba.data.session.SessionRepository
 import org.vndba.data.session.model.Account
 import org.vndba.data.session.model.Permissions
@@ -32,7 +34,7 @@ import org.vndba.data.vndetails.VnDetailsRepository
 import org.vndba.data.vnlist.VnListRepository
 import java.io.IOException
 
-/** `L4-I12`, `L4-I13` and `L5-I23`. The three Repositories are mocks (TEST-12), so nothing that `:app` provides is resolved. */
+/** `L4-I12`, `L4-I13` and `L5-I23`. The Repositories are mocks (TEST-12), so nothing that `:app` provides is resolved. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogInUseCaseTest : KoinTest {
     @get:Rule
@@ -46,6 +48,8 @@ class LogInUseCaseTest : KoinTest {
     private lateinit var sessionRepository: SessionRepository
     private lateinit var vnListRepository: VnListRepository
     private lateinit var vnDetailsRepository: VnDetailsRepository
+    private lateinit var characterRepository: CharacterRepository
+    private lateinit var releaseRepository: ReleaseRepository
 
     @Before
     fun setUp() {
@@ -58,6 +62,8 @@ class LogInUseCaseTest : KoinTest {
             }
         vnListRepository = declareMock { coEvery { clearList() } just runs }
         vnDetailsRepository = declareMock { coEvery { clearDetailsCache() } just runs }
+        characterRepository = declareMock { coEvery { clearCharacterCache() } just runs }
+        releaseRepository = declareMock { coEvery { clearReleaseCache() } just runs }
     }
 
     @Test
@@ -77,7 +83,7 @@ class LogInUseCaseTest : KoinTest {
         }
 
     @Test
-    fun anotherAccountOrNoOwnerClearsBothCachesBeforeSaving() =
+    fun anotherAccountOrNoOwnerClearsEveryCacheBeforeSaving() =
         runTest(UnconfinedTestDispatcher()) {
             for (owner in listOf("u9", null)) {
                 forgetTheCalls()
@@ -91,6 +97,8 @@ class LogInUseCaseTest : KoinTest {
                     sessionRepository.withoutOperations(any<suspend () -> Unit>())
                     vnListRepository.clearList()
                     vnDetailsRepository.clearDetailsCache()
+                    characterRepository.clearCharacterCache()
+                    releaseRepository.clearReleaseCache()
                     sessionRepository.saveSession("abc", account)
                 }
                 confirmNothingElseWasCalled()
@@ -111,6 +119,8 @@ class LogInUseCaseTest : KoinTest {
                 // The guard did not call its block: neither the clears nor the save are outside it.
                 coVerify(exactly = 0) { vnListRepository.clearList() }
                 coVerify(exactly = 0) { vnDetailsRepository.clearDetailsCache() }
+                coVerify(exactly = 0) { characterRepository.clearCharacterCache() }
+                coVerify(exactly = 0) { releaseRepository.clearReleaseCache() }
                 coVerify(exactly = 0) { sessionRepository.saveSession(any(), any()) }
 
                 coEvery { sessionRepository.withoutOperations(any<suspend () -> Unit>()) } coAnswers { firstArg<suspend () -> Unit>()() }
@@ -119,6 +129,8 @@ class LogInUseCaseTest : KoinTest {
 
                 coVerify(exactly = 1) { vnListRepository.clearList() }
                 coVerify(exactly = 1) { vnDetailsRepository.clearDetailsCache() }
+                coVerify(exactly = 1) { characterRepository.clearCharacterCache() }
+                coVerify(exactly = 1) { releaseRepository.clearReleaseCache() }
                 coVerify(exactly = 1) { sessionRepository.saveSession("abc", account) }
             }
 
@@ -162,6 +174,8 @@ class LogInUseCaseTest : KoinTest {
             val caller = launch { logIn("abc") }
             coVerify(exactly = 1) { vnListRepository.clearList() }
             coVerify(exactly = 0) { vnDetailsRepository.clearDetailsCache() }
+            coVerify(exactly = 0) { characterRepository.clearCharacterCache() }
+            coVerify(exactly = 0) { releaseRepository.clearReleaseCache() }
             caller.cancel()
             latch.complete(Unit)
             caller.join()
@@ -170,6 +184,8 @@ class LogInUseCaseTest : KoinTest {
             coVerifyOrder {
                 vnListRepository.clearList()
                 vnDetailsRepository.clearDetailsCache()
+                characterRepository.clearCharacterCache()
+                releaseRepository.clearReleaseCache()
                 sessionRepository.saveSession("abc", account)
             }
         }
@@ -195,7 +211,7 @@ class LogInUseCaseTest : KoinTest {
             confirmNothingElseWasCalled()
         }
 
-    private fun forgetTheCalls() = clearMocks(sessionRepository, vnListRepository, vnDetailsRepository, answers = false)
+    private fun forgetTheCalls() = clearMocks(sessionRepository, vnListRepository, vnDetailsRepository, characterRepository, releaseRepository, answers = false)
 
-    private fun confirmNothingElseWasCalled() = confirmVerified(sessionRepository, vnListRepository, vnDetailsRepository)
+    private fun confirmNothingElseWasCalled() = confirmVerified(sessionRepository, vnListRepository, vnDetailsRepository, characterRepository, releaseRepository)
 }

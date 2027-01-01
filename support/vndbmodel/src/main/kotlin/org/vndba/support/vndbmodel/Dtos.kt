@@ -2,6 +2,7 @@ package org.vndba.support.vndbmodel
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The one nested image shape of every field set: each set fills the members it selects and leaves the others null
@@ -26,4 +27,13 @@ data class TitleDto(
     val latin: String? = null,
     val official: Boolean = false,
     val main: Boolean = false,
+)
+
+/** `id` is a number for some sites and a string for others: a primitive, read as text by the mapping. */
+@Serializable
+data class ExtLinkDto(
+    val url: String,
+    val label: String? = null,
+    val name: String? = null,
+    val id: JsonPrimitive? = null,
 )

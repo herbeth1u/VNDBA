@@ -26,19 +26,19 @@ class VnDetailsBlobCodecTest {
 
     @Test
     fun theLayoutHashHasSixteenLowerCaseHexadecimalCharactersAndIsStable() {
-        for (section in DetailsSection.entries) {
-            val hash = VnDetailsBlobCodec.layoutHash(section)
+        for (kind in DetailsKind.entries) {
+            val hash = VnDetailsBlobCodec.layoutHash(kind)
 
             assertEquals(LAYOUT_HASH_LENGTH, hash.length)
             assertTrue("not lower case hexadecimal: $hash", hash.all { it in '0'..'9' || it in 'a'..'f' })
-            assertEquals(hash, VnDetailsBlobCodec.layoutHash(section))
+            assertEquals(hash, VnDetailsBlobCodec.layoutHash(kind))
         }
     }
 
     @Test
-    fun theThreeSectionsHaveThreeHashes() {
-        val hashes = DetailsSection.entries.map { VnDetailsBlobCodec.layoutHash(it) }
+    fun everyKindHasItsOwnHash() {
+        val hashes = DetailsKind.entries.map { VnDetailsBlobCodec.layoutHash(it) }
 
-        assertEquals(3, hashes.toSet().size)
+        assertEquals(DetailsKind.entries.size, hashes.toSet().size)
     }
 }

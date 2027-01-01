@@ -9,8 +9,8 @@ import org.vndba.data.vndetails.database.VnDetailsDatabaseDataSource
 
 /**
  * QUAL-2: negative controls of the includes. A module that does not include what its classes need must fail.
- * `Module.verify()` ignores a class whose constructor is internal (errata E9), and every class of this module that needs
- * an include has an internal constructor, so both controls resolve with `get()` (ARCH-MOD-12).
+ * `Module.verify()` ignores a class whose constructor is internal (errata E9 of lot L2), and every class of this module
+ * that needs an include has an internal constructor, so both controls resolve with `get()` (ARCH-MOD-12).
  */
 class VnDetailsKoinControlTest {
     @Test

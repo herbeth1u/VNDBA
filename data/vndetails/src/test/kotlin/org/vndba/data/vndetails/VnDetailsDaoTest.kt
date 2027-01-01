@@ -3,17 +3,17 @@ package org.vndba.data.vndetails
 import androidx.room3.Room
 import androidx.room3.useReaderConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
-/** The DAO of the details cache, on a small database of the module with the bundled driver (ARCH-DATA-5). */
+/** The DAO of the cache, on a small database of the module with the bundled driver (ARCH-DATA-5). */
 class VnDetailsDaoTest {
     private lateinit var database: DetailsTestDatabase
     private lateinit var dao: VnDetailsDao
@@ -34,91 +34,103 @@ class VnDetailsDaoTest {
     }
 
     private fun blob(
-        vnId: Int,
-        section: Int = 0,
+        ownerId: Int,
+        accessedAt: Long = 1L,
+        kind: Int = 0,
         body: ByteArray = byteArrayOf(1, 2, 3),
-    ) = VnDetailsBlobEntity(vnId, section, format = 1, layoutHash = "0123456789abcdef", fetchedAt = 1_000L, body = body)
+    ) = VnDetailsBlobEntity(
+        kind = kind,
+        ownerId = ownerId,
+        format = 1,
+        layoutHash = "0123456789abcdef",
+        fetchedAt = 1_000L,
+        lastAccessedAt = accessedAt,
+        body = body,
+    )
 
-    private suspend fun sqlOf(table: String): String =
+    /** The owners of the rows of [kind], in order. */
+    private suspend fun owners(kind: Int = 0): List<Int> = (1..9).filter { dao.blob(kind, it) != null }
+
+    private suspend fun sqlOfTheTable(): String =
         database.useReaderConnection { connection ->
-            connection.usePrepared("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '$table'") { statement ->
-                check(statement.step()) { "No table $table" }
+            connection.usePrepared("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'vn_details_blob'") { statement ->
+                check(statement.step()) { "No table vn_details_blob" }
                 statement.getText(0)
             }
         }
 
     @Test
-    fun detailsTablesKeepTheirRowid() =
+    fun everyQuery() =
         runTest {
-            assertFalse(sqlOf("vn_details_blob").contains("WITHOUT ROWID", ignoreCase = true))
-            assertFalse(sqlOf("vn_details_access").contains("WITHOUT ROWID", ignoreCase = true))
+            assertNull(dao.blob(0, 1))
+            assertNull(dao.observeBlob(0, 1).first())
+
+            // `upsert` replaces the row of its key, and the kind is a part of the key.
+            dao.upsert(blob(1))
+            dao.upsert(blob(1, accessedAt = 5L, body = byteArrayOf(4)))
+            dao.upsert(blob(1, kind = 1))
+            val stored = dao.blob(0, 1)!!
+            assertEquals(listOf(0, 1, 1), listOf(stored.kind, stored.ownerId, stored.format))
+            assertEquals("0123456789abcdef", stored.layoutHash)
+            assertEquals(listOf(1_000L, 5L), listOf(stored.fetchedAt, stored.lastAccessedAt))
+            assertArrayEquals(byteArrayOf(4), stored.body)
+            assertArrayEquals(byteArrayOf(4), dao.observeBlob(0, 1).first()!!.body)
+            assertArrayEquals(byteArrayOf(1, 2, 3), dao.blob(1, 1)!!.body)
+
+            // `touch` moves the access time of its row only, and creates none.
+            dao.touch(0, 1, now = 9L)
+            dao.touch(0, 2, now = 9L)
+            assertEquals(9L, dao.blob(0, 1)!!.lastAccessedAt)
+            assertEquals(1L, dao.blob(1, 1)!!.lastAccessedAt)
+            assertEquals(listOf(1), owners())
+
+            dao.delete(0, 1)
+            assertEquals(emptyList<Int>(), owners())
+            assertEquals(listOf(1), owners(kind = 1))
+
+            dao.upsert(blob(2))
+            dao.deleteAll()
+            assertEquals(emptyList<Int>(), owners() + owners(kind = 1))
         }
 
     @Test
-    fun theCeilingEvictsTheLeastRecentlyAccessed() =
+    fun trimKeepsTheMostRecentlyAccessedRowsOfItsKind() =
         runTest {
-            for (id in 1..101) {
-                dao.store(blob(id, section = 0), now = id.toLong(), ceiling = 100)
-                dao.store(blob(id, section = 1), now = id.toLong(), ceiling = 100)
-            }
+            dao.upsert(blob(1, accessedAt = 7L))
+            dao.upsert(blob(2, accessedAt = 5L))
+            dao.upsert(blob(3, accessedAt = 5L))
+            dao.upsert(blob(4, accessedAt = 1L))
+            for (id in 1..4) dao.upsert(blob(id, accessedAt = 1L, kind = 1))
 
-            assertEquals(100, dao.accessCount())
-            assertEquals(0, dao.blobCount(1))
-            assertNull(dao.blob(1, 0))
-            assertNull(dao.blob(1, 1))
-            assertEquals(2, dao.blobCount(101))
-            assertEquals(2, dao.blobCount(2))
+            dao.trim(kind = 0, ceiling = 4)
+            assertEquals(listOf(1, 2, 3, 4), owners())
+
+            // On a tie, the highest `owner_id` stays.
+            dao.trim(kind = 0, ceiling = 2)
+            assertEquals(listOf(1, 3), owners())
+            assertEquals("the other kind keeps its rows", listOf(1, 2, 3, 4), owners(kind = 1))
         }
 
     @Test
-    fun theVnJustWrittenIsNeverEvicted() =
+    fun storeWritesThenTrimsItsKind() =
         runTest {
-            dao.store(blob(2), now = 5L, ceiling = 2)
-            dao.store(blob(3), now = 5L, ceiling = 2)
+            dao.store(blob(1, accessedAt = 1L), ceiling = 2)
+            dao.store(blob(2, accessedAt = 2L), ceiling = 2)
+            dao.store(blob(3, accessedAt = 1L, kind = 1), ceiling = 2)
+            assertEquals(listOf(1, 2), owners())
 
-            dao.store(blob(1), now = 5L, ceiling = 2)
+            // Row 1 was read again, so row 2 is the oldest.
+            dao.touch(0, 1, now = 3L)
+            dao.store(blob(4, accessedAt = 4L), ceiling = 2)
 
-            assertNotNull(dao.blob(1, 0))
-            assertNull(dao.blob(2, 0))
-            assertNotNull(dao.blob(3, 0))
-            assertEquals(2, dao.accessCount())
+            assertEquals(listOf(1, 4), owners())
+            assertEquals(listOf(3), owners(kind = 1))
         }
 
     @Test
-    fun discardKeepsTheAccessRowWhileABlobRemains() =
+    fun theTableKeepsItsRowid() =
         runTest {
-            dao.store(blob(1, section = 0), now = 1L, ceiling = 100)
-            dao.store(blob(1, section = 1), now = 2L, ceiling = 100)
-
-            dao.discard(1, 0)
-            assertEquals(1, dao.accessCount())
-            assertNull(dao.blob(1, 0))
-            assertNotNull(dao.blob(1, 1))
-
-            dao.discard(1, 1)
-            assertEquals(0, dao.accessCount())
-        }
-
-    @Test
-    fun touchOnAMissingVnCreatesNoRow() =
-        runTest {
-            dao.touch(42, now = 9L)
-
-            assertEquals(0, dao.accessCount())
-        }
-
-    @Test
-    fun touchMovesTheAccessTimeOfAKnownVn() =
-        runTest {
-            dao.store(blob(1), now = 1L, ceiling = 100)
-            dao.store(blob(2), now = 2L, ceiling = 100)
-
-            dao.touch(1, now = 3L)
-            dao.store(blob(3), now = 4L, ceiling = 2)
-
-            // VN 2 is now the least recently accessed.
-            assertNull(dao.blob(2, 0))
-            assertNotNull(dao.blob(1, 0))
+            assertFalse(sqlOfTheTable().contains("WITHOUT ROWID", ignoreCase = true))
         }
 
     @Test
@@ -126,32 +138,8 @@ class VnDetailsDaoTest {
         runTest {
             val body = ByteArray(5_000_000) { (it % 251).toByte() }
 
-            dao.store(blob(1, body = body), now = 1L, ceiling = 100)
+            dao.store(blob(1, body = body), ceiling = 100)
 
-            assertArrayEquals(body, dao.blob(1, 0)!!.body)
-        }
-
-    @Test
-    fun aBlobIsUpsertedByItsKey() =
-        runTest {
-            dao.store(blob(1, body = byteArrayOf(1)), now = 1L, ceiling = 100)
-            dao.store(blob(1, body = byteArrayOf(2)), now = 2L, ceiling = 100)
-
-            assertArrayEquals(byteArrayOf(2), dao.blob(1, 0)!!.body)
-            assertEquals(1, dao.blobCount(1))
-            assertEquals(1, dao.accessCount())
-        }
-
-    @Test
-    fun clearAllEmptiesBothTables() =
-        runTest {
-            dao.store(blob(1), now = 1L, ceiling = 100)
-            dao.store(blob(2, section = 2), now = 2L, ceiling = 100)
-
-            dao.clearAll()
-
-            assertEquals(0, dao.accessCount())
-            assertEquals(0, dao.blobCount(1))
-            assertEquals(0, dao.blobCount(2))
+            assertArrayEquals(body, dao.blob(0, 1)!!.body)
         }
 }

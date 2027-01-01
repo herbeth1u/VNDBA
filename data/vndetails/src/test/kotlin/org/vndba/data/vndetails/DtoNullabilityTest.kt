@@ -5,20 +5,16 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
 import org.vndba.core.testing.fixture
-import org.vndba.data.vndetails.remote.CharacterDto
-import org.vndba.data.vndetails.remote.ReleaseDto
 import org.vndba.data.vndetails.remote.VnLinksDto
 import org.vndba.data.vndetails.remote.VnRelationsDto
 import org.vndba.data.vndetails.remote.VnScreenshotsDto
 import org.vndba.data.vndetails.remote.VnStaffDto
 import org.vndba.data.vndetails.remote.VnSummaryDto
 import org.vndba.data.vndetails.remote.VnTagsDto
-import org.vndba.support.vndbclient.VndbPage
 
 /**
  * Every DTO of `:data:vndetails` decodes a fixture in which each declared-nullable value is `null` and each nullable
@@ -35,10 +31,6 @@ class DtoNullabilityTest {
             .jsonArray
             .first()
             .jsonObject
-
-    private fun characters(): List<CharacterDto> = NetworkJson.decodeFromString<VndbPage<CharacterDto>>(fixture("edge-characters-nulls.json")).results
-
-    private fun release(): ReleaseDto = NetworkJson.decodeFromString<VndbPage<ReleaseDto>>(fixture("edge-releases-nulls.json")).results.single()
 
     @Test
     fun theSummaryDecodesWithEveryNullableValueNull() {
@@ -148,86 +140,5 @@ class DtoNullabilityTest {
         val edition = dto.editions.single()
         assertNull(edition.lang)
         assertNull(edition.official)
-    }
-
-    @Test
-    fun aCharacterDecodesWithEveryNullableValueNull() {
-        val character = characters().first()
-
-        assertNull(character.original)
-        assertNull(character.description)
-        assertNull(character.image)
-        assertNull(character.age)
-        assertNull(character.birthday)
-        assertNull(character.bloodType)
-        assertNull(character.height)
-        assertNull(character.weight)
-        assertNull(character.bust)
-        assertNull(character.waist)
-        assertNull(character.hips)
-        assertNull(character.cup)
-        val trait = character.traits.single()
-        assertNull(trait.groupId)
-        assertNull(trait.groupName)
-        assertNull(trait.spoiler)
-        assertNull(trait.lie)
-        val vn = character.vns.single()
-        assertNull(vn.role)
-        assertNull(vn.spoiler)
-        assertNull(vn.release)
-    }
-
-    @Test
-    fun sexAndGenderKeepTheNullElementsAtTheirPosition() {
-        val character = characters().first()
-
-        assertEquals(listOf(null, "b"), character.sex)
-        assertEquals(listOf("m", null), character.gender)
-        assertEquals(listOf(null, null), characters().last().sex)
-        assertEquals(listOf(null, null), characters().last().gender)
-    }
-
-    @Test
-    fun aNullSexAndGenderDecodeAsAnEmptyList() {
-        val character = characters()[1]
-
-        assertEquals(emptyList<String?>(), character.sex)
-        assertEquals(emptyList<String?>(), character.gender)
-    }
-
-    @Test
-    fun aReleaseDecodesWithEveryNullableValueNull() {
-        val release = release()
-
-        assertNull(release.alttitle)
-        assertNull(release.released)
-        assertNull(release.minage)
-        assertNull(release.patch)
-        assertNull(release.freeware)
-        assertNull(release.uncensored)
-        assertNull(release.official)
-        assertNull(release.hasEro)
-        assertNull(release.voiced)
-        assertNull(release.resolution)
-        assertNull(release.engine)
-        assertNull(release.gtin)
-        assertNull(release.catalog)
-        assertNull(release.notes)
-        val language = release.languages.single()
-        assertNull(language.title)
-        assertNull(language.latin)
-        assertNull(language.mtl)
-        assertNull(language.main)
-        assertNull(release.media.single().qty)
-        assertNull(release.vns.single().rtype)
-        val producer = release.producers.single()
-        assertNull(producer.name)
-        assertNull(producer.original)
-        assertNull(producer.developer)
-        assertNull(producer.publisher)
-        val link = release.extlinks.single()
-        assertNull(link.label)
-        assertNull(link.name)
-        assertNull(link.id)
     }
 }

@@ -1,5 +1,8 @@
 package org.vndba.support.vndbmodel
 
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+
 private const val DIMENSIONS_COUNT = 2
 
 /** One page of a list: the items and whether the API has more (`more`). */
@@ -32,6 +35,14 @@ data class VnTitle(
     val main: Boolean,
 )
 
+/** [id] is the text of the identifier that the API gives as a number or as a string, or null. */
+data class ExtLink(
+    val url: String,
+    val label: String?,
+    val name: String?,
+    val id: String?,
+)
+
 /** `ImageDto.dims` and `thumbnail_dims`: null unless the list has exactly two elements. */
 fun sizeOf(dims: List<Int>?): ImageSize? =
     if (dims != null &&
@@ -62,3 +73,8 @@ fun TitleDto.toModel(): VnTitle =
         official = official,
         main = main,
     )
+
+fun ExtLinkDto.toModel(): ExtLink = ExtLink(url = url, label = label, name = name, id = extLinkIdOf(id))
+
+/** `extlinks.id` is a number for some sites and a string for others: 5 gives "5", "b1" gives "b1". */
+private fun extLinkIdOf(id: JsonPrimitive?): String? = if (id == null || id is JsonNull) null else id.content

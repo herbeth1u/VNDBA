@@ -5,7 +5,7 @@ import androidx.room3.RoomDatabase
 
 /** A small database that exists only in the tests of this module; the real `@Database` lives in `:app`. */
 @Database(
-    entities = [VnDetailsBlobEntity::class, VnDetailsAccessEntity::class],
+    entities = [VnDetailsBlobEntity::class],
     version = 1,
     exportSchema = false,
 )

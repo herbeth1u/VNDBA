@@ -56,20 +56,3 @@ internal val VN_DETAILS: FieldSet =
         VN_RELATIONS.value,
         VN_LINKS.value,
     )
-
-internal val CHARACTER_DETAILS: FieldSet =
-    fieldSetOf(
-        "id,name,original,aliases,description,image.url,image.dims,image.sexual,image.violence",
-        "sex,gender,age,birthday,blood_type,height,weight,bust,waist,hips,cup",
-        "traits.id,traits.name,traits.group_id,traits.group_name,traits.spoiler,traits.lie",
-        "vns.id,vns.role,vns.spoiler,vns.release.id",
-    )
-
-internal val RELEASE_DETAILS: FieldSet =
-    fieldSetOf(
-        "id,title,alttitle,languages.lang,languages.title,languages.latin,languages.mtl,languages.main",
-        "platforms,media.medium,media.qty,released,minage,patch,freeware,uncensored,official,has_ero,voiced",
-        "resolution,engine,gtin,catalog,notes,vns.id,vns.rtype",
-        "producers.id,producers.name,producers.original,producers.developer,producers.publisher",
-        "extlinks.url,extlinks.label,extlinks.name,extlinks.id",
-    )

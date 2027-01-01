@@ -32,7 +32,7 @@ class DetailsHarness(
     val clock = MutableClock(CACHE_EPOCH)
     val reporter: RecordingErrorReporter = server.reporter
     val requests: List<HttpRequestData> get() = server.requests
-    val database: DetailsTestDatabase =
+    private val database: DetailsTestDatabase =
         Room
             .inMemoryDatabaseBuilder<DetailsTestDatabase>()
             .setDriver(BundledSQLiteDriver())
@@ -57,16 +57,14 @@ class DetailsHarness(
         database.close()
     }
 
-    /** The first column of the first row of [sql], for the checks that the DAO has no function for. */
-    suspend fun scalar(sql: String): Long =
-        database.useReaderConnection { connection ->
-            connection.usePrepared(sql) {
+    /** The number of rows, of every kind or of [kind]. */
+    suspend fun rowCount(kind: Int? = null): Long {
+        val filter = if (kind == null) "" else " WHERE kind = $kind"
+        return database.useReaderConnection { connection ->
+            connection.usePrepared("SELECT COUNT(*) FROM vn_details_blob$filter") {
                 it.step()
                 it.getLong(0)
             }
         }
-
-    suspend fun blobCount(): Long = scalar("SELECT COUNT(*) FROM vn_details_blob")
-
-    suspend fun accessCount(): Long = scalar("SELECT COUNT(*) FROM vn_details_access")
+    }
 }

@@ -28,9 +28,12 @@ import org.vndba.core.media.DownloadImageUseCase
 import org.vndba.core.media.ShareImageUseCase
 import org.vndba.core.testing.FakeAppInfo
 import org.vndba.core.testing.MainDispatcherRule
+import org.vndba.data.character.CharacterBlobEntity
+import org.vndba.data.character.CharacterDao
 import org.vndba.data.preferences.PreferencesRepository
+import org.vndba.data.release.ReleaseBlobEntity
+import org.vndba.data.release.ReleaseDao
 import org.vndba.data.session.SessionRepository
-import org.vndba.data.vndetails.VnDetailsAccessEntity
 import org.vndba.data.vndetails.VnDetailsBlobEntity
 import org.vndba.data.vndetails.VnDetailsDao
 import org.vndba.data.vnlist.LabelEntity
@@ -129,47 +132,100 @@ class AppModuleTest {
     private val fakeDetailsDao =
         object : VnDetailsDao {
             override suspend fun blob(
-                vnId: Int,
-                section: Int,
+                kind: Int,
+                ownerId: Int,
             ): VnDetailsBlobEntity? = unsupported()
 
             override fun observeBlob(
-                vnId: Int,
-                section: Int,
+                kind: Int,
+                ownerId: Int,
             ): Flow<VnDetailsBlobEntity?> = emptyFlow()
 
-            override suspend fun upsertBlob(blob: VnDetailsBlobEntity) = unsupported()
-
-            override suspend fun upsertAccess(access: VnDetailsAccessEntity) = unsupported()
+            override suspend fun upsert(blob: VnDetailsBlobEntity) = unsupported()
 
             override suspend fun touch(
-                vnId: Int,
+                kind: Int,
+                ownerId: Int,
                 now: Long,
             ) = unsupported()
 
-            override suspend fun deleteBlob(
-                vnId: Int,
-                section: Int,
+            override suspend fun delete(
+                kind: Int,
+                ownerId: Int,
             ) = unsupported()
 
-            override suspend fun blobCount(vnId: Int): Int = unsupported()
+            override suspend fun trim(
+                kind: Int,
+                ceiling: Int,
+            ) = unsupported()
 
-            override suspend fun accessCount(): Int = unsupported()
+            override suspend fun deleteAll() = unsupported()
+        }
 
-            override suspend fun oldestAccessed(
-                keepVnId: Int,
-                limit: Int,
-            ): List<Int> = unsupported()
+    private val fakeCharacterDao =
+        object : CharacterDao {
+            override suspend fun blob(
+                kind: Int,
+                ownerId: Int,
+            ): CharacterBlobEntity? = unsupported()
 
-            override suspend fun deleteBlobsOf(vnIds: List<Int>) = unsupported()
+            override fun observeBlob(
+                kind: Int,
+                ownerId: Int,
+            ): Flow<CharacterBlobEntity?> = emptyFlow()
 
-            override suspend fun deleteAccessOf(vnIds: List<Int>) = unsupported()
+            override suspend fun upsert(blob: CharacterBlobEntity) = unsupported()
 
-            override suspend fun deleteAccess(vnId: Int) = unsupported()
+            override suspend fun touch(
+                kind: Int,
+                ownerId: Int,
+                now: Long,
+            ) = unsupported()
 
-            override suspend fun deleteAllBlobs() = unsupported()
+            override suspend fun delete(
+                kind: Int,
+                ownerId: Int,
+            ) = unsupported()
 
-            override suspend fun deleteAllAccess() = unsupported()
+            override suspend fun trim(
+                kind: Int,
+                ceiling: Int,
+            ) = unsupported()
+
+            override suspend fun deleteAll() = unsupported()
+        }
+
+    private val fakeReleaseDao =
+        object : ReleaseDao {
+            override suspend fun blob(
+                kind: Int,
+                ownerId: Int,
+            ): ReleaseBlobEntity? = unsupported()
+
+            override fun observeBlob(
+                kind: Int,
+                ownerId: Int,
+            ): Flow<ReleaseBlobEntity?> = emptyFlow()
+
+            override suspend fun upsert(blob: ReleaseBlobEntity) = unsupported()
+
+            override suspend fun touch(
+                kind: Int,
+                ownerId: Int,
+                now: Long,
+            ) = unsupported()
+
+            override suspend fun delete(
+                kind: Int,
+                ownerId: Int,
+            ) = unsupported()
+
+            override suspend fun trim(
+                kind: Int,
+                ceiling: Int,
+            ) = unsupported()
+
+            override suspend fun deleteAll() = unsupported()
         }
 
     /**
@@ -181,6 +237,8 @@ class AppModuleTest {
             single<Context> { mockk() }
             single<VnListDao> { fakeDao }
             single<VnDetailsDao> { fakeDetailsDao }
+            single<CharacterDao> { fakeCharacterDao }
+            single<ReleaseDao> { fakeReleaseDao }
             single<AppInfo> { FakeAppInfo() }
             single<SystemNightMode> { SystemNightMode { } }
         }
@@ -196,6 +254,8 @@ class AppModuleTest {
 
         assertSame(fakeDao, koin.get<VnListDao>())
         assertSame(fakeDetailsDao, koin.get<VnDetailsDao>())
+        assertSame(fakeCharacterDao, koin.get<CharacterDao>())
+        assertSame(fakeReleaseDao, koin.get<ReleaseDao>())
         assertSame(Clock.systemUTC().zone, koin.get<Clock>().zone)
         assertTrue(koin.get<ErrorReporter>() is AppErrorReporter)
         // Its constructor does not touch the Keystore, which does not exist on the JVM.
@@ -217,7 +277,7 @@ class AppModuleTest {
         koin.get<TelemetrySettings>()
         koin.get<FeatureFlagReader>()
         assertEquals("one backend", 1, koin.getAll<Analytics>().size)
-        // The four other `:data` modules that use `VndbApi` rely on `:data:session` for it.
+        // The other `:data` modules that use `VndbApi` rely on `:data:session` for it.
         assertNotNull(koin.get<Any>(vndbClientClass("VndbClientSettingsProvider")))
         koin.close()
     }
