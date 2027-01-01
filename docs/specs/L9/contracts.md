@@ -158,10 +158,13 @@ fun observeBlob(kind: Int, ownerId: Int): Flow<CharacterBlobEntity?>
 @Upsert suspend fun upsert(blob: CharacterBlobEntity)
 suspend fun touch(kind: Int, ownerId: Int, now: Long)
 suspend fun delete(kind: Int, ownerId: Int)
-/** Keeps, for this [kind], the [ceiling] rows with the highest `last_accessed_at`; on a tie, the highest `owner_id`. */
-suspend fun trim(kind: Int, ceiling: Int)
+/**
+ * Keeps, for this [kind], [ceiling] rows: the one of [keptOwnerId] first, whatever its access time, then those with
+ * the highest `last_accessed_at`; on a tie, the highest `owner_id` (`ARCH-DATA-19`).
+ */
+suspend fun trim(kind: Int, keptOwnerId: Int, ceiling: Int)
 suspend fun deleteAll()
-/** `upsert`, then `trim` of its kind, in one transaction. */
+/** `upsert`, then `trim` of its kind, which keeps the row just written, in one transaction. */
 @Transaction suspend fun store(blob: CharacterBlobEntity, ceiling: Int)
 ```
 `AppDatabase` lists the three entities, and `AppModule` gives the three DAOs to Koin. Its version stays 1 and `1.json` is generated again (`ARCH-DATA-10`).

@@ -24,6 +24,7 @@ Status: draft for 5.0.0, last reviewed 2026-12-23
 | ARCH-DATA-16 | Each source converts its own format and nothing else. The RemoteDataSource converts the response to a DTO. The Repository converts the DTO to a business model. The DatabaseDataSource converts the business model to its database model (entity, row or record) and back. The Repository is the only orchestrator of the sources: a DataSource never calls another DataSource, a DatabaseDataSource imports no DTO, and a RemoteDataSource imports no entity, row or record. | Decided |
 | ARCH-DATA-17 | A DataStore file is built in one way only: the factory, the DataSource, the Repository and the Koin definitions of [A DataStore file](#a-datastore-file). The file is the only source of truth, and the Repository has neither a scope nor a copy of the values in memory. A deviation needs a decision record. | Decided (owner, 2026-12-28, review of the pull request 215) |
 | ARCH-DATA-18 | A model of a `:data` module gives a typed value, never a raw id or code that the layers above must interpret: `LabelId`, `LengthBand`, `Platform` and `Language` of `:support:vndbmodel`. The type has a case that keeps an unknown raw value. DTOs, database rows, records and DataStore files keep the raw value, and the mapper converts it. The type holds no text of the UI. See [ADR 0038](../decisions/0038-typed-vndb-values-and-one-formatting-module.md), whose open points name the codes that are still raw. | Decided (owner, 2026-12-30, review of the pull request 226) |
+| ARCH-DATA-19 | A cleanup never evicts the row that was just written, whatever its access time. The write and the cleanup are in one transaction, the cleanup receives the key of this row and keeps it first, and a test writes a row whose access time is older than all the others. This holds for every cache with a ceiling or an expiry. See [The cleanup of a cache](#the-cleanup-of-a-cache). | Decided (owner, 2027-01-01, pull request 246) |
 
 ## Why the bundled SQLite driver
 Measured: on an API 26 emulator (indicative) the framework SQLite is 3.18.2. It has no UPSERT, no `NULLS LAST` and no FTS5 (FTS4 and recursive CTE work). An API 36.1 emulator has 3.50.4 with no FTS5 either. The bundled driver is 3.50.1 everywhere.
@@ -94,9 +95,9 @@ Facts:
 | Module | Persists | Notes |
 |---|---|---|
 | `:data:vnlist` | labels, list entries in the card format, entry-to-label links | Tables `vn`, `ulist`, `label`, `ulist_label` and `list_sync` are in the same module |
-| `:data:vndetails` | Table `vn_details_blob`: gzip blobs of the JSON text of database records, with `fetched_at`, a format version and a hash of the layout of the records. Three kinds: the details of a VN, the VNs of a character with its voices, the VNs of a release | 100 rows for each kind; the least recently accessed leaves first |
-| `:data:character` | Table `character_blob`, of the same shape. Two kinds: the characters of a VN, a character | 100 rows for each kind; the least recently accessed leaves first |
-| `:data:release` | Table `release_blob`, of the same shape. Two kinds: the releases of a VN, a release | 100 rows for each kind; the least recently accessed leaves first |
+| `:data:vndetails` | Table `vn_details_blob`: gzip blobs of the JSON text of database records, with `fetched_at`, a format version and a hash of the layout of the records. Three kinds: the details of a VN, the VNs of a character with its voices, the VNs of a release | 100 rows for each kind; the least recently accessed leaves first, never the row just written (`ARCH-DATA-19`) |
+| `:data:character` | Table `character_blob`, of the same shape. Two kinds: the characters of a VN, a character | 100 rows for each kind; the least recently accessed leaves first, never the row just written (`ARCH-DATA-19`) |
+| `:data:release` | Table `release_blob`, of the same shape. Two kinds: the releases of a VN, a release | 100 rows for each kind; the least recently accessed leaves first, never the row just written (`ARCH-DATA-19`) |
 | `:data:vncards` | ranking pages (Search results are not persisted) | Replaces the indicative `:data:rankings`. In lot L2 it has no table: the remote DataSource and the Repository only |
 | `:data:session` | The remote `/authinfo` call (lot L2), and the session in the encrypted DataStore file `session.preferences_pb`: the token, the account, the permissions, the `expired` flag and the list owner (lot L4) | Token encryption in [security](security-and-privacy.md); the six keys are in [ADR 0025](../decisions/0025-session-token-storage-and-logout.md) |
 | `:data:stats` | The remote `/stats` call (lot L2). Its cache is a question of the lot that builds the Statistics screen | |
@@ -217,6 +218,25 @@ Replay of the measurement M5 of lot L3 by lot L8, for the section of the charact
 | First value of `observeCharacters` | 100 | 26.2 to 27.6 / 35.8 to 49.9 | 33.2 to 36.3 / 37.2 to 42.5 |
 
 Both stay at half of the threshold or below.
+
+## The cleanup of a cache
+Status: Decided (`ARCH-DATA-19`).
+
+The pitfall: a screen reads its data from the database only. When the clock of the device was ahead and is then corrected, the stored rows have an access time in the future, so a new row is the oldest one. If the cleanup of the same transaction evicts it, the request succeeds and the screen never receives its content, even online. This lasts until the clock catches up or the cache is cleared. Equal access times have the same effect when the tie is lost.
+
+The pattern, in each DAO that has a ceiling:
+```kotlin
+@Query(
+    "DELETE FROM character_blob WHERE kind = :kind AND owner_id NOT IN " +
+        "(SELECT owner_id FROM character_blob WHERE kind = :kind " +
+        "ORDER BY owner_id = :keptOwnerId DESC, last_accessed_at DESC, owner_id DESC LIMIT :ceiling)",
+)
+suspend fun trim(kind: Int, keptOwnerId: Int, ceiling: Int)
+```
+- `store` calls `upsert`, then `trim` with the key of the same row, in one `@Transaction`.
+- The kept row counts in the ceiling.
+- The test is `theRowJustWrittenIsNeverEvicted` of `CharacterDaoTest`: an access time older than all the others, then equal access times.
+- Accepted limit: until the clock catches up, the new rows evict each other, so only the last one stays cached.
 
 ## Local sort and filter
 Status: Decided. "My VN list" sorts and filters are 100 % local, in memory, on the list that Room reads with one fixed query. The server is used only for Search and the rankings.
