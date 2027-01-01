@@ -37,6 +37,7 @@ internal val VN_RELATIONS: FieldSet =
     fieldSetOf(
         "relations.id,relations.title,relations.alttitle,relations.relation,relations.relation_official",
         "relations.released,relations.rating,relations.olang,relations.devstatus",
+        "relations.length,relations.length_minutes",
         "relations.image.thumbnail,relations.image.sexual,relations.image.violence",
     )
 
@@ -56,3 +57,15 @@ internal val VN_DETAILS: FieldSet =
         VN_RELATIONS.value,
         VN_LINKS.value,
     )
+
+/** What the card of a visual novel of a release shows. */
+internal val LINKED_VN: FieldSet =
+    fieldSetOf(
+        "title,alttitle,released,length,length_minutes",
+        "image.id,image.url,image.dims,image.thumbnail,image.thumbnail_dims,image.sexual,image.violence",
+        "image.votecount",
+    )
+
+/** [LINKED_VN] and the voices of every character: the API cannot select those of one character. */
+internal val LINKED_VN_VOICES: FieldSet =
+    fieldSetOf(LINKED_VN.value, "va.note,va.character.id,va.staff.name,va.staff.original")

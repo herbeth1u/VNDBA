@@ -3,7 +3,7 @@ package org.vndba.data.vndetails.database
 import kotlinx.serialization.Serializable
 
 // The database models of the details (ARCH-DATA-16): one record per model class, with the same properties in the same
-// order and no default value. `VnId` is its number and `Released` is its canonical text (`toRaw()`). A record that
+// order and no default value. An identifier is its number and `Released` its canonical text (`toRaw()`). A record that
 // gains, loses, renames or retypes a property changes the layout hash of every kind that contains it, with nothing
 // to raise by hand (`VnDetailsBlobCodec.layoutHash`). Derived members of a model (`displayTitles`) are not stored.
 
@@ -110,7 +110,7 @@ internal data class ScreenshotRecord(
 
 @Serializable
 internal data class ScreenshotReleaseRecord(
-    val id: String,
+    val id: Int,
     val title: String?,
 )
 
@@ -134,7 +134,7 @@ internal data class VoiceActorRecord(
 
 @Serializable
 internal data class VoiceActorCharacterRecord(
-    val id: String,
+    val id: Int,
     val name: String?,
     val original: String?,
     val image: VnImageRecord?,
@@ -159,6 +159,8 @@ internal data class RelationRecord(
     val rating: Double?,
     val olang: String?,
     val devstatus: Int?,
+    val length: Int?,
+    val lengthMinutes: Int?,
     val image: VnImageRecord?,
 )
 
@@ -168,4 +170,29 @@ internal data class EditionRecord(
     val lang: String?,
     val name: String,
     val official: Boolean?,
+)
+
+@Serializable
+internal data class LinkedVnRecord(
+    val id: Int,
+    val title: String,
+    val alttitle: String?,
+    val released: String?,
+    val length: Int?,
+    val lengthMinutes: Int?,
+    val image: VnImageRecord?,
+)
+
+@Serializable
+internal data class CharacterVoiceRecord(
+    val vnId: Int,
+    val name: String?,
+    val original: String?,
+    val note: String?,
+)
+
+@Serializable
+internal data class CharacterVnsRecord(
+    val visualNovels: List<LinkedVnRecord>,
+    val voices: List<CharacterVoiceRecord>,
 )

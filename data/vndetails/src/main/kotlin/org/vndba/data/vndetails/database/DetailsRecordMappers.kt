@@ -2,10 +2,13 @@
 
 package org.vndba.data.vndetails.database
 
+import org.vndba.data.vndetails.model.CharacterVns
+import org.vndba.data.vndetails.model.CharacterVoice
 import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
 import org.vndba.data.vndetails.model.DeveloperType
 import org.vndba.data.vndetails.model.Edition
+import org.vndba.data.vndetails.model.LinkedVn
 import org.vndba.data.vndetails.model.Relation
 import org.vndba.data.vndetails.model.RelationType
 import org.vndba.data.vndetails.model.Screenshot
@@ -19,10 +22,12 @@ import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.ExtLink
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.Spoiler
 import org.vndba.support.vndbmodel.VnId
@@ -30,7 +35,7 @@ import org.vndba.support.vndbmodel.VnImage
 import org.vndba.support.vndbmodel.VnTitle
 import org.vndba.support.vndbmodel.toRaw
 
-// Model <-> record, for the classes of `DetailsRecords.kt`. Same members, same order. `VnId` goes through its
+// Model <-> record, for the classes of `DetailsRecords.kt`. Same members, same order. An identifier goes through its
 // number (`VnId(number)` checks it, and an invalid number makes the row corrupt), and `Released` through its canonical
 // text (`toRaw()` and `Released.parse`).
 
@@ -157,9 +162,9 @@ internal fun ScreenshotRecord.toModel() =
         release = release?.toModel(),
     )
 
-internal fun ScreenshotRelease.toRecord() = ScreenshotReleaseRecord(id, title)
+internal fun ScreenshotRelease.toRecord() = ScreenshotReleaseRecord(id.number, title)
 
-internal fun ScreenshotReleaseRecord.toModel() = ScreenshotRelease(id, title)
+internal fun ScreenshotReleaseRecord.toModel() = ScreenshotRelease(ReleaseId(id), title)
 
 internal fun StaffEntry.toRecord() = StaffEntryRecord(id, aid, eid, name, original, role?.code, note)
 
@@ -169,9 +174,10 @@ internal fun VoiceActor.toRecord() = VoiceActorRecord(note, character?.toRecord(
 
 internal fun VoiceActorRecord.toModel() = VoiceActor(note, character?.toModel(), staff?.toModel())
 
-internal fun VoiceActorCharacter.toRecord() = VoiceActorCharacterRecord(id, name, original, image?.toRecord())
+internal fun VoiceActorCharacter.toRecord() = VoiceActorCharacterRecord(id.number, name, original, image?.toRecord())
 
-internal fun VoiceActorCharacterRecord.toModel() = VoiceActorCharacter(id, name, original, image?.toModel())
+internal fun VoiceActorCharacterRecord.toModel() =
+    VoiceActorCharacter(CharacterId(id), name, original, image?.toModel())
 
 internal fun VoiceActorStaff.toRecord() = VoiceActorStaffRecord(id, aid, name, original)
 
@@ -188,6 +194,8 @@ internal fun Relation.toRecord() =
         rating = rating,
         olang = olang?.code,
         devstatus = devstatus?.code,
+        length = length,
+        lengthMinutes = lengthMinutes,
         image = image?.toRecord(),
     )
 
@@ -202,6 +210,8 @@ internal fun RelationRecord.toModel() =
         rating = rating,
         olang = olang?.let(Language::of),
         devstatus = devstatus?.let(DevStatus::of),
+        length = length,
+        lengthMinutes = lengthMinutes,
         image = image?.toModel(),
     )
 
@@ -210,3 +220,18 @@ internal fun Edition.toRecord() = EditionRecord(eid, lang?.code, name, official)
 internal fun EditionRecord.toModel() = Edition(eid, lang?.let(Language::of), name, official)
 
 internal fun ExtLink.toRecord() = ExtLinkRecord(url, label, name, id)
+
+internal fun LinkedVn.toRecord() =
+    LinkedVnRecord(id.number, title, alttitle, released.toRaw(), length, lengthMinutes, image?.toRecord())
+
+internal fun LinkedVnRecord.toModel() =
+    LinkedVn(VnId(id), title, alttitle, released.toReleased(), length, lengthMinutes, image?.toModel())
+
+internal fun CharacterVoice.toRecord() = CharacterVoiceRecord(vnId.number, name, original, note)
+
+internal fun CharacterVoiceRecord.toModel() = CharacterVoice(VnId(vnId), name, original, note)
+
+internal fun CharacterVns.toRecord() =
+    CharacterVnsRecord(visualNovels.map { it.toRecord() }, voices.map { it.toRecord() })
+
+internal fun CharacterVnsRecord.toModel() = CharacterVns(visualNovels.map { it.toModel() }, voices.map { it.toModel() })

@@ -3,10 +3,13 @@
 
 package org.vndba.data.vndetails.remote
 
+import org.vndba.data.vndetails.model.CharacterVns
+import org.vndba.data.vndetails.model.CharacterVoice
 import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
 import org.vndba.data.vndetails.model.DeveloperType
 import org.vndba.data.vndetails.model.Edition
+import org.vndba.data.vndetails.model.LinkedVn
 import org.vndba.data.vndetails.model.Relation
 import org.vndba.data.vndetails.model.RelationType
 import org.vndba.data.vndetails.model.Screenshot
@@ -20,6 +23,7 @@ import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
 import org.vndba.support.vndbmodel.Released
@@ -123,8 +127,33 @@ internal fun RelationDto.toModel(): Relation =
         rating = rating,
         olang = olang?.let(Language::of),
         devstatus = devstatus?.let(DevStatus::of),
+        length = length,
+        lengthMinutes = lengthMinutes,
         image = image?.toModel(),
     )
 
 internal fun EditionDto.toModel(): Edition =
     Edition(eid = eid, lang = lang?.let(Language::of), name = name, official = official)
+
+internal fun LinkedVnDto.toModel(): LinkedVn =
+    LinkedVn(
+        id = id,
+        title = title,
+        alttitle = alttitle.nullIfBlank(),
+        released = Released.parse(released),
+        length = length,
+        lengthMinutes = lengthMinutes,
+        image = image?.toModel(),
+    )
+
+/** The voices of the other characters of each visual novel are left out. */
+internal fun List<LinkedVnDto>.toCharacterVns(id: CharacterId): CharacterVns =
+    CharacterVns(
+        visualNovels = map { it.toModel() },
+        voices =
+            flatMap { vn ->
+                vn.va.filter { it.character?.id == id }.map { voice ->
+                    CharacterVoice(vn.id, voice.staff?.name, voice.staff?.original, voice.note)
+                }
+            },
+    )

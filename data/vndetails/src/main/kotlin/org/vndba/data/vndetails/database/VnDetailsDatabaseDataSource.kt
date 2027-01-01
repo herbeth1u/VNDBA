@@ -4,10 +4,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.vndba.data.vndetails.VnDetailsBlobEntity
 import org.vndba.data.vndetails.VnDetailsDao
+import org.vndba.data.vndetails.model.CharacterVns
+import org.vndba.data.vndetails.model.LinkedVn
 import org.vndba.data.vndetails.model.VnDetails
+import org.vndba.support.vndbmodel.CharacterId
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.VnId
 import java.io.IOException
 import java.time.Clock
@@ -19,6 +24,12 @@ internal enum class DetailsKind(
 ) {
     /** The owner is the visual novel. */
     Details(0),
+
+    /** The visual novels of a character, with its voices. The owner is the character. */
+    VnsOfCharacter(1),
+
+    /** The visual novels of a release. The owner is the release. */
+    VnsOfRelease(2),
 }
 
 /** The version of the stored container: a gzip of the compact UTF-8 JSON of the records. Raise it when this changes. */
@@ -40,12 +51,22 @@ internal class VnDetailsDatabaseDataSource(
     private val clock: Clock,
 ) {
     private val detailsSerializer = VnDetailsRecord.serializer()
+    private val characterVnsSerializer = CharacterVnsRecord.serializer()
+    private val linkedVnsSerializer = ListSerializer(LinkedVnRecord.serializer())
 
     /**
      * The stored details of the visual novel. Null without a row, with another `format` or `layout_hash`, or with a
      * corrupt body. A cold flow that emits only when they change.
      */
     fun observeDetails(id: VnId): Flow<VnDetails?> = observe(DetailsKind.Details, id.number, ::decodeDetails)
+
+    /** The stored visual novels of the character, by the same rules. */
+    fun observeVnsOfCharacter(id: CharacterId): Flow<CharacterVns?> =
+        observe(DetailsKind.VnsOfCharacter, id.number, ::decodeCharacterVns)
+
+    /** The stored visual novels of the release, by the same rules. */
+    fun observeVnsOfRelease(id: ReleaseId): Flow<List<LinkedVn>?> =
+        observe(DetailsKind.VnsOfRelease, id.number, ::decodeLinkedVns)
 
     /**
      * The time of the fetch of a row that can be read, or null when a new fetch is needed. It decodes the body, and
@@ -58,6 +79,8 @@ internal class VnDetailsDatabaseDataSource(
         val row = dao.blob(kind.code, ownerId)?.takeIf { it.isCurrent(kind) } ?: return null
         when (kind) {
             DetailsKind.Details -> decode(kind, row, ::decodeDetails)
+            DetailsKind.VnsOfCharacter -> decode(kind, row, ::decodeCharacterVns)
+            DetailsKind.VnsOfRelease -> decode(kind, row, ::decodeLinkedVns)
         }
         return Instant.ofEpochSecond(row.fetchedAt)
     }
@@ -66,6 +89,16 @@ internal class VnDetailsDatabaseDataSource(
         id: VnId,
         details: VnDetails,
     ) = write(DetailsKind.Details, id.number, detailsSerializer, details.toRecord())
+
+    suspend fun writeVnsOfCharacter(
+        id: CharacterId,
+        vns: CharacterVns,
+    ) = write(DetailsKind.VnsOfCharacter, id.number, characterVnsSerializer, vns.toRecord())
+
+    suspend fun writeVnsOfRelease(
+        id: ReleaseId,
+        vns: List<LinkedVn>,
+    ) = write(DetailsKind.VnsOfRelease, id.number, linkedVnsSerializer, vns.map { it.toRecord() })
 
     /** Sets the last access of the row to `clock.millis()`; nothing happens without a row. */
     suspend fun touch(
@@ -81,6 +114,12 @@ internal class VnDetailsDatabaseDataSource(
     suspend fun clearAll() = dao.deleteAll()
 
     private fun decodeDetails(json: String): VnDetails = Json.decodeFromString(detailsSerializer, json).toModel()
+
+    private fun decodeCharacterVns(json: String): CharacterVns =
+        Json.decodeFromString(characterVnsSerializer, json).toModel()
+
+    private fun decodeLinkedVns(json: String): List<LinkedVn> =
+        Json.decodeFromString(linkedVnsSerializer, json).map { it.toModel() }
 
     // Every write to the table runs the query again, `touch` included. The rows are compared before one is decoded, and
     // the last `distinctUntilChanged` keeps a refresh that brought the same content silent.
@@ -121,7 +160,7 @@ internal class VnDetailsDatabaseDataSource(
             null
         }
 
-    // `SerializationException` and the check of `VnId` are `IllegalArgumentException`s; a gunzip error is an
+    // `SerializationException` and the check of an id are `IllegalArgumentException`s; a gunzip error is an
     // `IOException`. The cause and the body stay out of the exception (`SEC-6`).
     @Suppress("SwallowedException")
     private fun <T> decode(

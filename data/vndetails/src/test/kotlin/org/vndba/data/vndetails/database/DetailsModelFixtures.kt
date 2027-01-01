@@ -1,9 +1,12 @@
 package org.vndba.data.vndetails.database
 
+import org.vndba.data.vndetails.model.CharacterVns
+import org.vndba.data.vndetails.model.CharacterVoice
 import org.vndba.data.vndetails.model.DevStatus
 import org.vndba.data.vndetails.model.Developer
 import org.vndba.data.vndetails.model.DeveloperType
 import org.vndba.data.vndetails.model.Edition
+import org.vndba.data.vndetails.model.LinkedVn
 import org.vndba.data.vndetails.model.Relation
 import org.vndba.data.vndetails.model.RelationType
 import org.vndba.data.vndetails.model.Screenshot
@@ -17,10 +20,12 @@ import org.vndba.data.vndetails.model.VnTag
 import org.vndba.data.vndetails.model.VoiceActor
 import org.vndba.data.vndetails.model.VoiceActorCharacter
 import org.vndba.data.vndetails.model.VoiceActorStaff
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.ExtLink
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.Spoiler
 import org.vndba.support.vndbmodel.VnId
@@ -93,7 +98,7 @@ internal fun fullDetails(released: Released? = Released.FullDate(2004, 6, 25)) =
                     sexual = 0.0,
                     violence = 0.0,
                     votecount = 3,
-                    release = ScreenshotRelease("r1", "Release"),
+                    release = ScreenshotRelease(ReleaseId(1), "Release"),
                 ),
             ),
         staff = listOf(StaffEntry("s1", 1, 2, "Name", "名前", StaffRole.Known.Scenario, "a note")),
@@ -101,7 +106,7 @@ internal fun fullDetails(released: Released? = Released.FullDate(2004, 6, 25)) =
             listOf(
                 VoiceActor(
                     note = "a note",
-                    character = VoiceActorCharacter("c1", "Nagisa", "渚", fullImage(2)),
+                    character = VoiceActorCharacter(CharacterId(1), "Nagisa", "渚", fullImage(2)),
                     staff = VoiceActorStaff("s2", 5, "Actor", "声優"),
                 ),
             ),
@@ -117,6 +122,8 @@ internal fun fullDetails(released: Released? = Released.FullDate(2004, 6, 25)) =
                     rating = 80.0,
                     olang = Language.Known.Japanese,
                     devstatus = DevStatus.Known.Finished,
+                    length = 2,
+                    lengthMinutes = 300,
                     image = fullImage(3),
                 ),
             ),
@@ -149,14 +156,14 @@ internal fun nullDetails() =
                 developers = listOf(Developer("p1", "Key", null, null)),
             ),
         tags = listOf(VnTag("g1", "Drama", null, null, null, null)),
-        screenshots = listOf(Screenshot(null, null, null, null, null, null, null, null, ScreenshotRelease("r1", null))),
+        screenshots = listOf(Screenshot(null, null, null, null, null, null, null, null, ScreenshotRelease(ReleaseId(1), null))),
         staff = listOf(StaffEntry("s1", null, null, null, null, null, null)),
         voiceActors =
             listOf(
-                VoiceActor(null, VoiceActorCharacter("c1", null, null, null), VoiceActorStaff("s2", null, null, null)),
+                VoiceActor(null, VoiceActorCharacter(CharacterId(1), null, null, null), VoiceActorStaff("s2", null, null, null)),
                 VoiceActor(null, null, null),
             ),
-        relations = listOf(Relation(VnId(7), "After Story", null, RelationType.Known.Sequel, null, null, null, null, null, null)),
+        relations = listOf(Relation(VnId(7), "After Story", null, RelationType.Known.Sequel, null, null, null, null, null, null, null, null)),
         extlinks = listOf(NULL_LINK),
         editions = listOf(Edition(1, null, "Edition", null)),
     )
@@ -171,4 +178,16 @@ internal fun emptyDetails() =
         relations = emptyList(),
         extlinks = emptyList(),
         editions = emptyList(),
+    )
+
+internal fun fullCharacterVns() =
+    CharacterVns(
+        visualNovels = RELEASED_STATES.map { LinkedVn(VnId(4), "CLANNAD", "Original", it, 5, 3_600, fullImage()) },
+        voices = listOf(CharacterVoice(VnId(4), "Actor", "Original name", "a note")),
+    )
+
+internal fun nullCharacterVns() =
+    CharacterVns(
+        visualNovels = listOf(LinkedVn(VnId(4), "CLANNAD", null, null, null, null, null)),
+        voices = listOf(CharacterVoice(VnId(4), null, null, null)),
     )

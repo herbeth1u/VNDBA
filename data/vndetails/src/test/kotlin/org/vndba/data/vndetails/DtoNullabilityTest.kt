@@ -5,10 +5,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.vndba.core.network.NetworkJson
 import org.vndba.core.testing.fixture
+import org.vndba.data.vndetails.remote.LinkedVnDto
 import org.vndba.data.vndetails.remote.VnLinksDto
 import org.vndba.data.vndetails.remote.VnRelationsDto
 import org.vndba.data.vndetails.remote.VnScreenshotsDto
@@ -118,6 +120,8 @@ class DtoNullabilityTest {
         assertNull(relation.rating)
         assertNull(relation.olang)
         assertNull(relation.devstatus)
+        assertNull(relation.length)
+        assertNull(relation.lengthMinutes)
         val image = relation.image
         assertNull(image?.id)
         assertNull(image?.url)
@@ -127,6 +131,19 @@ class DtoNullabilityTest {
         assertNull(image?.sexual)
         assertNull(image?.violence)
         assertNull(image?.votecount)
+    }
+
+    @Test
+    fun aLinkedVisualNovelDecodesWithEveryNullableValueNull() {
+        val vn = NetworkJson.decodeFromJsonElement<LinkedVnDto>(element())
+
+        assertNull(vn.alttitle)
+        assertNull(vn.released)
+        assertNull(vn.length)
+        assertNull(vn.lengthMinutes)
+        assertNull(vn.image)
+        assertNull(vn.va.first().character)
+        assertEquals(emptyList<Any>(), NetworkJson.decodeFromString<LinkedVnDto>("""{"id":"v1","title":"T","va":null}""").va)
     }
 
     @Test

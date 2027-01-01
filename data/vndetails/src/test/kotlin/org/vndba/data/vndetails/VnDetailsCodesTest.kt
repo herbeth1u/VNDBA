@@ -44,8 +44,13 @@ class VnDetailsCodesTest {
                 "seq" to RelationType.Known.Sequel,
                 "preq" to RelationType.Known.Prequel,
                 "set" to RelationType.Known.SameSetting,
+                "alt" to RelationType.Known.Alternative,
                 "char" to RelationType.Known.SharesCharacters,
                 "side" to RelationType.Known.SideStory,
+                "par" to RelationType.Known.ParentStory,
+                "ser" to RelationType.Known.SameSeries,
+                "fan" to RelationType.Known.Fandisc,
+                "orig" to RelationType.Known.OriginalGame,
             ),
         )
         check(

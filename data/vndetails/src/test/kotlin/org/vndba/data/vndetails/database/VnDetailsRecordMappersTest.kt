@@ -1,10 +1,12 @@
 package org.vndba.data.vndetails.database
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.vndba.data.vndetails.model.CharacterVns
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.support.vndbmodel.VnId
 
@@ -39,6 +41,15 @@ class VnDetailsRecordMappersTest {
     @Test
     fun aDetailsModelWithEveryListEmptyRoundTrips() {
         assertEquals(emptyDetails(), details(emptyDetails()))
+    }
+
+    @Test
+    fun theLinkedVisualNovelsComeBackUnchanged() {
+        for (vns in listOf(fullCharacterVns(), nullCharacterVns(), CharacterVns(emptyList(), emptyList()))) {
+            assertEquals(vns, roundTrip(vns, CharacterVnsRecord.serializer(), { it.toRecord() }, { it.toModel() }))
+            val list = vns.visualNovels
+            assertEquals(list, roundTrip(list, ListSerializer(LinkedVnRecord.serializer()), { l -> l.map { it.toRecord() } }, { l -> l.map { it.toModel() } }))
+        }
     }
 
     @Test
