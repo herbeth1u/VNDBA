@@ -6,7 +6,7 @@ Status: draft, last reviewed 2027-01-01
 - Needs: L8 and LP, merged into `v5`. Base: `v5`.
 - Consumes: the page, the cache and the glass of L8, the formatted text and the links of LP, the preferences of L6, the card of L7, the client of L2, the remote configuration of LT. The table is in [contracts](contracts.md#consumes).
 - Exposes: the keys of a character and of a release, the typed identifiers, the shared card, the shared gallery, the sheet of a pane and the options of a page. The signatures are in [contracts](contracts.md#exposes).
-- Risk: medium, the number of states of the page: seven tabs, three parts that load one after the other, and one spoiler level over all of them.
+- Risk: medium, the number of states of the page: seven tabs, three parts with their own request, and three levels over all of them.
 
 ## Scope
 In, in order:
@@ -55,7 +55,7 @@ The four new modules are in `settings.gradle.kts`. No library is added. Any othe
 - Product and UI: `PROD-5`, `PROD-7`, `PREF-1`, `PREF-4`, `PREF-5`, `PREF-6`, `UI-1`, `UI-5` to `UI-9`, `UI-12`, `UI-13`, `UI-14`. Owners: [overview](../../product/overview.md), [preferences](../../product/preferences.md), [UI principles](../../product/ui-principles.md).
 - API: `API-CLI-5`, `API-CLI-7`, `API-CLI-8`, `API-CLI-10`, `API-PIT-2`, `API-PIT-9`. Owners: [client rules](../../api/client-rules.md), [pitfalls](../../api/pitfalls.md).
 - Modules and data: `ARCH-DEP-1`, `ARCH-DEP-2`, `ARCH-DEP-6`, `ARCH-DEP-7`, `ARCH-DEP-10`, `ARCH-MOD-4`, `ARCH-MOD-7`, `ARCH-MOD-8`, `ARCH-MOD-9`, `ARCH-DATA-5`, `ARCH-DATA-10`, `ARCH-DATA-15`, `ARCH-DATA-16`, `ARCH-DATA-18`. Owners: [dependency rules](../../architecture/dependency-rules.md), [modules](../../architecture/modules.md), [data layer](../../architecture/data-layer.md).
-- State: `ARCH-STATE-5` to `ARCH-STATE-13`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21` to `ARCH-STATE-24`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
+- State: `ARCH-STATE-5` to `ARCH-STATE-14`, `ARCH-STATE-18`, `ARCH-STATE-19`, `ARCH-STATE-21` to `ARCH-STATE-24`. Owner: [state and ViewModels](../../architecture/state-and-viewmodels.md).
 - Navigation: `ARCH-NAV-5`, `ARCH-NAV-6`, `ARCH-NAV-8`, `ARCH-NAV-9`, `ARCH-NAV-10`, `ARCH-NAV-15`. Owner: [navigation and adaptive](../../architecture/navigation-and-adaptive.md).
 - Tests: `TEST-3`, `TEST-8`, `TEST-11`, `TEST-12`, `TEST-13`, `TEST-14`, `QUAL-10`. Owners: [testing](../../process/testing.md), [quality gates](../../architecture/quality-gates.md).
 
@@ -65,8 +65,8 @@ The four new modules are in `settings.gradle.kts`. No library is added. Any othe
 | Q1 | Can a tag appear in two sections? | No. Genres first, then Popular with the 10 best rated of the others, then the categories | owner, 2026-12-31 |
 | Q2 | Which categories? | Those of the API: Content, Technical, Sexual. The database dumps of VNDB stay out | owner, 2026-12-31 |
 | Q3 | How are the traits grouped? | Under the root group that the API gives | owner, 2026-12-31 |
-| Q4 | Where do the sexual tags go? | In their own section, the last one, closed. A preference, off by default, opens it. Never in Popular | owner, 2026-12-31 |
-| Q5 | How is the spoiler level changed on the page? | One level for the whole page, forgotten with it, applied before the sections. A round button and the word "Change" of each tab open the sheet "Page options", inside the detail pane | owner, 2026-12-31 |
+| Q4 | Where do the sexual tags go? | They are shown at the level "Explicit" only, in the section Sexual, the last one, open. Popular picks its 10 tags with the sexual ones, before they are hidden. The sexual traits follow the same rule | owner, 2027-01-01 |
+| Q5 | How are the levels changed on the page? | One sheet, "Page options", inside the detail pane, the same on the three pages: spoilers, sexual content, violent content, from the preferences. A round button and the word "Change" of a tab open it. The choices survive the end of the process and are forgotten with the page | owner, 2027-01-01 |
 | Q6 | How is a false tag shown? | As on VNDB: only its own spoiler level hides it. Below "Spoil me!" it is shown without a mark. At "Spoil me!" it is struck through, with a dashed outline. The same for a trait | owner, 2026-12-31 |
 | Q7 | Which colours for the accuracy? | Five equal steps, from green at 2.4 to red below 0.6 | owner, 2026-12-31 |
 | Q8 | Which sections of tags are open? | Genres, Popular, Content and Technical | owner, 2026-12-31 |
@@ -74,7 +74,7 @@ The four new modules are in `settings.gradle.kts`. No library is added. Any othe
 | Q10 | What does a card say of a visual novel that is not in the list? | Nothing, in this lot and in lot L11 | owner, 2026-12-31 |
 | Q11 | How is a character shown? | A card by role in the tab, and a page per character | owner, 2026-12-31 |
 | Q12 | How are the releases shown? | One list by date, and a page per release with everything that the API gives, images included | owner, 2027-01-01 |
-| Q13 | Where are the filters of the releases? | In the sheet, with a line from 10 releases, and two preferences for the default languages and platforms | owner, 2027-01-01 |
+| Q13 | Where are the filters of the releases? | In their own sheet, "Release options", opened by a line that is always shown, and two preferences for the default languages and platforms | owner, 2027-01-01 |
 | Q14 | What if no release matches? | The line stays, and the empty state has a button that opens the filters | owner, 2027-01-01 |
 | Q15 | How is the staff shown? | By role, for each edition | owner, 2027-01-01 |
 | Q16 | Does a person have a page? | Yes, in lot L18, with the producers. In this lot, "Voiced by" is a plain text | owner, 2027-01-01 |
@@ -106,6 +106,6 @@ The four new modules are in `settings.gradle.kts`. No library is added. Any othe
 Stop and ask the owner if: a field of the block 5 of [contracts](contracts.md#5-the-requests-datacharacter-datarelease-and-datavndetails) is refused by the API; the sheet leaves its pane or the predictive Back closes the page under it, and the fallback does not correct it; `:data:preferences` cannot depend on `:support:vndbmodel`; a module or a library outside the table is needed; a test on a device needs a real account.
 
 ## Open points
-- Confirm at implementation: Back after a rotation on a page opened by a link, with the sheet open. Rule: the sheet closes first. Fallback: `PaneSheet` is composed after the first frame (step 4).
+- Confirm at implementation: Back after a rotation on a page opened by a link, with a sheet open. Rule: the sheet closes first. Fallback: `PaneSheet` is composed after the first frame (step 4).
 - Deferred to L18: the links from the names of the staff, the voices, the developers and the publishers. Until then: plain texts.
 - Deferred to L19: the tap on a tag or on a trait. Until then: the chips are not buttons.
