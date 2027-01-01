@@ -51,6 +51,8 @@ The data and the domain:
 | `VnListDaoTest.observeEntriesReadsASet` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListDaoTest.kt` | The entries of two ids out of three, one of the three not being in the list | `ARCH-DATA-15` |
 | `VnListRepositoryTest.observeEntriesEmitsOnlyRealChanges` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListRepositoryTest.kt` | An empty set gives an empty map; a write to another entry gives no new value | `ARCH-DATA-1` |
 | `VnCardsTest.theCard` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/VnCardsTest.kt` | The cases of `cardUi`, moved from `VnListPresentationTest`, and the note at the end of both information lines | `ARCH-STATE-11` |
+| `PageOptionsTest.theLineOfWhatIsHidden` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/PageOptionsTest.kt` | Each row of the table of [the levels](behaviour.md#the-levels-of-the-page), with 0, 1 and 2 of each, for the tags and for the traits; null without a spoiler and a sexual element | `UI-14` |
+| `PageOptionsTest.theLevelsOfAPage` | the same | The options from the preferences, with a finished entry and without; `with` copies the two image levels and nothing else; `isShown` for 0, 1, 2, null and 3 | `PREF-5` |
 | `ReleaseDatesTest.theDateTexts` | `domain/vnformatting/src/test/kotlin/org/vndba/domain/vnformatting/ReleaseDatesTest.kt` | "28 April 2004", "April 2004", "2004", "TBA", null; "13 May", "May", and null for the months 0 and 13 | `UI-14` |
 | `ColorSchemesTest.theAccuracyColoursAreReadable` | `domain/designsystem/src/test/kotlin/org/vndba/domain/designsystem/theme/ColorSchemesTest.kt` | A contrast of at least 4.5 of the five tokens on `surface`, in both themes | `UI-12` |
 
@@ -63,16 +65,18 @@ The page of a visual novel, in `feature/vndetails/src/test/kotlin/org/vndba/feat
 | `VnDetailsViewModelTest.thePullAsksForThePartOfTheTab` | the same | On each of the seven tabs, the parts asked with `force`, and the indicator until both have ended | `UI-6` |
 | `VnDetailsViewModelTest.aFailureOfATabKeepsItsContent` | the same | With a copy: content and banner. Without: `Failed` on its tabs only, and Summary unchanged. "Retry" asks for this part only | `L9-I7` |
 | `VnDetailsViewModelTest.theUpdatingTabs` | the same | The set for each part that runs, empty during a pull | `UI-9` |
-| `VnDetailsViewModelTest.theChoicesStayInThePage` | the same | A level and a filter change the state, call no setter of the preferences, and a new ViewModel starts from the preferences | `L9-I6` |
+| `VnDetailsViewModelTest.theChoicesStayInThePage` | the same | The three levels and each release option change the state and call no setter of the preferences. A new ViewModel with the same `SavedStateHandle` gives them back, and one with a new handle starts from the preferences | `L9-I6` |
+| `VnDetailsViewModelTest.theLevelsBlurEveryImage` | the same | For each image level of the page: the header and its gallery, the cards of Relations, the portraits and the covers; the preferences do not change | `L9-I12`, `PREF-4` |
 | `VnDetailsViewModelTest.aChosenLevelStaysWhenTheVnIsFinished` | the same | With "Spoil me if finished", the entry becoming Finished changes the level only without a choice | `PREF-5` |
-| `TagsPresentationTest.theLevelComesFirst` | `TagsPresentationTest.kt` | The three levels with the spoilers 0, 1, 2, null and 3; a false tag of level 0 is shown at the three levels and has its mark at "Spoil me!" only, and one of level 2 is hidden below "Spoil me!"; the text of the line, and no line with a false tag of level 0 alone; a hidden tag is not in Popular | `L9-I4` |
-| `TagsPresentationTest.aTagAppearsOnce` | the same | The five sections, their order, the 10 of Popular with 9, 10 and 11 candidates, a genre of the category Sexual, an unknown and a null category | `L9-I5` |
+| `TagsPresentationTest.theLevelComesFirst` | `TagsPresentationTest.kt` | The three levels with the spoilers 0, 1, 2, null and 3; a false tag of level 0 is shown at the three levels and has its mark at "Spoil me!" only, and one of level 2 is hidden below "Spoil me!"; the line, and none with a false tag of level 0 alone; a hidden spoiler is not in Popular | `L9-I4` |
+| `TagsPresentationTest.theSexualTagsNeedExplicit` | the same | At the three sexual levels: the section Sexual; a sexual tag in the ten best, which leaves Popular at 9 below "Explicit" without another tag in its place; a sexual genre; a sexual spoiler, counted once | `L9-I4` |
+| `TagsPresentationTest.aTagAppearsOnce` | the same | The five sections, their order, the 10 of Popular with 9, 10 and 11 candidates, an unknown and a null category; no sexual tag of Popular in the section Sexual | `L9-I5` |
 | `TagsPresentationTest.theAccuracy` | the same | 3, 2.4, 2.39, 1.8, 1.79, 1.2, 1.19, 0.6, 0.59, 0, -1 and null | `UI-12` |
 | `RelationsPresentationTest.theGroups` | `RelationsPresentationTest.kt` | The order of the types, the unknown one last, the order inside a group, "Unofficial", a card with and without an entry | `ARCH-STATE-11` |
 | `CharactersPresentationTest.theLevelHidesACharacter` | `CharactersPresentationTest.kt` | The [role of a character](behaviour.md#the-role-of-a-character) with zero, one and two entries, and the count of the line | `L9-I4` |
 | `CharactersPresentationTest.theOrderAndTheFacts` | the same | The groups, the names without regard to case, in both languages of titles; the sex at the three levels with `[m]`, `[f, m]` and `[null, b]` | `ARCH-STATE-11` |
 | `CharactersPresentationTest.thePortrait` | the same | Absent, without a size, below and above the image levels | `L9-I12`, `PREF-4` |
-| `ReleasesPresentationTest.theLine` | `ReleasesPresentationTest.kt` | 9 and 10 releases without a filter, 9 with one, the two texts, the detail with one and two groups and with one, two and three values in a group, "0 of 71 releases" | `L9-I8` |
+| `ReleasesPresentationTest.theLine` | `ReleasesPresentationTest.kt` | 0, 1 and 2 releases without a filter, the two texts, the detail with one and two groups and with one, two and three values in a group, "0 of 71 releases" | `L9-I8` |
 | `ReleasesPresentationTest.theFilters` | the same | Or inside a group, and between the groups, "All", the counts, a selected value without a release, the two orders | `ARCH-STATE-11` |
 | `ReleasesPresentationTest.theItem` | the same | The marks and their order, the publishers, then the developers, then neither; the ages null, 0 and 18; the years of the fast scroller | `UI-5` |
 | `ReleasesPresentationTest.theCovers` | the same | The types, the `vn`, the duplicates by id and by address, the languages, the blur | `L9-I12` |
@@ -80,7 +84,8 @@ The page of a visual novel, in `feature/vndetails/src/test/kotlin/org/vndba/feat
 | `StaffPresentationTest.aHiddenCharacterHidesTheVoice` | the same | The five branches of [the voices](behaviour.md#the-voices) and their order | `L9-I4` |
 | `CharacterViewModelTest.everyStatus` | `feature/character/src/test/kotlin/org/vndba/feature/character/CharacterViewModelTest.kt` | The shimmer, the copy of the visual novel, the stored page, the failure with and without a copy, not found | `L9-I7` |
 | `CharacterViewModelTest.theFirstLevel`, and the same test of `ReleaseViewModelTest` | the same | From the key, then from the preferences, then a choice | `L9-I6` |
-| `CharacterViewModelTest.theLevelHidesTraitsVisualNovelsAndVoices` | the same | The three are held back together, and counted once each | `L9-I4` |
+| `CharacterViewModelTest.theLevelHidesTraitsVisualNovelsAndVoices` | the same | The three are held back together, and the traits and the visual novels are counted once each | `L9-I4` |
+| `CharacterPresentationTest.theTraits` | `feature/character/src/test/kotlin/org/vndba/feature/character/CharacterPresentationTest.kt` | The groups and their order; a trait with `sexual` true, false and null at the three sexual levels; a false trait; the aliases and the real sex at "Spoil me!" only | `L9-I4` |
 | `ReleaseViewModelTest.everyStatus` | `feature/release/src/test/kotlin/org/vndba/feature/release/ReleaseViewModelTest.kt` | The same five cases | `L9-I7` |
 | `ReleasePresentationTest.theFacts` | `feature/release/src/test/kotlin/org/vndba/feature/release/ReleasePresentationTest.kt` | Each fact present and absent, the quantities 0, 1 and 2, the four texts of the erotic content, the images and their types | `ARCH-STATE-11` |
 | `PreferencesViewModelTest.theDefaultsOfTheReleases` | `feature/preferences/src/test/kotlin/org/vndba/feature/preferences/PreferencesViewModelTest.kt` | The summaries, the order of the options, each change stored, "Clear" | `PREF-6` |
@@ -90,32 +95,36 @@ On a device, in `app/src/androidTest/kotlin/org/vndba/app/`:
 
 | Test | File | Verifies | Cites |
 |---|---|---|---|
-| `VnDetailsTabsFlowTest.theSheetClosesInThreeWays` (`@MinSdkTest`) | `VnDetailsTabsFlowTest.kt` | Opened by the round button, it closes with a tap outside, a swipe and Back, and the page is still shown; a second Back leaves it | `L9-I10` |
-| `VnDetailsTabsFlowTest.theLevelAppliesToEveryTab` | the same | "Spoil me!" chosen on Tags shows the hidden character on Characters and its voice on Staff; after Back and a new opening, they are hidden | `L9-I6` |
+| `VnDetailsTabsFlowTest.theSheetClosesInThreeWays` (`@MinSdkTest`) | `VnDetailsTabsFlowTest.kt` | "Page options", opened by the round button, and "Release options", opened by the line, close with a tap outside, a swipe and Back, and the page is still shown; a second Back leaves it | `L9-I10` |
+| `VnDetailsTabsFlowTest.theLevelAppliesToEveryTab` | the same | "Spoil me!" and "Explicit" chosen on Tags show the section Sexual, the hidden character on Characters and its voice on Staff. After `activityScenario.recreate()` on Staff, the tab and the levels are the same. After Back and a new opening, they are those of the preferences | `L9-I6` |
 | `VnDetailsTabsFlowTest.theDefaultFiltersGiveTheEmptyState` | the same | A default language that no release has: "0 of 10 releases", the empty state, its button opens the sheet, "All" shows the ten | `L9-I8` |
 | `VnDetailsTabsFlowTest.aCharacterOpensItsPageAndBackReturns` (`@MinSdkTest`) | the same | The page, its portrait in the gallery, its visual novels, a tap on one of them, then Back twice, on the tab Characters | `ARCH-NAV-5` |
 | `VnDetailsTabsFlowTest.aReleaseOpensItsPage` | the same | The page, its facts, its image in the gallery, Back closes the gallery first | `ARCH-NAV-5` |
 | `VnDetailsTabsFlowTest.aCoverOpensInTheGallery` | the same | The cover that was tapped, and its counter | `L9-I3` |
 | `DeepLinkFlowTest.everyAddressOpensItsPage` | `DeepLinkFlowTest.kt` | The seven tabs, a character and a release, each from an intent | `ARCH-NAV-15` |
 | `DeepLinkFlowTest.theAppClaimsItsPagesOnly` (`@MinSdkTest`, renamed from `theAppClaimsThePagesOfVisualNovelsOnly`) | the same | Every address of the table is claimed, `/s17`, `/v17/quotes` and `/c17/hist` are not | `L9-I9` |
-| `PreferencesFlowTest.everyChoiceSurvivesARecreatedActivity` (changed) | `PreferencesFlowTest.kt` | The three new preferences too | `PREF-6` |
+| `PreferencesFlowTest.everyChoiceSurvivesARecreatedActivity` (changed) | `PreferencesFlowTest.kt` | The two new preferences too | `PREF-6` |
 
 `FakeVndb` learns `POST /character`, `POST /release` and the two filters of `POST /vn`, and `FakeVndb.Details` gets `tags`, `relations`, `characters`, `releases`, `staff` and `voices`, empty by default, each one a small class of the file with the members that the tests read. `characterRequests` and `releaseRequests` count as `detailsRequests` does.
 
-The journey `vndetails_tabs` opens `https://vndb.org/v4` with an intent, without an account, then: goes through the seven tabs and finds content on each one; opens the sheet on Tags, chooses "Spoil me!" and finds "Spoilers shown"; filters the releases on "English"; opens a character, then one of its visual novels, and comes back; opens a release and its image; opens a cover. `vndetails_browse`: its action 5 expects the tags in place of "Not available yet". `deep_links`: its action 8 expects `/v17/chars` and `/c17` in the app, and `/s17` in the browser.
+The journey `vndetails_tabs` opens `https://vndb.org/v4` with an intent, without an account, then: goes through the seven tabs and finds content on each one; opens the sheet on Tags, chooses "Spoil me!" and finds "Spoilers shown"; puts the app in the background, ends its process with `adb -s emulator-5554 shell am kill org.vndba.app`, opens it again from the recent apps and finds the same tab with "Spoilers shown"; filters the releases on "English"; opens a character, then one of its visual novels, and comes back; opens a release and its image; opens a cover. `vndetails_browse`: its action 5 expects the tags in place of "Not available yet". `deep_links`: its action 8 expects `/v17/chars` and `/c17` in the app, and `/s17` in the browser.
 
 ## Edge cases
 | Case | Expected behaviour | Test |
 |---|---|---|
 | A tab without an element | its empty state | the previews of the step of the tab |
-| Every tag hidden by the level | the line and "Everything here is a spoiler at the level of this page." | `TagsPresentationTest.theLevelComesFirst` |
+| Every tag hidden by the levels | the line and "Everything here is hidden by the options of this page." | `TagsPresentationTest.theSexualTagsNeedExplicit` |
+| A sexual tag among the ten best, below "Explicit" | Popular shows nine tags | `TagsPresentationTest.theSexualTagsNeedExplicit` |
+| A sexual tag that is also a spoiler above the level | counted once, with the spoilers | `TagsPresentationTest.theSexualTagsNeedExplicit` |
+| A trait without `sexual` in the answer | shown as a trait that is not sexual | `CharacterPresentationTest.theTraits` |
 | A spoiler level that VNDB adds later | shown at "Spoil me!" only | `TagsPresentationTest.theLevelComesFirst` |
 | A false tag that is not a spoiler | shown at every level; its mark at "Spoil me!" only; not counted by the line | `TagsPresentationTest.theLevelComesFirst` |
 | 9, 10 and 11 tags for Popular | 9, 10 and 10 tags | `TagsPresentationTest.aTagAppearsOnce` |
 | The genres of the remote configuration are empty | no section Genres | `TagsPresentationTest.aTagAppearsOnce` |
 | A character with two roles in the same visual novel | the first role that the level allows | `CharactersPresentationTest.theLevelHidesACharacter` |
 | A character opened by a link, itself a spoiler of its visual novel | its page is shown, and this visual novel is held back | `CharacterViewModelTest.theLevelHidesTraitsVisualNovelsAndVoices` |
-| 9 releases, then a filter | the line appears | `ReleasesPresentationTest.theLine` |
+| One release | the line "1 release", and "Change" opens its options | `ReleasesPresentationTest.theLine` |
+| The process ends with a page open | the tab, the levels and the release options come back | `VnDetailsViewModelTest.theChoicesStayInThePage` and the journey `vndetails_tabs` |
 | A default platform that the visual novel does not have | the chip "PlayStation 4 (0)", selected | `ReleasesPresentationTest.theFilters` |
 | More than 100 releases or characters | every page is asked, one after the other | the tests of `VnDetailsRepositoryTest`, moved and unchanged |
 | A release date in an unknown form | no date, "?" in the bubble | `ReleasesPresentationTest.theItem` |

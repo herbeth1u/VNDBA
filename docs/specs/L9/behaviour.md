@@ -3,14 +3,14 @@ Purpose: state what the tabs of a visual novel, the page of a character and the 
 Status: draft, last reviewed 2027-01-01
 
 ## Behaviour
-Each image shows the light theme, then the dark theme. The image of a tab shows its content alone, without the header, the capsule and the panel of the page. The covers and the portraits are drawings, and the glass of the round buttons is drawn as a plain translucent disc. Where an image and this text differ, the text wins.
+Each image shows the light theme, then the dark theme. The image of a tab shows its content alone, without the header, the capsule and the panel of the page. The covers and the portraits are drawings, and the glass of the round buttons is drawn as a plain translucent disc. An image whose name ends with `-large` shows a whole window of 1280 x 800 dp, and one that ends with `-extra-large` a window of 1920 x 1080 dp, the light theme above the dark one. Where an image and this text differ, the text wins.
 
 ### The page and its seven tabs
-The page of lot L8 keeps its header, its gallery and its panel. The pager has seven tabs, in the order of `VnDetailsTab`: Summary, Tags, Relations, Characters, Releases, Covers, Staff. `VnDetailsKey.tab` is the tab shown first. After that the pager owns the position, and keeps it through a rotation.
+The page of lot L8 keeps its header, its gallery and its panel. The pager has seven tabs, in the order of `VnDetailsTab`: Summary, Tags, Relations, Characters, Releases, Covers, Staff. `VnDetailsKey.tab` is the tab shown first. After that the pager owns the position: `rememberPagerState` is saveable, so the tab comes back after a rotation, after a page opened over this one, and after the system has ended the process. `tab` is then no longer read.
 
 Three things are added over the content:
-1. The round button "Page options", `RoundIconButton(AppIcon.Tune, …)`, in glass as the back button (`UI-13`: it floats over the cover and the page). Its target ends 4 dp from the end edge and starts 4 dp under the status bar. It is shown on every tab, in every state except `NotFound`.
-2. [The sheet "Page options"](#the-sheet-page-options), not in glass, because it is a panel (`UI-13`).
+1. The round button "Page options", `RoundIconButton(AppIcon.Tune, …)`, in glass as the back button (`UI-13`: it floats over the cover and the page). Its target ends 4 dp from the end edge and starts 4 dp under the status bar. It is shown on every tab, in every state except `NotFound`, and with the same content everywhere.
+2. [The sheet "Page options"](#the-sheet-page-options) and [the sheet "Release options"](#the-sheet-release-options), not in glass, because they are panels (`UI-13`).
 3. The fast scroller (`UI-5`), on the tabs Relations, Characters, Releases and Staff, between the capsule and the header of the panel. Its bubble shows the year on Releases ("TBA", or "?" without a date), and the title of the section of the item on the three others. Tags has no fast scroller: its list has five items at most. Covers has none: `FastScroller` drives a `LazyColumn`, and the largest set measured is 69 covers ([references](references.md#prototypes-and-measurements)).
 
 Every tab but Summary and Covers is a `LazyColumn`, with 12 dp of padding on the sides, 8 dp between the items, `CAPSULE_HEIGHT + 8.dp` above and `sizes.covered + 16.dp` below. Its content is centred and at most 640 dp wide (`UI-7`). `key` is the identifier of the item, with the prefix of its kind, and `contentType` is an enum of the layouts, `TabContentType { Banner, Line, Header, Chips, Card, Placeholder }` (`ARCH-STATE-23`).
@@ -29,9 +29,17 @@ The open sections are UI state: one `rememberSaveable` map from the id of the se
 
 ![The sheet at the font scale 2](images/page-options-font-scale-2.png)
 
-It opens with the round button and with "Change" or the whole line of a tab. Title "Page options", `titleLarge`, a heading. Then, on the tab Releases when its releases are shown, the three groups of [the filters](#the-filters-of-the-releases). Then the group "Spoilers", a `SingleChoiceSegmentedButtonRow` of three segments: "Hide", "Minor", "Spoil me!". A choice applies at once, and the sheet stays open.
+It is the same on the page of a visual novel, of a character and of a release. It opens with the round button, and with "Change" or the whole line of Tags, Characters, Staff and the page of a character. Title "Page options", `titleLarge`, a heading. Then three groups, 16 dp apart, each one with its name in `labelLarge`, `onSurfaceVariant`, its text in `bodySmall`, `onSurfaceVariant`, and its choices:
 
-It closes with a tap on the scrim, a swipe down and Back, and it covers the panel "Edit your lists" and nothing outside the pane. `PaneSheet` is built so:
+| Group | Text | Choices |
+|---|---|---|
+| "Spoilers" | none | "Hide", "Minor", "Spoil me!" |
+| "Sexual content" | "Images above this level are blurred. “Explicit” also shows the sexual tags and traits." | "Safe", "Suggestive", "Explicit" |
+| "Violent content" | "Images above this level are blurred." | "Safe", "Violent", "Brutal" |
+
+The choices are a `SingleChoiceSegmentedButtonRow`, without an icon. When the width between the side paddings is below 300 dp multiplied by the font scale, a segment is too narrow for "Suggestive": the group is then a `PanelChipRow` of `FilterPanelChip`, with the semantics of a radio group. A choice applies at once, and the sheet stays open.
+
+A sheet closes with a tap on the scrim, a swipe down and Back, and it covers the panel "Edit your lists" and nothing outside the pane. `PaneSheet` is built so:
 ```kotlin
 val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
 LaunchedEffect(isOpen) { if (isOpen) state.show() else state.hide() }
@@ -56,25 +64,48 @@ Box(Modifier.fillMaxSize()) {
     }
 }
 ```
-The caller holds `isOpen` in a `rememberSaveable` value, so that a rotation keeps the sheet.
+The page of a visual novel holds the sheet that is open in a `rememberSaveable` value of an enum, `OpenSheet { None, PageOptions, ReleaseOptions }`, so that a rotation keeps the sheet and two sheets are never open together. The two other pages hold a boolean.
 
-### The level of the spoilers
-One level for the whole page, and for the texts of Summary (`PREF-5`). It starts at the level of the preferences, `spoilerLevelFor(isFinished)`: with "Spoil me!" in the preferences, the page opens at "Spoil me!", and the sheet shows this segment selected. It follows the preferences until the user makes a choice in the sheet, which then replaces it. The choice is in the ViewModel: it is forgotten with the page, and it changes no preference.
+### The levels of the page
+Three levels for the whole page: spoilers, sexual content and violent content. They start at the preferences: `spoilerLevelFor(isFinished)`, `sexualLevel` and `violenceLevel` (`PREF-4`, `PREF-5`). With "Spoil me!" in the preferences, the page opens at "Spoil me!", and the sheet shows this segment selected. Each level follows the preferences until the user chooses it in the sheet: the choice then replaces it, and changes no preference.
 
-Tags, Characters and Staff have a `NoticeLine` at their top when they hold at least one spoiler, an element whose own level is neither null nor 0, whatever the level of the page. A false element that is not a spoiler does not count. The line: `AppIcon.VisibilityOff`, the text, "Change". The text is "1 spoiler hidden" or "13 spoilers hidden", or "Spoilers shown" when nothing is held back. `NoticeLine`: `surfaceContainerHigh`, radius 12 dp, 48 dp high at least, padding 12 x 8 dp, gaps of 12 dp, the icon of 24 dp in `onSurfaceVariant`, the text in `bodyMedium`, the detail in `bodySmall`, the action in `labelLarge`, `primary`.
+| Level | What it decides on the page |
+|---|---|
+| Spoilers | the tags, the traits, the characters, the voices and the visual novels that are shown, and how the spoilers of the texts start |
+| Sexual content | the images that are blurred: the header, the gallery, the cards, the portraits and the covers. The sexual tags and the sexual traits are shown at "Explicit" only |
+| Violent content | the images that are blurred |
+
+A choice is a value of `SavedStateHandle`: it survives a rotation and the end of the process, and is forgotten with the page. See [the state of the options](#the-state-of-the-options).
+
+Tags, Characters, Staff and the page of a character have a `NoticeLine` at their top when they hold at least one spoiler or one sexual element, whatever the levels. A spoiler is an element whose own level is neither null nor 0. A false element that is not a spoiler does not count. The line: `AppIcon.VisibilityOff`, the text, "Change"; the icon is `AppIcon.Visibility` when nothing is held back.
+
+| What is held back | Text |
+|---|---|
+| spoilers | "1 spoiler hidden", "34 spoilers hidden" |
+| sexual elements | "1 sexual tag hidden", "12 sexual tags hidden", or "sexual traits" on the page of a character |
+| both | "34 spoilers and 12 sexual tags hidden" |
+| nothing | "Spoilers shown", "Sexual tags shown" or "Spoilers and sexual tags shown", with what the list holds |
+
+An element that both levels hide counts once, as a spoiler: the two counts are never for the same element.
+
+`NoticeLine`: `surfaceContainerHigh`, radius 12 dp, 48 dp high at least, padding 12 x 8 dp, gaps of 12 dp, the icon of 24 dp in `onSurfaceVariant`, the text in `bodyMedium`, the detail in `bodySmall`, the action in `labelLarge`, `primary`.
 
 ### Tags
-![Tags](images/tags.png)
+| At "Hide" and "Safe" | At "Spoil me!" and "Explicit" |
+|---|---|
+| ![Tags](images/tags.png) | ![Tags, all shown](images/tags-all-shown.png) |
 
-The sections, in this order, an empty one being absent:
+The second image shows a shortened list of another visual novel, with a false tag and the section Sexual. The sections, in this order, all open, an empty one being absent:
 
-| Section | Content | Unfolded at first |
-|---|---|---|
-| "Genres" | the tags whose name is in `genres` of the remote configuration | yes |
-| "Popular" | the 10 best rated of the others, without the category Sexual | yes |
-| "Content" | the rest of this category, and of an unknown one | yes |
-| "Technical" | the rest of this category | yes |
-| "Sexual" | every tag of this category that is not in Genres | the preference `openSexualTags` |
+| Section | Content |
+|---|---|
+| "Genres" | the tags whose name is in `genres` of the remote configuration |
+| "Popular" | the 10 best rated of the others, the sexual ones included |
+| "Content" | the rest of this category, and of an unknown one |
+| "Technical" | the rest of this category |
+| "Sexual" | the rest of this category |
+
+A sexual tag is shown at the level "Explicit" only, in every section. Popular picks its 10 tags before the sexual ones are hidden, so it can show fewer than 10: a tag never enters or leaves Popular because of this level. The spoilers are left out before, because the count of a section must not reveal them.
 
 A tag is an `OutlinedTextChip`: outline of 1 dp, radius 8 dp, padding 12 x 7 dp, `labelLarge`, in a `FlowRow` with gaps of 6 dp. Its colour is the one of its accuracy, for the text and the outline:
 
@@ -108,13 +139,13 @@ A card is a `CardShell`: the portrait at the start, 80 dp wide, the whole height
 
 ![A character at the font scale 2](images/character-page-font-scale-2.png)
 
-A `LazyColumn` with the padding of a tab, 16 dp on the sides, at most 640 dp wide. Over it, in glass, the round back button and the round button "Page options", placed as on the page of a visual novel, and `TopFade`. The first item starts 8 dp under these buttons. The sheet holds the group "Spoilers" only. In this order, an item without a value being left out:
+A `LazyColumn` with the padding of a tab, 16 dp on the sides, at most 640 dp wide. Over it, in glass, the round back button and the round button "Page options", placed as on the page of a visual novel, and `TopFade`. The first item starts 8 dp under these buttons. In this order, an item without a value being left out:
 1. The banner of a failure.
 2. The portrait, 140 x 168 dp, radius 12 dp, blurred when it is hidden, and beside it, 16 dp further, a column with gaps of 6 dp: the name (`titleLarge`, a heading), the other name (`bodyLarge`, `onSurfaceVariant`), the lines of `identity` (`bodyMedium`). When the width between the side paddings is below 300 dp multiplied by the font scale, the page is narrow: the column is then under the portrait. A tap on the portrait opens the gallery of lot L8 with this image alone: its description for TalkBack is "Portrait of <name>", and its file name is `<character>.jpg`.
 3. The facts, in the order of the table below, in rows with gaps of 4 dp: the label in `bodyMedium`, `onSurfaceVariant`, 120 dp wide multiplied by the font scale, then the value in `bodyMedium`. On a narrow page, the label takes the whole width and the value is under it. TalkBack reads the label and its value together.
 4. The description, `FormattedText`, whole, in `bodyMedium`. Its spoilers start shown at "Spoil me!" only.
-5. The line of the spoilers, which counts the traits and the visual novels that are held back.
-6. The section "Traits" with its count, open. One block per root group of VNDB, in the order of the API: its name in `labelMedium`, `onSurfaceVariant`, then, 6 dp lower and in the order of the API too, chips in `onSurface` with an outline in `outline`. 12 dp between two blocks. A false trait follows the rule of a false tag.
+5. The line of [the levels](#the-levels-of-the-page), which counts the traits and the visual novels that are held back.
+6. The section "Traits" with its count, open. A sexual trait (`sexual` true) is shown at "Explicit" only. One block per root group of VNDB, in the order of the API: its name in `labelMedium`, `onSurfaceVariant`, then, 6 dp lower and in the order of the API too, chips in `onSurface` with an outline in `outline`. 12 dp between two blocks. A false trait follows the rule of a false tag.
 7. The section "Visual novels" with its count, open: for each role, its name in `labelMedium`, `onSurfaceVariant`, then the cards, oldest first. The roles are in the order of the tab Characters. The section is absent until its cards are there.
 
 | Fact | Value |
@@ -135,22 +166,22 @@ The sex is the apparent one, `sex[0]`. At "Spoil me!" it is the real one, `sex[1
 |---|---|
 | ![Releases](images/releases.png) | ![No release](images/releases-empty.png) |
 
-A flat list by date. Above it, a `NoticeLine` with `AppIcon.Filter` and "Change", shown from 10 releases, or as soon as a filter is active: "71 releases", or "12 of 71 releases" with the detail "English or French • Windows": the values of a group in the order of the sheet, joined with ", " and the last one with " or " ("English, French or Italian"), then the groups joined with " • ". The order is not in the detail and is not a filter. An item is a `CardShell` with 12 dp of padding and gaps of 4 dp:
+A flat list by date. Above it, always, a `NoticeLine` with `AppIcon.Filter` and "Change", which opens [the sheet "Release options"](#the-sheet-release-options): "1 release", "71 releases", or "12 of 71 releases" with the detail "English or French • Windows": the values of a group in the order of the sheet, joined with ", " and the last one with " or " ("English, French or Italian"), then the groups joined with " • ". The order is not in the detail and is not a filter. The line is absent only when VNDB has no release. An item is a `CardShell` with 12 dp of padding and gaps of 4 dp:
 1. the title, `titleMedium`, 2 lines at most;
 2. "28 April 2004 • All ages • Key", `bodySmall`, `onSurfaceVariant`: the date, the age, the publishers, or the developers without a publisher;
 3. 4 dp lower, a `FlowRow` with gaps of 6 dp: one `PlatformChip` per platform, one `LanguageChip` per language, one `MarkChip` per mark. The marks, in this order: "Unofficial", "Partial" or "Trial", "Patch", "Freeware".
 
 A tap opens the page of the release, with the visual novel as `from` and the three levels of the page. When no release matches, the line stays with "0 of 71 releases", and under it `EmptyState` with `AppIcon.Filter`, "No release found", "No release of this visual novel matches the filters." and the button "Change the filters", which opens the sheet.
 
-### The filters of the releases
-![The filters in the sheet](images/release-filters.png)
+### The sheet "Release options"
+![The sheet of the releases](images/release-filters.png)
 
-In the sheet, before "Spoilers", with `PanelGroupTitle`, `PanelChipRow` and `FilterPanelChip`:
+It opens from the line of Releases and from "Change the filters", so its filters are always those of releases that are loaded. Title "Release options", `titleLarge`, a heading, then, with `PanelGroupTitle`, `PanelChipRow` and `FilterPanelChip`:
 1. "Order": "Oldest first", selected at first, and "Newest first".
 2. "Language": "All (71)", then the languages of the releases by name, with their flag and their count, "🇬🇧 English (18)".
 3. "Platform": "All (71)", then the platforms in the order of `Platform.Known`, with their count.
 
-More than one value can be selected in a group. A release matches with at least one value of each group that has a selection. "All" is selected when nothing else is, and a tap on it empties the group. The count of a value, and the one of "All", take the selection of the other group into account, not the one of their own group: with "English" selected, the platforms start with "All (18)". A selected value that no release has keeps its chip, with "(0)". The selection starts with the two [preferences](#the-preferences), is forgotten with the page and changes no preference. The brackets are there because a name can end with a digit ("PlayStation 4 (4)").
+More than one value can be selected in a group. A release matches with at least one value of each group that has a selection. "All" is selected when nothing else is, and a tap on it empties the group. The count of a value, and the one of "All", take the selection of the other group into account, not the one of their own group: with "English" selected, the platforms start with "All (18)". A selected value that no release has keeps its chip, with "(0)". The selection starts with the two [preferences](#the-preferences), is kept and forgotten as [the levels](#the-levels-of-the-page) are, and changes no preference. The brackets are there because a name can end with a digit ("PlayStation 4 (4)").
 
 ### The page of a release
 | The page | Its end |
@@ -159,13 +190,13 @@ More than one value can be selected in a group. A release matches with at least 
 
 ![A release at the font scale 2](images/release-page-font-scale-2.png)
 
-The layout of the page of a character, with the back button alone. `TopFade` is over the content here too, because it scrolls behind the status bar (`UI-1`). In this order, an item without a value being left out:
+The layout of the page of a character, with its two buttons, its sheet and its fade. In this order, an item without a value being left out:
 1. The banner of a failure.
 2. The images, in a `LazyRow` that goes from edge to edge of the page, with a content padding of 16 dp on the sides and gaps of 8 dp: 200 dp high, their own ratio, radius 12 dp, blurred when they are hidden, and their type under them in `bodySmall`, `onSurfaceVariant`. A tap opens the gallery of lot L8 on this image. Its description for TalkBack is its type, its file name is `<release>-<n>.jpg`, `n` from 1, and its ratio without a size is 2:3. An image without a `url` is left out.
 3. The title (`titleLarge`, a heading), then the other title (`bodyLarge`, `onSurfaceVariant`).
 4. The chips of a release, in the order of the list. A machine translation says so: "English (machine translation)".
 5. The facts, with the rows of a character, in the order of the table below.
-6. The notes, `FormattedText`, `bodyMedium`. Their spoilers start hidden unless the level of the preferences is "Spoil me!".
+6. The notes, `FormattedText`, `bodyMedium`. Their spoilers start shown at "Spoil me!" only.
 7. The section "Visual novels" with its count, open, with `VnCard`.
 8. The section "Links" with its count, open, with the buttons of "External links" of Summary.
 
@@ -184,7 +215,7 @@ The layout of the page of a character, with the back button alone. `TopFade` is 
 ### Covers
 ![Covers](images/covers.png)
 
-A `LazyVerticalStaggeredGrid`, `StaggeredGridCells.Adaptive(136.dp)` (`ARCH-NAV-9`), 12 dp on the sides, gaps of 8 dp, at most 640 dp wide. An item is a `CardShell`: the cover without a margin at the top, the start and the end, in its own ratio, then a caption with a padding of 12 x 8 dp: the date of the release in `labelMedium`, and "🇯🇵 Windows" in `bodySmall`, `onSurfaceVariant`, 2 lines at most. A cover that is hidden is blurred. A tap opens the gallery on this cover, with the covers as its images. The filters of the releases do not apply here. Without a cover: `EmptyState`, "No cover".
+A `LazyVerticalStaggeredGrid`, `StaggeredGridCells.Adaptive(136.dp)` (`ARCH-NAV-9`), 12 dp on the sides, gaps of 8 dp, at most 640 dp wide. An item is a `CardShell`: the cover without a margin at the top, the start and the end, in its own ratio, then a caption with a padding of 12 x 8 dp: the date of the release in `labelMedium`, and "🇯🇵 Windows" in `bodySmall`, `onSurfaceVariant`, 2 lines at most. A cover that is hidden is blurred. A tap opens the gallery on this cover, with the covers as its images. The options of the releases do not apply here. Without a cover: `EmptyState`, "No cover".
 
 ### Staff
 ![Staff](images/staff.png)
@@ -196,13 +227,13 @@ A `LazyVerticalStaggeredGrid`, `StaggeredGridCells.Adaptive(136.dp)` (`ARCH-NAV-
 The two first sections are open. The count of a section is its number of distinct people. The names are not buttons: lot L18 opens the page of a person.
 
 ### The preferences
-| Preferences | The sheet of the languages |
-|---|---|
-| ![Preferences](images/preferences.png) | ![Default languages](images/preferences-languages.png) |
+| Preferences | The sheet of the languages | The sheet of the platforms |
+|---|---|---|
+| ![Preferences](images/preferences.png) | ![Default languages](images/preferences-languages.png) | ![Default platforms](images/preferences-platforms.png) |
 
-Two sections of the screen Preferences, after "Images" and before "My VN list":
-- "Tags", with the switch `preferences_open_sexual_tags` and its description "Shows the section of the sexual tags already open on the page of a visual novel".
-- "Releases", with two rows, "Default languages" and "Default platforms". The second line of a row is the names joined with ", ", or "All languages" and "All platforms".
+One section of the screen Preferences, "Releases", after "Images" and before "My VN list", with two rows, "Default languages" and "Default platforms". The second line of a row is the names joined with ", ", or "All languages" and "All platforms".
+
+The text of the section "Images" says what "Explicit" does now: "Images above these levels are blurred. “Explicit” also shows the sexual tags and traits". It replaces the one of lot L6.
 
 A row opens a `PaneSheet` over the screen: the title of the row in `titleLarge`, with the `TextButton` "Clear" at the end when a value is selected; the line "Releases in any of these", or "None selected: every release is shown", in `bodyMedium`, `onSurfaceVariant`; then one `FilterPanelChip` per value. The languages are in the order of their names, the platforms in the one of `Platform.Known`. Each tap is stored at once.
 
@@ -232,7 +263,12 @@ The prefix of a name says its module: `vndetails_` is `:feature:vndetails`, `cha
 | `vndetails_tab_covers` | Covers |
 | `ds_options`, `ds_change` | Page options; Change |
 | `ds_spoilers`, `ds_spoilers_hide`, `ds_spoilers_minor`, `ds_spoilers_all` | Spoilers; Hide; Minor; Spoil me! |
-| `vnformatting_spoilers_hidden` (plurals), `vnformatting_spoilers_shown` | one: `%1$s` spoiler hidden; other: `%1$s` spoilers hidden. Spoilers shown |
+| `ds_sexual`, `ds_sexual_hint`, `ds_violence`, `ds_violence_hint` | Sexual content; Violent content, with the two texts of [the sheet](#the-sheet-page-options) |
+| `ds_level_safe`, `ds_sexual_suggestive`, `ds_sexual_explicit`, `ds_violence_violent`, `ds_violence_brutal` | Safe; Suggestive; Explicit; Violent; Brutal |
+| `vnformatting_spoilers`, `vnformatting_sexual_tags`, `vnformatting_sexual_traits` (plurals) | one: `%1$s` spoiler; `%1$s` sexual tag; `%1$s` sexual trait. other: `%1$s` spoilers; `%1$s` sexual tags; `%1$s` sexual traits |
+| `vnformatting_hidden`, `vnformatting_hidden_both` | `%1$s` hidden; `%1$s` and `%2$s` hidden |
+| `vnformatting_spoilers_shown`, `vnformatting_sexual_tags_shown`, `vnformatting_sexual_traits_shown` | Spoilers shown; Sexual tags shown; Sexual traits shown |
+| `vnformatting_both_tags_shown`, `vnformatting_both_traits_shown` | Spoilers and sexual tags shown; Spoilers and sexual traits shown |
 | `vndetails_tags_genres`, `vndetails_tags_popular`, `vndetails_tags_content`, `vndetails_tags_technical`, `vndetails_tags_sexual` | Genres; Popular; Content; Technical; Sexual |
 | `vndetails_accuracy_highest`, `vndetails_accuracy_high`, `vndetails_accuracy_medium`, `vndetails_accuracy_low`, `vndetails_accuracy_lowest` | Accuracy: very high; Accuracy: high; Accuracy: medium; Accuracy: low; Accuracy: very low |
 | `ds_false` | false |
@@ -250,7 +286,7 @@ The prefix of a name says its module: `vndetails_` is `:feature:vndetails`, `cha
 | `vnformatting_with_note` | `%1$s (%2$s)` |
 | `character_traits`, `ds_visual_novels` | Traits; Visual novels |
 | `vndetails_releases_count` (plurals), `vndetails_releases_filtered` (plurals on the total) | one: `%1$s` release; other: `%1$s` releases. one: `%1$s` of `%2$s` release; other: `%1$s` of `%2$s` releases |
-| `vndetails_order`, `vndetails_oldest_first`, `vndetails_newest_first` | Order; Oldest first; Newest first |
+| `vndetails_release_options`, `vndetails_order`, `vndetails_oldest_first`, `vndetails_newest_first` | Release options; Order; Oldest first; Newest first |
 | `vndetails_language`, `vndetails_platform`, `vndetails_all`, `vndetails_option_count` | Language; Platform; All; `%1$s (%2$s)` |
 | `vnformatting_mark_partial`, `vnformatting_mark_trial`, `vnformatting_mark_patch`, `vnformatting_mark_freeware`, `vnformatting_machine_translation` | Partial; Trial; Patch; Freeware; `%1$s` (machine translation) |
 | `vnformatting_all_ages`, `vnformatting_age` | All ages; `%1$s+` |
@@ -272,12 +308,13 @@ The prefix of a name says its module: `vndetails_` is `:feature:vndetails`, `cha
 | `vndetails_no_covers_title`, `vndetails_no_covers_message` | No cover; VNDB has no cover for the releases of this visual novel. |
 | `vndetails_no_staff_title`, `vndetails_no_staff_message` | No staff; VNDB has no staff for this visual novel. |
 | `vndetails_no_match_title`, `vndetails_no_match_message`, `vndetails_no_match_action` | No release found; No release of this visual novel matches the filters.; Change the filters |
-| `vndetails_all_hidden_message` | Everything here is a spoiler at the level of this page. |
+| `vndetails_all_hidden_message` | Everything here is hidden by the options of this page. |
 | `vndetails_part_offline_message`, `vndetails_part_failed_message` | This part is not saved on this device. Connect to the internet to load it.; This part is not saved on this device. Try again later. |
 | `character_not_found_title`, `character_not_found_message` | Character not found; VNDB has no character with this identifier. |
 | `release_not_found_title`, `release_not_found_message` | Release not found; VNDB has no release with this identifier. |
 | `ds_loading_part` | Loading |
 | `preferences_section_releases`, `preferences_release_languages`, `preferences_release_platforms`, `preferences_all_languages`, `preferences_all_platforms` | Releases; Default languages; Default platforms; All languages; All platforms |
+| `preferences_images_description` (changed) | the text of [the preferences](#the-preferences) |
 | `preferences_clear`, `preferences_any_of_these`, `preferences_none_selected` | Clear; Releases in any of these; None selected: every release is shown |
 
 ## Parameters
@@ -286,22 +323,20 @@ The prefix of a name says its module: `vndetails_` is `:feature:vndetails`, `cha
 | `releasesFreshSeconds` | 259,200 | seconds, at least 3,600 | the age from which the releases and the page of a release are asked again | remote key `vndb_releases_fresh_seconds` |
 | `detailsFreshSeconds` | 86,400 | seconds, at least 3,600 | the same for the details, the characters and the page of a character | remote key of lot L8 |
 | `genres` | the list of lot LT | names | the tags of the section Genres | remote key of lot LT |
-| `openSexualTags` | false | - | the section Sexual is open at first | preference `open_sexual_tags` |
 | `defaultReleaseLanguages`, `defaultReleasePlatforms` | empty | codes of VNDB | the filters of a page that opens | preferences `release_languages`, `release_platforms` |
 | `POPULAR_TAG_COUNT` | 10 | tags | the section Popular | constant, `TagsPresentation.kt` |
 | `HIGHEST_FROM`, `HIGH_FROM`, `MEDIUM_FROM`, `LOW_FROM` | 2.4, 1.8, 1.2, 0.6 | rating of 0 to 3, inclusive lower bounds | the colour of a tag | constants, `TagsPresentation.kt` |
-| `RELEASE_LINE_FROM` | 10 | releases, inclusive | the line of the releases without a filter | constant, `ReleasesPresentation.kt` |
 | `CACHE_CEILING` | 100 | rows for each kind | what each cache keeps | a constant in the DataSource of each of the three modules |
 | `COVER_MIN_WIDTH` | 136 | dp | the columns of Covers | constant, `CoversTab.kt` |
 | `SCRIM_ALPHA` | 0.32 | alpha | the scrim of the sheet | constant, `PaneSheet.kt` |
 
-The two ages are remote keys because they are a load on VNDB (SPEC-16). The number of popular tags, the bounds of the accuracy and the threshold of the line define what the screen means, and the owner chose them on images (Q1, Q7, Q13). The ceiling is a size on the device that costs VNDB nothing. The other values are drawing.
+The two ages are remote keys because they are a load on VNDB (SPEC-16). The number of popular tags and the bounds of the accuracy define what the screen means, and the owner chose them on images (Q1, Q7). The ceiling is a size on the device that costs VNDB nothing. The other values are drawing.
 
 ## States
 | State | Behaviour |
 |---|---|
 | Loading | Shimmer while a tab or a page has nothing to show, because its shape is known (`UI-9`): see [the shimmers](#the-shimmers). `LoadingBar` under the header, as in lot L8, when the tab that is shown has content and VNDB is asked again without a pull (`updatingTabs`). On the pages of a character and of a release, the bar is at the top, under the status bar, also while their visual novels are awaited |
-| Empty | `EmptyState` with `AppIcon.Info` and the two texts of the tab. When the level hides every element, the line stays, with the title of the tab and `vndetails_all_hidden_message`. An unknown character or release: `ErrorState` with its two texts, without a button |
+| Empty | `EmptyState` with `AppIcon.Info` and the two texts of the tab. When the levels hide every element, the line stays, with the title of the tab and `vndetails_all_hidden_message`. An unknown character or release: `ErrorState` with its two texts, without a button |
 | Error | Without a copy of the part: `ErrorState` with the title of the failure, `vndetails_part_failed_message` and "Retry", on the tabs of this part only. With a copy: the banner of lot L8 above it. Staff without the characters: see [the voices](#the-voices) |
 | Offline | The same with `OfflineState` and `vndetails_part_offline_message`. A character or a release opened from its visual novel is shown from the copy of this visual novel, without "Visual novels" and "Voiced by", under the banner |
 | Read-only | No difference: nothing in this lot writes to VNDB |
@@ -399,29 +434,55 @@ The characters and the releases are read from the database only once their part 
 
 `updatingTabs` holds, while `refreshing` is false, every tab that shows content and has a part in `running`: Details for Summary, Tags, Relations and Staff; Characters for Characters and Staff; Releases for Releases and Covers.
 
-Each tab has its intermediate flow (`ARCH-STATE-21`), built by pure functions in `TagsPresentation.kt`, `RelationsPresentation.kt`, `CharactersPresentation.kt`, `ReleasesPresentation.kt` and `StaffPresentation.kt`. One flow `tabs` gathers them with `combineMore`, and `uiState` combines it with those of lot L8. `display` also compares the three new preferences.
+Each tab has its intermediate flow (`ARCH-STATE-21`), built by pure functions in `TagsPresentation.kt`, `RelationsPresentation.kt`, `CharactersPresentation.kt`, `ReleasesPresentation.kt` and `StaffPresentation.kt`. One flow `tabs` gathers them with `combineMore`, and `uiState` combines it with those of lot L8. The flow of the releases also uses [the state of the options](#the-state-of-the-options). `display` also compares the two new preferences.
 
-### The level applied to an element
+### The state of the options
+In the three ViewModels, `savedStateHandle.getMutableStateFlow` takes the place of `MutableStateFlow`, and nothing else changes (`ARCH-STATE-5`, `ARCH-STATE-14`):
+```kotlin
+private val spoilers = savedStateHandle.getMutableStateFlow<SpoilerChoice?>("page_spoilers", null)
+private val sexual = savedStateHandle.getMutableStateFlow<SexualChoice?>("page_sexual", null)
+private val violence = savedStateHandle.getMutableStateFlow<ViolenceChoice?>("page_violence", null)
+
+// VnDetailsViewModel only. The codes of VNDB.
+private val isNewestFirst = savedStateHandle.getMutableStateFlow("releases_newest_first", false)
+private val languages = savedStateHandle.getMutableStateFlow<Set<String>?>("releases_languages", null)
+private val platforms = savedStateHandle.getMutableStateFlow<Set<String>?>("releases_platforms", null)
 ```
-level   = chosen ?: spoilerLevelFor(isFinished)
+Null means that the user has chosen nothing. On the pages of a character and of a release, `isFinished` is false for the level of the preferences:
+```
+level    = chosen ?: the level of the key (a character or a release) ?: the one of the preferences
+selected = chosen ?: the codes of the preferences            // "All" chooses the empty set
+```
+An enum and a `Set<String>` are saved as they are ([references](references.md#prototypes-and-measurements)). If a value needs a converter or a second copy at implementation, its flow is a plain `MutableStateFlow`, and the choice is lost with the process (owner, 2027-01-01).
+
+The levels reach the cards and the images as preferences: `preferences.with(options)` copies the two image levels, so `blursImage` and `vnCardUi` do not change.
+
+### The levels applied to an element
+```
 isShown = when spoiler:
               null         -> true
               Known        -> its value <= level.value
               Unrecognised -> level == All
 isFalse = lie and level == All          // a tag or a trait; it never hides the element
+isSexualShown = not sexual, or the sexual level is Explicit
+                                        // sexual: the category Sexual of a tag, `sexual == true` of a trait
+hiddenSpoilers = the elements where not isShown
+hiddenSexual   = the elements where isShown and not isSexualShown
 ```
-The level comes first, before any section, count or limit: a hidden tag never takes a place in Popular. `isFinished` is read from the entry of the visual novel, so a choice made by hand stays when the entry becomes Finished.
+The spoilers are left out first, before any section, count or limit: a hidden spoiler never takes a place in Popular. `isFinished` is read from the entry of the visual novel, so a choice made by hand stays when the entry becomes Finished.
 
 ### The tags
 ```
-shown  = tags.filter(isShown).sortedBy(rating descending, null last; then name)
-genres = shown where name is in config.genres, without regard to case
-rest   = shown - genres
-popular   = rest without Sexual, first POPULAR_TAG_COUNT
+allowed = tags.filter(isShown).sortedBy(rating descending, null last; then name)
+genres  = allowed where name is in config.genres, without regard to case
+rest    = allowed - genres
+popular   = rest, first POPULAR_TAG_COUNT
 content   = rest - popular, category not in (Sexual, Technical)
 technical = rest - popular, Technical
-sexual    = rest, Sexual
+sexual    = rest - popular, Sexual
+then, in each section: keep isSexualShown
 ```
+Below "Explicit", the section Sexual is empty, so it is absent.
 
 ### The role of a character
 For the visual novel `v`, `entries` are the members of `character.vns` whose `id` is `v`. A character without an entry has no role and no spoiler.

@@ -40,8 +40,16 @@ P3, the volumes, on the same dates:
 
 P4, the screens. Every image of `images/` comes from Compose previews of the same worktree, with `VndbaTheme(dynamicColor = false)`. The prototype is deleted.
 
+P5, the saved choices. A JVM test in the same worktree, 2027-01-01: a ViewModel created by Koin with `parametersOf(key, SavedStateHandle())` and `getMutableStateFlow` gives back a nullable enum and a nullable `Set<String>` from the same handle, with lifecycle 2.11.1 and without a converter. The end of a real process is checked by the journey.
+
+P6, the sexual content in the API. `POST /character` answers `traits.sexual`, 2027-01-01: on v7, 113 sexual traits, of which 2 are outside the groups named "(Sexual)", so the flag is read and not the name. c190 has 68 traits and none is sexual. v4 has no sexual tag, v17 has 1, v7 has 36. None is among the ten best rated of v4, v17, v11, v7, v97, v67 and v2002.
+
 ## Rejected options
-- Spoilers: a button "Show N spoilers", a capsule in place, a panel under the button, a backdrop, a side sheet, an icon of an eye. Rejected by the owner (Q5): they do not hold the filters of the releases too.
+- Spoilers: a button "Show N spoilers", a capsule in place, a panel under the button, a backdrop, a side sheet, an icon of an eye. Rejected by the owner (Q5): they do not hold the other options too.
+- One sheet for the levels and the filters of the releases, on the tab Releases. Rejected by the owner (Q5, Q13): the same button would open two contents, and the filters would be empty before the releases are loaded.
+- A preference that opens the section of the sexual tags, or a level of its own. Rejected by the owner (Q4): "Sexual content" says it already.
+- Popular filled up to 10 when the sexual tags are hidden. Rejected by the owner (Q4): a tag would change its section with the level.
+- The line of the releases from 10 releases only. Rejected by the owner (Q13).
 - The categories and the order of the database dumps, for the tags. Rejected by the owner (Q2): a different order does not justify a dump.
 - Accuracy in three colours, or in a continuous gradient. Rejected by the owner (Q7).
 - Relations in one flat list, and cards of their own. Rejected by the owner (Q9): one card everywhere.

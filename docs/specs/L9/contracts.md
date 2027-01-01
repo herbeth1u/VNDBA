@@ -818,12 +818,12 @@ data class ChoiceOptionUi(val code: String, val text: UiText, val isSelected: Bo
 | L9-I1 | Two requests of one page are never in flight together | `VnDetailsViewModelTest.theRequestsFollowEachOther` in [tests](tests.md#test-list) |
 | L9-I2 | The characters and the releases are not asked before a tab that needs them is shown | `VnDetailsViewModelTest.aTabAsksForItsPartOnly` in [tests](tests.md#test-list) |
 | L9-I3 | Releases and Covers share one request, and so do Characters and the voices of Staff | `VnDetailsViewModelTest.aTabAsksForItsPartOnly` in [tests](tests.md#test-list) |
-| L9-I4 | No element above the spoiler level of the page reaches the UI state, and the line counts every element that is held back | `TagsPresentationTest.theLevelComesFirst`, `CharactersPresentationTest.theLevelHidesACharacter` and `StaffPresentationTest.aHiddenCharacterHidesTheVoice` in [tests](tests.md#test-list) |
+| L9-I4 | No element above the levels of the page reaches the UI state, and the line counts once every element that is held back | `TagsPresentationTest.theLevelComesFirst`, `TagsPresentationTest.theSexualTagsNeedExplicit`, `CharacterPresentationTest.theTraits`, `CharactersPresentationTest.theLevelHidesACharacter` and `StaffPresentationTest.aHiddenCharacterHidesTheVoice` in [tests](tests.md#test-list) |
 | L9-I5 | A tag is in one section only | `TagsPresentationTest.aTagAppearsOnce` in [tests](tests.md#test-list) |
-| L9-I6 | The level and the filters chosen on a page change no preference, and are forgotten with the page | `VnDetailsViewModelTest.theChoicesStayInThePage` in [tests](tests.md#test-list) |
+| L9-I6 | The levels and the filters chosen on a page change no preference, survive the end of the process, and are forgotten with the page | `VnDetailsViewModelTest.theChoicesStayInThePage` in [tests](tests.md#test-list) |
 | L9-I7 | A failure never hides a content that is shown | `VnDetailsViewModelTest.aFailureOfATabKeepsItsContent` in [tests](tests.md#test-list) |
-| L9-I8 | The line of the releases is shown when a filter hides one of them | `ReleasesPresentationTest.theLine` in [tests](tests.md#test-list) |
+| L9-I8 | The line of the releases is shown as soon as the visual novel has one release | `ReleasesPresentationTest.theLine` in [tests](tests.md#test-list) |
 | L9-I9 | The intent filter claims only addresses that `deepLinkKey` opens | `DeepLinkFlowTest.theAppClaimsItsPagesOnly` in [tests](tests.md#test-list) |
 | L9-I10 | With the sheet open, Back closes the sheet and nothing else | `VnDetailsTabsFlowTest.theSheetClosesInThreeWays` in [tests](tests.md#test-list) |
 | L9-I11 | Each kind of row of the three caches holds at most 100 rows | `CharacterCacheTest.theOldestRowsLeave`, and the same test of the two other modules, in [tests](tests.md#test-list) |
-| L9-I12 | A cover or a portrait above the image levels of the user is blurred, in a card and on a page | `ReleasesPresentationTest.theCovers` and `CharactersPresentationTest.thePortrait` in [tests](tests.md#test-list) |
+| L9-I12 | An image above the image levels of the page is blurred, in the header, the gallery, a card, a portrait and a cover | `ReleasesPresentationTest.theCovers`, `CharactersPresentationTest.thePortrait` and `VnDetailsViewModelTest.theLevelsBlurEveryImage` in [tests](tests.md#test-list) |
