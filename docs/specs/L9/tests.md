@@ -44,9 +44,9 @@ The data and the domain:
 | `LogInUseCaseTest` and `LogOutUseCaseTest` (changed) | `domain/session/src/test/kotlin/org/vndba/domain/session/` | The three caches are cleared where one was, and a failure of one does not keep the two others | `SEC-9` |
 | `ConfigValuesTest.theBoundsOfEachFlag`, `ConfigRemoteDataSourceTest.eachFlagIsReadWithItsKeyAndItsType`, `RemoteConfigRepositoryTest.theDefaults` and `aRefreshStoresEachFlagAlone` (changed) | the three files of [L8](../L8/tests.md#test-list) | `releasesFreshSeconds`: 3,599, 0 and -1 are refused, 3,600 is kept, 259,200 without a file | `SPEC-16` |
 | `RefreshVnDetailsUseCaseTest.eachPartHasItsAge` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/RefreshVnDetailsUseCaseTest.kt` | The function called and the age, for the three parts, with and without `force` | `SPEC-16` |
-| `RefreshPagesUseCaseTest.eachPageHasItsAge` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/RefreshPagesUseCaseTest.kt` | The same for the two pages | `SPEC-16` |
-| `RefreshPagesUseCaseTest.theTwoRequestsRunTogether` | the same | Both start before one has ended; a failure of one leaves the other one to its end, then is thrown; with two failures, the one of the entity | `L9-I7` |
-| `ObservePagesUseCaseTest.theCopyOfTheVisualNovelComesFirst` | `domain/vndetails/src/test/kotlin/org/vndba/domain/vndetails/ObservePagesUseCaseTest.kt` | For both pages: no copy, the copy of `from`, then its own copy; without `from`; with and without the visual novels | `ARCH-DEP-6` |
+| `RefreshCharacterPageUseCaseTest.thePageHasItsAge`, and the same test of `RefreshReleasePageUseCaseTest` | `domain/character/src/test/kotlin/org/vndba/domain/character/RefreshCharacterPageUseCaseTest.kt`, `domain/release/src/test/kotlin/org/vndba/domain/release/RefreshReleasePageUseCaseTest.kt` | The functions called and the age, with and without `force` | `SPEC-16` |
+| `RefreshCharacterPageUseCaseTest.theTwoRequestsRunTogether`, and the same test of `RefreshReleasePageUseCaseTest` | the same | Both start before one has ended; a failure of one leaves the other one to its end, then is thrown; with two failures, the one of the entity | `L9-I7` |
+| `ObserveCharacterPageUseCaseTest.theCopyOfTheVisualNovelComesFirst`, and the same test of `ObserveReleasePageUseCaseTest` | the same folders | No copy, the copy of `from`, then its own copy; without `from`; with and without the visual novels | `ARCH-DEP-6` |
 | `PreferencesRepositoryTest.withoutAFileEveryPreferenceHasItsDefault`, `everyValueSurvivesARestart` and `aSetterWritesOnlyItsKey` (changed) | `data/preferences/src/test/kotlin/org/vndba/data/preferences/PreferencesRepositoryTest.kt` | The two defaults; a set, an empty set and an unknown code are read back | `PREF-6` |
 | `VnListDaoTest.observeEntriesReadsASet` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListDaoTest.kt` | The entries of two ids out of three, one of the three not being in the list | `ARCH-DATA-15` |
 | `VnListRepositoryTest.observeEntriesEmitsOnlyRealChanges` | `data/vnlist/src/test/kotlin/org/vndba/data/vnlist/VnListRepositoryTest.kt` | An empty set gives an empty map; a write to another entry gives no new value | `ARCH-DATA-1` |
@@ -132,7 +132,7 @@ The journey `vndetails_tabs` opens `https://vndb.org/v4` with an intent, without
 | The same cover on two releases | one cover, of the oldest release | `ReleasesPresentationTest.theCovers` |
 | A cover without a size | the ratio of 2:3 | `ReleasesPresentationTest.theCovers` |
 | No connection, with a character of a stored visual novel | the character without its visual novels, and the banner | `CharacterViewModelTest.everyStatus` |
-| One of the two requests of a page fails | the other answer is stored and shown, under the banner | `RefreshPagesUseCaseTest.theTwoRequestsRunTogether` |
+| One of the two requests of a page fails | the other answer is stored and shown, under the banner | `RefreshCharacterPageUseCaseTest.theTwoRequestsRunTogether` |
 | A tab changed during a request | the request goes on, and the one of the new tab starts | `VnDetailsViewModelTest.thePartsLoadTogether` |
 | A pull while another part loads | done at once | `VnDetailsViewModelTest.thePullAsksForThePartOfTheTab` |
 | A pull during a pull | ignored | `VnDetailsViewModelTest.aSecondRefreshIsIgnored` |
