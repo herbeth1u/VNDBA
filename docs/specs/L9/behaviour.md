@@ -159,7 +159,7 @@ More than one value can be selected in a group. A release matches with at least 
 
 ![A release at the font scale 2](images/release-page-font-scale-2.png)
 
-The layout of the page of a character, with the back button alone. In this order, an item without a value being left out:
+The layout of the page of a character, with the back button alone. `TopFade` is over the content here too, because it scrolls behind the status bar (`UI-1`). In this order, an item without a value being left out:
 1. The banner of a failure.
 2. The images, in a `LazyRow` that goes from edge to edge of the page, with a content padding of 16 dp on the sides and gaps of 8 dp: 200 dp high, their own ratio, radius 12 dp, blurred when they are hidden, and their type under them in `bodySmall`, `onSurfaceVariant`. A tap opens the gallery of lot L8 on this image. Its description for TalkBack is its type, its file name is `<release>-<n>.jpg`, `n` from 1, and its ratio without a size is 2:3. An image without a `url` is left out.
 3. The title (`titleLarge`, a heading), then the other title (`bodyLarge`, `onSurfaceVariant`).
