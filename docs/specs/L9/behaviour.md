@@ -11,9 +11,21 @@ The page of lot L8 keeps its header, its gallery and its panel. The pager has se
 Three things are added over the content:
 1. The round button "Page options", `RoundIconButton(AppIcon.Tune, …)`, in glass as the back button (`UI-13`: it floats over the cover and the page). Its target ends 4 dp from the end edge and starts 4 dp under the status bar. It is shown on every tab, in every state except `NotFound`, and with the same content everywhere.
 2. [The sheet "Page options"](#the-sheet-page-options) and [the sheet "Release options"](#the-sheet-release-options), not in glass, because they are panels (`UI-13`).
-3. The fast scroller (`UI-5`), on the tabs Relations, Characters, Releases and Staff, between the capsule and the header of the panel. Its bubble shows the year on Releases ("TBA", or "?" without a date), and the title of the section of the item on the three others. Tags has no fast scroller: its list has five items at most. Covers has none: `FastScroller` drives a `LazyColumn`, and the largest set measured is 69 covers ([references](references.md#prototypes-and-measurements)).
+3. The fast scroller (`UI-5`), on the tabs Relations, Characters, Releases, Covers and Staff, between the capsule and the header of the panel. Its bubble shows the year on Releases and Covers ("TBA", or "?" without a date), and the title of the section of the item on the three others. Tags has no fast scroller: its list has six items at most.
 
-Every tab but Summary and Covers is a `LazyColumn`, with 12 dp of padding on the sides, 8 dp between the items, `CAPSULE_HEIGHT + 8.dp` above and `sizes.covered + 16.dp` below. Its content is centred and at most 640 dp wide (`UI-7`). `key` is the identifier of the item, with the prefix of its kind, and `contentType` is an enum of the layouts, `TabContentType { Banner, Line, Header, Chips, Card, Placeholder }` (`ARCH-STATE-23`).
+The layouts, each one with 12 dp of padding on the sides, 8 dp between the items, `CAPSULE_HEIGHT + 8.dp` above and `sizes.covered + 16.dp` below:
+
+| Tab | Layout | Columns | Width |
+|---|---|---|---|
+| Summary | the one of lot L8 | one | at most 640 dp, centred (`UI-7`) |
+| Tags | `LazyColumn` | one | at most 640 dp, centred: its chips are read as a text |
+| Relations, Characters, Releases | `LazyVerticalGrid` | `GridCells.Adaptive(320.dp * fontScale)` | the whole pane |
+| Staff | `LazyVerticalStaggeredGrid`, because the cards of the roles have very different heights | `StaggeredGridCells.Adaptive(320.dp * fontScale)` | the whole pane |
+| Covers | `LazyVerticalStaggeredGrid` | `StaggeredGridCells.Adaptive(136.dp)` | the whole pane |
+
+The columns follow the width of the pane and not the one of the window (`ARCH-NAV-9`). A phone has one column of cards and two of covers; the detail pane of a window of 1280 dp has two and five; the one of a window of 1920 dp has four and ten. The banner, the line, the header of a section and the empty state take the whole width of the grid. The cards of a row of a `LazyVerticalGrid` keep their own height, aligned to the top.
+
+`key` is the identifier of the item, with the prefix of its kind, and `contentType` is an enum of the layouts, `TabContentType { Banner, Line, Header, Chips, Card, Placeholder }` (`ARCH-STATE-23`).
 
 A tab shows, in this order: the banner of a failure, its line, its content. `StatusBanner` is the one of Summary.
 
@@ -123,14 +135,24 @@ Only its own spoiler level hides a false tag (`lie`), as for any tag. Below "Spo
 ### Relations
 ![Relations](images/relations.png)
 
-One section per type, in the order of `RelationType.Known`, an unknown type last under "Other relations", all open. The cards are `VnCard`, the one of My VN list with its vote and its labels, compact when `areCardsCompact` says so. A visual novel that is not in the list, or has no label, shows nothing in their place (Q10). "Unofficial" ends the information line of a relation that is not official. In a section, the official ones come first, then the release date, oldest first, a date that is unknown last, then the title. A tap opens the page of the visual novel over this one (`ARCH-NAV-5`).
+| 1280 x 800 dp | 1920 x 1080 dp |
+|---|---|
+| ![Relations on a tablet](images/relations-large.png) | ![Relations on a desktop](images/relations-extra-large.png) |
+
+One section per type, in the order of `RelationType.Known`, an unknown type last under "Other relations", all open. The cards are `VnCard`, the one of My VN list with its vote and its labels, compact when `areCardsCompact` says so for the width of a column. With two columns or more it never does, because a column has at least 320 dp multiplied by the font scale. A visual novel that is not in the list, or has no label, shows nothing in their place (Q10). "Unofficial" ends the information line of a relation that is not official. In a section, the official ones come first, then the release date, oldest first, a date that is unknown last, then the title. A tap opens the page of the visual novel over this one (`ARCH-NAV-5`).
 
 ### Characters
-![Characters](images/characters.png)
+| Characters | In a narrow pane |
+|---|---|
+| ![Characters](images/characters.png) | ![Characters in a pane of 248 dp](images/characters-compact.png) |
+
+| 1280 x 800 dp | 1920 x 1080 dp |
+|---|---|
+| ![Characters on a tablet](images/characters-large.png) | ![Characters on a desktop](images/characters-extra-large.png) |
 
 One section per role, in the order Protagonist, Main, Side, Appears, an unknown or absent role last under "Other characters", with its count, all open. In a section, the characters follow their shown name, without regard to case.
 
-A card is a `CardShell`: the portrait at the start, 80 dp wide, the whole height, `ContentScale.Crop` aligned to the top, on `surfaceContainerHighest`, which stays plain when there is none; then a column with 12 dp of padding and gaps of 4 dp: the name in `titleMedium`, the other name in `bodyMedium`, `onSurfaceVariant`, and "Female • 13 May • Blood type A" in `bodySmall`, `onSurfaceVariant`. The card is 96 dp high at least. A tap opens the page of the character, with the visual novel as `from` and the three levels of the page.
+A card is a `CardShell`: the portrait at the start, 80 dp wide, or 56 dp when `areCardsCompact` says so for the width of the column, the whole height, `ContentScale.Crop` aligned to the top, on `surfaceContainerHighest`, which stays plain when there is none; then a column with 12 dp of padding and gaps of 4 dp: the name in `titleMedium`, the other name in `bodyMedium`, `onSurfaceVariant`, and "Female • 13 May • Blood type A" in `bodySmall`, `onSurfaceVariant`. The card is 96 dp high at least. A tap opens the page of the character, with the visual novel as `from` and the three levels of the page.
 
 ### The page of a character
 | The page | Its end |
@@ -166,7 +188,11 @@ The sex is the apparent one, `sex[0]`. At "Spoil me!" it is the real one, `sex[1
 |---|---|
 | ![Releases](images/releases.png) | ![No release](images/releases-empty.png) |
 
-A flat list by date. Above it, always, a `NoticeLine` with `AppIcon.Filter` and "Change", which opens [the sheet "Release options"](#the-sheet-release-options): "1 release", "71 releases", or "12 of 71 releases" with the detail "English or French • Windows": the values of a group in the order of the sheet, joined with ", " and the last one with " or " ("English, French or Italian"), then the groups joined with " • ". The order is not in the detail and is not a filter. The line is absent only when VNDB has no release. An item is a `CardShell` with 12 dp of padding and gaps of 4 dp:
+| 1280 x 800 dp | 1920 x 1080 dp |
+|---|---|
+| ![Releases on a tablet](images/releases-large.png) | ![Releases on a desktop](images/releases-extra-large.png) |
+
+A flat list by date, row after row with two columns or more. Above it, always, a `NoticeLine` with `AppIcon.Filter` and "Change", which opens [the sheet "Release options"](#the-sheet-release-options): "1 release", "71 releases", or "12 of 71 releases" with the detail "English or French • Windows": the values of a group in the order of the sheet, joined with ", " and the last one with " or " ("English, French or Italian"), then the groups joined with " • ". The order is not in the detail and is not a filter. The line is absent only when VNDB has no release. An item is a `CardShell` with 12 dp of padding and gaps of 4 dp:
 1. the title, `titleMedium`, 2 lines at most;
 2. "28 April 2004 • All ages • Key", `bodySmall`, `onSurfaceVariant`: the date, the age, the publishers, or the developers without a publisher;
 3. 4 dp lower, a `FlowRow` with gaps of 6 dp: one `PlatformChip` per platform, one `LanguageChip` per language, one `MarkChip` per mark. The marks, in this order: "Unofficial", "Partial" or "Trial", "Patch", "Freeware".
@@ -215,10 +241,18 @@ The layout of the page of a character, with its two buttons, its sheet and its f
 ### Covers
 ![Covers](images/covers.png)
 
-A `LazyVerticalStaggeredGrid`, `StaggeredGridCells.Adaptive(136.dp)` (`ARCH-NAV-9`), 12 dp on the sides, gaps of 8 dp, at most 640 dp wide. An item is a `CardShell`: the cover without a margin at the top, the start and the end, in its own ratio, then a caption with a padding of 12 x 8 dp: the date of the release in `labelMedium`, and "🇯🇵 Windows" in `bodySmall`, `onSurfaceVariant`, 2 lines at most. A cover that is hidden is blurred. A tap opens the gallery on this cover, with the covers as its images. The options of the releases do not apply here. Without a cover: `EmptyState`, "No cover".
+| 1280 x 800 dp | 1920 x 1080 dp |
+|---|---|
+| ![Covers on a tablet](images/covers-large.png) | ![Covers on a desktop](images/covers-extra-large.png) |
+
+An item is a `CardShell`: the cover without a margin at the top, the start and the end, in its own ratio, then a caption with a padding of 12 x 8 dp: the date of the release in `labelMedium`, and "🇯🇵 Windows" in `bodySmall`, `onSurfaceVariant`, 2 lines at most. A cover that is hidden is blurred. A tap opens the gallery on this cover, with the covers as its images. The options of the releases do not apply here. Without a cover: `EmptyState`, "No cover".
 
 ### Staff
 ![Staff](images/staff.png)
+
+| 1280 x 800 dp | 1920 x 1080 dp |
+|---|---|
+| ![Staff on a tablet](images/staff-large.png) | ![Staff on a desktop](images/staff-extra-large.png) |
 
 1. "Original edition": the entries without an edition. One `CardShell` per role, in the order of `StaffRole.Known`, an unknown role last: padding 12 dp, gaps of 8 dp, the role in `labelMedium`, `onSurfaceVariant`, then each person in `bodyLarge` with their note in `bodySmall`, `onSurfaceVariant`, in the order of their shown name, without regard to case.
 2. "Voice actors": one `CardShell` per entry. The portrait of the character, 56 x 64 dp, at the start edge, then the name of the character in `bodyLarge` and "Voiced by Nakamura Takumi" in `bodySmall`, with a padding of 12 x 8 dp. A note is in brackets after the name. A tap opens the page of the character.
@@ -327,6 +361,7 @@ The prefix of a name says its module: `vndetails_` is `:feature:vndetails`, `cha
 | `POPULAR_TAG_COUNT` | 10 | tags | the section Popular | constant, `TagsPresentation.kt` |
 | `HIGHEST_FROM`, `HIGH_FROM`, `MEDIUM_FROM`, `LOW_FROM` | 2.4, 1.8, 1.2, 0.6 | rating of 0 to 3, inclusive lower bounds | the colour of a tag | constants, `TagsPresentation.kt` |
 | `CACHE_CEILING` | 100 | rows for each kind | what each cache keeps | a constant in the DataSource of each of the three modules |
+| `CARD_MIN_WIDTH` | 320 | dp, multiplied by the font scale | the columns of Relations, Characters, Releases and Staff | constant, `TabList.kt` |
 | `COVER_MIN_WIDTH` | 136 | dp | the columns of Covers | constant, `CoversTab.kt` |
 | `SCRIM_ALPHA` | 0.32 | alpha | the scrim of the sheet | constant, `PaneSheet.kt` |
 
@@ -347,7 +382,7 @@ The two ages are remote keys because they are a load on VNDB (SPEC-16). The numb
 ### The shimmers
 ![Loading: Tags, then the page of a character](images/tab-loading.png)
 
-`ShimmerBox`, in the padding of the tab. TalkBack reads `ds_loading_part` once.
+`ShimmerBox`, in the layout of the tab: below, "the full width" is the one of a column. TalkBack reads `ds_loading_part` once.
 
 | Tab or page | Blocks |
 |---|---|

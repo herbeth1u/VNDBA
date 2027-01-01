@@ -387,7 +387,24 @@ fun PaneSheet(
     content: @Composable ColumnScope.() -> Unit,
 )
 ```
-Its body is in [the sheet](behaviour.md#the-sheet-page-options). In `:domain:designsystem`, the small components:
+Its body is in [the sheet](behaviour.md#the-sheet-page-options).
+
+`core/ui/src/main/kotlin/org/vndba/core/ui/scroller/FastScroller.kt` gets two functions, for the two grids. They have the thumb, the bubble, the semantics and the other parameters of the existing one:
+```kotlin
+@Composable
+fun FastScroller(state: LazyGridState, indexLabel: (Int) -> String?, modifier: Modifier = Modifier)
+
+@Composable
+fun FastScroller(state: LazyStaggeredGridState, indexLabel: (Int) -> String?, modifier: Modifier = Modifier)
+```
+`ScrollerState` works on what the three states have in common: a position from 0 to 1, a number of items, and a function that scrolls to an item. The position, with both ends exact as today, `part` being the part of the first visible item that has scrolled out of view:
+
+| Layout | Position |
+|---|---|
+| list, unchanged | `(firstIndex + part) / (total - 1)` |
+| grid | `(firstIndex + part * itemsInRow) / (total - 1)`, `itemsInRow` being the number of visible items in the row of the first one |
+| staggered grid | `(firstIndex + part) / (total - 1)`, for the visible item with the lowest index |
+ In `:domain:designsystem`, the small components:
 ```kotlin
 // components/SectionHeader.kt
 /** The head of a section that opens and closes. [count] and [detail] are ready to show. */
