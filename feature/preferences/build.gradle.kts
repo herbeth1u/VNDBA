@@ -10,6 +10,7 @@ android {
 
 dependencies {
     implementation(projects.domain.designsystem)
+    implementation(projects.domain.vnformatting)
     implementation(projects.domain.web)
     implementation(projects.data.preferences)
     implementation(projects.data.config)

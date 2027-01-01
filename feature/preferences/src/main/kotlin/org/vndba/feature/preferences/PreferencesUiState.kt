@@ -1,5 +1,8 @@
 package org.vndba.feature.preferences
 
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.toImmutableSet
 import org.vndba.domain.designsystem.message.MessageUiState
 import org.vndba.domain.designsystem.message.UiText
 
@@ -19,8 +22,28 @@ data class PreferencesChoices(
     val spoilIfFinished: Boolean,
     val sexualLevel: SexualOption,
     val violenceLevel: ViolenceOption,
+    val releaseLanguages: MultiChoiceUi,
+    val releasePlatforms: MultiChoiceUi,
     val resetFiltersAtStartup: Boolean,
     val sendCrashReports: Boolean,
+)
+
+/** [summary] is the line of the row. [options] are in the order of the sheet. */
+data class MultiChoiceUi(
+    val summary: UiText,
+    val options: ImmutableList<ChoiceOptionUi>,
+) {
+    val hasSelection: Boolean = options.any { it.isSelected }
+
+    /** Every selected code after a tap on [code]. */
+    fun codesAfterTap(code: String): ImmutableSet<String> =
+        options.filter { it.isSelected != (it.code == code) }.map { it.code }.toImmutableSet()
+}
+
+data class ChoiceOptionUi(
+    val code: String,
+    val text: UiText,
+    val isSelected: Boolean,
 )
 
 /** The one-shot messages of the screen (ARCH-STATE-8). */
@@ -71,6 +94,15 @@ sealed interface PreferenceChange {
 
     data class Violence(
         val level: ViolenceOption,
+    ) : PreferenceChange
+
+    /** Every selected value, not only the one of the tap. */
+    data class ReleaseLanguages(
+        val codes: ImmutableSet<String>,
+    ) : PreferenceChange
+
+    data class ReleasePlatforms(
+        val codes: ImmutableSet<String>,
     ) : PreferenceChange
 
     data class ResetFilters(

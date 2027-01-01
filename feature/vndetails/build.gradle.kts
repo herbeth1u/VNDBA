@@ -20,11 +20,8 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.logging)
     implementation(projects.core.media)
-    implementation(projects.core.network)
     implementation(projects.core.ui)
 
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.compose.material3.adaptive.navigation3)
     implementation(libs.kotlinx.coroutines.core)
@@ -35,6 +32,7 @@ dependencies {
     implementation(libs.koin.core.viewmodel)
     implementation(libs.koin.compose.viewmodel)
 
+    testImplementation(projects.core.network)
     testImplementation(projects.core.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.koin.test)

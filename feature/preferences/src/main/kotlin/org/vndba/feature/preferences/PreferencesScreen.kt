@@ -2,10 +2,12 @@
 
 package org.vndba.feature.preferences
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -17,7 +19,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -53,24 +59,39 @@ fun PreferencesScreen(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     MessageEffect(message = uiState.message, snackbarHostState = snackbarHostState, onMessageShown = onMessageShown)
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = { AppTopBar(title = stringResource(R.string.preferences_title), onBack = onBack) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-    ) { innerPadding ->
-        if (uiState.choices == null) {
-            LoadingBar(modifier = Modifier.padding(innerPadding))
-        } else {
-            PreferencesContent(
+    var openSheet by rememberSaveable { mutableStateOf<ReleaseSheet?>(null) }
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            topBar = { AppTopBar(title = stringResource(R.string.preferences_title), onBack = onBack) },
+        ) { innerPadding ->
+            if (uiState.choices == null) {
+                LoadingBar(modifier = Modifier.padding(innerPadding))
+            } else {
+                PreferencesContent(
+                    choices = uiState.choices,
+                    dynamicColorsAvailable = dynamicColorsAvailable,
+                    appLinkSettingsAvailable = appLinkSettingsAvailable,
+                    onChange = onChange,
+                    onOpenSheet = { openSheet = it },
+                    onOpenPrivacyPolicy = onOpenPrivacyPolicy,
+                    onOpenAppLinkSettings = onOpenAppLinkSettings,
+                    innerPadding = innerPadding,
+                )
+            }
+        }
+        if (uiState.choices != null) {
+            ReleaseSheets(
                 choices = uiState.choices,
-                dynamicColorsAvailable = dynamicColorsAvailable,
-                appLinkSettingsAvailable = appLinkSettingsAvailable,
+                openSheet = openSheet,
                 onChange = onChange,
-                onOpenPrivacyPolicy = onOpenPrivacyPolicy,
-                onOpenAppLinkSettings = onOpenAppLinkSettings,
-                innerPadding = innerPadding,
+                onDismiss = { openSheet = null },
             )
         }
+        // Above the sheets, which would hide the message of a change that was not saved.
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
+        )
     }
 }
 
@@ -81,6 +102,7 @@ private fun PreferencesContent(
     dynamicColorsAvailable: Boolean,
     appLinkSettingsAvailable: Boolean,
     onChange: (PreferenceChange) -> Unit,
+    onOpenSheet: (ReleaseSheet) -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onOpenAppLinkSettings: () -> Unit,
     innerPadding: PaddingValues,
@@ -100,6 +122,7 @@ private fun PreferencesContent(
         TitlesSection(choices = choices, onChange = onChange)
         SpoilersSection(choices = choices, onChange = onChange)
         ImagesSection(choices = choices, onChange = onChange)
+        ReleasesSection(choices = choices, onOpenSheet = onOpenSheet)
         ListSection(choices = choices, onChange = onChange)
         if (appLinkSettingsAvailable) LinksSection(onOpenAppLinkSettings = onOpenAppLinkSettings)
         PrivacySection(choices = choices, onChange = onChange, onOpenPrivacyPolicy = onOpenPrivacyPolicy)
@@ -267,6 +290,8 @@ private val PreviewChoices =
         spoilIfFinished = false,
         sexualLevel = SexualOption.Safe,
         violenceLevel = ViolenceOption.Safe,
+        releaseLanguages = PreviewLanguages,
+        releasePlatforms = PreviewPlatforms,
         resetFiltersAtStartup = false,
         sendCrashReports = false,
     )
@@ -296,6 +321,8 @@ private fun PreferencesScreenLargeFont() =
             spoilIfFinished = true,
             sexualLevel = SexualOption.Explicit,
             violenceLevel = ViolenceOption.Brutal,
+            releaseLanguages = PreviewLanguages,
+            releasePlatforms = PreviewPlatforms,
             resetFiltersAtStartup = true,
             sendCrashReports = true,
         ),

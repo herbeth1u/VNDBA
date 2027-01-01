@@ -20,7 +20,7 @@
   <string name="preferences_spoil_if_finished">Spoil me if finished</string>
   <string name="preferences_spoil_if_finished_description">Shows every spoiler for the visual novels that you have finished</string>
   <string name="preferences_section_images">Images</string>
-  <string name="preferences_images_description">Images above these levels are blurred</string>
+  <string name="preferences_images_description">Images above these levels are blurred. “Explicit” also shows the sexual tags and traits</string>
   <string name="preferences_sexual_level">Sexual content</string>
   <string name="preferences_sexual_safe">Safe</string>
   <string name="preferences_sexual_suggestive">Suggestive</string>
@@ -29,6 +29,16 @@
   <string name="preferences_violence_safe">Safe</string>
   <string name="preferences_violence_violent">Violent</string>
   <string name="preferences_violence_brutal">Brutal</string>
+  <string name="preferences_section_releases">Releases</string>
+  <string name="preferences_release_languages">Default languages</string>
+  <string name="preferences_release_platforms">Default platforms</string>
+  <string name="preferences_all_languages">All languages</string>
+  <string name="preferences_all_platforms">All platforms</string>
+  <string name="preferences_clear">Clear</string>
+  <string name="preferences_any_of_these">Releases in any of these</string>
+  <string name="preferences_none_selected">None selected: every release is shown</string>
+  <!-- The flag, then the name of a language. -->
+  <string name="preferences_flag_and_name">%1$s %2$s</string>
   <string name="preferences_section_list">My VN list</string>
   <string name="preferences_reset_filters">Reset filters at startup</string>
   <string name="preferences_reset_filters_description">Resets all your filters (but not the sort order) in your VN list every time the app starts.</string>
