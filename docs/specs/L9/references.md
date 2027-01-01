@@ -51,6 +51,7 @@ P6, the sexual content in the API. `POST /character` answers `traits.sexual`, 20
 - One sheet for the levels and the filters of the releases, on the tab Releases. Rejected by the owner (Q5, Q13): the same button would open two contents, and the filters would be empty before the releases are loaded.
 - A preference that opens the section of the sexual tags, or a level of its own. Rejected by the owner (Q4): "Sexual content" says it already.
 - Popular filled up to 10 when the sexual tags are hidden. Rejected by the owner (Q4): a tag would change its section with the level.
+- The levels in a row of segments. Rejected by the owner (Q5): the same levels have sliders on the screen Preferences.
 - The line of the releases from 10 releases only. Rejected by the owner (Q13).
 - The categories and the order of the database dumps, for the tags. Rejected by the owner (Q2): a different order does not justify a dump.
 - Accuracy in three colours, or in a continuous gradient. Rejected by the owner (Q7).

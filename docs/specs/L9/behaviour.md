@@ -41,15 +41,15 @@ The open sections are UI state: one `rememberSaveable` map from the id of the se
 
 ![The sheet at the font scale 2](images/page-options-font-scale-2.png)
 
-It is the same on the page of a visual novel, of a character and of a release. It opens with the round button, and with "Change" or the whole line of Tags, Characters, Staff and the page of a character. Title "Page options", `titleLarge`, a heading. Then three groups, 16 dp apart, each one with its name in `labelLarge`, `onSurfaceVariant`, its text in `bodySmall`, `onSurfaceVariant`, and its choices:
+It is the same on the page of a visual novel, of a character and of a release. It opens with the round button, and with "Change" or the whole line of Tags, Characters, Staff and the page of a character. Title "Page options", `titleLarge`, a heading. Then three groups, 16 dp apart, each one with its name in `bodyLarge`, its text in `bodySmall`, `onSurfaceVariant`, and its levels:
 
-| Group | Text | Choices |
+| Group | Text | Levels |
 |---|---|---|
 | "Spoilers" | none | "Hide", "Minor", "Spoil me!" |
 | "Sexual content" | "Images above this level are blurred. “Explicit” also shows the sexual tags and traits." | "Safe", "Suggestive", "Explicit" |
 | "Violent content" | "Images above this level are blurred." | "Safe", "Violent", "Brutal" |
 
-The choices are a `SingleChoiceSegmentedButtonRow`, without an icon. When the width between the side paddings is below 300 dp multiplied by the font scale, a segment is too narrow for "Suggestive": the group is then a `PanelChipRow` of `FilterPanelChip`, with the semantics of a radio group. A choice applies at once, and the sheet stays open.
+A group is a `LevelSlider`, the slider of the screen Preferences ([L6](../L6/behaviour.md#the-slider)), so a level is chosen in the same way on both: three stops, the thumb on the level of the page, and the labels in `labelMedium` under the slider. When the width between the side paddings is below 300 dp multiplied by the font scale, the labels no longer fit at their size: the levels are then a `PanelChipRow` of `FilterPanelChip`, 8 dp lower, with the semantics of a radio group. A level applies at once, also during a drag, and the sheet stays open.
 
 A sheet closes with a tap on the scrim, a swipe down and Back, and it covers the panel "Edit your lists" and nothing outside the pane. `PaneSheet` is built so:
 ```kotlin
@@ -79,7 +79,7 @@ Box(Modifier.fillMaxSize()) {
 The page of a visual novel holds the sheet that is open in a `rememberSaveable` value of an enum, `OpenSheet { None, PageOptions, ReleaseOptions }`, so that a rotation keeps the sheet and two sheets are never open together. The two other pages hold a boolean.
 
 ### The levels of the page
-Three levels for the whole page: spoilers, sexual content and violent content. They start at the preferences: `spoilerLevelFor(isFinished)`, `sexualLevel` and `violenceLevel` (`PREF-4`, `PREF-5`). With "Spoil me!" in the preferences, the page opens at "Spoil me!", and the sheet shows this segment selected. Each level follows the preferences until the user chooses it in the sheet: the choice then replaces it, and changes no preference.
+Three levels for the whole page: spoilers, sexual content and violent content. They start at the preferences: `spoilerLevelFor(isFinished)`, `sexualLevel` and `violenceLevel` (`PREF-4`, `PREF-5`). With "Spoil me!" in the preferences, the page opens at "Spoil me!", and the slider shows this level. Each level follows the preferences until the user chooses it in the sheet: the choice then replaces it, and changes no preference.
 
 | Level | What it decides on the page |
 |---|---|

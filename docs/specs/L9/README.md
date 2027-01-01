@@ -43,12 +43,12 @@ Out:
 | `:domain:session` | the login and the logout clear three caches | adds `:data:character` and `:data:release` |
 | `:domain:vnformatting` | the shared card, the dates, the texts that two features show | adds `:data:preferences`, `:data:character`, `:data:release` (`api`) and `:core:network` |
 | `:domain:designsystem` | the gallery, the options and the parts of a page, four components, an icon, five colours | none |
-| `:core:ui` | `PaneSheet`, `FastScroller` for the grids | none |
+| `:core:ui` | `PaneSheet`, `LevelSlider`, `FastScroller` for the grids | none |
 | `:feature:vndetails` | the tabs | adds `:data:character`, `:data:release`, `:data:config` |
 | `:feature:character` (new) | the page of a character | `:domain:character`, `:domain:vnformatting`, `:domain:designsystem`, `:domain:descriptionparser`, `:data:vnlist`, `:data:preferences`, `:core:common`, `:core:logging`, `:core:media`, `:core:ui` |
 | `:feature:release` (new) | the page of a release | the same, with `:domain:release` in place of `:domain:character` |
 | `:feature:vnlist` | the card that moves | none |
-| `:feature:preferences` | one section | adds `:domain:vnformatting` |
+| `:feature:preferences` | one section; its slider moves to `:core:ui` | adds `:domain:vnformatting` |
 | `:app` | the entities, the Koin modules, the navigation, the addresses, the tests | adds the two new data modules and the two new features |
 
 The six new modules are in `settings.gradle.kts`. No library is added. Any other module or library: stop.
@@ -68,7 +68,7 @@ The six new modules are in `settings.gradle.kts`. No library is added. Any other
 | Q2 | Which categories? | Those of the API: Content, Technical, Sexual. The database dumps of VNDB stay out | owner, 2026-12-31 |
 | Q3 | How are the traits grouped? | Under the root group that the API gives | owner, 2026-12-31 |
 | Q4 | Where do the sexual tags go? | They are shown at the level "Explicit" only, in the section Sexual, the last one, open. Popular picks its 10 tags with the sexual ones, before they are hidden. The sexual traits follow the same rule | owner, 2027-01-01 |
-| Q5 | How are the levels changed on the page? | One sheet, "Page options", inside the detail pane, the same on the three pages: spoilers, sexual content, violent content, from the preferences. A round button and the word "Change" of a tab open it. The choices survive the end of the process and are forgotten with the page | owner, 2027-01-01 |
+| Q5 | How are the levels changed on the page? | One sheet, "Page options", inside the detail pane, the same on the three pages: spoilers, sexual content, violent content, from the preferences, with the same sliders as the screen Preferences. A round button and the word "Change" of a tab open it. The choices survive the end of the process and are forgotten with the page | owner, 2027-01-01 |
 | Q6 | How is a false tag shown? | As on VNDB: only its own spoiler level hides it. Below "Spoil me!" it is shown without a mark. At "Spoil me!" it is struck through, with a dashed outline. The same for a trait | owner, 2026-12-31 |
 | Q7 | Which colours for the accuracy? | Five equal steps, from green at 2.4 to red below 0.6 | owner, 2026-12-31 |
 | Q8 | Which sections of tags are open? | Genres, Popular, Content and Technical | owner, 2026-12-31 |

@@ -400,6 +400,25 @@ fun PaneSheet(
 ```
 Its body is in [the sheet](behaviour.md#the-sheet-page-options).
 
+`core/ui/src/main/kotlin/org/vndba/core/ui/components/LevelSlider.kt` takes the body of `LevelPreference` of `:feature:preferences`, without its padding, with its KDoc and its semantics:
+```kotlin
+/** A discrete slider with one stop per label. [description] is under the title, and is read on its own. */
+@Composable
+fun LevelSlider(
+    title: String,
+    labels: ImmutableList<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+)
+
+/** A label that shrinks to fit: with a large font, a long word would break in the middle. */
+@Composable
+fun OneLineLabel(text: String, style: TextStyle, modifier: Modifier = Modifier, textAlign: TextAlign? = null)
+```
+`LevelPreference` keeps its signature and calls `LevelSlider` with its padding of 16 x 8 dp, and `ChoicePreference` uses the `OneLineLabel` that moved: the screen Preferences does not change.
+
 `core/ui/src/main/kotlin/org/vndba/core/ui/scroller/FastScroller.kt` gets two functions, for the two grids. They have the thumb, the bubble, the semantics and the other parameters of the existing one:
 ```kotlin
 @Composable
@@ -476,7 +495,7 @@ data class LinkUi(val text: String, val url: String)        // moved from `VnDet
 /** [aspectRatio] is the width divided by the height. */
 data class PortraitUi(val url: String, val isHidden: Boolean, val aspectRatio: Float)
 
-// page/PageOptions.kt. The entries are in the order of the segments.
+// page/PageOptions.kt. The entries are in the order of the stops of the slider.
 enum class SpoilerChoice { Hide, Minor, All }
 enum class SexualChoice { Safe, Suggestive, Explicit }
 enum class ViolenceChoice { Safe, Violent, Brutal }
