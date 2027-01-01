@@ -126,4 +126,79 @@
   <string name="vnformatting_language_ukrainian">Ukrainian</string>
   <string name="vnformatting_language_urdu">Urdu</string>
   <string name="vnformatting_language_vietnamese">Vietnamese</string>
+
+  <!-- The length of a card. The spaces do not break, except the one before the bracket. -->
+  <string name="vnformatting_length_hours_1">Very\u00A0short (&lt;\u00A02\u00A0hours)</string>
+  <string name="vnformatting_length_hours_2">Short (2\u00A0-\u00A010\u00A0hours)</string>
+  <string name="vnformatting_length_hours_3">Medium (10\u00A0-\u00A030\u00A0hours)</string>
+  <string name="vnformatting_length_hours_4">Long (30\u00A0-\u00A050\u00A0hours)</string>
+  <string name="vnformatting_length_hours_5">Very\u00A0long (&gt;\u00A050\u00A0hours)</string>
+
+  <!-- Two parts of a line of information, and two names of a list. -->
+  <string name="vnformatting_dot_pair">%1$s\u00A0•\u00A0%2$s</string>
+  <string name="vnformatting_comma_pair">%1$s, %2$s</string>
+  <string name="vnformatting_with_note">%1$s (%2$s)</string>
+
+  <!-- The dates: the day and the month, then the day and the month, or the month, with the year. -->
+  <string name="vnformatting_month_1">January</string>
+  <string name="vnformatting_month_2">February</string>
+  <string name="vnformatting_month_3">March</string>
+  <string name="vnformatting_month_4">April</string>
+  <string name="vnformatting_month_5">May</string>
+  <string name="vnformatting_month_6">June</string>
+  <string name="vnformatting_month_7">July</string>
+  <string name="vnformatting_month_8">August</string>
+  <string name="vnformatting_month_9">September</string>
+  <string name="vnformatting_month_10">October</string>
+  <string name="vnformatting_month_11">November</string>
+  <string name="vnformatting_month_12">December</string>
+  <string name="vnformatting_day_month">%1$s %2$s</string>
+  <string name="vnformatting_month_year">%1$s %2$s</string>
+
+  <!-- What the options of a page hide. -->
+  <plurals name="vnformatting_spoilers">
+    <item quantity="one">%1$s spoiler</item>
+    <item quantity="other">%1$s spoilers</item>
+  </plurals>
+  <plurals name="vnformatting_sexual_tags">
+    <item quantity="one">%1$s sexual tag</item>
+    <item quantity="other">%1$s sexual tags</item>
+  </plurals>
+  <plurals name="vnformatting_sexual_traits">
+    <item quantity="one">%1$s sexual trait</item>
+    <item quantity="other">%1$s sexual traits</item>
+  </plurals>
+  <string name="vnformatting_hidden">%1$s hidden</string>
+  <string name="vnformatting_hidden_both">%1$s and %2$s hidden</string>
+  <string name="vnformatting_spoilers_shown">Spoilers shown</string>
+  <string name="vnformatting_sexual_tags_shown">Sexual tags shown</string>
+  <string name="vnformatting_sexual_traits_shown">Sexual traits shown</string>
+  <string name="vnformatting_both_tags_shown">Spoilers and sexual tags shown</string>
+  <string name="vnformatting_both_traits_shown">Spoilers and sexual traits shown</string>
+
+  <!-- A character. -->
+  <string name="vnformatting_sex_m">Male</string>
+  <string name="vnformatting_sex_f">Female</string>
+  <string name="vnformatting_sex_b">Both</string>
+  <string name="vnformatting_sex_n">Sexless</string>
+  <string name="vnformatting_blood_type">Blood type %1$s</string>
+
+  <!-- A release. -->
+  <string name="vnformatting_all_ages">All ages</string>
+  <string name="vnformatting_age">%1$s+</string>
+  <string name="vnformatting_unofficial">Unofficial</string>
+  <string name="vnformatting_mark_partial">Partial</string>
+  <string name="vnformatting_mark_trial">Trial</string>
+  <string name="vnformatting_mark_patch">Patch</string>
+  <string name="vnformatting_mark_freeware">Freeware</string>
+  <string name="vnformatting_machine_translation">%1$s (machine translation)</string>
+
+  <!-- The failures of a page. -->
+  <string name="vnformatting_offline_title">No connection</string>
+  <string name="vnformatting_rate_limited_title">VNDB receives too many requests</string>
+  <string name="vnformatting_server_title">VNDB has a problem</string>
+  <string name="vnformatting_unexpected_title">This page could not be loaded</string>
+  <string name="vnformatting_offline_message">This visual novel is not saved on this device. Connect to the internet to load it.</string>
+  <string name="vnformatting_failed_message">This visual novel is not saved on this device. Try again later.</string>
+  <string name="vnformatting_outdated_message">This page may be out of date.</string>
 </resources>

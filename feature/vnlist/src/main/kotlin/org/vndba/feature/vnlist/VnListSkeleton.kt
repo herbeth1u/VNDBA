@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.vndba.domain.designsystem.card.VnCardPlaceholder
+import org.vndba.domain.designsystem.card.areCardsCompact
 import org.vndba.domain.designsystem.components.TopFade
 import org.vndba.domain.designsystem.loading.ShimmerBox
 import org.vndba.domain.designsystem.theme.VndbaTheme
@@ -53,7 +54,7 @@ internal fun VnListSkeleton(
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         val top = innerPadding.calculateTopPadding()
         BoxWithConstraints(modifier = Modifier.fillMaxSize().consumeWindowInsets(innerPadding)) {
-            val isCompact = isCompactList(maxWidth)
+            val isCompact = areCardsCompact(maxWidth)
             RefreshableBox(uiState, onRefresh, indicatorTop = top + fieldHeight + ListGap * 2) {
                 LazyColumn(
                     modifier =

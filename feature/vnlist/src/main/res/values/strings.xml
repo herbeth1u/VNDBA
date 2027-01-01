@@ -61,15 +61,6 @@
   <string name="vnlist_any_vote">Any vote</string>
   <string name="vnlist_no_vote">No vote</string>
 
-  <!-- The information of a card. The spaces do not break, except the one before the bracket. -->
-  <string name="vnlist_length_1">Very\u00A0short (&lt;\u00A02\u00A0hours)</string>
-  <string name="vnlist_length_2">Short (2\u00A0-\u00A010\u00A0hours)</string>
-  <string name="vnlist_length_3">Medium (10\u00A0-\u00A030\u00A0hours)</string>
-  <string name="vnlist_length_4">Long (30\u00A0-\u00A050\u00A0hours)</string>
-  <string name="vnlist_length_5">Very\u00A0long (&gt;\u00A050\u00A0hours)</string>
-  <!-- The date, then the length. -->
-  <string name="vnlist_date_and_length">%1$s\u00A0•\u00A0%2$s</string>
-
   <!-- The bubble of the fast scroller: the length bands, then a card without a value. -->
   <string name="vnlist_index_length_1">&lt; 2 h</string>
   <string name="vnlist_index_length_2">2 - 10 h</string>

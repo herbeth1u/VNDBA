@@ -75,6 +75,13 @@ class CatalogTest {
     }
 
     @Test
+    fun theLanguagesFollowTheirNames() {
+        val names = languagesByName.map { it.toUi().name.inEnglish() }
+        assertEquals(names.sorted(), names)
+        assertEquals(Language.Known.entries.toSet(), languagesByName.toSet())
+    }
+
+    @Test
     fun anUnknownCodeShowsItsText() {
         assertEquals(PlatformUi(UiText.Plain("abc"), PlatformFamily.Other), Platform.of("abc").toUi())
         assertEquals(LanguageUi(UiText.Plain("xx"), flag = null), Language.of("xx").toUi())

@@ -20,7 +20,9 @@ import org.vndba.data.vnlist.model.VnListStatus
 import org.vndba.data.vnlist.model.WishlistGroup
 import org.vndba.domain.descriptionparser.DescriptionPart
 import org.vndba.domain.descriptionparser.DescriptionStyle
+import org.vndba.domain.designsystem.gallery.GalleryImageUi
 import org.vndba.domain.designsystem.message.UiText
+import org.vndba.domain.designsystem.page.LinkUi
 import org.vndba.domain.designsystem.text.FormattedTextUi
 import org.vndba.domain.designsystem.text.TextPassageUi
 import org.vndba.domain.designsystem.text.TextRunUi
@@ -65,7 +67,7 @@ private val WEB_ADDRESS = Regex("https?://(?:[^/?#@]*@)?([^/?#:]*).*", RegexOpti
 
 /** What the stored details give to the page. */
 internal data class PageContent(
-    val images: ImmutableList<VnDetailsImageUi>,
+    val images: ImmutableList<GalleryImageUi>,
     val summary: VnDetailsSummaryUi,
 )
 
@@ -85,8 +87,8 @@ private fun imagesOf(
     id: VnId,
     details: VnDetails,
     preferences: UserPreferences,
-): ImmutableList<VnDetailsImageUi> {
-    val images = mutableListOf<VnDetailsImageUi>()
+): ImmutableList<GalleryImageUi> {
+    val images = mutableListOf<GalleryImageUi>()
 
     fun add(
         url: String,
@@ -94,7 +96,7 @@ private fun imagesOf(
         aspectRatio: Float,
         isHidden: Boolean,
     ) {
-        images += VnDetailsImageUi(url, "$id-${images.size + 1}.jpg", description, aspectRatio, isHidden)
+        images += GalleryImageUi(url, "$id-${images.size + 1}.jpg", description, aspectRatio, isHidden)
     }
 
     details.summary.image?.let { cover ->

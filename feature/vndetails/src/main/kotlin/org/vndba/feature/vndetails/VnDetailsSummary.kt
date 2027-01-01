@@ -4,8 +4,6 @@ package org.vndba.feature.vndetails
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -29,14 +27,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 import org.vndba.domain.designsystem.catalog.LanguageChip
@@ -44,14 +39,16 @@ import org.vndba.domain.designsystem.catalog.PlatformChip
 import org.vndba.domain.designsystem.components.StatusBanner
 import org.vndba.domain.designsystem.components.StatusBannerTone
 import org.vndba.domain.designsystem.icons.AppIcon
-import org.vndba.domain.designsystem.message.UiText
 import org.vndba.domain.designsystem.message.asString
+import org.vndba.domain.designsystem.page.LinkButtons
+import org.vndba.domain.designsystem.page.PageFailureUi
 import org.vndba.domain.designsystem.state.StateAction
 import org.vndba.domain.designsystem.text.FormattedText
 import org.vndba.domain.designsystem.text.FormattedTextUi
 import org.vndba.domain.designsystem.vote.LevelBar
 import org.vndba.domain.designsystem.vote.TONE_TILE_ALPHA
 import org.vndba.domain.designsystem.vote.color
+import org.vndba.domain.designsystem.R as DesignSystemR
 
 private const val DESCRIPTION_LINES = 6
 
@@ -63,7 +60,6 @@ internal val SummaryGap = 8.dp
 
 private val ChipGap = 6.dp
 private val TileShape = RoundedCornerShape(12.dp)
-private val LinkShape = RoundedCornerShape(8.dp)
 
 /** The items of the Summary tab. An item without a value is left out. */
 @Suppress("LongParameterList") // The signature is the one of lot LP, "The description in Summary".
@@ -71,7 +67,7 @@ private val LinkShape = RoundedCornerShape(8.dp)
 internal fun SummaryContent(
     summary: VnDetailsSummaryUi,
     areSpoilersShown: Boolean,
-    failure: VnDetailsFailureUi?,
+    failure: PageFailureUi?,
     onRefresh: () -> Unit,
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -88,7 +84,8 @@ internal fun SummaryContent(
             Section(R.string.vndetails_languages) { summary.languages.forEach { LanguageChip(it) } }
         }
         if (summary.links.isNotEmpty()) {
-            Section(R.string.vndetails_links) { summary.links.forEach { LinkButton(it, onOpenLink) } }
+            SectionTitle(R.string.vndetails_links)
+            LinkButtons(summary.links, onOpenLink)
         }
     }
 }
@@ -96,7 +93,7 @@ internal fun SummaryContent(
 /** The page is a copy that could not be brought up to date. */
 @Composable
 private fun OutdatedBanner(
-    failure: VnDetailsFailureUi,
+    failure: PageFailureUi,
     onRetry: () -> Unit,
 ) {
     StatusBanner(
@@ -104,7 +101,7 @@ private fun OutdatedBanner(
         message = failure.message.asString(),
         tone = StatusBannerTone.Error,
         icon = if (failure.isOffline) AppIcon.Offline else AppIcon.Error,
-        action = StateAction(stringResource(R.string.vndetails_retry), onRetry),
+        action = StateAction(stringResource(DesignSystemR.string.ds_retry), onRetry),
     )
 }
 
@@ -236,25 +233,4 @@ private fun Description(
             Text(stringResource(if (isExpanded) R.string.vndetails_show_less else R.string.vndetails_show_more))
         }
     }
-}
-
-@Composable
-private fun LinkButton(
-    link: LinkUi,
-    onOpenLink: (String) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Text(
-        text = link.text,
-        modifier =
-            Modifier
-                .clip(LinkShape)
-                .border(1.dp, scheme.outline, LinkShape)
-                .clickable(role = Role.Button) { onOpenLink(link.url) }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        color = scheme.primary,
-        overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
-        style = MaterialTheme.typography.labelLarge,
-    )
 }

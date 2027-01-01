@@ -8,7 +8,6 @@ import kotlinx.collections.immutable.toImmutableList
 import org.vndba.core.common.formatInteger
 import org.vndba.data.preferences.model.TitlesLanguage
 import org.vndba.data.preferences.model.UserPreferences
-import org.vndba.data.preferences.model.blursImage
 import org.vndba.data.vnlist.model.TextFilter
 import org.vndba.data.vnlist.model.VnLabel
 import org.vndba.data.vnlist.model.VnListCard
@@ -16,14 +15,11 @@ import org.vndba.data.vnlist.model.VnListCriteria
 import org.vndba.data.vnlist.model.VnListSort
 import org.vndba.data.vnlist.model.applyCriteria
 import org.vndba.data.vnlist.model.filterByText
-import org.vndba.domain.designsystem.card.LabelTone
-import org.vndba.domain.designsystem.card.VnCardLabelUi
 import org.vndba.domain.designsystem.card.VnCardUi
 import org.vndba.domain.designsystem.message.UiText
-import org.vndba.domain.vnformatting.nameText
 import org.vndba.domain.vnformatting.toUi
+import org.vndba.domain.vnformatting.vnCardUi
 import org.vndba.domain.vnformatting.voteText
-import org.vndba.domain.vnformatting.voteUi
 import org.vndba.domain.vnformatting.yearText
 import org.vndba.support.vndbmodel.LabelId
 import org.vndba.support.vndbmodel.LengthBand
@@ -110,52 +106,21 @@ private fun VnListSort.inLanguage(language: TitlesLanguage): VnListSort =
         }
     }
 
-internal fun cardUi(
+private fun cardUi(
     card: VnListCard,
     names: Map<LabelId, String>,
     preferences: UserPreferences,
-): VnCardUi {
-    val titles = card.displayTitles
-    val date = card.released?.yearText()
-    val builtInLabels = card.labels.filterIsInstance<LabelId.BuiltIn>().map { it.toUi() }
-    val customLabels = card.labels.filterIsInstance<LabelId.Custom>().mapNotNull { customLabelUi(names[it]) }
-    val image = card.image
-    return VnCardUi(
-        id = card.id.toString(),
-        title = if (preferences.titlesLanguage == TitlesLanguage.Original) titles.original else titles.romanized,
-        info = infoText(date, card.lengthBand?.nameAndHoursText()),
-        compactInfo = infoText(date, card.lengthBand?.nameText()),
-        coverUrl = image?.thumbnail,
-        isCoverBlurred = image != null && preferences.blursImage(image.sexual, image.violence),
-        vote = card.vote?.let(::voteUi),
-        labels = (builtInLabels + customLabels).toImmutableList(),
-        compactLabels = builtInLabels.toImmutableList(),
-    )
-}
-
-/** Null for a label that VNDB no longer returns. */
-private fun customLabelUi(name: String?): VnCardLabelUi? =
-    name?.let { VnCardLabelUi(UiText.Plain(it), LabelTone.Neutral) }
-
-private fun infoText(
-    date: UiText?,
-    length: UiText?,
-): UiText? =
-    if (date == null || length == null) {
-        date ?: length
-    } else {
-        UiText.Composed(R.string.vnlist_date_and_length, persistentListOf(date, length))
-    }
-
-private fun LengthBand.nameAndHoursText(): UiText =
-    UiText.Resource(
-        when (this) {
-            LengthBand.VeryShort -> R.string.vnlist_length_1
-            LengthBand.Short -> R.string.vnlist_length_2
-            LengthBand.Medium -> R.string.vnlist_length_3
-            LengthBand.Long -> R.string.vnlist_length_4
-            LengthBand.VeryLong -> R.string.vnlist_length_5
-        },
+): VnCardUi =
+    vnCardUi(
+        id = card.id,
+        titles = card.displayTitles,
+        released = card.released,
+        lengthBand = card.lengthBand,
+        image = card.image,
+        vote = card.vote,
+        labels = card.labels,
+        labelNames = names,
+        preferences = preferences,
     )
 
 private fun LengthBand.hoursText(): UiText =

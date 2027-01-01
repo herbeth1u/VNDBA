@@ -42,11 +42,13 @@ import org.vndba.core.ui.glass.GlassBackdrop
 import org.vndba.core.ui.header.CollapsingHeaderState
 import org.vndba.core.ui.header.rememberCollapsingHeaderState
 import org.vndba.domain.designsystem.components.GlassCounter
+import org.vndba.domain.designsystem.gallery.GalleryImageUi
 import org.vndba.domain.designsystem.glass.GlassStyle
 import org.vndba.domain.designsystem.glass.glassSurface
 import org.vndba.domain.designsystem.loading.ShimmerBox
 import org.vndba.domain.designsystem.message.asString
 import kotlin.math.roundToInt
+import org.vndba.domain.designsystem.R as DesignSystemR
 
 /** The expanded header: at most this height, and this part of the height of the pane. */
 private val HEADER_MAX_HEIGHT = 368.dp
@@ -104,7 +106,7 @@ internal fun Modifier.aboveHeaderBottom(
 @Suppress("LongParameterList") // The images, and the place of the header.
 @Composable
 internal fun Cover(
-    images: ImmutableList<VnDetailsImageUi>,
+    images: ImmutableList<GalleryImageUi>,
     isLoading: Boolean,
     pagerState: PagerState,
     place: HeaderPlace,
@@ -141,7 +143,7 @@ internal fun Cover(
 
 @Composable
 private fun Carousel(
-    images: ImmutableList<VnDetailsImageUi>,
+    images: ImmutableList<GalleryImageUi>,
     pagerState: PagerState,
     onOpenImage: (Int) -> Unit,
 ) {
@@ -238,8 +240,8 @@ internal fun BoxScope.CoverCounter(
     place: HeaderPlace,
 ) {
     GlassCounter(
-        text = stringResource(R.string.vndetails_counter, "${page + 1}", "$count"),
-        contentDescription = stringResource(R.string.vndetails_counter_description, "${page + 1}", "$count"),
+        text = stringResource(DesignSystemR.string.ds_counter, "${page + 1}", "$count"),
+        contentDescription = stringResource(DesignSystemR.string.ds_counter_description, "${page + 1}", "$count"),
         backdrop = backdrop,
         modifier =
             Modifier
