@@ -99,7 +99,7 @@ One section per type, in the order of `RelationType.Known`, an unknown type last
 
 One section per role, in the order Protagonist, Main, Side, Appears, an unknown or absent role last under "Other characters", with its count, all open. In a section, the characters follow their shown name, without regard to case.
 
-A card is a `CardShell`: the portrait at the start, 80 dp wide, the whole height, `ContentScale.Crop` aligned to the top, on `surfaceContainerHighest`, which stays plain when there is none; then a column with 12 dp of padding and gaps of 4 dp: the name in `titleMedium`, the other name in `bodyMedium`, `onSurfaceVariant`, and "Female • 13 May • Blood type A" in `bodySmall`, `onSurfaceVariant`. The card is 96 dp high at least. A tap opens `CharacterKey(id, from = the visual novel, spoilers = the level of the page)`.
+A card is a `CardShell`: the portrait at the start, 80 dp wide, the whole height, `ContentScale.Crop` aligned to the top, on `surfaceContainerHighest`, which stays plain when there is none; then a column with 12 dp of padding and gaps of 4 dp: the name in `titleMedium`, the other name in `bodyMedium`, `onSurfaceVariant`, and "Female • 13 May • Blood type A" in `bodySmall`, `onSurfaceVariant`. The card is 96 dp high at least. A tap opens the page of the character, with the visual novel as `from` and the three levels of the page.
 
 ### The page of a character
 | The page | Its end |
@@ -110,7 +110,7 @@ A card is a `CardShell`: the portrait at the start, 80 dp wide, the whole height
 
 A `LazyColumn` with the padding of a tab, 16 dp on the sides, at most 640 dp wide. Over it, in glass, the round back button and the round button "Page options", placed as on the page of a visual novel, and `TopFade`. The first item starts 8 dp under these buttons. The sheet holds the group "Spoilers" only. In this order, an item without a value being left out:
 1. The banner of a failure.
-2. The portrait, 140 x 168 dp, radius 12 dp, blurred when it is hidden, and beside it, 16 dp further, a column with gaps of 6 dp: the name (`titleLarge`, a heading), the other name (`bodyLarge`, `onSurfaceVariant`), the lines of `identity` (`bodyMedium`). When the width between the side paddings is below 300 dp multiplied by the font scale, the page is narrow: the column is then under the portrait. The portrait has no description for TalkBack: the name says it.
+2. The portrait, 140 x 168 dp, radius 12 dp, blurred when it is hidden, and beside it, 16 dp further, a column with gaps of 6 dp: the name (`titleLarge`, a heading), the other name (`bodyLarge`, `onSurfaceVariant`), the lines of `identity` (`bodyMedium`). When the width between the side paddings is below 300 dp multiplied by the font scale, the page is narrow: the column is then under the portrait. A tap on the portrait opens the gallery of lot L8 with this image alone: its description for TalkBack is "Portrait of <name>", and its file name is `<character>.jpg`.
 3. The facts, in the order of the table below, in rows with gaps of 4 dp: the label in `bodyMedium`, `onSurfaceVariant`, 120 dp wide multiplied by the font scale, then the value in `bodyMedium`. On a narrow page, the label takes the whole width and the value is under it. TalkBack reads the label and its value together.
 4. The description, `FormattedText`, whole, in `bodyMedium`. Its spoilers start shown at "Spoil me!" only.
 5. The line of the spoilers, which counts the traits and the visual novels that are held back.
@@ -140,7 +140,7 @@ A flat list by date. Above it, a `NoticeLine` with `AppIcon.Filter` and "Change"
 2. "28 April 2004 • All ages • Key", `bodySmall`, `onSurfaceVariant`: the date, the age, the publishers, or the developers without a publisher;
 3. 4 dp lower, a `FlowRow` with gaps of 6 dp: one `PlatformChip` per platform, one `LanguageChip` per language, one `MarkChip` per mark. The marks, in this order: "Unofficial", "Partial" or "Trial", "Patch", "Freeware".
 
-A tap opens `ReleaseKey(id, from = the visual novel)`. When no release matches, the line stays with "0 of 71 releases", and under it `EmptyState` with `AppIcon.Filter`, "No release found", "No release of this visual novel matches the filters." and the button "Change the filters", which opens the sheet.
+A tap opens the page of the release, with the visual novel as `from` and the three levels of the page. When no release matches, the line stays with "0 of 71 releases", and under it `EmptyState` with `AppIcon.Filter`, "No release found", "No release of this visual novel matches the filters." and the button "Change the filters", which opens the sheet.
 
 ### The filters of the releases
 ![The filters in the sheet](images/release-filters.png)
@@ -225,43 +225,44 @@ Both forms of each address, with and without a final `/`, and any query. An unkn
 A link inside a text goes through the same table (`ARCH-NAV-15`). A link to another tab of the visual novel that is shown opens a new page over it, because its key is another one. For a link from outside, Back and Up leave as lot LP says ([contracts of lot LP](../LP/contracts.md#4-the-deep-links-app)): `NavigationState.atLink` accepts any key.
 
 ### The strings
-In `feature/vndetails/src/main/res/values/strings.xml`, unless another module is named. The five strings `vndetails_not_available_*` and `vndetails_not_available_title` are deleted.
+The prefix of a name says its module: `vndetails_` is `:feature:vndetails`, `character_` is `:feature:character`, `release_` is `:feature:release`, `ds_` is `:domain:designsystem`, `vnformatting_` is `:domain:vnformatting` and `preferences_` is `:feature:preferences`. The five strings `vndetails_not_available_*` and `vndetails_not_available_title` are deleted. The strings of the gallery and of the failures of lot L8 keep their text and take the prefix of their new module.
 
 | Name | English text |
 |---|---|
 | `vndetails_tab_covers` | Covers |
-| `vndetails_options`, `vndetails_change` | Page options; Change |
-| `vndetails_spoilers`, `vndetails_spoilers_hide`, `vndetails_spoilers_minor`, `vndetails_spoilers_all` | Spoilers; Hide; Minor; Spoil me! |
-| `vndetails_spoilers_hidden` (plurals), `vndetails_spoilers_shown` | one: `%1$s` spoiler hidden; other: `%1$s` spoilers hidden. Spoilers shown |
+| `ds_options`, `ds_change` | Page options; Change |
+| `ds_spoilers`, `ds_spoilers_hide`, `ds_spoilers_minor`, `ds_spoilers_all` | Spoilers; Hide; Minor; Spoil me! |
+| `vnformatting_spoilers_hidden` (plurals), `vnformatting_spoilers_shown` | one: `%1$s` spoiler hidden; other: `%1$s` spoilers hidden. Spoilers shown |
 | `vndetails_tags_genres`, `vndetails_tags_popular`, `vndetails_tags_content`, `vndetails_tags_technical`, `vndetails_tags_sexual` | Genres; Popular; Content; Technical; Sexual |
 | `vndetails_accuracy_highest`, `vndetails_accuracy_high`, `vndetails_accuracy_medium`, `vndetails_accuracy_low`, `vndetails_accuracy_lowest` | Accuracy: very high; Accuracy: high; Accuracy: medium; Accuracy: low; Accuracy: very low |
-| `ds_false` in `:domain:designsystem` | false |
+| `ds_false` | false |
 | `vndetails_relation_seq`, `vndetails_relation_preq`, `vndetails_relation_set`, `vndetails_relation_alt`, `vndetails_relation_char` | Sequel; Prequel; Same setting; Alternative version; Shares characters |
 | `vndetails_relation_side`, `vndetails_relation_par`, `vndetails_relation_ser`, `vndetails_relation_fan`, `vndetails_relation_orig`, `vndetails_relation_other` | Side story; Parent story; Same series; Fandisc; Original game; Other relations |
-| `vndetails_unofficial`, `vndetails_official` | Unofficial; Official |
+| `vnformatting_unofficial`, `vndetails_official` | Unofficial; Official |
 | `vndetails_characters_main`, `vndetails_characters_primary`, `vndetails_characters_side`, `vndetails_characters_appears`, `vndetails_characters_other` | plurals on the count. one: Protagonist; Main character; Side character; Makes an appearance; Other character. other: Protagonists; Main characters; Side characters; Make an appearance; Other characters |
-| `vndetails_role_main`, `vndetails_role_primary`, `vndetails_role_side`, `vndetails_role_appears`, `vndetails_role_other` | Protagonist; Main character; Side character; Makes an appearance; Other role |
-| `vndetails_sex_m`, `vndetails_sex_f`, `vndetails_sex_b`, `vndetails_sex_n` | Male; Female; Both; Sexless |
-| `vndetails_gender_m`, `vndetails_gender_f`, `vndetails_gender_o`, `vndetails_gender_a` | Man; Woman; Non-binary; Ambiguous |
-| `vndetails_birthday`, `vndetails_blood_type` | Birthday `%1$s`; Blood type `%1$s` |
-| `vndetails_fact_aliases`, `vndetails_fact_voiced_by`, `vndetails_fact_gender`, `vndetails_fact_age`, `vndetails_fact_height`, `vndetails_fact_weight`, `vndetails_fact_measurements`, `vndetails_fact_cup` | Aliases; Voiced by; Gender; Age; Height; Weight; Measurements; Cup size |
-| `vndetails_centimetres`, `vndetails_kilograms`, `vndetails_measurements` | `%1$s` cm; `%1$s` kg; `%1$s-%2$s-%3$s` cm |
-| `vndetails_with_note` | `%1$s (%2$s)` |
-| `vndetails_traits`, `vndetails_visual_novels` | Traits; Visual novels |
+| `character_role_main`, `character_role_primary`, `character_role_side`, `character_role_appears`, `character_role_other` | Protagonist; Main character; Side character; Makes an appearance; Other role |
+| `vnformatting_sex_m`, `vnformatting_sex_f`, `vnformatting_sex_b`, `vnformatting_sex_n` | Male; Female; Both; Sexless |
+| `vnformatting_blood_type` | Blood type `%1$s` |
+| `character_gender_m`, `character_gender_f`, `character_gender_o`, `character_gender_a` | Man; Woman; Non-binary; Ambiguous |
+| `character_birthday`, `character_portrait` | Birthday `%1$s`; Portrait of `%1$s` |
+| `character_fact_aliases`, `character_fact_voiced_by`, `character_fact_gender`, `character_fact_age`, `character_fact_height`, `character_fact_weight`, `character_fact_measurements`, `character_fact_cup` | Aliases; Voiced by; Gender; Age; Height; Weight; Measurements; Cup size |
+| `character_centimetres`, `character_kilograms`, `character_measurements` | `%1$s` cm; `%1$s` kg; `%1$s-%2$s-%3$s` cm |
+| `vnformatting_with_note` | `%1$s (%2$s)` |
+| `character_traits`, `ds_visual_novels` | Traits; Visual novels |
 | `vndetails_releases_count` (plurals), `vndetails_releases_filtered` (plurals on the total) | one: `%1$s` release; other: `%1$s` releases. one: `%1$s` of `%2$s` release; other: `%1$s` of `%2$s` releases |
 | `vndetails_order`, `vndetails_oldest_first`, `vndetails_newest_first` | Order; Oldest first; Newest first |
 | `vndetails_language`, `vndetails_platform`, `vndetails_all`, `vndetails_option_count` | Language; Platform; All; `%1$s (%2$s)` |
-| `vndetails_mark_partial`, `vndetails_mark_trial`, `vndetails_mark_patch`, `vndetails_mark_freeware`, `vndetails_machine_translation` | Partial; Trial; Patch; Freeware; `%1$s` (machine translation) |
-| `vndetails_all_ages`, `vndetails_age` | All ages; `%1$s+` |
-| `vndetails_fact_titles`, `vndetails_fact_age_rating`, `vndetails_fact_ero`, `vndetails_fact_developer`, `vndetails_fact_publisher`, `vndetails_fact_medium` | Titles; Age rating; Erotic content; Developer; Publisher; Medium. "Released" is `vndetails_released` |
-| `vndetails_fact_voiced`, `vndetails_fact_resolution`, `vndetails_fact_engine`, `vndetails_fact_catalog`, `vndetails_fact_gtin` | Voiced; Resolution; Engine; Catalog number; Barcode |
-| `vndetails_ero_no`, `vndetails_ero_yes`, `vndetails_ero_censored`, `vndetails_ero_uncensored` | No; Yes; Yes, censored; Yes, uncensored |
-| `vndetails_voiced_1`, `vndetails_voiced_2`, `vndetails_voiced_3`, `vndetails_voiced_4` | Not voiced; Only ero scenes voiced; Partially voiced; Fully voiced |
-| `vndetails_medium_<code>` (plurals), each form starting with `%1$s` and a space | blr Blu-ray disc, Blu-ray discs; mrt Cartridge, Cartridges; cas Cassette tape, Cassette tapes; cd CD, CDs; dvd DVD, DVDs; flp Floppy, Floppies; gdr GD-ROM, GD-ROMs; mem Memory card, Memory cards; nod Nintendo Optical Disc, Nintendo Optical Discs; umd UMD, UMDs |
-| `vndetails_medium_dc`, `vndetails_medium_in`, `vndetails_medium_otc` | Download card; Internet download; Other |
+| `vnformatting_mark_partial`, `vnformatting_mark_trial`, `vnformatting_mark_patch`, `vnformatting_mark_freeware`, `vnformatting_machine_translation` | Partial; Trial; Patch; Freeware; `%1$s` (machine translation) |
+| `vnformatting_all_ages`, `vnformatting_age` | All ages; `%1$s+` |
+| `release_fact_released`, `release_fact_titles`, `release_fact_age_rating`, `release_fact_ero`, `release_fact_developer`, `release_fact_publisher`, `release_fact_medium` | Released; Titles; Age rating; Erotic content; Developer; Publisher; Medium |
+| `release_fact_voiced`, `release_fact_resolution`, `release_fact_engine`, `release_fact_catalog`, `release_fact_gtin` | Voiced; Resolution; Engine; Catalog number; Barcode |
+| `release_ero_no`, `release_ero_yes`, `release_ero_censored`, `release_ero_uncensored` | No; Yes; Yes, censored; Yes, uncensored |
+| `release_voiced_1`, `release_voiced_2`, `release_voiced_3`, `release_voiced_4` | Not voiced; Only ero scenes voiced; Partially voiced; Fully voiced |
+| `release_medium_<code>` (plurals), each form starting with `%1$s` and a space | blr Blu-ray disc, Blu-ray discs; mrt Cartridge, Cartridges; cas Cassette tape, Cassette tapes; cd CD, CDs; dvd DVD, DVDs; flp Floppy, Floppies; gdr GD-ROM, GD-ROMs; mem Memory card, Memory cards; nod Nintendo Optical Disc, Nintendo Optical Discs; umd UMD, UMDs |
+| `release_medium_dc`, `release_medium_in`, `release_medium_otc` | Download card; Internet download; Other |
 | `vndetails_or` | `%1$s or %2$s` |
-| `vndetails_image_front`, `vndetails_image_back`, `vndetails_image_contents`, `vndetails_image_side`, `vndetails_image_media`, `vndetails_image_digital`, `vndetails_image_other` | Front; Back; Contents; Side; Media; Digital; Image |
-| `vndetails_release_links` | Links |
+| `release_image_front`, `release_image_back`, `release_image_contents`, `release_image_side`, `release_image_media`, `release_image_digital`, `release_image_other` | Front; Back; Contents; Side; Media; Digital; Image |
+| `release_links` | Links |
 | `vndetails_staff_original`, `vndetails_staff_voices`, `vndetails_staff_edition`, `vndetails_voiced_by` | Original edition; Voice actors; Edition; Voiced by `%1$s` |
 | `vndetails_staff_<code>`, one for each code of `StaffRole.Known`, and `vndetails_staff_other` | scenario Scenario; director Director; chardesign Character design; art Artist; music Composer; songs Vocals; translator Translator; editor Editor; qa Quality assurance; staff Staff; other Other role |
 | `vndetails_no_tags_title`, `vndetails_no_tags_message` | No tag; VNDB has no tag for this visual novel. |
@@ -273,12 +274,11 @@ In `feature/vndetails/src/main/res/values/strings.xml`, unless another module is
 | `vndetails_no_match_title`, `vndetails_no_match_message`, `vndetails_no_match_action` | No release found; No release of this visual novel matches the filters.; Change the filters |
 | `vndetails_all_hidden_message` | Everything here is a spoiler at the level of this page. |
 | `vndetails_part_offline_message`, `vndetails_part_failed_message` | This part is not saved on this device. Connect to the internet to load it.; This part is not saved on this device. Try again later. |
-| `vndetails_character_not_found_title`, `vndetails_character_not_found_message` | Character not found; VNDB has no character with this identifier. |
-| `vndetails_release_not_found_title`, `vndetails_release_not_found_message` | Release not found; VNDB has no release with this identifier. |
-| `vndetails_loading_part` | Loading |
-| `preferences_section_tags`, `preferences_open_sexual_tags`, `preferences_open_sexual_tags_description` in `:feature:preferences` | Tags; the word "open", with a capital, then "sexual tags"; the text of [the preferences](#the-preferences) |
-| `preferences_section_releases`, `preferences_release_languages`, `preferences_release_platforms`, `preferences_all_languages`, `preferences_all_platforms` in `:feature:preferences` | Releases; Default languages; Default platforms; All languages; All platforms |
-| `preferences_clear`, `preferences_any_of_these`, `preferences_none_selected` in `:feature:preferences` | Clear; Releases in any of these; None selected: every release is shown |
+| `character_not_found_title`, `character_not_found_message` | Character not found; VNDB has no character with this identifier. |
+| `release_not_found_title`, `release_not_found_message` | Release not found; VNDB has no release with this identifier. |
+| `ds_loading_part` | Loading |
+| `preferences_section_releases`, `preferences_release_languages`, `preferences_release_platforms`, `preferences_all_languages`, `preferences_all_platforms` | Releases; Default languages; Default platforms; All languages; All platforms |
+| `preferences_clear`, `preferences_any_of_these`, `preferences_none_selected` | Clear; Releases in any of these; None selected: every release is shown |
 
 ## Parameters
 | Name | Default | Unit | Meaning | Where configured |
@@ -291,7 +291,7 @@ In `feature/vndetails/src/main/res/values/strings.xml`, unless another module is
 | `POPULAR_TAG_COUNT` | 10 | tags | the section Popular | constant, `TagsPresentation.kt` |
 | `HIGHEST_FROM`, `HIGH_FROM`, `MEDIUM_FROM`, `LOW_FROM` | 2.4, 1.8, 1.2, 0.6 | rating of 0 to 3, inclusive lower bounds | the colour of a tag | constants, `TagsPresentation.kt` |
 | `RELEASE_LINE_FROM` | 10 | releases, inclusive | the line of the releases without a filter | constant, `ReleasesPresentation.kt` |
-| `ENTITY_PAGE_CEILING` | 100 | rows | the pages of characters and releases that are kept | constant, `VnDetailsDatabaseDataSource.kt` |
+| `CACHE_CEILING` | 100 | rows for each kind | what each cache keeps | a constant in the DataSource of each of the three modules |
 | `COVER_MIN_WIDTH` | 136 | dp | the columns of Covers | constant, `CoversTab.kt` |
 | `SCRIM_ALPHA` | 0.32 | alpha | the scrim of the sheet | constant, `PaneSheet.kt` |
 
@@ -312,7 +312,7 @@ The two ages are remote keys because they are a load on VNDB (SPEC-16). The numb
 ### The shimmers
 ![Loading: Tags, then the page of a character](images/tab-loading.png)
 
-`ShimmerBox`, in the padding of the tab. TalkBack reads `vndetails_loading_part` once.
+`ShimmerBox`, in the padding of the tab. TalkBack reads `ds_loading_part` once.
 
 | Tab or page | Blocks |
 |---|---|
@@ -333,14 +333,14 @@ The requests, each with at most 100 results per page (`API-CLI-8`):
 | Details | `fetchDetails` of lot L8, with the two new fields of the relations | the page opens |
 | Characters | `characterPages` | Characters or Staff is shown |
 | Releases | `releasePages`, with the images | Releases or Covers is shown |
-| Page of a character | `fetchCharacter`, then `vnsOfCharacter` | the page opens |
-| Page of a release | `fetchRelease`, then `vnsOfRelease` | the page opens |
+| Page of a character | `fetchCharacter` and `vnsOfCharacter`, at the same time | the page opens |
+| Page of a release | `fetchRelease` and `vnsOfRelease`, at the same time | the page opens |
 
-They follow `API-CLI-5` and `API-CLI-7`. The three sections keep their cache of lot L8, and the two pages have the table `entity_page_blob`. Room stays at the version 1 (`ARCH-DATA-10`).
+They follow `API-CLI-5` and `API-CLI-7`. Each data module has [its table of blobs](contracts.md#4-the-caches-one-table-of-blobs-for-each-data-module). Room stays at the version 1 (`ARCH-DATA-10`).
 
 | Item | Before | After | Unexpected form |
 |---|---|---|---|
-| A row of `vn_details_blob` | the layout of lot L8 | its hash differs: it is a miss, and the next request replaces it | a row that cannot be read is discarded and asked again |
+| The rows of `vn_details_blob` and `vn_details_access` | the tables of lot L8 | three tables. The version of the database stays 1, so the data of the app of lot L8 is cleared first with `adb -s emulator-5554 shell pm clear org.vndba.app` (`ARCH-DATA-10`) | a row that cannot be read is discarded and asked again |
 | The identifiers of the DTOs | `String` | `CharacterId`, `ReleaseId` | another letter throws a `SerializationException`: the request fails as `Unexpected` |
 | `images.type`, `relation`, `role` | text | typed (`ARCH-DATA-18`) | the unknown value is kept |
 | `release_languages`, `release_platforms` | absent | codes | an unknown code is kept, filters, and is shown as its code |
@@ -453,16 +453,16 @@ VNDB sorts them by date, and this order is kept: oldest first, "TBA" last. "Newe
 
 ### The pages of a character and of a release
 ```
-refreshCharacterPage(id, maxAge):
-    if the stored page is younger than maxAge: touch it, return
-    character = fetchCharacter(id) ?: throw CharacterNotFoundException(id)
-    vns = vnsOfCharacter(id), every page
-    voices = for each vn, its va whose character is id
-    store CharacterPage(character, vns, voices)
-```
-The release follows the same steps. The ViewModel shows, in this order: the stored page; otherwise, with `from`, the character or the release of the section stored for this visual novel, with `visualNovels = null` while the request runs and the section left out after a failure; otherwise the shimmer. Its requests, its pull gesture and its failures follow `VnDetailsViewModel` of lot L8, with one request at a time.
+ObserveCharacterPageUseCase(id, from):
+    character = observeCharacter(id) ?: observeCharacters(from) find id     // null without `from`
+    vns       = observeVnsOfCharacter(id)
+    CharacterPage(character, vns?.visualNovels, vns?.voices or empty), null without a character
 
-The first level of a character is `key.spoilers`, otherwise `spoilerLevelFor(false)`. The one of the notes of a release is `spoilerLevelFor(false)`.
+RefreshCharacterPageUseCase(id, force):
+    at the same time: refreshCharacter(id, maxAge), refreshVnsOfCharacter(id, maxAge)
+    when both have ended: throw the failure of the first one, otherwise the one of the second one
+```
+The release follows the same steps. So the page shows, in this order: its own copy; otherwise the copy of the visual novel that opened it; otherwise the shimmer. `visualNovels` is null while the request runs without a copy of them, and the section is left out after a failure. The pull gesture and the failures follow `VnDetailsViewModel` of lot L8: one refresh of the page at a time.
 
 The cards come from `vnCardUi` with `VnListRepository.observeEntries` for the identifiers that are shown, and with the names of `observeLabels`. They start without an entry, so that a slow read of the list does not hold the page back.
 

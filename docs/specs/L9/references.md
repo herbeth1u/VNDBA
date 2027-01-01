@@ -54,8 +54,9 @@ P4, the screens. Every image of `images/` comes from Compose previews of the sam
 - `/cv` and `/rg` in the browser. Rejected by the owner (Q18).
 - Robolectric. Rejected by the owner (Q20).
 - The other instances of a character found by their name. Rejected: namesakes would be shown, an instance with another name would be missed, and an instance can be a spoiler whose level the API does not give.
-- A module for each page. Rejected: the two pages share their data, their sheet and their gallery with the page of a visual novel, and a feature cannot use another one (`ARCH-DEP-1`).
-- The pages in `vn_details_blob`. Rejected: its key is a visual novel, and its ceiling counts visual novels.
+- The pages of a character and of a release in `:feature:vndetails`, and their requests in `:data:vndetails`. Rejected by the owner (Q21): each one has its module. What they share, the gallery, the options and the rows of facts, is in `:domain:designsystem`.
+- One table of blobs shared by the three data modules. Rejected: a module owns its entities (`ARCH-DEP-7`), and a shared database module is not allowed.
+- A rule "one data module for each endpoint of VNDB". Rejected by the owner (Q21).
 
 ## Sources
 - The API of VNDB: https://api.vndb.org/kana
