@@ -3,6 +3,7 @@ package org.vndba.data.release
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.vndba.data.release.model.Medium
+import org.vndba.data.release.model.ReleaseImageType
 import org.vndba.data.release.model.ReleaseType
 import org.vndba.data.release.model.Voicing
 
@@ -59,6 +60,19 @@ class ReleaseCodesTest {
                 "trial" to ReleaseType.Known.Trial,
                 "partial" to ReleaseType.Known.Partial,
                 "complete" to ReleaseType.Known.Complete,
+            ),
+        )
+        check(
+            ReleaseImageType::of,
+            ReleaseImageType.Known.entries,
+            "zzz" to ReleaseImageType.Unrecognised("zzz"),
+            mapOf(
+                "pkgfront" to ReleaseImageType.Known.PackageFront,
+                "pkgback" to ReleaseImageType.Known.PackageBack,
+                "pkgcontent" to ReleaseImageType.Known.PackageContents,
+                "pkgside" to ReleaseImageType.Known.PackageSide,
+                "pkgmed" to ReleaseImageType.Known.Media,
+                "dig" to ReleaseImageType.Known.Digital,
             ),
         )
     }

@@ -12,6 +12,7 @@ import org.vndba.core.network.NetworkException
 import org.vndba.core.testing.CountingDispatcher
 import org.vndba.core.testing.fixture
 import org.vndba.core.testing.jsonResponse
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.VnId
 
 /** The requests of lot L2 through the Repository (`L2-I16`). */
@@ -41,7 +42,7 @@ class ReleaseRepositoryTest {
 
             assertEquals(listOf(3, 2), pages.map { it.items.size })
             assertEquals(listOf(true, false), pages.map { it.hasMore })
-            assertEquals(listOf("r1", "r2"), pages.last().items.map { it.id })
+            assertEquals(listOf(ReleaseId(1), ReleaseId(2)), pages.last().items.map { it.id })
         }
 
     @Test

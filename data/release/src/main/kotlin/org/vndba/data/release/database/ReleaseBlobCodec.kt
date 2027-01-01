@@ -15,6 +15,8 @@ internal object ReleaseBlobCodec {
         mapOf(
             ReleaseKind.ReleasesOfVn to
                 serialLayoutHash(ListSerializer(VnReleaseRecord.serializer()).descriptor, LAYOUT_HASH_LENGTH),
+            ReleaseKind.Release to
+                serialLayoutHash(VnReleaseRecord.serializer().descriptor, LAYOUT_HASH_LENGTH),
         )
 
     /** The stored bytes of [json]: raise `RELEASE_BLOB_FORMAT` when this changes. */

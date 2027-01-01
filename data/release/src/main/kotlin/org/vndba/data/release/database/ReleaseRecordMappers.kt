@@ -3,6 +3,8 @@
 package org.vndba.data.release.database
 
 import org.vndba.data.release.model.Medium
+import org.vndba.data.release.model.ReleaseImage
+import org.vndba.data.release.model.ReleaseImageType
 import org.vndba.data.release.model.ReleaseLanguage
 import org.vndba.data.release.model.ReleaseMedium
 import org.vndba.data.release.model.ReleaseProducer
@@ -12,14 +14,17 @@ import org.vndba.data.release.model.Resolution
 import org.vndba.data.release.model.VnRelease
 import org.vndba.data.release.model.Voicing
 import org.vndba.support.vndbmodel.ExtLink
+import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.Platform
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
+import org.vndba.support.vndbmodel.VnImage
 import org.vndba.support.vndbmodel.toRaw
 
-// Model <-> record, for the classes of `ReleaseRecords.kt`. Same members, same order. `VnId` goes through its number
-// (`VnId(number)` checks it, and an invalid number makes the row corrupt), and `Released` through its
+// Model <-> record, for the classes of `ReleaseRecords.kt`. Same members, same order. An identifier goes through its
+// number (`VnId(number)` checks it, and an invalid number makes the row corrupt), and `Released` through its
 // canonical text (`toRaw()` and `Released.parse`).
 
 internal fun ExtLink.toRecord() = ExtLinkRecord(url, label, name, id)
@@ -34,7 +39,7 @@ internal fun ResolutionRecord.toModel() = Resolution(width, height)
 
 internal fun VnRelease.toRecord() =
     VnReleaseRecord(
-        id = id,
+        id = id.number,
         title = title,
         alttitle = alttitle,
         languages = languages.map { it.toRecord() },
@@ -56,11 +61,12 @@ internal fun VnRelease.toRecord() =
         vns = vns.map { it.toRecord() },
         producers = producers.map { it.toRecord() },
         extlinks = extlinks.map { it.toRecord() },
+        images = images.map { it.toRecord() },
     )
 
 internal fun VnReleaseRecord.toModel() =
     VnRelease(
-        id = id,
+        id = ReleaseId(id),
         title = title,
         alttitle = alttitle,
         languages = languages.map { it.toModel() },
@@ -82,6 +88,7 @@ internal fun VnReleaseRecord.toModel() =
         vns = vns.map { it.toModel() },
         producers = producers.map { it.toModel() },
         extlinks = extlinks.map { it.toModel() },
+        images = images.map { it.toModel() },
     )
 
 internal fun ReleaseLanguage.toRecord() = ReleaseLanguageRecord(lang.code, title, latin, mtl, main)
@@ -99,3 +106,19 @@ internal fun ReleaseVnRecord.toModel() = ReleaseVn(VnId(id), rtype?.let(ReleaseT
 internal fun ReleaseProducer.toRecord() = ReleaseProducerRecord(id, name, original, developer, publisher)
 
 internal fun ReleaseProducerRecord.toModel() = ReleaseProducer(id, name, original, developer, publisher)
+
+internal fun ReleaseImage.toRecord() =
+    ReleaseImageRecord(image.toRecord(), type?.code, photo, vn?.number, languages.map { it.code })
+
+internal fun ReleaseImageRecord.toModel() =
+    ReleaseImage(image.toModel(), type?.let(ReleaseImageType::of), photo, vn?.let(::VnId), languages.map(Language::of))
+
+internal fun VnImage.toRecord() =
+    VnImageRecord(id, url, thumbnail, size?.toRecord(), thumbnailSize?.toRecord(), sexual, violence, votecount)
+
+internal fun VnImageRecord.toModel() =
+    VnImage(id, url, thumbnail, size?.toModel(), thumbnailSize?.toModel(), sexual, violence, votecount)
+
+internal fun ImageSize.toRecord() = ImageSizeRecord(width, height)
+
+internal fun ImageSizeRecord.toModel() = ImageSize(width, height)
