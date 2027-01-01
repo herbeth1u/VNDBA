@@ -3,6 +3,8 @@ package org.vndba.data.vndetails
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import org.vndba.data.vndetails.remote.LINKED_VN
+import org.vndba.data.vndetails.remote.LINKED_VN_VOICES
 import org.vndba.data.vndetails.remote.VN_DETAILS
 import org.vndba.data.vndetails.remote.VN_LINKS
 import org.vndba.data.vndetails.remote.VN_RELATIONS
@@ -30,11 +32,16 @@ class VnDetailsFieldSetsTest {
             "va.character.image.violence,va.staff.id,va.staff.aid,va.staff.name,va.staff.original"
     private val vnRelations =
         "relations.id,relations.title,relations.alttitle,relations.relation,relations.relation_official," +
-            "relations.released,relations.rating,relations.olang,relations.devstatus,relations.image.thumbnail," +
-            "relations.image.sexual,relations.image.violence"
+            "relations.released,relations.rating,relations.olang,relations.devstatus,relations.length," +
+            "relations.length_minutes,relations.image.thumbnail,relations.image.sexual,relations.image.violence"
     private val vnLinks =
         "extlinks.url,extlinks.label,extlinks.name,extlinks.id,editions.eid,editions.lang,editions.name," +
             "editions.official"
+
+    private val linkedVn =
+        "title,alttitle,released,length,length_minutes,image.id,image.url,image.dims,image.thumbnail," +
+            "image.thumbnail_dims,image.sexual,image.violence,image.votecount"
+    private val linkedVnVoices = "$linkedVn,va.note,va.character.id,va.staff.name,va.staff.original"
 
     private val everySet: Map<String, FieldSet> =
         mapOf(
@@ -45,6 +52,8 @@ class VnDetailsFieldSetsTest {
             "VN_RELATIONS" to VN_RELATIONS,
             "VN_LINKS" to VN_LINKS,
             "VN_DETAILS" to VN_DETAILS,
+            "LINKED_VN" to LINKED_VN,
+            "LINKED_VN_VOICES" to LINKED_VN_VOICES,
         )
 
     @Test
@@ -55,6 +64,8 @@ class VnDetailsFieldSetsTest {
         assertEquals(vnStaff, VN_STAFF.value)
         assertEquals(vnRelations, VN_RELATIONS.value)
         assertEquals(vnLinks, VN_LINKS.value)
+        assertEquals(linkedVn, LINKED_VN.value)
+        assertEquals(linkedVnVoices, LINKED_VN_VOICES.value)
     }
 
     @Test

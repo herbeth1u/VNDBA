@@ -1,11 +1,13 @@
 package org.vndba.data.vndetails.model
 
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.DisplayTitles
 import org.vndba.support.vndbmodel.ExtLink
 import org.vndba.support.vndbmodel.ImageSize
 import org.vndba.support.vndbmodel.Language
 import org.vndba.support.vndbmodel.LengthBand
 import org.vndba.support.vndbmodel.Platform
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.Spoiler
 import org.vndba.support.vndbmodel.VnId
@@ -83,7 +85,7 @@ data class Screenshot(
 )
 
 data class ScreenshotRelease(
-    val id: String,
+    val id: ReleaseId,
     val title: String?,
 )
 
@@ -104,7 +106,7 @@ data class VoiceActor(
 )
 
 data class VoiceActorCharacter(
-    val id: String,
+    val id: CharacterId,
     val name: String?,
     val original: String?,
     val image: VnImage?,
@@ -117,7 +119,7 @@ data class VoiceActorStaff(
     val original: String?,
 )
 
-/** A related VN. A [relation] outside the five known ones is kept (`API-PIT-9`). */
+/** A related VN. A [relation] outside the known ones is kept (`API-PIT-9`). */
 data class Relation(
     val id: VnId,
     val title: String,
@@ -128,10 +130,14 @@ data class Relation(
     val rating: Double?,
     val olang: Language?,
     val devstatus: DevStatus?,
+    val length: Int?,
+    val lengthMinutes: Int?,
     val image: VnImage?,
 ) {
     /** The two titles to show (`API-FLD-3`). */
     val displayTitles: DisplayTitles = DisplayTitles.of(title, alttitle)
+
+    val lengthBand: LengthBand? = LengthBand.of(length, lengthMinutes)
 }
 
 data class Edition(

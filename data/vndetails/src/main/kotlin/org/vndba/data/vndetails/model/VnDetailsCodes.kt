@@ -24,7 +24,7 @@ sealed interface DevStatus {
     }
 }
 
-/** What a related visual novel is to this one: the five values seen (`API-PIT-9`). */
+/** What a related visual novel is to this one (`API-PIT-9`). */
 sealed interface RelationType {
     val code: String
 
@@ -34,8 +34,13 @@ sealed interface RelationType {
         Sequel("seq"),
         Prequel("preq"),
         SameSetting("set"),
+        Alternative("alt"),
         SharesCharacters("char"),
         SideStory("side"),
+        ParentStory("par"),
+        SameSeries("ser"),
+        Fandisc("fan"),
+        OriginalGame("orig"),
     }
 
     data class Unrecognised(

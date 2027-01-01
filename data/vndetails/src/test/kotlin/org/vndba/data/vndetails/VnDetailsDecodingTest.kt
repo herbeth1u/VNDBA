@@ -19,6 +19,7 @@ import org.vndba.data.vndetails.remote.VnScreenshotsDto
 import org.vndba.data.vndetails.remote.VnStaffDto
 import org.vndba.data.vndetails.remote.VnSummaryDto
 import org.vndba.data.vndetails.remote.VnTagsDto
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.VnId
 
 class VnDetailsDecodingTest {
@@ -116,7 +117,7 @@ class VnDetailsDecodingTest {
     fun decodesNullVoiceActorCharacterImage() {
         val actor = staff(element("edge-vn-details-unknowns.json")).va.single()
 
-        assertEquals("c1", actor.character?.id)
+        assertEquals(CharacterId(1), actor.character?.id)
         assertNull(actor.character?.image)
     }
 

@@ -1,5 +1,6 @@
 package org.vndba.data.vndetails.database
 
+import kotlinx.serialization.builtins.ListSerializer
 import org.vndba.core.common.gunzipText
 import org.vndba.core.common.gzipText
 import org.vndba.core.common.serialLayoutHash
@@ -14,6 +15,10 @@ internal object VnDetailsBlobCodec {
         mapOf(
             DetailsKind.Details to
                 serialLayoutHash(VnDetailsRecord.serializer().descriptor, LAYOUT_HASH_LENGTH),
+            DetailsKind.VnsOfCharacter to
+                serialLayoutHash(CharacterVnsRecord.serializer().descriptor, LAYOUT_HASH_LENGTH),
+            DetailsKind.VnsOfRelease to
+                serialLayoutHash(ListSerializer(LinkedVnRecord.serializer()).descriptor, LAYOUT_HASH_LENGTH),
         )
 
     /** The stored bytes of [json]: raise `DETAILS_BLOB_FORMAT` when this changes. */

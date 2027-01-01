@@ -2,6 +2,7 @@ package org.vndba.data.vndetails
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.common.epochSecond
@@ -9,17 +10,23 @@ import org.vndba.core.logging.ErrorReporter
 import org.vndba.data.vndetails.database.CorruptDetailsCacheException
 import org.vndba.data.vndetails.database.DetailsKind
 import org.vndba.data.vndetails.database.VnDetailsDatabaseDataSource
+import org.vndba.data.vndetails.model.CharacterVns
+import org.vndba.data.vndetails.model.LinkedVn
 import org.vndba.data.vndetails.model.VnDetails
 import org.vndba.data.vndetails.model.VnNotFoundException
 import org.vndba.data.vndetails.remote.VnDetailsRemoteDataSource
+import org.vndba.data.vndetails.remote.toCharacterVns
 import org.vndba.data.vndetails.remote.toModel
+import org.vndba.support.vndbmodel.CharacterId
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.VnId
 import java.time.Clock
 
 /**
- * The details of a VN: a local copy to observe, and one function that brings it up to date (ADR 0036). Models only,
- * never a DTO, an entity or a record (`L2-I16`). The Repository is the only orchestrator of the two sources
- * (ARCH-DATA-16): it converts the DTOs of the remote source to models and hands the models to the database source.
+ * The details of a VN, and the VNs of a character or of a release: for each, a local copy to observe and one function
+ * that brings it up to date (ADR 0036). Models only, never a DTO, an entity or a record (`L2-I16`). The Repository
+ * is the only orchestrator of the two sources (ARCH-DATA-16): it converts the DTOs of the remote source to models and
+ * hands the models to the database source.
  *
  * The maximal age of a copy is not decided here: the caller of `refresh*` gives it. Every function and flow runs on
  * the injected IO dispatcher (ARCH-STATE-18).
@@ -45,6 +52,34 @@ class VnDetailsRepository internal constructor(
     ) = refresh(DetailsKind.Details, id.number, maxAgeSeconds) {
         val details = fetchDetails(id) ?: throw VnNotFoundException(id)
         local.writeDetails(id, details)
+    }
+
+    /** The stored VNs of the character [id] and its voices in them, or null without a copy that can be read. */
+    fun observeVnsOfCharacter(id: CharacterId): Flow<CharacterVns?> =
+        local.observeVnsOfCharacter(id).flowOn(dispatchers.io)
+
+    /**
+     * Brings the VNs of a character up to date, by the rules of [refreshDetails]: every page of the answer is read,
+     * then stored once. VNDB gives an empty list for an unknown character.
+     */
+    suspend fun refreshVnsOfCharacter(
+        id: CharacterId,
+        maxAgeSeconds: Long,
+    ) = refresh(DetailsKind.VnsOfCharacter, id.number, maxAgeSeconds) {
+        val vns = remote.vnsOfCharacter(id).toList().flatMap { it.results }
+        local.writeVnsOfCharacter(id, vns.toCharacterVns(id))
+    }
+
+    /** The stored VNs of the release [id], or null without a copy that can be read. */
+    fun observeVnsOfRelease(id: ReleaseId): Flow<List<LinkedVn>?> = local.observeVnsOfRelease(id).flowOn(dispatchers.io)
+
+    /** Brings the VNs of a release up to date, by the rules of [refreshVnsOfCharacter]. */
+    suspend fun refreshVnsOfRelease(
+        id: ReleaseId,
+        maxAgeSeconds: Long,
+    ) = refresh(DetailsKind.VnsOfRelease, id.number, maxAgeSeconds) {
+        val vns = remote.vnsOfRelease(id).toList().flatMap { it.results }
+        local.writeVnsOfRelease(id, vns.map { it.toModel() })
     }
 
     /** Erases the cache. */

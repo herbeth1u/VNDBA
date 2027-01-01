@@ -22,9 +22,11 @@ import org.vndba.data.vndetails.remote.VnStaffDto
 import org.vndba.data.vndetails.remote.VnSummaryDto
 import org.vndba.data.vndetails.remote.VnTagsDto
 import org.vndba.data.vndetails.remote.toModel
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.DisplayTitles
 import org.vndba.support.vndbmodel.ExtLinkDto
 import org.vndba.support.vndbmodel.ImageSize
+import org.vndba.support.vndbmodel.LengthBand
 import org.vndba.support.vndbmodel.Released
 import org.vndba.support.vndbmodel.VnId
 import org.vndba.support.vndbmodel.toModel
@@ -57,7 +59,7 @@ class VnDetailsMappingTest {
         assertEquals(listOf("g1"), model.tags.map { it.id })
         assertEquals(emptyList<Any>(), model.screenshots)
         assertEquals(listOf("s1"), model.staff.map { it.id })
-        assertEquals(listOf("c1"), model.voiceActors.map { it.character?.id })
+        assertEquals(listOf(CharacterId(1)), model.voiceActors.map { it.character?.id })
         assertEquals(listOf(VnId(2)), model.relations.map { it.id })
         assertEquals(3, model.extlinks.size)
         assertEquals(listOf(1), model.editions.map { it.eid })
@@ -97,6 +99,17 @@ class VnDetailsMappingTest {
         assertEquals(Released.Tba, released("TBA"))
         assertNull(released(null))
         assertEquals(Released.Tba, RelationDto(id = VnId(2), title = "R", relation = "seq", released = "TBA").toModel().released)
+    }
+
+    @Test
+    fun theLengthOfARelation() {
+        for ((length, minutes) in listOf(5 to 3_600, 5 to null, null to 3_600, null to null)) {
+            val relation = RelationDto(id = VnId(2), title = "R", relation = "seq", length = length, lengthMinutes = minutes).toModel()
+
+            assertEquals(length, relation.length)
+            assertEquals(minutes, relation.lengthMinutes)
+            assertEquals(LengthBand.of(length, minutes), relation.lengthBand)
+        }
     }
 
     @Test

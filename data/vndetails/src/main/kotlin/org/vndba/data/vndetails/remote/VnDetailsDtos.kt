@@ -2,8 +2,10 @@ package org.vndba.data.vndetails.remote
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.vndba.support.vndbmodel.CharacterId
 import org.vndba.support.vndbmodel.ExtLinkDto
 import org.vndba.support.vndbmodel.ImageDto
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.TitleDto
 import org.vndba.support.vndbmodel.VnId
 
@@ -76,7 +78,7 @@ internal data class ScreenshotDto(
 
 @Serializable
 internal data class ScreenshotReleaseDto(
-    val id: String,
+    val id: ReleaseId,
     val title: String? = null,
 )
 
@@ -106,7 +108,7 @@ internal data class VoiceActorDto(
 
 @Serializable
 internal data class VoiceActorCharacterDto(
-    val id: String,
+    val id: CharacterId,
     val name: String? = null,
     val original: String? = null,
     val image: ImageDto? = null,
@@ -125,7 +127,7 @@ internal data class VnRelationsDto(
     val relations: List<RelationDto> = emptyList(),
 )
 
-/** `relation` is a plain `String`: a value outside the five known ones decodes (`API-PIT-9`). */
+/** `relation` is a plain `String`: a value outside the known ones decodes (`API-PIT-9`). */
 @Serializable
 internal data class RelationDto(
     val id: VnId,
@@ -137,6 +139,8 @@ internal data class RelationDto(
     val rating: Double? = null,
     val olang: String? = null,
     val devstatus: Int? = null,
+    val length: Int? = null,
+    @SerialName("length_minutes") val lengthMinutes: Int? = null,
     val image: ImageDto? = null,
 )
 
@@ -152,4 +156,17 @@ internal data class EditionDto(
     val lang: String? = null,
     val name: String,
     val official: Boolean? = null,
+)
+
+/** A visual novel of a character or of a release. [va] is selected for a character only. */
+@Serializable
+internal data class LinkedVnDto(
+    val id: VnId,
+    val title: String,
+    val alttitle: String? = null,
+    val released: String? = null,
+    val length: Int? = null,
+    @SerialName("length_minutes") val lengthMinutes: Int? = null,
+    val image: ImageDto? = null,
+    val va: List<VoiceActorDto> = emptyList(),
 )
