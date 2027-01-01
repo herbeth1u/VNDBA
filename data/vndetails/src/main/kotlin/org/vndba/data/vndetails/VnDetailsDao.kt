@@ -43,28 +43,30 @@ interface VnDetailsDao {
     )
 
     /**
-     * Keeps, for this [kind], the [ceiling] rows with the highest `last_accessed_at`; on a tie, the highest `owner_id`.
+     * Keeps, for this [kind], [ceiling] rows: the one of [keptOwnerId] first, whatever its access time, then those with
+     * the highest `last_accessed_at`; on a tie, the highest `owner_id` (ARCH-DATA-19).
      */
     @Query(
         "DELETE FROM vn_details_blob WHERE kind = :kind AND owner_id NOT IN " +
             "(SELECT owner_id FROM vn_details_blob WHERE kind = :kind " +
-            "ORDER BY last_accessed_at DESC, owner_id DESC LIMIT :ceiling)",
+            "ORDER BY owner_id = :keptOwnerId DESC, last_accessed_at DESC, owner_id DESC LIMIT :ceiling)",
     )
     suspend fun trim(
         kind: Int,
+        keptOwnerId: Int,
         ceiling: Int,
     )
 
     @Query("DELETE FROM vn_details_blob")
     suspend fun deleteAll()
 
-    /** [upsert], then [trim] of its kind, in one transaction. */
+    /** [upsert], then [trim] of its kind, which keeps the row just written, in one transaction. */
     @Transaction
     suspend fun store(
         blob: VnDetailsBlobEntity,
         ceiling: Int,
     ) {
         upsert(blob)
-        trim(blob.kind, ceiling)
+        trim(blob.kind, blob.ownerId, ceiling)
     }
 }

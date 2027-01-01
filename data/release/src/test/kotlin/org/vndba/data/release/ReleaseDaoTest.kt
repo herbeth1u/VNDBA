@@ -102,11 +102,11 @@ class ReleaseDaoTest {
             dao.upsert(blob(4, accessedAt = 1L))
             for (id in 1..4) dao.upsert(blob(id, accessedAt = 1L, kind = 1))
 
-            dao.trim(kind = 0, ceiling = 4)
+            dao.trim(kind = 0, keptOwnerId = 1, ceiling = 4)
             assertEquals(listOf(1, 2, 3, 4), owners())
 
             // On a tie, the highest `owner_id` stays.
-            dao.trim(kind = 0, ceiling = 2)
+            dao.trim(kind = 0, keptOwnerId = 1, ceiling = 2)
             assertEquals(listOf(1, 3), owners())
             assertEquals("the other kind keeps its rows", listOf(1, 2, 3, 4), owners(kind = 1))
         }
@@ -125,6 +125,21 @@ class ReleaseDaoTest {
 
             assertEquals(listOf(1, 4), owners())
             assertEquals(listOf(3), owners(kind = 1))
+        }
+
+    /** The clock of the device was moved back, or the access times are equal (ARCH-DATA-19). */
+    @Test
+    fun theRowJustWrittenIsNeverEvicted() =
+        runTest {
+            dao.store(blob(2, accessedAt = 1_000L), ceiling = 2)
+            dao.store(blob(3, accessedAt = 1_001L), ceiling = 2)
+
+            dao.store(blob(1, accessedAt = 1L), ceiling = 2)
+            assertEquals(listOf(1, 3), owners())
+
+            dao.deleteAll()
+            for (id in listOf(2, 3, 1)) dao.store(blob(id, accessedAt = 5L), ceiling = 2)
+            assertEquals(listOf(1, 3), owners())
         }
 
     @Test

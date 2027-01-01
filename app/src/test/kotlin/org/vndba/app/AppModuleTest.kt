@@ -156,6 +156,7 @@ class AppModuleTest {
 
             override suspend fun trim(
                 kind: Int,
+                keptOwnerId: Int,
                 ceiling: Int,
             ) = unsupported()
 
@@ -189,6 +190,7 @@ class AppModuleTest {
 
             override suspend fun trim(
                 kind: Int,
+                keptOwnerId: Int,
                 ceiling: Int,
             ) = unsupported()
 
@@ -222,6 +224,7 @@ class AppModuleTest {
 
             override suspend fun trim(
                 kind: Int,
+                keptOwnerId: Int,
                 ceiling: Int,
             ) = unsupported()
 
