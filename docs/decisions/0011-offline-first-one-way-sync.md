@@ -59,4 +59,4 @@ Measured with the test account, PC to API, 2026-12-10 (a 527-entry list). These 
 - Answered by [ADR 0027](0027-list-synchronisation-by-a-full-read.md).
 - Behaviour on a 401 during a session (token revoked): lot L4.
 - The write semantics, which are verified by the list-editing lot (L10) on the test account only.
-- The releases cache lifetime (24 to 72 hours): lot L9.
+- The releases cache lifetime (24 to 72 hours): 72 hours, answered by [ADR 0041](0041-tabs-entity-pages-and-the-sheet-of-a-pane.md).

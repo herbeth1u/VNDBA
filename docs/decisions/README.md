@@ -69,8 +69,9 @@ The date of an ADR is the day it was recorded in the repository.
 | [0033](0033-my-vn-list-selection-panel-and-covers.md) | The selection of My VN list lives in its own file, and the list is drawn behind its field | Accepted. Amends 0024 and 0027. Amended 2026-12-29 (the colours of the header of the panel). Amended by 0035. Amended by 0036. Amended by 0037 | 2026-12-28 |
 | [0034](0034-colour-primitives-and-tokens.md) | Every colour goes from a primitive to a token, and the code uses tokens only | Accepted. Amended 2026-12-30 (the extended colours are public) | 2026-12-29 |
 | [0035](0035-generic-compose-code-in-core-ui.md) | The generic Compose code lives in `:core:ui` | Accepted. Amends 0033 | 2026-12-29 |
-| [0036](0036-details-page-gallery-and-shared-components.md) | The details page folds under its tabs, and its parts are shared | Accepted. Amends 0024 and 0033. Amended by 0039 | 2026-12-29 |
+| [0036](0036-details-page-gallery-and-shared-components.md) | The details page folds under its tabs, and its parts are shared | Accepted. Amends 0024 and 0033. Amended by 0039. Amended by 0041 | 2026-12-29 |
 | [0037](0037-shared-glass-for-floating-elements.md) | Floating elements over content share one glass, drawn by a shader from API 33 | Accepted. Amends 0033. Amended 2026-12-30 (the shader) | 2026-12-29 |
 | [0038](0038-typed-vndb-values-and-one-formatting-module.md) | The values of VNDB are typed in the data layer, and one module turns them into texts | Accepted. Completes 0029 | 2026-12-30 |
-| [0039](0039-formatted-descriptions-and-vndb-links.md) | A description is formatted as on VNDB, and a link to a page of VNDB opens in the app | Accepted. Amends 0036 | 2026-12-31 |
+| [0039](0039-formatted-descriptions-and-vndb-links.md) | A description is formatted as on VNDB, and a link to a page of VNDB opens in the app | Accepted. Amends 0036. Amended by 0041 | 2026-12-31 |
 | [0040](0040-automated-dependency-updates.md) | Renovate proposes the updates, and an agent verifies each one before the merge | Accepted | 2026-12-31 |
+| [0041](0041-tabs-entity-pages-and-the-sheet-of-a-pane.md) | The tabs load by part, a character and a release have their page, and a pane has its sheet | Accepted. Amends 0036 and 0039 | 2027-01-01 |
