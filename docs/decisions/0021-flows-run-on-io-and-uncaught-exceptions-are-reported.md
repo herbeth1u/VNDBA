@@ -1,7 +1,7 @@
 # ADR 0021: Flows and coroutines run on the IO dispatcher by default, and an uncaught exception is reported
 
 Purpose: record that every flow and coroutine of the app runs on an injected IO dispatcher by default and that every coroutine scope reports an uncaught exception to `ErrorReporter` instead of crashing the app.
-Status: Accepted (decided by the owner on 2026-12-16 in the review of pull request 2 of lot LA)
+Status: Accepted (decided by the owner on 2026-12-16 in the review of pull request 2 of lot LA). Amended by [0042](0042-a-failed-source-is-a-visible-state.md) (a failing source is a state, never a frozen screen)
 Date: 2026-12-16
 
 ## Context

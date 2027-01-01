@@ -24,6 +24,7 @@ fun LoginRoute(
     LoginScreen(
         uiState = uiState,
         token = token,
+        onRetry = viewModel::onRetry,
         onToggleTokenVisible = viewModel::onToggleTokenVisible,
         onLogIn = viewModel::onLogIn,
         onCreateToken = { context.openCustomTab(uiState.tokenPageUrl) },

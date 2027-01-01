@@ -1,4 +1,4 @@
-@file:Suppress("TooManyFunctions") // One function per block of the screen, and its seven previews.
+@file:Suppress("TooManyFunctions") // One function per block of the screen, and its previews.
 
 package org.vndba.feature.login
 
@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import org.vndba.core.ui.components.LoadingBar
 import org.vndba.domain.designsystem.components.AppTopBar
 import org.vndba.domain.designsystem.icons.AppIcon
+import org.vndba.domain.designsystem.state.ReadFailedBanner
+import org.vndba.domain.designsystem.state.ReadFailedState
 import org.vndba.domain.designsystem.theme.VndbaTheme
 
 /** Text screens cap their content width (`UI-7`). The cap includes the padding. */
@@ -61,6 +63,7 @@ private val ContentMaxWidth = 640.dp
 fun LoginScreen(
     uiState: LoginUiState,
     token: TextFieldState,
+    onRetry: () -> Unit,
     onToggleTokenVisible: () -> Unit,
     onLogIn: () -> Unit,
     onCreateToken: () -> Unit,
@@ -76,6 +79,8 @@ fun LoginScreen(
     ) { innerPadding ->
         if (uiState.status == LoginStatus.Loading) {
             LoadingBar(modifier = Modifier.padding(innerPadding))
+        } else if (uiState.status == LoginStatus.Unreadable) {
+            ReadFailedState(onRetry = onRetry, modifier = Modifier.padding(innerPadding))
         } else {
             Column(
                 modifier =
@@ -90,6 +95,7 @@ fun LoginScreen(
                         .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                if (uiState.hasReadFailed) ReadFailedBanner(onRetry = onRetry)
                 StatusBlock(uiState)
                 if (uiState.status == LoginStatus.Connected) {
                     PermissionsBlock(canReadList = uiState.canReadList, canEditList = uiState.canEditList)
@@ -231,8 +237,11 @@ private fun FormTitle(status: LoginStatus) {
             stringResource(
                 when (status) {
                     LoginStatus.Connected -> R.string.login_form_title_connected
+
                     LoginStatus.Expired -> R.string.login_form_title_expired
-                    LoginStatus.Loading, LoginStatus.NotConnected -> R.string.login_form_title_not_connected
+
+                    LoginStatus.Loading, LoginStatus.Unreadable, LoginStatus.NotConnected,
+                    -> R.string.login_form_title_not_connected
                 },
             ),
         style = MaterialTheme.typography.titleMedium,
@@ -372,6 +381,7 @@ private fun LoginScreenPreview(uiState: LoginUiState) {
         LoginScreen(
             uiState = uiState,
             token = TextFieldState(),
+            onRetry = {},
             onToggleTokenVisible = {},
             onLogIn = {},
             onCreateToken = {},
@@ -407,6 +417,15 @@ private fun LoginScreenWithoutAny() =
 @PreviewLightDark
 @Composable
 private fun LoginScreenExpired() = LoginScreenPreview(PreviewConnected.copy(status = LoginStatus.Expired))
+
+@PreviewLightDark
+@Composable
+private fun LoginScreenUnreadable() =
+    LoginScreenPreview(PreviewNotConnected.copy(status = LoginStatus.Unreadable, hasReadFailed = true))
+
+@PreviewLightDark
+@Composable
+private fun LoginScreenWithReadFailure() = LoginScreenPreview(PreviewConnected.copy(hasReadFailed = true))
 
 @PreviewLightDark
 @Composable

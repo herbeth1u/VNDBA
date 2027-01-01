@@ -35,6 +35,7 @@ import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.logging.ExpectedFailure
+import org.vndba.core.testing.BreakableSource
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
@@ -83,6 +84,8 @@ class PreferencesViewModelTest : KoinTest {
     /** Null until the store gives its first value. */
     private val stored = MutableStateFlow<UserPreferences?>(null)
 
+    private val store = BreakableSource()
+
     private val remoteConfig = MutableStateFlow(RemoteConfig.Default)
 
     private lateinit var repository: PreferencesRepository
@@ -91,7 +94,7 @@ class PreferencesViewModelTest : KoinTest {
     fun setUp() {
         repository =
             declareMock {
-                every { preferences } returns stored.filterNotNull()
+                every { preferences } returns store.flowOf(stored.filterNotNull())
                 coEvery { setThemeMode(any()) } just runs
                 coEvery { setDynamicColors(any()) } just runs
                 coEvery { setTitlesLanguage(any()) } just runs
@@ -156,6 +159,28 @@ class PreferencesViewModelTest : KoinTest {
             val address = "https://example.org/privacy"
             remoteConfig.value = RemoteConfig.Default.copy(privacyPolicyUrl = address)
             assertEquals(PreferencesUiState(choices, address, message = null), viewModel.uiState.value)
+        }
+
+    /** `ARCH-STATE-25`. */
+    @Test
+    fun anUnreadableStoreIsAnErrorThenABanner() =
+        runTest(UnconfinedTestDispatcher()) {
+            stored.value = UserPreferences.Default
+            store.breakDown()
+            val viewModel = collectedViewModel()
+            assertEquals(stateOf(choices = null).copy(hasReadFailed = true), viewModel.uiState.value)
+
+            store.repair()
+            viewModel.onRetry()
+            val read = viewModel.uiState.value
+            assertEquals(stateOf(UserPreferences.Default.toChoices()), read)
+
+            store.breakDown()
+            assertEquals(read.copy(hasReadFailed = true), viewModel.uiState.value)
+            store.repair()
+            viewModel.onRetry()
+            assertEquals(read, viewModel.uiState.value)
+            assertEquals(List(2) { "${store.failure}" }, errorReporter.captured.map { "$it" })
         }
 
     @Test

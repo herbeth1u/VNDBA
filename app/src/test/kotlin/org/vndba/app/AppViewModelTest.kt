@@ -28,6 +28,7 @@ import org.koin.test.mock.MockProviderRule
 import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.testing.BreakableSource
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
@@ -92,6 +93,9 @@ class AppViewModelTest : KoinTest {
     /** Null until the store gives its first value. */
     private val storedPreferences = MutableStateFlow<UserPreferences?>(null)
 
+    private val sessionStore = BreakableSource(IllegalStateException("session"))
+    private val preferencesStore = BreakableSource(IllegalStateException("preferences"))
+
     private val defaultTheme = AppTheme(AppThemeMode.System, dynamicColors = true)
 
     /** The Welcome screen is answered, as in most starts. */
@@ -103,9 +107,9 @@ class AppViewModelTest : KoinTest {
 
     @Before
     fun setUp() {
-        declareMock<SessionRepository> { every { session } returns storedSession.filterNotNull() }
+        declareMock<SessionRepository> { every { session } returns sessionStore.flowOf(storedSession.filterNotNull()) }
         storedPreferences.value = answered
-        declareMock<PreferencesRepository> { every { preferences } returns storedPreferences.filterNotNull() }
+        declareMock<PreferencesRepository> { every { preferences } returns preferencesStore.flowOf(storedPreferences.filterNotNull()) }
         syncVnList = declareMock { coEvery { this@declareMock.invoke(any()) } just runs }
         updateTracking = declareMock { coEvery { this@declareMock.invoke(any()) } just runs }
     }
@@ -242,6 +246,24 @@ class AppViewModelTest : KoinTest {
             assertEquals(AppScreen.Main, viewModel.uiState.value.screen)
             coVerify(exactly = 1) { updateTracking(false) }
             coVerify(exactly = 2) { updateTracking(any()) }
+        }
+
+    /** `ARCH-STATE-25`, `PROD-7`: a store that cannot be read never holds the splash. */
+    @Test
+    fun anUnreadableStoreNeverHoldsTheSplash() =
+        runTest(UnconfinedTestDispatcher()) {
+            sessionStore.breakDown()
+            val withoutSession = get<AppViewModel>()
+            backgroundScope.launch { withoutSession.uiState.collect {} }
+            assertEquals(AppUiState(AppScreen.Main, defaultTheme), withoutSession.uiState.value)
+            verifySyncs(0)
+
+            preferencesStore.breakDown()
+            val withoutAny = get<AppViewModel>()
+            backgroundScope.launch { withoutAny.uiState.collect {} }
+            assertEquals("as without a choice", AppUiState(AppScreen.Welcome, defaultTheme), withoutAny.uiState.value)
+            assertEquals("the first one keeps its screen", AppScreen.Main, withoutSession.uiState.value.screen)
+            assertEquals(setOf("${sessionStore.failure}", "${preferencesStore.failure}"), errorReporter.captured.map { "$it" }.toSet())
         }
 
     @Test

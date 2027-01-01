@@ -1,6 +1,7 @@
 package org.vndba.feature.login
 
-enum class LoginStatus { Loading, NotConnected, Connected, Expired }
+/** [Unreadable]: the session could not be read, and nothing was on the screen (ARCH-STATE-25). */
+enum class LoginStatus { Loading, Unreadable, NotConnected, Connected, Expired }
 
 enum class LoginOperation { Idle, Checking, ConfirmingLogout, LoggingOut }
 
@@ -20,6 +21,8 @@ data class LoginUiState(
     val failure: LoginFailure?,
     /** The page of VNDB that creates a token. */
     val tokenPageUrl: String,
+    /** The session could not be read again. The screen keeps what it shows, under a banner. */
+    val hasReadFailed: Boolean,
 ) {
     companion object {
         /** The state before the session is read. */
@@ -35,6 +38,7 @@ data class LoginUiState(
                 operation = LoginOperation.Idle,
                 failure = null,
                 tokenPageUrl = tokenPageUrl,
+                hasReadFailed = false,
             )
     }
 }

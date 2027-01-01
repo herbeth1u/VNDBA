@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.onEach
  * never reaches the UI. A `CancellationException` is not swallowed: the reaction stops 5 seconds after the UI stops
  * collecting, and an effect that must survive that keeps itself consistent (for example `withContext(NonCancellable)`).
  *
- * Nothing here catches an error of the source flow: a source of the gate is read from a persisted store that always
- * emits its stored value or its default (ARCH-STATE-17).
+ * Nothing here catches an error of the source flow: a source goes through [readReporting] or [orDefaultReporting]
+ * (ARCH-STATE-25).
  */
 @Suppress("TooGenericExceptionCaught") // An effect may throw anything, and none of it may reach the UI.
 fun <T> Flow<T>.onEachReporting(

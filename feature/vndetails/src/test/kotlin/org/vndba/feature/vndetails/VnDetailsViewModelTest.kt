@@ -42,6 +42,7 @@ import org.vndba.core.logging.ErrorReporter
 import org.vndba.core.media.DownloadImageUseCase
 import org.vndba.core.media.ShareImageUseCase
 import org.vndba.core.network.NetworkException
+import org.vndba.core.testing.BreakableSource
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
@@ -119,6 +120,8 @@ class VnDetailsViewModelTest : KoinTest {
 
     /** Null until the database has answered. */
     private val database = MutableStateFlow<Copy?>(Copy(null))
+    private val detailsSource = BreakableSource(IllegalStateException("details"))
+    private val listSource = BreakableSource(IllegalStateException("list"))
     private val session = MutableStateFlow<Session>(Session.NotConnected)
     private val entry = MutableStateFlow<VnListEntry?>(null)
     private val labels = MutableStateFlow(emptyList<VnLabel>())
@@ -143,11 +146,11 @@ class VnDetailsViewModelTest : KoinTest {
         declareMock<VnListRepository> {
             every { syncState } returns sync
             every { observeEntry(V17) } returns entry
-            every { observeLabels() } returns labels
+            every { observeLabels() } returns listSource.flowOf(labels)
         }
         detailsRepository =
             declareMock {
-                every { observeDetails(V17) } returns database.filterNotNull().map { it.details }
+                every { observeDetails(V17) } returns detailsSource.flowOf(database.filterNotNull().map { it.details })
                 coEvery { refreshDetails(any(), any()) } just runs
             }
         downloadImage = declareMock { coEvery { this@declareMock.invoke(any(), any()) } just runs }
@@ -295,6 +298,84 @@ class VnDetailsViewModelTest : KoinTest {
                     state.failure,
                 )
             }
+        }
+
+    /** `ARCH-STATE-25`: the page waits for the request, then shows the error. */
+    @Test
+    fun aFailedReadWithoutACopyIsAnError() =
+        runTest(UnconfinedTestDispatcher()) {
+            detailsSource.breakDown()
+            val answer = refreshStaysOpen()
+            val viewModel = collectedViewModel()
+            expectedReports += detailsSource.failure
+            assertEquals(PageStatus.Loading, viewModel.uiState.value.status)
+            answer.complete(Unit)
+            assertEquals(PageStatus.Failed, viewModel.uiState.value.status)
+            assertNotNull(viewModel.uiState.value.failure)
+
+            coEvery { detailsRepository.refreshDetails(any(), any()) } just runs
+            viewModel.onRefresh()
+            expectedReports += detailsSource.failure
+            assertEquals("it fails again", PageStatus.Failed, viewModel.uiState.value.status)
+
+            detailsSource.repair()
+            database.value = Copy(details)
+            viewModel.onRefresh()
+            assertEquals(PageStatus.Content, viewModel.uiState.value.status)
+            assertNull(viewModel.uiState.value.failure)
+        }
+
+    /** `ARCH-STATE-25`: the content stays under a banner, also when the app returns from the background. */
+    @Test
+    fun aFailedReadKeepsThePageUnderABanner() =
+        runTest(UnconfinedTestDispatcher()) {
+            database.value = Copy(details)
+            val viewModel = viewModel()
+            val collection = launch { viewModel.uiState.collect {} }
+            val summary = checkNotNull(viewModel.uiState.value.summary)
+
+            fun assertKept() {
+                assertEquals(PageStatus.Content, viewModel.uiState.value.status)
+                assertEquals(summary, viewModel.uiState.value.summary)
+                assertEquals(
+                    UiText.Resource(FormattingR.string.vnformatting_outdated_message),
+                    viewModel.uiState.value.failure
+                        ?.message,
+                )
+            }
+            detailsSource.breakDown()
+            expectedReports += detailsSource.failure
+            assertKept()
+
+            // The state stops after 5 seconds, and the flow of the database 5 seconds later.
+            collection.cancelAndJoin()
+            advanceTimeBy(11_000)
+            backgroundScope.launch { viewModel.uiState.collect {} }
+            runCurrent()
+            expectedReports += detailsSource.failure
+            assertKept()
+
+            detailsSource.repair()
+            viewModel.onRefresh()
+            assertNull(viewModel.uiState.value.failure)
+        }
+
+    /** `ARCH-STATE-25`: the list of the user is not the page, which stays and says that something failed. */
+    @Test
+    fun aFailedReadOfTheListIsABannerAboveThePage() =
+        runTest(UnconfinedTestDispatcher()) {
+            listSource.breakDown()
+            database.value = Copy(details)
+            val viewModel = collectedViewModel()
+            expectedReports += listSource.failure
+            assertEquals(PageStatus.Content, viewModel.uiState.value.status)
+            assertNotNull(viewModel.uiState.value.failure)
+            assertNull(viewModel.uiState.value.panel)
+
+            listSource.repair()
+            viewModel.onRefresh()
+            assertNull(viewModel.uiState.value.failure)
+            assertNotNull(viewModel.uiState.value.panel)
         }
 
     /** `L8-I2`. */

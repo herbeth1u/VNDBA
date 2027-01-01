@@ -34,6 +34,8 @@ import kotlinx.collections.immutable.persistentListOf
 import org.vndba.core.ui.components.LoadingBar
 import org.vndba.domain.designsystem.components.AppTopBar
 import org.vndba.domain.designsystem.message.MessageEffect
+import org.vndba.domain.designsystem.state.ReadFailedBanner
+import org.vndba.domain.designsystem.state.ReadFailedState
 import org.vndba.domain.designsystem.theme.VndbaTheme
 
 /** Text screens cap their content width (`UI-7`). The cap includes the padding. */
@@ -50,6 +52,7 @@ fun PreferencesScreen(
     uiState: PreferencesUiState,
     dynamicColorsAvailable: Boolean,
     appLinkSettingsAvailable: Boolean,
+    onRetry: () -> Unit,
     onChange: (PreferenceChange) -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onOpenAppLinkSettings: () -> Unit,
@@ -64,13 +67,17 @@ fun PreferencesScreen(
         Scaffold(
             topBar = { AppTopBar(title = stringResource(R.string.preferences_title), onBack = onBack) },
         ) { innerPadding ->
-            if (uiState.choices == null) {
+            if (uiState.choices == null && uiState.hasReadFailed) {
+                ReadFailedState(onRetry = onRetry, modifier = Modifier.padding(innerPadding))
+            } else if (uiState.choices == null) {
                 LoadingBar(modifier = Modifier.padding(innerPadding))
             } else {
                 PreferencesContent(
                     choices = uiState.choices,
+                    hasReadFailed = uiState.hasReadFailed,
                     dynamicColorsAvailable = dynamicColorsAvailable,
                     appLinkSettingsAvailable = appLinkSettingsAvailable,
+                    onRetry = onRetry,
                     onChange = onChange,
                     onOpenSheet = { openSheet = it },
                     onOpenPrivacyPolicy = onOpenPrivacyPolicy,
@@ -99,8 +106,10 @@ fun PreferencesScreen(
 @Composable
 private fun PreferencesContent(
     choices: PreferencesChoices,
+    hasReadFailed: Boolean,
     dynamicColorsAvailable: Boolean,
     appLinkSettingsAvailable: Boolean,
+    onRetry: () -> Unit,
     onChange: (PreferenceChange) -> Unit,
     onOpenSheet: (ReleaseSheet) -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
@@ -118,6 +127,7 @@ private fun PreferencesContent(
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp),
     ) {
+        if (hasReadFailed) ReadFailedBanner(onRetry, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         AppearanceSection(choices = choices, dynamicColorsAvailable = dynamicColorsAvailable, onChange = onChange)
         TitlesSection(choices = choices, onChange = onChange)
         SpoilersSection(choices = choices, onChange = onChange)
@@ -309,6 +319,14 @@ private fun PreferencesScreenWithoutDynamicColors() =
 @Composable
 private fun PreferencesScreenLoading() = PreviewOf(choices = null)
 
+@PreviewLightDark
+@Composable
+private fun PreferencesScreenReadFailed() = PreviewOf(choices = null, hasReadFailed = true)
+
+@PreviewLightDark
+@Composable
+private fun PreferencesScreenReadFailedWithChoices() = PreviewOf(PreviewChoices, hasReadFailed = true)
+
 @Preview(fontScale = 2f, widthDp = 360, heightDp = 2200)
 @Composable
 private fun PreferencesScreenLargeFont() =
@@ -333,12 +351,14 @@ private fun PreviewOf(
     choices: PreferencesChoices?,
     dynamicColorsAvailable: Boolean = true,
     appLinkSettingsAvailable: Boolean = true,
+    hasReadFailed: Boolean = false,
 ) {
     VndbaTheme(dynamicColor = false) {
         PreferencesScreen(
-            uiState = PreferencesUiState(choices = choices, privacyPolicyUrl = "", message = null),
+            uiState = PreferencesUiState(choices, privacyPolicyUrl = "", message = null, hasReadFailed),
             dynamicColorsAvailable = dynamicColorsAvailable,
             appLinkSettingsAvailable = appLinkSettingsAvailable,
+            onRetry = {},
             onChange = {},
             onOpenPrivacyPolicy = {},
             onOpenAppLinkSettings = {},

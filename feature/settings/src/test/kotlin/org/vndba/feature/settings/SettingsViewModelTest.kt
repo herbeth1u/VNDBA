@@ -22,6 +22,7 @@ import org.koin.test.mock.MockProviderRule
 import org.koin.test.mock.declareMock
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.testing.BreakableSource
 import org.vndba.core.testing.MainDispatcherRule
 import org.vndba.core.testing.RecordingErrorReporter
 import org.vndba.core.testing.TestAppDispatchers
@@ -56,16 +57,20 @@ class SettingsViewModelTest : KoinTest {
 
     /** Null until the store gives its first value. */
     private val session = MutableStateFlow<Session?>(null)
+    private val sessionStore = BreakableSource()
+
+    /** What the test expects to be reported. */
+    private val expectedReports = mutableListOf<Throwable>()
 
     @Before
     fun setUp() {
-        val sessions = session.filterNotNull()
+        val sessions = sessionStore.flowOf(session.filterNotNull())
         declareMock<SessionRepository> { every { session } returns sessions }
     }
 
     @After
     fun tearDown() {
-        assertEquals("nothing is reported", emptyList<Throwable>(), errorReporter.captured)
+        assertEquals("what is reported", expectedReports.map { "$it" }, errorReporter.captured.map { "$it" })
     }
 
     private fun TestScope.collectedViewModel(): SettingsViewModel {
@@ -98,6 +103,25 @@ class SettingsViewModelTest : KoinTest {
                 session.value = value
                 assertEquals("$value", expected, viewModel.uiState.value)
             }
+        }
+
+    /** `ARCH-STATE-25`. */
+    @Test
+    fun anUnreadableSessionShowsABannerAndKeepsTheAccount() =
+        runTest(UnconfinedTestDispatcher()) {
+            session.value = Session.Connected(account(listRead = true, listWrite = true))
+            sessionStore.breakDown()
+            val viewModel = collectedViewModel()
+            expectedReports += sessionStore.failure
+            assertEquals(SettingsUiState(AccountRowStatus.Unreadable, "", hasReadFailed = true), viewModel.uiState.value)
+
+            sessionStore.repair()
+            viewModel.onRetry()
+            assertEquals(SettingsUiState(AccountRowStatus.Connected, "alice"), viewModel.uiState.value)
+
+            sessionStore.breakDown()
+            expectedReports += sessionStore.failure
+            assertEquals(SettingsUiState(AccountRowStatus.Connected, "alice", hasReadFailed = true), viewModel.uiState.value)
         }
 
     private fun account(

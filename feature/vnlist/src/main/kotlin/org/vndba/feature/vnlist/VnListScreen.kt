@@ -37,6 +37,7 @@ import org.vndba.domain.designsystem.state.StateAction
 import org.vndba.domain.designsystem.theme.VndbaTheme
 import org.vndba.domain.designsystem.vote.VoteTone
 import org.vndba.domain.designsystem.vote.VoteUi
+import org.vndba.domain.designsystem.R as DesignSystemR
 
 private val BannerPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
@@ -85,6 +86,7 @@ fun VnListScreen(
         VnListScreenStatus.NotConnected,
         VnListScreenStatus.TokenRejected,
         VnListScreenStatus.FirstSyncFailed,
+        VnListScreenStatus.ReadFailed,
         VnListScreenStatus.Empty,
         -> {
             VnListMessage(
@@ -144,7 +146,7 @@ private fun VnListMessage(
     }
 }
 
-/** An empty list or a first synchronisation that failed: the banners, then the message, which a pull refreshes. */
+/** An empty list or a failure without a list: the banners, then the message, which a pull refreshes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RefreshableMessage(
@@ -165,8 +167,8 @@ private fun RefreshableMessage(
             banners(uiState, onOpenLogin, onOpenTokens, onRefresh, Modifier.padding(BannerPadding))
             item(key = "body", contentType = ListContentType.Message) {
                 Box(modifier = Modifier.fillParentMaxSize()) {
-                    if (uiState.status == VnListScreenStatus.FirstSyncFailed) {
-                        uiState.failure?.let { FirstSyncFailed(failure = it, onRetry = onRefresh) }
+                    if (uiState.status.isFailure) {
+                        uiState.failure?.let { FailedList(failure = it, onRetry = onRefresh) }
                     } else {
                         EmptyState(
                             title = stringResource(R.string.vnlist_empty_title),
@@ -181,7 +183,7 @@ private fun RefreshableMessage(
 }
 
 @Composable
-private fun FirstSyncFailed(
+private fun FailedList(
     failure: VnListFailureUi,
     onRetry: () -> Unit,
 ) {
@@ -380,6 +382,20 @@ private fun VnListScreenFirstSyncFailed() =
                     isOffline = true,
                     title = UiText.Resource(R.string.vnlist_failure_offline_title),
                     message = UiText.Resource(R.string.vnlist_first_sync_failed_message),
+                ),
+        ),
+    )
+
+@PreviewLightDark
+@Composable
+private fun VnListScreenReadFailed() =
+    PreviewOf(
+        previewState(VnListScreenStatus.ReadFailed).copy(
+            failure =
+                VnListFailureUi(
+                    isOffline = false,
+                    title = UiText.Resource(DesignSystemR.string.ds_read_failed_title),
+                    message = UiText.Resource(DesignSystemR.string.ds_read_failed_message),
                 ),
         ),
     )

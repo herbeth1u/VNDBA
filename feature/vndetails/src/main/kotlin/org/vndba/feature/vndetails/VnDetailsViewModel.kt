@@ -24,7 +24,10 @@ import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.ReadResult
 import org.vndba.core.logging.errorReportingExceptionHandler
+import org.vndba.core.logging.orDefaultReporting
+import org.vndba.core.logging.readReporting
 import org.vndba.core.media.DownloadImageUseCase
 import org.vndba.core.media.ShareImageUseCase
 import org.vndba.data.preferences.PreferencesRepository
@@ -79,6 +82,9 @@ class VnDetailsViewModel(
             reportScope = CoroutineScope(viewModelScope.coroutineContext + dispatchers.io),
         )
 
+    /** Each change reads again a source that has failed (`ARCH-STATE-25`). */
+    private val retries = MutableStateFlow(0)
+
     private val isMissing = MutableStateFlow(false)
     private val loading = MutableStateFlow(false)
     private val refreshing = MutableStateFlow(false)
@@ -87,10 +93,11 @@ class VnDetailsViewModel(
     private val sharedImage = MutableStateFlow<String?>(null)
 
     /** Null until the database has answered. */
-    private val stored: StateFlow<StoredDetails?> =
+    private val stored: StateFlow<ReadResult<StoredDetails>?> =
         detailsRepository
             .observeDetails(key.id)
             .map(::keepLast)
+            .readReporting(errorReporter, retries)
             .flowOn(dispatchers.io)
             .stateIn(
                 scope = viewModelScope + exceptionHandler,
@@ -101,32 +108,34 @@ class VnDetailsViewModel(
     /** Only a preference that changes a text or an image prepares the page again. */
     private val display: Flow<UserPreferences> =
         preferencesRepository.preferences
+            .orDefaultReporting(errorReporter, UserPreferences.Default, retries)
             .distinctUntilChangedBy { Triple(it.titlesLanguage, it.sexualLevel, it.violenceLevel) }
 
     private val page: Flow<PageState> =
         combine(stored, display) { stored, preferences ->
             PageState(
                 isRead = stored != null,
-                content = stored?.details?.let { pageOf(key.id, it, descriptionOf(it), preferences) },
+                failure = stored?.failure,
+                content = stored?.value?.details?.let { pageOf(key.id, it, descriptionOf(it), preferences) },
             )
         }
 
     /** It starts with null, so that a slow read of the list never holds the page back. */
-    private val panel: Flow<EntryPanelUi?> =
-        combine<Session, VnListEntry?, List<VnLabel>, Boolean, EntryPanelUi?>(
+    private val panel: Flow<ReadResult<EntryPanelUi>> =
+        combine(
             sessionRepository.session,
             vnListRepository.observeEntry(key.id),
             vnListRepository.observeLabels(),
             vnListRepository.syncState.map { it.lastSyncedAt != null }.distinctUntilChanged(),
             ::panelOf,
-        ).onStart { emit(null) }
+        ).readReporting(errorReporter, retries).onStart { emit(ReadResult(value = null, failure = null)) }
 
     /** Only "Spoil me!" shows them: VNDB gives no level to a spoiler of a text (`PREF-5`). */
     private val areSpoilersShown: Flow<Boolean> =
         combine(preferencesRepository.preferences, vnListRepository.observeEntry(key.id)) { preferences, entry ->
             val isFinished = LabelId.BuiltIn.Finished in entry?.labels.orEmpty()
             preferences.spoilerLevelFor(isFinished) == SpoilerLevel.All
-        }.onStart { emit(false) }.distinctUntilChanged()
+        }.orDefaultReporting(errorReporter, default = false, retries).onStart { emit(false) }.distinctUntilChanged()
 
     private val request: Flow<RequestState> = combine(loading, refreshing, failure, isMissing, ::RequestState)
 
@@ -141,13 +150,13 @@ class VnDetailsViewModel(
                 isRefreshing = content != null && request.isRefreshing,
                 isUpdating = content != null && request.isLoading && !request.isRefreshing,
                 failure =
-                    request.failure?.let { failure ->
+                    failureOf(page, request, panel)?.let { failure ->
                         pageFailureUi(failure, FailedPage.VisualNovel, hasCopy = page.content != null)
                     },
                 images = content?.images ?: persistentListOf(),
                 summary = content?.summary,
                 areSpoilersShown = areSpoilersShown,
-                panel = panel,
+                panel = panel.value,
                 message = events.message,
                 sharedImage = events.sharedImage,
             )
@@ -191,7 +200,7 @@ class VnDetailsViewModel(
     fun onMessageShown() = message.update { null }
 
     /** A logout and the ceiling of the cache erase the row of a page that is open: the page keeps what it shows. */
-    private fun keepLast(details: VnDetails?) = StoredDetails(details ?: stored.value?.details)
+    private fun keepLast(details: VnDetails?) = StoredDetails(details ?: stored.value?.value?.details)
 
     private fun descriptionOf(details: VnDetails) = parseDescription(details.summary.description.orEmpty())
 
@@ -199,7 +208,8 @@ class VnDetailsViewModel(
     @Suppress("TooGenericExceptionCaught") // Every failure is shown, and the reporter ignores the expected ones.
     private fun load(isManual: Boolean) {
         if (!loading.compareAndSet(expect = false, update = true)) return
-        val showsIndicator = isManual && stored.value?.details != null
+        if (isManual) retries.update { it + 1 }
+        val showsIndicator = isManual && stored.value?.value?.details != null
         refreshing.update { showsIndicator }
         viewModelScope.launch(exceptionHandler + dispatchers.io) {
             val indicator = if (showsIndicator) launch { delay(REFRESH_INDICATOR_MIN) } else null
@@ -246,7 +256,9 @@ private data class StoredDetails(
 )
 
 private class PageState(
+    /** The database has answered, with a copy, without one or with a failure. */
     val isRead: Boolean,
+    val failure: Exception?,
     val content: PageContent?,
 )
 
@@ -262,7 +274,20 @@ private class EventState(
     val sharedImage: String?,
 )
 
-/** A failure waits for the database: the error never flashes before a copy that is about to be read. */
+/**
+ * The failure of the request first, then those of the device. The one of the panel is shown above the content only: the
+ * page can still arrive without it.
+ */
+private fun failureOf(
+    page: PageState,
+    request: RequestState,
+    panel: ReadResult<EntryPanelUi>,
+): Exception? = request.failure ?: page.failure ?: panel.failure.takeIf { page.content != null }
+
+/**
+ * A failure of the request waits for the database: the error never flashes before a copy that is about to be read. A
+ * failure of the database waits for the request, which ends. So `Loading` never outlives a failure (`ARCH-STATE-25`).
+ */
 private fun statusOf(
     page: PageState,
     request: RequestState,
@@ -270,6 +295,7 @@ private fun statusOf(
     when {
         request.isMissing -> PageStatus.NotFound
         page.content != null -> PageStatus.Content
+        page.failure != null && !request.isLoading -> PageStatus.Failed
         request.failure != null && page.isRead -> PageStatus.Failed
         else -> PageStatus.Loading
     }

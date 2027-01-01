@@ -23,6 +23,9 @@
 
   <!-- The parts of a page. -->
   <string name="ds_retry">Retry</string>
+  <string name="ds_read_failed_title">The saved data could not be read</string>
+  <string name="ds_read_failed_message">Something went wrong on this device. Try again.</string>
+  <string name="ds_read_failed_stale_message">What is shown here may be out of date.</string>
   <string name="ds_change">Change</string>
   <string name="ds_visual_novels">Visual novels</string>
   <string name="ds_loading_part">Loading</string>

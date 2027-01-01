@@ -29,7 +29,10 @@ import kotlinx.coroutines.withContext
 import org.vndba.core.common.AppDispatchers
 import org.vndba.core.common.formatTimeOrDateTime
 import org.vndba.core.logging.ErrorReporter
+import org.vndba.core.logging.ReadResult
 import org.vndba.core.logging.errorReportingExceptionHandler
+import org.vndba.core.logging.orDefaultReporting
+import org.vndba.core.logging.readReporting
 import org.vndba.data.config.RemoteConfigRepository
 import org.vndba.data.config.model.RemoteConfig
 import org.vndba.data.preferences.PreferencesRepository
@@ -49,6 +52,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import org.vndba.domain.designsystem.R as DesignSystemR
 
 private const val STOP_TIMEOUT_MS = 5_000L
 
@@ -85,6 +89,9 @@ class VnListViewModel(
 
     private val refreshing = MutableStateFlow(false)
 
+    /** Each change reads again a source that has failed (`ARCH-STATE-25`). */
+    private val retries = MutableStateFlow(0)
+
     /** No debounce: the filter works on cards that are already in memory (ADR 0033). */
     private val typedText: Flow<String> = snapshotFlow { query.value.text.toString() }
 
@@ -100,26 +107,30 @@ class VnListViewModel(
 
     private val shown: Flow<ShownList> = combine(sorted, typedText, ::showList)
 
-    /** The texts are prepared here, not in [uiState]: a change of [refreshing] does not prepare them again. */
+    private val local: Flow<ReadResult<LocalList>> =
+        combine(vnListRepository.syncState, shown, ::LocalList).readReporting(errorReporter, retries)
+
+    /**
+     * The texts are prepared here, not in [uiState]: a change of [refreshing] does not prepare them again. The session
+     * is read apart from the list: a list that cannot be read never hides that the user has logged out.
+     */
     private val content: Flow<ListContent> =
-        combine(sessionRepository.session, vnListRepository.syncState, shown) { session, syncState, shown ->
-            when (session) {
-                Session.NotConnected -> {
-                    ListContent(VnListScreenStatus.NotConnected)
-                }
-
-                is Session.Expired -> {
-                    expiredContent(shown)
-                }
-
-                is Session.Connected -> {
-                    connectedContent(session, syncState, shown, syncState.lastSyncedAt?.let(::lastSynced))
-                }
-            }
+        combine(sessionRepository.session.readReporting(errorReporter, retries), local) { session, local ->
+            val hasReadFailed = session.failure != null || local.failure != null
+            val list = local.value
+            when (val account = session.value) {
+                Session.NotConnected -> ListContent(VnListScreenStatus.NotConnected)
+                is Session.Expired -> list?.let { expiredContent(it.shown, hasReadFailed) }
+                is Session.Connected -> list?.let { connectedContent(account, it, hasReadFailed) }
+                null -> null
+            } ?: unreadableContent()
         }
 
+    private val config: Flow<RemoteConfig> =
+        remoteConfigRepository.config.orDefaultReporting(errorReporter, RemoteConfig.Default)
+
     val uiState: StateFlow<VnListUiState> =
-        combine(content, refreshing, remoteConfigRepository.config) { content, isRefreshing, config ->
+        combine(content, refreshing, config) { content, isRefreshing, config ->
             VnListUiState(
                 status = content.status,
                 canRefresh = content.canRefresh,
@@ -145,6 +156,7 @@ class VnListViewModel(
     /** Pull-to-refresh and the "Retry" buttons. Ignored while a refresh asked by this function runs. */
     fun onRefresh() {
         if (!refreshing.compareAndSet(expect = false, update = true)) return
+        retries.update { it + 1 }
         viewModelScope.launch(exceptionHandler + dispatchers.io) {
             val shown = launch { delay(REFRESH_INDICATOR_MIN) }
             try {
@@ -177,12 +189,27 @@ class VnListViewModel(
         }
     }
 
+    private fun connectedContent(
+        session: Session.Connected,
+        list: LocalList,
+        hasReadFailed: Boolean,
+    ): ListContent {
+        val lastSynced = list.syncState.lastSyncedAt?.let(::lastSynced)
+        return connectedContent(session, list.syncState, list.shown, lastSynced, hasReadFailed)
+    }
+
     private fun lastSynced(syncedAt: Instant): UiText =
         UiText.Resource(
             R.string.vnlist_last_synced,
             persistentListOf(syncedAt.formatTimeOrDateTime(clock.instant(), ZoneId.systemDefault())),
         )
 }
+
+/** What the database gives. */
+private class LocalList(
+    val syncState: VnListSyncState,
+    val shown: ShownList,
+)
 
 /** What the session, the synchronisation and the local entries give to [VnListUiState]. */
 @Suppress("LongParameterList") // One property per part of the screen, each with a default value.
@@ -210,52 +237,99 @@ private class ListContent(
         )
 }
 
+/** The data of the device cannot be read, which hides any other state: what was known may no longer be true. */
+private fun readFailure(hasContent: Boolean): VnListFailureUi =
+    VnListFailureUi(
+        isOffline = false,
+        title = UiText.Resource(DesignSystemR.string.ds_read_failed_title),
+        message =
+            UiText.Resource(
+                if (hasContent) {
+                    DesignSystemR.string.ds_read_failed_stale_message
+                } else {
+                    DesignSystemR.string.ds_read_failed_message
+                },
+            ),
+    )
+
+/** Nothing was ever read, so there is nothing to keep on the screen (`ARCH-STATE-25`). */
+private fun unreadableContent(): ListContent =
+    ListContent(VnListScreenStatus.ReadFailed, canRefresh = true, failure = readFailure(hasContent = false))
+
 /**
- * The local list stays readable under one banner. A request would fail with the rejected token, so no other is shown.
+ * The local list stays readable under its banner. A request would fail with the rejected token, so the failure of a
+ * synchronisation is not shown.
  */
-private fun expiredContent(shown: ShownList): ListContent =
+private fun expiredContent(
+    shown: ShownList,
+    hasReadFailed: Boolean,
+): ListContent =
     if (shown.total == 0) {
         ListContent(VnListScreenStatus.TokenRejected)
     } else {
-        ListContent(VnListScreenStatus.Content, showTokenRejected = true, list = shown)
+        ListContent(
+            status = VnListScreenStatus.Content,
+            showTokenRejected = true,
+            failure = if (hasReadFailed) readFailure(hasContent = true) else null,
+            list = shown,
+        )
     }
 
-/** [lastSynced] is null while the local list is incomplete, which is never shown as complete (`L5-I20`). */
+/**
+ * [lastSynced] is null while the local list is incomplete, which is never shown as complete (`L5-I20`). After a failed
+ * read, the progress of a first synchronisation would never arrive: it is an error, not a skeleton.
+ */
 private fun connectedContent(
     session: Session.Connected,
     syncState: VnListSyncState,
     shown: ShownList,
     lastSynced: UiText?,
+    hasReadFailed: Boolean,
 ): ListContent {
     val status =
         when {
             shown.total > 0 -> VnListScreenStatus.Content
             lastSynced != null -> VnListScreenStatus.Empty
+            hasReadFailed -> return unreadableContent()
             syncState.isSyncing || syncState.failure == null -> VnListScreenStatus.FirstSync
             else -> VnListScreenStatus.FirstSyncFailed
         }
     val isContent = status == VnListScreenStatus.Content
-    val whyIncomplete = if (syncState.isSyncing) R.string.vnlist_downloading_rest else R.string.vnlist_incomplete
-    val failureMessage =
-        if (status == VnListScreenStatus.FirstSyncFailed) {
-            R.string.vnlist_first_sync_failed_message
-        } else {
-            R.string.vnlist_incomplete_short
-        }
+    val isDownloading = syncState.isSyncing && !hasReadFailed
+    val whyIncomplete = if (isDownloading) R.string.vnlist_downloading_rest else R.string.vnlist_incomplete
     return ListContent(
         status = status,
         canRefresh = true,
         showLimitedAccess = !session.account.permissions.listRead,
         failure =
-            syncState.failure?.let {
-                VnListFailureUi(
-                    isOffline = it == VnListSyncFailure.Offline,
-                    title = UiText.Resource(it.title()),
-                    message = lastSynced ?: UiText.Resource(failureMessage),
+            if (hasReadFailed) {
+                readFailure(
+                    hasContent = true,
                 )
+            } else {
+                syncFailure(syncState.failure, status, lastSynced)
             },
         incomplete = if (isContent && lastSynced == null) UiText.Resource(whyIncomplete) else null,
         list = shown.takeIf { isContent },
+    )
+}
+
+private fun syncFailure(
+    failure: VnListSyncFailure?,
+    status: VnListScreenStatus,
+    lastSynced: UiText?,
+): VnListFailureUi? {
+    if (failure == null) return null
+    val withoutDate =
+        if (status == VnListScreenStatus.FirstSyncFailed) {
+            R.string.vnlist_first_sync_failed_message
+        } else {
+            R.string.vnlist_incomplete_short
+        }
+    return VnListFailureUi(
+        isOffline = failure == VnListSyncFailure.Offline,
+        title = UiText.Resource(failure.title()),
+        message = lastSynced ?: UiText.Resource(withoutDate),
     )
 }
 

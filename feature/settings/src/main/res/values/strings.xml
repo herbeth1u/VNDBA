@@ -2,6 +2,7 @@
 <resources>
   <string name="settings_title">Settings</string>
   <string name="settings_account_title">VNDB account</string>
+  <string name="settings_account_unreadable">Account unknown</string>
   <string name="settings_account_not_connected">Not logged in</string>
   <string name="settings_account_connected">Logged in as %1$s</string>
   <string name="settings_account_limited">Logged in as %1$s, limited access</string>

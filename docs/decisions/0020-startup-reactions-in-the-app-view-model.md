@@ -1,7 +1,7 @@
 # ADR 0020: Startup reactions are repository flows combined into the `uiState` of `AppViewModel`
 
 Purpose: record how `AppViewModel` hosts the reactions that run at every app start, how its root state gates the splash screen, and how the root state shows a screen outside the four back stacks.
-Status: Accepted (decided by the owner on 2026-12-16 in the specification of lot LA). Amended by [0032](0032-telemetry-in-one-lot.md)
+Status: Accepted (decided by the owner on 2026-12-16 in the specification of lot LA). Amended by [0032](0032-telemetry-in-one-lot.md). Amended by [0042](0042-a-failed-source-is-a-visible-state.md) (a source of the gate is guarded)
 Date: 2026-12-16
 
 ## Context
