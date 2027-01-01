@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import org.vndba.support.vndbmodel.CharacterId
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.VnId
 
 class VndbFilterRulesTest {
@@ -100,6 +102,14 @@ class VndbFilterRulesTest {
         val filter = IdAfterFilter(VnId(123))
         assertEquals(setOf(VndbEndpoint.Ulist), filter.endpoints)
         assertEquals(1, filter.predicateCount)
+    }
+
+    @Test
+    fun theEndpointsOfTheFiltersOfAnEntity() {
+        assertEquals(setOf(VndbEndpoint.Character), CharacterIdFilter(CharacterId(17)).endpoints)
+        assertEquals(setOf(VndbEndpoint.Release), ReleaseIdFilter(ReleaseId(17)).endpoints)
+        assertEquals(setOf(VndbEndpoint.Vn), VnWithCharacterFilter(CharacterId(17)).endpoints)
+        assertEquals(setOf(VndbEndpoint.Vn), VnWithReleaseFilter(ReleaseId(17)).endpoints)
     }
 
     @Test

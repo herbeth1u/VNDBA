@@ -3,6 +3,8 @@ package org.vndba.support.vndbclient
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import org.vndba.support.vndbmodel.CharacterId
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.ReleasedFilterValue
 import org.vndba.support.vndbmodel.VnId
 
@@ -23,6 +25,8 @@ private const val MIN_COMBINATOR_OPERANDS = 2
 private val VN_ONLY = setOf(VndbEndpoint.Vn)
 private val VN_AND_ULIST = setOf(VndbEndpoint.Vn, VndbEndpoint.Ulist)
 private val ULIST_ONLY = setOf(VndbEndpoint.Ulist)
+private val CHARACTER_ONLY = setOf(VndbEndpoint.Character)
+private val RELEASE_ONLY = setOf(VndbEndpoint.Release)
 private val CHARACTER_AND_RELEASE = setOf(VndbEndpoint.Character, VndbEndpoint.Release)
 
 private fun predicate(
@@ -247,6 +251,46 @@ class VnOfFilter(
     override val predicateCount: Int = 2
 
     override fun toJson(): JsonElement = predicate("vn", "=", IdFilter(id).toJson())
+}
+
+/** One character: `["id","=","c17"]`. */
+class CharacterIdFilter(
+    val id: CharacterId,
+) : VndbFilter() {
+    override val endpoints: Set<VndbEndpoint> = CHARACTER_ONLY
+    override val predicateCount: Int = 1
+
+    override fun toJson(): JsonElement = predicate("id", "=", JsonPrimitive(id.toString()))
+}
+
+/** One release: `["id","=","r17"]`. */
+class ReleaseIdFilter(
+    val id: ReleaseId,
+) : VndbFilter() {
+    override val endpoints: Set<VndbEndpoint> = RELEASE_ONLY
+    override val predicateCount: Int = 1
+
+    override fun toJson(): JsonElement = predicate("id", "=", JsonPrimitive(id.toString()))
+}
+
+/** The visual novels of one character: `["character","=",["id","=","c17"]]`. It counts 2 predicates. */
+class VnWithCharacterFilter(
+    val id: CharacterId,
+) : VndbFilter() {
+    override val endpoints: Set<VndbEndpoint> = VN_ONLY
+    override val predicateCount: Int = 2
+
+    override fun toJson(): JsonElement = predicate("character", "=", CharacterIdFilter(id).toJson())
+}
+
+/** The visual novels of one release: `["release","=",["id","=","r17"]]`. It counts 2 predicates. */
+class VnWithReleaseFilter(
+    val id: ReleaseId,
+) : VndbFilter() {
+    override val endpoints: Set<VndbEndpoint> = VN_ONLY
+    override val predicateCount: Int = 2
+
+    override fun toJson(): JsonElement = predicate("release", "=", ReleaseIdFilter(id).toJson())
 }
 
 private fun intersection(operands: List<VndbFilter>): Set<VndbEndpoint> =

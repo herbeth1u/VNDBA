@@ -2,6 +2,8 @@ package org.vndba.support.vndbclient
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.vndba.support.vndbmodel.CharacterId
+import org.vndba.support.vndbmodel.ReleaseId
 import org.vndba.support.vndbmodel.ReleasedFilterValue
 import org.vndba.support.vndbmodel.VnId
 
@@ -76,6 +78,19 @@ class VndbFilterJsonTest {
 
     @Test
     fun vnOfFilter() = assertEquals("""["vn","=",["id","=","v4"]]""", json(VnOfFilter(VnId(4))))
+
+    @Test
+    fun theFiltersOfAnEntity() {
+        listOf(
+            Triple(CharacterIdFilter(CharacterId(17)), """["id","=","c17"]""", 1),
+            Triple(ReleaseIdFilter(ReleaseId(17)), """["id","=","r17"]""", 1),
+            Triple(VnWithCharacterFilter(CharacterId(17)), """["character","=",["id","=","c17"]]""", 2),
+            Triple(VnWithReleaseFilter(ReleaseId(17)), """["release","=",["id","=","r17"]]""", 2),
+        ).forEach { (filter, expected, count) ->
+            assertEquals(expected, json(filter))
+            assertEquals(expected, count, filter.predicateCount)
+        }
+    }
 
     @Test
     fun andFilter() =
