@@ -39,6 +39,12 @@ The developer machine can run Windows, macOS or Linux. Nothing here depends on o
 - Which of the two wins when they disagree was not tested (Open).
 - Studio is the host of Claude Agent and of the `mcp__ide-tools__studio_*` tools (shell, file, search, logcat, screenshots, adb input, Compose previews). Gradle and the `android` CLI run through the shell.
 
+## Compose previews
+A preview is rendered with the variant that is selected in Build Variants, `debug` or `release`. Both work. Measured on 2027-01-02, with `release` selected.
+- `ClassNotFoundException: androidx.compose.ui.tooling.ComposeViewAdapter` ("Missing ComposeViewAdapter"): `ui-tooling` is not in the selected variant. `debug` always has it. `release` gets it from `ComposeConventionPlugin` during a Gradle sync only (`idea.sync.active`), so that no release build contains it. Run a Gradle sync.
+- `ClassNotFoundException` on a class of VNDBA: the selected variant is not built. Build it from Android Studio (Build, or the tool `gradle_build` with `compileDebugSources` or `compileReleaseSources` of the module). A build from a terminal was not enough.
+- Do not add `ui-tooling` to `implementation`: it would be in the release APK.
+
 ## Emulator
 - The default AVD has the latest stable Android version (`TEST-14`, [testing](testing.md#emulator-tests)). The project does not require a specific device model.
 - Boot headless, in the background: `emulator -avd <avd-name> -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect`. Wait for `sys.boot_completed=1`. Cold boot took 94 seconds (one run, software GPU, emulator, indicative).
